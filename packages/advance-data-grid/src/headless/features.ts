@@ -1,6 +1,7 @@
 import {
   columnFilteringFeature,
   columnPinningFeature,
+  columnResizingFeature,
   columnOrderingFeature,
   columnSizingFeature,
   columnVisibilityFeature,
@@ -29,6 +30,7 @@ import {
 
 import { cellFlashFeature } from "@/headless/cell-flash-feature"
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
+import { densityFeature } from "@/headless/density-feature"
 import { columnReorderingFeature } from "@/headless/column-reordering-feature"
 import {
   createTreeDataCoreRowModel,
@@ -40,7 +42,9 @@ import { multiSortModifierFeature } from "@/headless/multi-sort-modifier-feature
 export const dataGridFeatures = tableFeatures({
   columnSizingFeature,
   columnPinningFeature,
+  columnResizingFeature,
   columnDataTypeFeature,
+  densityFeature,
   columnTextWrapFeature,
   rowSortingFeature,
   multiSortModifierFeature,
