@@ -47,6 +47,13 @@ export {
   type Table_ColumnReordering,
 } from "@/headless/column-reordering-feature"
 export {
+  createTreeDataCoreRowModel,
+  treeDataFeature,
+  type Cell_TreeData,
+  type Table_TreeData,
+  type TableOptions_TreeData,
+} from "@/headless/tree-data-feature"
+export {
   functionalUpdate,
   type ColumnOrderState,
   type ColumnSort,

@@ -47,4 +47,10 @@ export const examples: readonly Example[] = [
     description:
       "Live prices tick every 400 ms. Changed cells flash, each column with its own timing.",
   },
+  {
+    slug: "tree-data",
+    title: "Tree Data",
+    description:
+      "Rows with their own hierarchy, from sub-rows or a parent path. Expand, collapse and filter.",
+  },
 ]

@@ -11,6 +11,7 @@ import {
   pinnedColumnStyle,
   pinnedEdgeClass,
 } from "@/components/data-grid/column-window"
+import { DataGridRowExpander } from "@/components/data-grid/data-grid-row-expander"
 import { cn } from "@/lib/utils"
 
 export interface DataGridCellProps<
@@ -34,6 +35,8 @@ export function DataGridCell<TData extends RowData = RowData>({
   const { column } = cell
   const align = column.getDataTypeDefinition().align
   const pinned = column.getIsPinned()
+  const content =
+    children ?? flexRender(column.columnDef.cell, cell.getContext())
   return (
     <div
       ref={element}
@@ -58,7 +61,11 @@ export function DataGridCell<TData extends RowData = RowData>({
       }}
       {...props}
     >
-      {children ?? flexRender(cell.column.columnDef.cell, cell.getContext())}
+      {children === undefined && cell.getIsTreeCell() ? (
+        <DataGridRowExpander row={cell.row}>{content}</DataGridRowExpander>
+      ) : (
+        content
+      )}
     </div>
   )
 }
