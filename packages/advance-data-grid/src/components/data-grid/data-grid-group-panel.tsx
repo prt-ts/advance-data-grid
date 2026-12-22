@@ -25,6 +25,10 @@ import { cn } from "@/lib/utils"
 
 export type DataGridGroupPanelProps = Omit<ComponentProps<"div">, "role">
 
+// Only column and chip drags may land here (rows stay among rows).
+const isOtherDrag = (dragged: unknown) =>
+  dragged !== undefined && !isColumnDrag(dragged) && !isGroupChipDrag(dragged)
+
 /** The bar where column headers are dropped to set up Row Grouping. Render it in `DataGridRoot`'s `toolbar`. */
 export function DataGridGroupPanel({
   className,
@@ -41,6 +45,7 @@ export function DataGridGroupPanel({
   const { setNodeRef, isOver } = useDroppable({
     id: groupPanelDropId,
     data: { type: "group-panel" } satisfies GroupPanelDropData,
+    disabled: isOtherDrag(dragged),
   })
   const columnOver =
     isOver &&
@@ -113,6 +118,7 @@ function GroupChip({ columnId }: { columnId: string }) {
   } = useSortable({
     id: groupChipDragId(columnId),
     data: { type: "group-chip", columnId } satisfies GroupChipDragData,
+    disabled: { draggable: false, droppable: isOtherDrag(dragged) },
   })
   const dropBefore =
     isOver && !isDragging && (isColumnDrag(dragged) || isGroupChipDrag(dragged))

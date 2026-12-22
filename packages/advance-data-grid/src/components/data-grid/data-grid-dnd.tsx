@@ -4,6 +4,7 @@ import {
   closestCenter,
   DndContext,
   pointerWithin,
+  rectIntersection,
   DragOverlay,
   KeyboardSensor,
   PointerSensor,
@@ -65,7 +66,8 @@ export function isGroupChipDrag(data: unknown): data is GroupChipDragData {
 const isGroupTarget = (data: unknown) =>
   isGroupPanelDrop(data) || isGroupChipDrag(data)
 
-// Chips only reorder among chips; headers prefer the Group Panel under the pointer.
+// Chips only reorder among chips; headers prefer the Group Panel under the pointer
+// (or, from the keyboard, under the dragged header).
 const collisionDetection: CollisionDetection = (args) => {
   const groupTargets = args.droppableContainers.filter((container) =>
     isGroupTarget(container.data.current)
@@ -73,8 +75,10 @@ const collisionDetection: CollisionDetection = (args) => {
   if (isGroupChipDrag(args.active.data.current)) {
     return closestCenter({ ...args, droppableContainers: groupTargets })
   }
-  if (!args.pointerCoordinates) return closestCenter(args)
-  const hits = pointerWithin({ ...args, droppableContainers: groupTargets })
+  const groupArgs = { ...args, droppableContainers: groupTargets }
+  const hits = args.pointerCoordinates
+    ? pointerWithin(groupArgs)
+    : rectIntersection(groupArgs)
   const chip = hits.find((hit) =>
     isGroupChipDrag(hit.data?.droppableContainer.data.current)
   )

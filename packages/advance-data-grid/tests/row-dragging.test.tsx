@@ -263,3 +263,48 @@ test("a hand-built grid adds the drag handle column itself and describes how to 
     { rowId: "b", targetRowId: "a", fromIndex: 1, toIndex: 0 },
   ])
 })
+
+test("a row moved up from the keyboard stays among the rows instead of jumping to the Group Panel", async () => {
+  const { screen, grid, moves } = await renderHost({ groupPanel: true })
+
+  await moveWithKeyboard(
+    grid.getByRole("button", { name: "Move row Quiet Chair" }),
+    "ArrowUp",
+    "ArrowUp"
+  )
+
+  await expect
+    .poll(() => products(grid))
+    .toEqual(["Quiet Chair", "Red Lamp", "Blue Desk"])
+  expect(moves).toEqual([
+    { rowId: "b", targetRowId: "a", fromIndex: 1, toIndex: 0 },
+  ])
+  await expect
+    .element(screen.getByRole("group", { name: "Row grouping" }))
+    .toHaveTextContent("Drag a column header here to group rows")
+})
+
+test("a header dropped on the Group Panel still groups when rows can be dragged, and grouping turns row dragging off", async () => {
+  const { screen, moves } = await renderHost({ groupPanel: true })
+  const product = screen
+    .getByRole("grid", { name: "Orders" })
+    .getByRole("columnheader", { name: "Product" })
+
+  ;(product.element() as HTMLElement).focus()
+  await userEvent.keyboard("{ }")
+  await userEvent.keyboard("{ArrowUp}")
+  await userEvent.keyboard("{ }")
+
+  const tree = screen.getByRole("treegrid", { name: "Orders" })
+  await expect
+    .element(tree.getByRole("row", { name: /Red Lamp \(1\)/ }))
+    .toBeVisible()
+  await screen
+    .getByRole("group", { name: "Row grouping" })
+    .getByRole("button", { name: "Expand all" })
+    .click()
+
+  const handle = tree.getByRole("button", { name: "Move row Red Lamp" })
+  await expect.element(handle).toBeDisabled()
+  expect(moves).toEqual([])
+})
