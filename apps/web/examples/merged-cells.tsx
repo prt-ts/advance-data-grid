@@ -77,7 +77,7 @@ export function MergedCellsExample() {
       data={lines}
       columns={columns}
       getRowId={(line) => line.id}
-      className="h-[480px]"
+      className="min-h-80 flex-1"
     />
   )
 }

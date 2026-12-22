@@ -116,6 +116,7 @@ export const examples: readonly Example[] = [
   },
   {
     slug: "merged-cells",
+    group: "Cells",
     title: "Merged cells",
     description:
       "Region, city and product merge down repeated values; subtotal rows span two columns. Scroll to see merges that start above the view.",
