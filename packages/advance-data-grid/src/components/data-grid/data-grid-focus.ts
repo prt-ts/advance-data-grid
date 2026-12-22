@@ -2,13 +2,19 @@
 
 import { createContext, use, useSyncExternalStore } from "react"
 
+// A header to focus once rendered: the one over leaf column `index` in header row `level` (aria-rowindex).
+export interface HeaderRequest {
+  level: number
+  index: number
+}
+
 // Which cell holds the tab stop, and whether the Grid should keep DOM focus on it.
 export class GridFocus {
   tabStop: string | undefined = undefined
   private active = false
   private parking = false
   private root: HTMLElement | null = null
-  private header: string | undefined = undefined
+  private header: HeaderRequest | undefined = undefined
   private listeners = new Set<() => void>()
 
   subscribe = (listener: () => void) => {
@@ -30,8 +36,8 @@ export class GridFocus {
     this.active = active
   }
 
-  requestHeader(columnId: string) {
-    this.header = columnId
+  requestHeader(request: HeaderRequest) {
+    this.header = request
   }
 
   takeHeader() {

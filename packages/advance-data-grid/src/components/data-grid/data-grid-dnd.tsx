@@ -11,13 +11,17 @@ import {
   type Announcements,
   type DragEndEvent,
   type DragStartEvent,
+  type KeyboardCoordinateGetter,
   type UniqueIdentifier,
 } from "@dnd-kit/core"
-import { sortableKeyboardCoordinates } from "@dnd-kit/sortable"
 import { flexRender, type RowData } from "@tanstack/react-table"
 import { useMemo, useState, type ReactNode } from "react"
 
 import type { GridColumn } from "@/headless/features"
+import {
+  getColumnDropUnit,
+  reorderColumnIds,
+} from "@/headless/column-reordering-feature"
 import type { AnyDataGrid } from "@/components/data-grid/data-grid-context"
 
 export interface ColumnDragData {
@@ -41,6 +45,39 @@ const keyboardCodes = {
   end: ["Space", "Enter", "Tab"],
 }
 
+// Arrow keys centre the dragged header on the nearest column it can drop beside.
+function columnKeyboardCoordinates(
+  grid: AnyDataGrid
+): KeyboardCoordinateGetter {
+  return (event, { context, currentCoordinates }) => {
+    const step =
+      event.code === "ArrowLeft" ? -1 : event.code === "ArrowRight" ? 1 : 0
+    if (event.code.startsWith("Arrow")) event.preventDefault()
+    const { active, collisionRect, droppableRects, droppableContainers } =
+      context
+    const from = active?.data.current
+    if (!step || !collisionRect || !isColumnDrag(from)) return undefined
+    const source = grid.getColumn(from.columnId)
+    const center = collisionRect.left + collisionRect.width / 2
+    let best: { center: number; distance: number } | undefined
+    for (const container of droppableContainers.getEnabled()) {
+      const rect = droppableRects.get(container.id)
+      const to = container.data.current
+      if (!rect || !source || !isColumnDrag(to)) continue
+      const target = grid.getColumn(to.columnId)
+      if (!target || getColumnDropUnit(source, target) === source) continue
+      const targetCenter = rect.left + rect.width / 2
+      const distance = (targetCenter - center) * step
+      if (distance > 0.5 && (!best || distance < best.distance)) {
+        best = { center: targetCenter, distance }
+      }
+    }
+    return best
+      ? { x: best.center - collisionRect.width / 2, y: currentCoordinates.y }
+      : undefined
+  }
+}
+
 export function DataGridDndContext({
   id,
   grid,
@@ -51,12 +88,13 @@ export function DataGridDndContext({
   children: ReactNode
 }) {
   const [activeColumnId, setActiveColumnId] = useState<string | null>(null)
+  const coordinateGetter = useMemo(
+    () => columnKeyboardCoordinates(grid),
+    [grid]
+  )
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-      keyboardCodes,
-    })
+    useSensor(KeyboardSensor, { coordinateGetter, keyboardCodes })
   )
 
   const announcements = useMemo<Announcements>(() => {
@@ -64,20 +102,28 @@ export function DataGridDndContext({
       columnLabel(grid.getColumn(String(columnId)))
     const position = (columnId: UniqueIdentifier) => {
       const visible = grid.getVisibleLeafColumns()
-      const index = visible.findIndex((column) => column.id === columnId)
+      const leaves = new Set(
+        grid
+          .getColumn(String(columnId))
+          ?.getLeafColumns()
+          .map((leaf) => leaf.id)
+      )
+      const index = visible.findIndex((column) => leaves.has(column.id))
       return `position ${index + 1} of ${visible.length}`
     }
+    const id = (item: { id: UniqueIdentifier; data: { current?: unknown } }) =>
+      isColumnDrag(item.data.current) ? item.data.current.columnId : item.id
     return {
       onDragStart: ({ active }) =>
-        `Picked up column ${label(active.id)}, ${position(active.id)}.`,
+        `Picked up column ${label(id(active))}, ${position(id(active))}.`,
       onDragOver: ({ active, over }) =>
         over
-          ? `Column ${label(active.id)} is over ${position(over.id)}.`
-          : `Column ${label(active.id)} is not over a column.`,
+          ? `Column ${label(id(active))} is over ${position(id(over))}.`
+          : `Column ${label(id(active))} is not over a column.`,
       onDragEnd: ({ active }) =>
-        `Column ${label(active.id)} moved to ${position(active.id)}.`,
+        `Column ${label(id(active))} moved to ${position(id(active))}.`,
       onDragCancel: ({ active }) =>
-        `Moving column ${label(active.id)} was cancelled.`,
+        `Moving column ${label(id(active))} was cancelled.`,
     }
   }, [grid])
 
@@ -95,12 +141,12 @@ export function DataGridDndContext({
     if (!isColumnDrag(to) || to.pinned !== from.pinned) return
     if (from.pinned) {
       const region = from.pinned
-      grid.setColumnPinning((old) => {
-        const ids = [...old[region]]
-        ids.splice(ids.indexOf(from.columnId), 1)
-        ids.splice(old[region].indexOf(to.columnId), 0, from.columnId)
-        return { ...old, [region]: ids }
-      })
+      grid.setColumnPinning((old) => ({
+        ...old,
+        [region]:
+          reorderColumnIds(grid, old[region], from.columnId, to.columnId) ??
+          old[region],
+      }))
       return
     }
     const toIndex = grid
@@ -111,9 +157,11 @@ export function DataGridDndContext({
 
   const activeHeader = activeColumnId
     ? grid
-        .getHeaderGroups()
-        .at(-1)
-        ?.headers.find((header) => header.column.id === activeColumnId)
+        .getFlatHeaders()
+        .find(
+          (header) =>
+            header.column.id === activeColumnId && !header.isPlaceholder
+        )
     : undefined
 
   return (

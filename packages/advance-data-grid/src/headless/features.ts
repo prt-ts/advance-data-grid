@@ -34,6 +34,7 @@ import {
 } from "@tanstack/react-table"
 
 import { cellFlashFeature } from "@/headless/cell-flash-feature"
+import { columnGroupFeature } from "@/headless/column-group-feature"
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
 import { loadingSkeletonFeature } from "@/headless/loading-skeleton-feature"
 import { densityFeature } from "@/headless/density-feature"
@@ -75,6 +76,7 @@ export const dataGridFeatures = tableFeatures({
   columnOrderingFeature,
   columnVisibilityFeature,
   columnReorderingFeature,
+  columnGroupFeature,
   cellFlashFeature,
   columnFilteringFeature,
   globalFilteringFeature,

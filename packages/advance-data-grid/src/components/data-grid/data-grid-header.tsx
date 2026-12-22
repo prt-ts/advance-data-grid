@@ -7,10 +7,11 @@ import {
   useSortable,
 } from "@dnd-kit/sortable"
 import { flexRender, type RowData } from "@tanstack/react-table"
-import { ArrowDown, ArrowUp } from "lucide-react"
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from "lucide-react"
 import { useId, useMemo, type ComponentProps, type ReactNode } from "react"
 
-import type { GridHeader } from "@/headless/features"
+import type { GridColumn, GridHeader } from "@/headless/features"
+import { getColumnDropUnit } from "@/headless/column-reordering-feature"
 import {
   cellPaddingInline,
   ColumnIndexContext,
@@ -27,10 +28,15 @@ import {
   renderColumnWindow,
 } from "@/components/data-grid/column-window"
 import {
+  columnLabel,
   isColumnDrag,
   type ColumnDragData,
 } from "@/components/data-grid/data-grid-dnd"
 import { DataGridHeaderFilter } from "@/components/data-grid/data-grid-header-filter"
+import {
+  getHeaderLevel,
+  type HeaderLevelItem,
+} from "@/components/data-grid/header-levels"
 import { cn } from "@/lib/utils"
 
 export interface DataGridHeaderProps<
@@ -58,10 +64,34 @@ export function DataGridHeader<TData extends RowData = RowData>({
   const headersById = new Map(
     leafHeaders.map((header) => [header.column.id, header])
   )
-  const columnIds = useMemo(
-    () => layout.columns.map((column) => column.id),
-    [layout.columns]
+  const startGroups = grid.getStartHeaderGroups()
+  const centerGroups = grid.getCenterHeaderGroups()
+  const endGroups = grid.getEndHeaderGroups()
+  const sortableIds = useMemo(
+    () =>
+      [startGroups, centerGroups, endGroups].flatMap((groups) =>
+        sortableHeaderIds(groups[0]?.headers ?? [])
+      ),
+    [startGroups, centerGroups, endGroups]
   )
+  const columnWindow = getColumnWindow(layout)
+  const renderItem = ({ header, index }: HeaderLevelItem) =>
+    header.isPlaceholder ? (
+      <div
+        key={header.id}
+        aria-hidden
+        style={{ flex: "none", width: header.getSize() }}
+      />
+    ) : (
+      <ColumnIndexContext key={header.id} value={index}>
+        {render(header as GridHeader<TData>)}
+      </ColumnIndexContext>
+    )
+  const rowStyle = {
+    display: "flex",
+    boxSizing: "border-box",
+    height: layout.headerHeight,
+  } as const
 
   return (
     <div
@@ -77,36 +107,62 @@ export function DataGridHeader<TData extends RowData = RowData>({
       }}
       {...props}
     >
-      <div
-        role="row"
-        aria-rowindex={layout.headerRowCount}
-        className="border-b border-border"
-        style={{
-          display: "flex",
-          height: layout.headerHeight,
-        }}
+      <SortableContext
+        items={sortableIds}
+        strategy={horizontalListSortingStrategy}
       >
-        <SortableContext
-          items={columnIds}
-          strategy={horizontalListSortingStrategy}
+        {Array.from({ length: layout.headerRowCount - 1 }, (_, level) => {
+          const items = getHeaderLevel(grid, layout, columnWindow, level)
+          return (
+            <div
+              key={level}
+              role="row"
+              aria-rowindex={level + 1}
+              className="border-b border-border"
+              style={rowStyle}
+            >
+              {items.start.map(renderItem)}
+              {items.leadingGap > 0 ? (
+                <div
+                  aria-hidden
+                  style={{ flex: "none", width: items.leadingGap }}
+                />
+              ) : null}
+              {items.center.map(renderItem)}
+              {items.trailingGap > 0 ? (
+                <div
+                  aria-hidden
+                  style={{ flex: "none", width: items.trailingGap }}
+                />
+              ) : null}
+              {items.end.map(renderItem)}
+            </div>
+          )
+        })}
+        <div
+          role="row"
+          aria-rowindex={layout.headerRowCount}
+          className="border-b border-border"
+          style={rowStyle}
         >
-          {renderColumnWindow(
-            getColumnWindow(layout),
-            layout.columns,
-            (column, index) => {
-              const header = headersById.get(column.id)
-              if (!header) return null
-              return (
-                <ColumnIndexContext key={header.id} value={index}>
-                  {render(header as GridHeader<TData>)}
-                </ColumnIndexContext>
-              )
-            }
-          )}
-        </SortableContext>
-      </div>
+          {renderColumnWindow(columnWindow, layout.columns, (column, index) => {
+            const header = headersById.get(column.id)
+            if (!header) return null
+            return renderItem({ header, index })
+          })}
+        </div>
+      </SortableContext>
     </div>
   )
+}
+
+function sortableHeaderIds(headers: GridHeader<RowData>[]): string[] {
+  return headers.flatMap((header) => [
+    ...(header.isPlaceholder
+      ? []
+      : [header.subHeaders.length ? header.id : header.column.id]),
+    ...sortableHeaderIds(header.subHeaders),
+  ])
 }
 
 export interface DataGridHeaderCellProps<
@@ -115,7 +171,119 @@ export interface DataGridHeaderCellProps<
   header: GridHeader<TData>
 }
 
-export function DataGridHeaderCell<TData extends RowData = RowData>({
+export function DataGridHeaderCell<TData extends RowData = RowData>(
+  props: DataGridHeaderCellProps<TData>
+) {
+  return props.header.column.columns.length > 0 ? (
+    <ColumnGroupHeaderCell {...props} />
+  ) : (
+    <LeafHeaderCell {...props} />
+  )
+}
+
+function ColumnGroupHeaderCell<TData extends RowData>({
+  header,
+  className,
+  style,
+  children,
+  ...props
+}: DataGridHeaderCellProps<TData>) {
+  const columnIndex = useColumnIndex("DataGridHeaderCell")
+  const labelId = useId()
+  const { column } = header
+  const canCollapse = column.getCanCollapseGroup()
+  const collapsed = column.getIsGroupCollapsed()
+  const leaves = header
+    .getLeafHeaders()
+    .filter((leaf) => leaf.subHeaders.length === 0)
+  const first = leaves[0]?.column
+  const last = leaves.at(-1)?.column
+  const pinned = first?.getIsPinned() ?? false
+  const edgeColumn = pinned === "end" ? first : last
+  const stickyColumn = pinned === "end" ? last : first
+  const canReorder = column.getCanReorder()
+  const { dropPosition } = useColumnDrop(
+    column as unknown as GridColumn<RowData>,
+    pinned
+  )
+  const { setNodeRef, setActivatorNodeRef, listeners, isDragging } =
+    useSortable({
+      id: header.id,
+      data: {
+        type: "column",
+        columnId: column.id,
+        pinned,
+      } satisfies ColumnDragData,
+      disabled: { draggable: !canReorder, droppable: true },
+    })
+
+  return (
+    <div
+      ref={(node) => {
+        setNodeRef(node)
+        setActivatorNodeRef(node)
+      }}
+      role="columnheader"
+      aria-colindex={columnIndex + 1}
+      aria-colspan={header.colSpan}
+      aria-labelledby={children ? undefined : labelId}
+      tabIndex={-1}
+      data-slot="data-grid-header-cell"
+      data-column-group=""
+      data-dragging={isDragging || undefined}
+      data-drop-position={dropPosition}
+      data-pinned={pinned || undefined}
+      data-pinned-edge={edgeColumn ? pinnedColumnEdge(edgeColumn) : undefined}
+      className={cn(
+        "flex items-center overflow-hidden border-e border-border focus:outline-2 focus:-outline-offset-2 focus:outline-primary",
+        isDragging && "opacity-50",
+        pinned && "bg-muted",
+        pinnedEdgeClass,
+        className
+      )}
+      style={{
+        position: "relative",
+        flex: "none",
+        boxSizing: "border-box",
+        paddingInline: cellPaddingInline,
+        width: header.getSize(),
+        ...(stickyColumn ? pinnedColumnStyle(stickyColumn) : undefined),
+        ...style,
+      }}
+      {...(canReorder ? listeners : undefined)}
+      {...props}
+    >
+      {children ?? (
+        <>
+          <span id={labelId} className="min-w-0 flex-1 truncate">
+            {flexRender(column.columnDef.header, header.getContext())}
+          </span>
+          {canCollapse ? (
+            <button
+              type="button"
+              // Out of the tab order: Enter on the focused group header toggles it.
+              tabIndex={-1}
+              data-slot="data-grid-column-group-toggle"
+              aria-expanded={!collapsed}
+              aria-label={`${collapsed ? "Expand" : "Collapse"} ${columnLabel(column as unknown as GridColumn<RowData>)}`}
+              className="flex size-6 flex-none cursor-pointer items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={column.getToggleGroupCollapsedHandler()}
+            >
+              {collapsed ? (
+                <ChevronRight className="size-4 rtl:rotate-180" />
+              ) : (
+                <ChevronLeft className="size-4 rtl:rotate-180" />
+              )}
+            </button>
+          ) : null}
+        </>
+      )}
+      {dropPosition ? <DropIndicator position={dropPosition} /> : null}
+    </div>
+  )
+}
+
+function LeafHeaderCell<TData extends RowData>({
   header,
   className,
   style,
@@ -124,7 +292,9 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
 }: DataGridHeaderCellProps<TData>) {
   const columnIndex = useColumnIndex("DataGridHeaderCell")
   const grid = useGridContext("DataGridHeaderCell")
+  const layout = useLayoutContext("DataGridHeaderCell")
   const { column } = header
+  const rowSpan = layout.headerRowCount - column.depth
   const align = column.getDataTypeDefinition().align
   const sorted = column.getIsSorted()
   const sortCount = grid.atoms.sorting.get().length
@@ -133,31 +303,20 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
     : flexRender(column.columnDef.header, header.getContext())
   const pinned = column.getIsPinned()
   const canReorder = column.getCanReorder()
-  const dragged = useDndContext().active?.data.current
-  const otherRegion = isColumnDrag(dragged) && dragged.pinned !== pinned
-  const {
-    setNodeRef,
-    setActivatorNodeRef,
-    listeners,
-    isDragging,
-    isOver,
-    activeIndex,
-    index,
-  } = useSortable({
-    id: column.id,
-    data: {
-      type: "column",
-      columnId: column.id,
-      pinned,
-    } satisfies ColumnDragData,
-    disabled: { draggable: !canReorder, droppable: !canReorder || otherRegion },
-  })
-  const dropPosition =
-    isOver && isColumnDrag(dragged) && activeIndex !== index
-      ? activeIndex < index
-        ? "after"
-        : "before"
-      : undefined
+  const { dropPosition, accepts } = useColumnDrop(
+    column as unknown as GridColumn<RowData>,
+    pinned
+  )
+  const { setNodeRef, setActivatorNodeRef, listeners, isDragging } =
+    useSortable({
+      id: column.id,
+      data: {
+        type: "column",
+        columnId: column.id,
+        pinned,
+      } satisfies ColumnDragData,
+      disabled: { draggable: !canReorder, droppable: !canReorder || !accepts },
+    })
 
   const labelId = useId()
   const ownContent = children === undefined && !header.isPlaceholder
@@ -194,7 +353,7 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
         "flex items-center gap-1 overflow-hidden focus:outline-2 focus:-outline-offset-2 focus:outline-primary",
         align === "end" && "justify-end text-end",
         isDragging && "opacity-50",
-        pinned && "bg-muted",
+        (pinned || rowSpan > 1) && "bg-muted",
         pinnedEdgeClass,
         className
       )}
@@ -204,6 +363,10 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
         width: header.getSize(),
         boxSizing: "border-box",
         paddingInline: cellPaddingInline,
+        ...(rowSpan > 1 && {
+          height: `calc(100% + ${(rowSpan - 1) * layout.headerHeight}px)`,
+          marginTop: -(rowSpan - 1) * layout.headerHeight,
+        }),
         ...pinnedColumnStyle(column),
         ...style,
       }}
@@ -259,22 +422,57 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
       {ownContent && column.getCanConditionFilter() ? (
         <DataGridHeaderFilter header={header} />
       ) : null}
-      {dropPosition ? (
-        <span
-          aria-hidden
-          data-slot="data-grid-drop-indicator"
-          className="bg-primary"
-          style={{
-            position: "absolute",
-            top: 0,
-            bottom: 0,
-            width: 2,
-            [dropPosition === "after" ? "insetInlineEnd" : "insetInlineStart"]:
-              0,
-          }}
-        />
-      ) : null}
+      {dropPosition ? <DropIndicator position={dropPosition} /> : null}
       <DataGridColumnResizeHandle header={header} />
     </div>
   )
+}
+
+function DropIndicator({ position }: { position: "before" | "after" }) {
+  return (
+    <span
+      aria-hidden
+      data-slot="data-grid-drop-indicator"
+      className="bg-primary"
+      style={{
+        position: "absolute",
+        top: 0,
+        bottom: 0,
+        width: 2,
+        [position === "after" ? "insetInlineEnd" : "insetInlineStart"]: 0,
+      }}
+    />
+  )
+}
+
+function useColumnDrop(
+  column: GridColumn<RowData>,
+  pinned: ColumnDragData["pinned"]
+) {
+  const grid = useGridContext("DataGridHeaderCell")
+  const layout = useLayoutContext("DataGridHeaderCell")
+  const { active, over } = useDndContext()
+  const from = active?.data.current
+  if (!isColumnDrag(from)) return { accepts: true, dropPosition: undefined }
+  const source = grid.getColumn(from.columnId)
+  const accepts =
+    from.pinned === pinned &&
+    source !== undefined &&
+    getColumnDropUnit(source, column) !== undefined
+  const to = over?.data.current
+  const target = isColumnDrag(to) ? grid.getColumn(to.columnId) : undefined
+  const unit = source && target ? getColumnDropUnit(source, target) : undefined
+  if (!source || unit?.id !== column.id || unit === source) {
+    return { accepts, dropPosition: undefined }
+  }
+  const firstIndex = (of: GridColumn<RowData>) =>
+    Math.min(
+      ...of
+        .getLeafColumns()
+        .map((leaf) => layout.columns.indexOf(leaf))
+        .filter((index) => index >= 0)
+    )
+  const dropPosition: "before" | "after" =
+    firstIndex(source) < firstIndex(column) ? "after" : "before"
+  return { accepts, dropPosition }
 }

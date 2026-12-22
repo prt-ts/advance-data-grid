@@ -138,3 +138,9 @@ export {
   type FocusPosition,
   type Table_KeyboardNavigation,
 } from "@/headless/keyboard-navigation-feature"
+export {
+  columnGroupFeature,
+  type ColumnDef_ColumnGroup,
+  type ColumnGroupShow,
+  type Column_ColumnGroup,
+} from "@/headless/column-group-feature"

@@ -95,4 +95,10 @@ export const examples: readonly Example[] = [
     description:
       "Move through 100,000 orders with Excel's keys. One cell is in the tab order and focus follows it as it scrolls.",
   },
+  {
+    slug: "column-groups",
+    title: "Column Groups",
+    description:
+      "Headers over three levels: halves, quarters and months. Collapse a quarter to its total. Drag a group header to move its columns together; a month only moves within its quarter.",
+  },
 ]

@@ -146,24 +146,38 @@ export function DataGridRoot<TData extends RowData>({
   const columnIndexOf = (columnId: string) =>
     layout.columns.findIndex((column) => column.id === columnId)
 
-  const focusHeader = (index: number) => {
-    const column = layout.columns[index]
-    if (!column) return
+  // The header over leaf column `index` in header row `level`; a shallow leaf's header sits in a lower row.
+  const headerAt = (level: number, index: number, orBelow: boolean) => {
+    const root = scrollRef.current
+    if (!root) return null
+    for (let row = level; row <= layout.headerRowCount; row++) {
+      const headers = root.querySelectorAll<HTMLElement>(
+        `[role="row"][aria-rowindex="${row}"] [role="columnheader"]`
+      )
+      for (const header of headers) {
+        const start = Number(header.getAttribute("aria-colindex")) - 1
+        const span = Number(header.getAttribute("aria-colspan") ?? 1)
+        if (index >= start && index < start + span) return header
+      }
+      if (!orBelow) return null
+    }
+    return null
+  }
+
+  const focusHeader = (index: number, level = layout.headerRowCount) => {
+    if (!layout.columns[index]) return
     focus.setActive(false)
-    focus.requestHeader(column.id)
+    focus.requestHeader({ level, index })
     layout.scrollToColumn(index)
     focusRequestedHeader()
   }
 
   const focusRequestedHeader = () => {
-    const columnId = focus.takeHeader()
-    if (!columnId) return
-    const index = columnIndexOf(columnId)
-    const header = scrollRef.current?.querySelector<HTMLElement>(
-      `[role="columnheader"][aria-colindex="${index + 1}"]`
-    )
+    const request = focus.takeHeader()
+    if (!request) return
+    const header = headerAt(request.level, request.index, true)
     if (!header) {
-      focus.requestHeader(columnId)
+      focus.requestHeader(request)
       return
     }
     header.focus({ preventScroll: true })
@@ -177,8 +191,25 @@ export function DataGridRoot<TData extends RowData>({
   ) => {
     if (scrollRef.current?.querySelector("[data-dragging]")) return
     const index = Number(header.getAttribute("aria-colindex")) - 1
+    const span = Number(header.getAttribute("aria-colspan") ?? 1)
+    const level =
+      Number(header.closest('[role="row"]')?.getAttribute("aria-rowindex")) ||
+      layout.headerRowCount
+    const isGroup = header.hasAttribute("data-column-group")
     if (event.key === "Enter" || event.key === " ") {
       if (event.target !== header) return
+      if (isGroup) {
+        // Collapse or expand the group; Space on a reorderable group is dnd-kit's pick-up.
+        const toggle = header.querySelector<HTMLElement>(
+          '[data-slot="data-grid-column-group-toggle"]'
+        )
+        if (!toggle) return
+        event.preventDefault()
+        toggle.click()
+        // The group's header is drawn again over its new columns: focus it after the render.
+        focus.requestHeader({ level, index })
+        return
+      }
       // Sort with the key's modifiers (Shift/Ctrl/Cmd add columns).
       const column = layout.columns[index]
       const sort = column?.getCanSort()
@@ -209,7 +240,7 @@ export function DataGridRoot<TData extends RowData>({
       move === "left"
         ? index - 1
         : move === "right"
-          ? index + 1
+          ? index + span
           : move === "rowStart" || move === "dataLeft"
             ? 0
             : move === "rowEnd" || move === "dataRight"
@@ -217,11 +248,22 @@ export function DataGridRoot<TData extends RowData>({
               : undefined
     if (target !== undefined) {
       event.preventDefault()
-      focusHeader(Math.min(last, Math.max(0, target)))
+      focusHeader(Math.min(last, Math.max(0, target)), level)
+      return
+    }
+    if (move === "up") {
+      event.preventDefault()
+      for (let row = level - 1; row >= 1; row--) {
+        if (headerAt(row, index, false)) return focusHeader(index, row)
+      }
       return
     }
     if (move !== "down") return
     event.preventDefault()
+    if (level < layout.headerRowCount) {
+      focusHeader(index, level + 1)
+      return
+    }
     const row = layout.topRows[0] ?? layout.rows[0]
     const column = layout.columns[index]
     if (!row || !column) return
