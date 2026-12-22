@@ -18,7 +18,7 @@ export interface TableOptions_ColumnReordering {
 }
 
 export interface Table_ColumnReordering {
-  /** Moves a column to `toIndex` in `getAllLeafColumns()` order; locked columns keep their positions. */
+  /** Moves a column or Column Group to `toIndex` in `getAllLeafColumns()` order; locked columns keep their positions and groups stay together. */
   moveColumn: (columnId: string, toIndex: number) => void
 }
 
@@ -61,11 +61,16 @@ declare module "@tanstack/table-core" {
 
 interface ReorderableColumn {
   id: string
+  parent?: ReorderableColumn
+  columns: ReorderableColumn[]
   getCanReorder: () => boolean
+  getLeafColumns: () => ReorderableColumn[]
 }
 interface ReorderableTable {
   options: TableOptions_ColumnReordering
+  getAllColumns: () => ReorderableColumn[]
   getAllLeafColumns: () => ReorderableColumn[]
+  getColumn: (columnId: string) => ReorderableColumn | undefined
   setColumnOrder: (order: string[]) => void
 }
 
@@ -94,17 +99,70 @@ function moveColumnId(
   )
 }
 
+/** The target column, or its ancestor, that sits beside `source` in the same Column Group. */
+export function getColumnDropUnit<TColumn extends { parent?: TColumn }>(
+  source: TColumn,
+  target: TColumn
+): TColumn | undefined {
+  let unit: TColumn | undefined = target
+  while (unit && unit.parent !== source.parent) unit = unit.parent
+  return unit
+}
+
+/** Moves `sourceId` (a leaf or a Column Group) to the target leaf's place in `order`, keeping groups together. */
+export function reorderColumnIds(
+  table: unknown,
+  order: string[],
+  sourceId: string,
+  targetId: string
+): string[] | undefined {
+  const grid = table as ReorderableTable
+  const source = grid.getColumn(sourceId)
+  const target = grid.getColumn(targetId)
+  const unit = source && target && getColumnDropUnit(source, target)
+  if (!source || !unit) return undefined
+  const position = new Map(order.map((id, index) => [id, index]))
+  const at = (id: string) => position.get(id) ?? -1
+  const units = (source.parent?.columns ?? grid.getAllColumns())
+    .map((column) => ({
+      column,
+      leaves: column
+        .getLeafColumns()
+        .map((leaf) => leaf.id)
+        .filter((id) => position.has(id))
+        .sort((a, b) => at(a) - at(b)),
+    }))
+    .filter(({ leaves }) => leaves.length > 0)
+    .sort((a, b) => at(a.leaves[0]!) - at(b.leaves[0]!))
+  const moved = moveColumnId(
+    units.map(({ column }) => column),
+    source.id,
+    units.findIndex(({ column }) => column === unit)
+  )
+  if (!moved) return undefined
+  const leavesById = new Map(
+    units.map(({ column, leaves }) => [column.id, leaves])
+  )
+  const slots = units
+    .flatMap(({ leaves }) => leaves.map(at))
+    .sort((a, b) => a - b)
+  const leaves = moved.flatMap((id) => leavesById.get(id) ?? [])
+  const next = [...order]
+  slots.forEach((slot, index) => {
+    next[slot] = leaves[index] as string
+  })
+  return next
+}
+
 export const columnReorderingFeature: TableFeature = {
   constructTableAPIs: (table) => {
     const grid = table as unknown as ReorderableTable
     assignTableAPIs("columnReorderingFeature", table, {
       table_moveColumn: {
         fn: (columnId: string, toIndex: number) => {
-          const order = moveColumnId(
-            grid.getAllLeafColumns(),
-            columnId,
-            toIndex
-          )
+          const ids = grid.getAllLeafColumns().map((column) => column.id)
+          const target = ids[Math.max(0, Math.min(toIndex, ids.length - 1))]
+          const order = target && reorderColumnIds(grid, ids, columnId, target)
           if (order) grid.setColumnOrder(order)
         },
       },

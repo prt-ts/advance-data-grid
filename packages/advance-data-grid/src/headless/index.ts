@@ -61,3 +61,9 @@ export {
   type SortingState,
   type Updater,
 } from "@tanstack/react-table"
+export {
+  columnGroupFeature,
+  type ColumnDef_ColumnGroup,
+  type ColumnGroupShow,
+  type Column_ColumnGroup,
+} from "@/headless/column-group-feature"

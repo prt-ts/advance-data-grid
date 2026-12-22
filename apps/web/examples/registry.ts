@@ -53,4 +53,10 @@ export const examples: readonly Example[] = [
     description:
       "Rows with their own hierarchy, from sub-rows or a parent path. Expand, collapse and filter.",
   },
+  {
+    slug: "column-groups",
+    title: "Column Groups",
+    description:
+      "Headers over three levels: halves, quarters and months. Collapse a quarter to its total. Drag a group header to move its columns together; a month only moves within its quarter.",
+  },
 ]

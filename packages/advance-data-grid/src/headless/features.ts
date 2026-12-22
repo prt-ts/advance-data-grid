@@ -28,6 +28,7 @@ import {
 } from "@tanstack/react-table"
 
 import { cellFlashFeature } from "@/headless/cell-flash-feature"
+import { columnGroupFeature } from "@/headless/column-group-feature"
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
 import { columnReorderingFeature } from "@/headless/column-reordering-feature"
 import {
@@ -50,6 +51,7 @@ export const dataGridFeatures = tableFeatures({
   columnOrderingFeature,
   columnVisibilityFeature,
   columnReorderingFeature,
+  columnGroupFeature,
   cellFlashFeature,
   columnFilteringFeature,
   filteredRowModel: createFilteredRowModel(),
