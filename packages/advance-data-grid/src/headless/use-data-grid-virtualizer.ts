@@ -28,6 +28,8 @@ export interface DataGridVirtualizerOptions<TData extends RowData = RowData> {
 export interface DataGridVirtualizer<TData extends RowData> {
   rows: GridRow<TData>[]
   columns: GridColumn<TData>[]
+  /** While true, `virtualRows` index Loading Skeleton rows, not `rows`. */
+  loading: boolean
   virtualRows: VirtualItem[]
   virtualColumns: VirtualItem[]
   headerRowCount: number
@@ -49,14 +51,16 @@ export function useDataGridVirtualizer<TData extends RowData>(
   grid: DataGridInstance<TData, unknown>,
   {
     getScrollElement,
-    rowHeight = 36,
-    estimatedRowHeight = 36,
-    headerHeight = 40,
+    rowHeight = grid.getDensityMetrics().rowHeight,
+    estimatedRowHeight = grid.getDensityMetrics().rowHeight,
+    headerHeight = grid.getDensityMetrics().headerHeight,
     rowOverscan = 6,
     columnOverscan = 2,
   }: DataGridVirtualizerOptions<TData>
 ): DataGridVirtualizer<TData> {
   const rows = grid.getRowModel().rows
+  const loading = grid.getIsLoading()
+  const rowCount = loading ? grid.getSkeletonRowCount() : rows.length
   const startColumns = grid.getStartVisibleLeafColumns()
   const centerColumns = grid.getCenterVisibleLeafColumns()
   const endColumns = grid.getEndVisibleLeafColumns()
@@ -76,16 +80,17 @@ export function useDataGridVirtualizer<TData extends RowData>(
 
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual returns mutable instances
   const rowVirtualizer = useVirtualizer<HTMLElement, Element>({
-    count: rows.length,
+    count: rowCount,
     getScrollElement,
     estimateSize:
-      typeof rowHeight === "function"
+      typeof rowHeight === "function" && !loading
         ? (index) => {
             const row = rows[index]
             return row ? rowHeight(row) : estimatedRowHeight
           }
         : () => fixedRowHeight,
-    getItemKey: (index) => rows[index]?.id ?? index,
+    getItemKey: (index) =>
+      loading ? `skeleton-${index}` : (rows[index]?.id ?? index),
     overscan: rowOverscan,
     paddingStart: headerBlockHeight,
     scrollPaddingStart: headerBlockHeight,
@@ -136,6 +141,7 @@ export function useDataGridVirtualizer<TData extends RowData>(
   return {
     rows,
     columns,
+    loading,
     virtualRows: rowVirtualizer.getVirtualItems(),
     virtualColumns: columnVirtualizer.getVirtualItems(),
     headerRowCount,

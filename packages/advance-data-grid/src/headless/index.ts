@@ -31,6 +31,20 @@ export {
   type TableOptions_ColumnDataType,
 } from "@/headless/column-data-type-feature"
 export {
+  loadingSkeletonFeature,
+  type ColumnDef_LoadingSkeleton,
+  type DataGridEmptyReason,
+  type SkeletonCellContext,
+  type TableOptions_LoadingSkeleton,
+} from "@/headless/loading-skeleton-feature"
+export {
+  densityFeature,
+  densityMetrics,
+  type DataGridDensity,
+  type DensityMetrics,
+  type TableOptions_Density,
+} from "@/headless/density-feature"
+export {
   columnTextWrapFeature,
   type ColumnDef_ColumnTextWrap,
   type Column_ColumnTextWrap,
@@ -46,11 +60,22 @@ export {
   summarizeSparkline,
   type BuiltInDataType,
   type DataGridDataType,
+  type DataGridSkeletonKind,
   type DataTypeDefinition,
   type DataTypeFormatContext,
   type DataTypeRegistry,
   type FormatOptions,
 } from "@/headless/data-types"
+export {
+  rowSelectAllFeature,
+  type RowSelectAllCheckedState,
+  type RowSelectAllScope,
+  type RowSelectAllState,
+  type RowSelectionModel,
+  type TableOptions_RowSelectAll,
+  type TableState_RowSelectAll,
+  type Table_RowSelectAll,
+} from "@/headless/row-select-all-feature"
 export {
   columnReorderingFeature,
   type ColumnDef_ColumnReordering,
@@ -67,9 +92,12 @@ export {
 } from "@/headless/tree-data-feature"
 export {
   functionalUpdate,
+  type ColumnFilter,
+  type ColumnFiltersState,
   type ColumnOrderState,
   type ColumnSort,
   type ColumnVisibilityState,
+  type RowSelectionState,
   type SortingState,
   type Updater,
 } from "@tanstack/react-table"

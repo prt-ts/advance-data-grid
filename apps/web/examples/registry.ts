@@ -86,6 +86,24 @@ export const examples: readonly Example[] = [
     description:
       "Fixed, per-row and measured row heights. The Body column wraps its text.",
   },
+  {
+    slug: "column-sizing",
+    title: "Column sizing and density",
+    description:
+      "Drag a header edge to resize, double-click it to fit the content, and switch between compact, normal and comfortable density.",
+  },
+  {
+    slug: "row-selection",
+    title: "Row selection",
+    description:
+      "Tick rows, Shift-click a range, or select all rows or all rows matching the filter. Click a header to re-sort: the selection is kept.",
+  },
+  {
+    slug: "loading-and-empty-states",
+    title: "Loading and empty states",
+    description:
+      "The Loading Skeleton copies the real columns while rows load. Clear messages show when there are no rows or none match the filters.",
+  },
 ]
 
 export function examplesByGroup() {
