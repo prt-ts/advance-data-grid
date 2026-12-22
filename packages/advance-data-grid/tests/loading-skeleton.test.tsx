@@ -221,3 +221,34 @@ test("a single skeleton row can stand in for a row that hasn't loaded", async ()
   )
   await expect.element(grid).not.toHaveAttribute("aria-busy")
 })
+
+test.each([
+  ["compact", 28, "8px"],
+  ["comfortable", 48, "16px"],
+] as const)(
+  "the Loading Skeleton follows %s density",
+  async (density, rowHeight, padding) => {
+    const screen = await render(
+      <DataGrid
+        aria-label="Orders"
+        data={[]}
+        columns={columns}
+        density={density}
+        loading
+        style={{ height: 300, width: 700 }}
+      />
+    )
+    const grid = screen.getByRole("grid", { name: "Orders" })
+    await expect
+      .element(grid.getByRole("columnheader", { name: "Product" }))
+      .toBeVisible()
+    const cells = firstRowCells(grid.element() as HTMLElement)
+    const skeletonRow = cells[0]?.parentElement as HTMLElement
+
+    expect(skeletonRow.getBoundingClientRect().height).toBe(rowHeight)
+    expect(getComputedStyle(cells[0] as Element).paddingInlineStart).toBe(
+      padding
+    )
+    expect(cells[1]?.getAttribute("data-column-id")).toBe("product")
+  }
+)

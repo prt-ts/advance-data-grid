@@ -51,9 +51,9 @@ export function useDataGridVirtualizer<TData extends RowData>(
   grid: DataGridInstance<TData, unknown>,
   {
     getScrollElement,
-    rowHeight = 36,
-    estimatedRowHeight = 36,
-    headerHeight = 40,
+    rowHeight = grid.getDensityMetrics().rowHeight,
+    estimatedRowHeight = grid.getDensityMetrics().rowHeight,
+    headerHeight = grid.getDensityMetrics().headerHeight,
     rowOverscan = 6,
     columnOverscan = 2,
   }: DataGridVirtualizerOptions<TData>

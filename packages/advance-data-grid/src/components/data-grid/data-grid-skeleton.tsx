@@ -6,6 +6,7 @@ import type { ComponentProps, CSSProperties, ReactNode } from "react"
 import type { GridColumn } from "@/headless/features"
 import type { DataGridSkeletonKind } from "@/headless/data-types"
 import {
+  cellPaddingInline,
   ColumnIndexContext,
   useColumnIndex,
   useGridContext,
@@ -94,11 +95,12 @@ export function DataGridSkeletonCell<TData extends RowData = RowData>({
       role="gridcell"
       aria-colindex={columnIndex + 1}
       data-slot="data-grid-skeleton-cell"
+      data-column-id={column.id}
       data-skeleton={typeof custom === "function" ? "custom" : kind}
       data-pinned={pinned || undefined}
       data-pinned-edge={pinnedColumnEdge(column)}
       className={cn(
-        "flex items-center gap-2 overflow-hidden px-3",
+        "flex items-center gap-2 overflow-hidden",
         kind === "number" && "justify-end",
         pinned && "bg-background",
         pinnedEdgeClass,
@@ -107,6 +109,8 @@ export function DataGridSkeletonCell<TData extends RowData = RowData>({
       style={{
         flex: "none",
         width: column.getSize(),
+        boxSizing: "border-box",
+        paddingInline: cellPaddingInline,
         ...pinnedColumnStyle(column),
         ...style,
       }}

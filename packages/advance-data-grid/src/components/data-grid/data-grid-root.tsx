@@ -16,6 +16,7 @@ import {
 } from "@/components/data-grid/data-grid-context"
 import { DataGridDndContext } from "@/components/data-grid/data-grid-dnd"
 import { emptyMessages } from "@/components/data-grid/data-grid-empty-state"
+import { DataGridSortAnnouncer } from "@/components/data-grid/data-grid-sort-announcer"
 import { cn } from "@/lib/utils"
 
 export interface DataGridRootProps<TData extends RowData> extends Omit<
@@ -51,6 +52,7 @@ export function DataGridRoot<TData extends RowData>({
   const rowCount = layout.loading
     ? -1
     : layout.headerRowCount + (emptyReason ? 1 : layout.rows.length)
+  const density = grid.getDensityMetrics()
 
   return (
     <GridContext value={grid as unknown as AnyDataGrid}>
@@ -69,11 +71,19 @@ export function DataGridRoot<TData extends RowData>({
             }
             tabIndex={0}
             data-slot="data-grid"
+            data-density={grid.getDensity()}
             className={cn(
               "isolate rounded-lg border border-border bg-background text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
               className
             )}
-            style={{ position: "relative", overflow: "auto", ...style }}
+            style={
+              {
+                position: "relative",
+                overflow: "auto",
+                "--data-grid-cell-padding-inline": `${density.cellPaddingInline}px`,
+                ...style,
+              } as CSSProperties
+            }
             {...props}
           >
             <div
@@ -98,6 +108,7 @@ export function DataGridRoot<TData extends RowData>({
                 ? emptyMessages[emptyReason]
                 : ""}
           </div>
+          <DataGridSortAnnouncer grid={grid as unknown as AnyDataGrid} />
         </DataGridDndContext>
       </LayoutContext>
     </GridContext>

@@ -38,10 +38,23 @@ export {
   type TableOptions_LoadingSkeleton,
 } from "@/headless/loading-skeleton-feature"
 export {
+  densityFeature,
+  densityMetrics,
+  type DataGridDensity,
+  type DensityMetrics,
+  type TableOptions_Density,
+} from "@/headless/density-feature"
+export {
   columnTextWrapFeature,
   type ColumnDef_ColumnTextWrap,
   type Column_ColumnTextWrap,
 } from "@/headless/column-text-wrap-feature"
+export {
+  isMultiSortModifierEvent,
+  multiSortModifierFeature,
+  type MultiSortModifier,
+  type TableOptions_MultiSortModifier,
+} from "@/headless/multi-sort-modifier-feature"
 export {
   builtInDataTypes,
   summarizeSparkline,
