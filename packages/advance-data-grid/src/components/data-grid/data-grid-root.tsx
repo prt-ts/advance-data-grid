@@ -46,6 +46,12 @@ export function DataGridRoot<TData extends RowData>({
           role="grid"
           aria-rowcount={layout.headerRowCount + layout.rows.length}
           aria-colcount={layout.columns.length}
+          aria-multiselectable={
+            grid.options.enableRowSelection &&
+            grid.options.enableMultiRowSelection !== false
+              ? true
+              : undefined
+          }
           tabIndex={0}
           data-slot="data-grid"
           className={cn(

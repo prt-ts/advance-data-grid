@@ -17,4 +17,10 @@ export const examples: readonly Example[] = [
     description:
       "100,000 rows × 100 columns. Only the rows and columns on screen are drawn.",
   },
+  {
+    slug: "row-selection",
+    title: "Row selection",
+    description:
+      "Tick rows, Shift-click a range, or select all rows or all rows matching the filter. Selection survives sorting and filtering.",
+  },
 ]

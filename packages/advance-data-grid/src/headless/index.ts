@@ -32,3 +32,14 @@ export {
   type DataTypeRegistry,
   type FormatOptions,
 } from "@/headless/data-types"
+export {
+  rowSelectAllFeature,
+  type RowSelectAllCheckedState,
+  type RowSelectAllScope,
+  type RowSelectAllState,
+  type RowSelectionModel,
+  type TableOptions_RowSelectAll,
+  type TableState_RowSelectAll,
+  type Table_RowSelectAll,
+} from "@/headless/row-select-all-feature"
+export type { RowSelectionState } from "@tanstack/react-table"

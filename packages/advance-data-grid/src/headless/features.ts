@@ -1,6 +1,16 @@
 import {
+  columnFilteringFeature,
+  createFilteredRowModel,
+  filterFns,
+  rowSelectionFeature,
   columnSizingFeature,
   createColumnHelper,
+  createSortedRowModel,
+  rowSortingFeature,
+  sortFn_alphanumeric,
+  sortFn_basic,
+  sortFn_datetime,
+  sortFn_text,
   tableFeatures,
   type Cell,
   type CellData,
@@ -15,10 +25,24 @@ import {
 } from "@tanstack/react-table"
 
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
+import { rowSelectAllFeature } from "@/headless/row-select-all-feature"
 
 export const dataGridFeatures = tableFeatures({
+  columnFilteringFeature,
+  filteredRowModel: createFilteredRowModel(),
+  filterFns,
+  rowSelectionFeature,
+  rowSelectAllFeature,
   columnSizingFeature,
   columnDataTypeFeature,
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  sortFns: {
+    alphanumeric: sortFn_alphanumeric,
+    basic: sortFn_basic,
+    datetime: sortFn_datetime,
+    text: sortFn_text,
+  },
 })
 
 export type DataGridFeatures = typeof dataGridFeatures
