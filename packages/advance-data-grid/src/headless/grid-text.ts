@@ -1,3 +1,9 @@
+interface ColumnPosition {
+  column: string
+  position: number
+  count: number
+}
+
 // One key per user-visible string. Add new keys here; translations replace them via the `text` option.
 export const defaultDataGridText = {
   booleanTrue: "Yes",
@@ -19,6 +25,18 @@ export const defaultDataGridText = {
   }) =>
     `Trend of ${count === 1 ? "1 value" : `${count} values`} from ${first} to ${last}, low ${low}, high ${high}`,
   sparklineEmpty: "No trend values",
+  columnMoveInstructions:
+    "To move a column, focus its header and press space. Use the left and right arrow keys to choose its new place, then press space to drop it, or escape to cancel.",
+  columnPickedUp: ({ column, position, count }: ColumnPosition) =>
+    `Picked up column ${column}, position ${position} of ${count}.`,
+  columnOver: ({ column, position, count }: ColumnPosition) =>
+    `Column ${column} is over position ${position} of ${count}.`,
+  columnNotOver: ({ column }: { column: string }) =>
+    `Column ${column} is not over a column.`,
+  columnMoved: ({ column, position, count }: ColumnPosition) =>
+    `Column ${column} moved to position ${position} of ${count}.`,
+  columnMoveCancelled: ({ column }: { column: string }) =>
+    `Moving column ${column} was cancelled.`,
 }
 
 export type DataGridText = typeof defaultDataGridText

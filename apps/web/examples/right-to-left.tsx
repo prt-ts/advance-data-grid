@@ -31,6 +31,16 @@ const arabicText: Partial<DataGridText> = {
   sparklineSummary: ({ count, first, last, low, high }) =>
     `اتجاه من ${count} قيم من ${first} إلى ${last}، الأدنى ${low}، الأعلى ${high}`,
   sparklineEmpty: "لا توجد قيم",
+  columnMoveInstructions:
+    "لنقل عمود، ركّز على عنوانه واضغط مسافة. استخدم مفاتيح الأسهم لاختيار مكانه الجديد، ثم اضغط مسافة للإفلات أو Escape للإلغاء.",
+  columnPickedUp: ({ column, position, count }) =>
+    `تم التقاط العمود ${column}، الموضع ${position} من ${count}.`,
+  columnOver: ({ column, position, count }) =>
+    `العمود ${column} فوق الموضع ${position} من ${count}.`,
+  columnNotOver: ({ column }) => `العمود ${column} ليس فوق أي عمود.`,
+  columnMoved: ({ column, position, count }) =>
+    `نُقل العمود ${column} إلى الموضع ${position} من ${count}.`,
+  columnMoveCancelled: ({ column }) => `أُلغي نقل العمود ${column}.`,
 }
 
 function makeColumns(arabic: boolean): DataGridColumnDef<SampleRow>[] {
@@ -90,8 +100,8 @@ export function RightToLeftExample() {
       <p className="text-sm text-muted-foreground">
         In Arabic the Grid runs right to left: columns start at the right, the
         pinned Order column sticks to the right edge and horizontal scrolling is
-        mirrored. Built-in text (Yes/No, sort order) comes from the{" "}
-        <code>text</code> table.
+        mirrored. Built-in text (Yes/No, sort order, column move announcements)
+        comes from the <code>text</code> table.
       </p>
     </div>
   )

@@ -10,6 +10,7 @@ import {
   type DataGridText,
 } from "@prt-ts/advance-data-grid/headless"
 import { expect, test } from "vitest"
+import { userEvent } from "vitest/browser"
 import { render, renderHook } from "vitest-browser-react"
 
 import "./host-theme.css"
@@ -262,4 +263,44 @@ test("sparkline summaries come from the text table", async () => {
   await expect
     .element(screen.getByRole("img", { name: "Keine Werte" }))
     .toBeInTheDocument()
+})
+
+test("in a right-to-left grid the left arrow moves a header towards the end, announced in the grid's language", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      direction="rtl"
+      data={orders}
+      columns={columns.map((column) => ({ ...column, size: 100 }))}
+      text={{
+        columnMoved: ({ column, position, count }) =>
+          `Spalte ${column} an Position ${position} von ${count} verschoben.`,
+        columnMoveInstructions: "Leertaste drücken, um eine Spalte zu bewegen.",
+      }}
+      style={{ height: 300, width: 360 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Orders" })
+  const region = grid.getByRole("columnheader", { name: "Region" })
+  ;(region.element() as HTMLElement).focus()
+  await userEvent.keyboard("{ }")
+  await userEvent.keyboard("{ArrowLeft}")
+  await userEvent.keyboard("{ }")
+
+  await expect
+    .poll(() =>
+      grid
+        .getByRole("columnheader")
+        .elements()
+        .map((header) => header.textContent)
+    )
+    .toEqual(["Amount", "Region", "Paid"])
+  await expect
+    .poll(() => document.querySelector("[role=status]")?.textContent)
+    .toBe("Spalte Region an Position 2 von 3 verschoben.")
+  await expect
+    .element(grid)
+    .toHaveAccessibleDescription(
+      "Leertaste drücken, um eine Spalte zu bewegen."
+    )
 })
