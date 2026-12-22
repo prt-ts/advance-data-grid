@@ -35,6 +35,7 @@ export default defineConfig({
       "lucide-react",
       "@base-ui/react/button",
       "@base-ui/react/checkbox",
+      "@base-ui/react/menu",
       "class-variance-authority",
     ],
   },

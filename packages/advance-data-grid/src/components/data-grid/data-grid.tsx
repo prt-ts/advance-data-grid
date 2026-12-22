@@ -9,6 +9,10 @@ import {
   DataGridBody,
   type DataGridBodyProps,
 } from "@/components/data-grid/data-grid-body"
+import {
+  DataGridCsvExportMenu,
+  type DataGridCsvExportMenuProps,
+} from "@/components/data-grid/data-grid-csv-export-menu"
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
 import {
   createRowSelectionColumn,
@@ -30,7 +34,11 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     | "estimatedRowHeight"
     | "headerHeight"
   > &
-  Pick<DataGridBodyProps<TData>, "emptyState">
+  Pick<DataGridBodyProps<TData>, "emptyState"> & {
+    /** Shows a CSV export menu above the grid; an object sets its export options. */
+    csvExport?:
+      boolean | Omit<DataGridCsvExportMenuProps<TData>, "grid" | "children">
+  }
 
 export function DataGrid<TData extends RowData>({
   "aria-label": ariaLabel,
@@ -41,6 +49,7 @@ export function DataGrid<TData extends RowData>({
   estimatedRowHeight,
   headerHeight,
   emptyState,
+  csvExport,
   ...options
 }: DataGridProps<TData>) {
   const { columns, enableRowSelection } = options
@@ -53,7 +62,7 @@ export function DataGrid<TData extends RowData>({
     [columns, enableRowSelection]
   )
   const grid = useDataGrid({ ...options, columns: withSelection })
-  return (
+  const root = (
     <DataGridRoot
       grid={grid}
       aria-label={ariaLabel}
@@ -67,5 +76,15 @@ export function DataGrid<TData extends RowData>({
       <DataGridHeader />
       <DataGridBody<TData> emptyState={emptyState} />
     </DataGridRoot>
+  )
+  if (!csvExport) return root
+  return (
+    <>
+      <DataGridCsvExportMenu
+        grid={grid}
+        {...(csvExport === true ? {} : csvExport)}
+      />
+      {root}
+    </>
   )
 }

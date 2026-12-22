@@ -15,7 +15,7 @@ import {
   type AnyDataGrid,
 } from "@/components/data-grid/data-grid-context"
 import { DataGridDndContext } from "@/components/data-grid/data-grid-dnd"
-import { emptyMessages } from "@/components/data-grid/data-grid-empty-state"
+import { emptyMessage } from "@/components/data-grid/data-grid-empty-state"
 import { DataGridSortAnnouncer } from "@/components/data-grid/data-grid-sort-announcer"
 import { cn } from "@/lib/utils"
 
@@ -64,6 +64,7 @@ export function DataGridRoot<TData extends RowData>({
           <div
             ref={scrollRef}
             role={grid.getIsTreeData() ? "treegrid" : "grid"}
+            dir={grid.getDirection()}
             aria-rowcount={rowCount}
             aria-busy={layout.loading || undefined}
             aria-colcount={layout.columns.length}
@@ -112,9 +113,9 @@ export function DataGridRoot<TData extends RowData>({
             style={visuallyHidden}
           >
             {layout.loading
-              ? "Loading rows"
+              ? grid.getText().loadingRows
               : emptyReason
-                ? emptyMessages[emptyReason]
+                ? emptyMessage(grid, emptyReason)
                 : ""}
           </div>
           <DataGridSortAnnouncer grid={grid as unknown as AnyDataGrid} />

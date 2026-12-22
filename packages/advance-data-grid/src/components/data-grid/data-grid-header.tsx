@@ -175,7 +175,9 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
       }
       aria-description={
         sorted && sortCount > 1
-          ? `Sort order ${column.getSortIndex() + 1} of ${sortCount}`
+          ? grid
+              .getText()
+              .sortOrder({ index: column.getSortIndex() + 1, count: sortCount })
           : undefined
       }
       tabIndex={canReorder ? 0 : undefined}

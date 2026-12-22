@@ -50,6 +50,16 @@ export {
   type Column_ColumnTextWrap,
 } from "@/headless/column-text-wrap-feature"
 export {
+  gridTextFeature,
+  type TableOptions_GridText,
+} from "@/headless/grid-text-feature"
+export {
+  gridDirectionFeature,
+  type DataGridDirection,
+  type TableOptions_GridDirection,
+} from "@/headless/grid-direction-feature"
+export { defaultDataGridText, type DataGridText } from "@/headless/grid-text"
+export {
   isMultiSortModifierEvent,
   multiSortModifierFeature,
   type MultiSortModifier,
@@ -103,3 +113,22 @@ export {
   type SortingState,
   type Updater,
 } from "@tanstack/react-table"
+export {
+  getExportColumns,
+  getExportHeaderLabel,
+  getExportHeaderRows,
+  getExportRows,
+  getExportTable,
+  getExportValue,
+  type ExportHeaderCell,
+  type ExportOptions,
+  type ExportRowScope,
+  type ExportTable,
+  type ExportValue,
+} from "@/headless/export-table"
+export {
+  downloadCsv,
+  exportToCsv,
+  type CsvDownloadOptions,
+  type CsvExportOptions,
+} from "@/headless/csv-export"

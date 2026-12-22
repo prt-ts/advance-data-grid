@@ -34,7 +34,7 @@ export function DataGridRowCheckbox<TData extends RowData = RowData>({
     >
       {(selected) => (
         <Checkbox
-          aria-label="Select row"
+          aria-label={row.table.getText().selectRow}
           {...props}
           checked={selected}
           disabled={!row.getCanSelect()}
@@ -72,7 +72,11 @@ export function DataGridSelectAllCheckbox<TData extends RowData = RowData>({
     >
       {(state) => (
         <Checkbox
-          aria-label={filtered ? "Select all matching rows" : "Select all rows"}
+          aria-label={
+            filtered
+              ? grid.getText().selectAllMatchingRows
+              : grid.getText().selectAllRows
+          }
           {...props}
           checked={state === "all"}
           indeterminate={state === "some"}

@@ -28,6 +28,7 @@ export function DataGridRowExpander<TData extends RowData = RowData>({
   ...props
 }: DataGridRowExpanderProps<TData>) {
   const expanded = row.getIsExpanded()
+  const text = row.table.getText()
   return (
     <span
       data-slot="data-grid-row-expander"
@@ -45,7 +46,7 @@ export function DataGridRowExpander<TData extends RowData = RowData>({
         <Button
           variant="ghost"
           size="icon-xs"
-          aria-label={expanded ? "Collapse" : "Expand"}
+          aria-label={expanded ? text.collapseRow : text.expandRow}
           data-expanded={expanded || undefined}
           onClick={row.getToggleExpandedHandler()}
           style={{ flex: "none", width: toggleSize, height: toggleSize }}

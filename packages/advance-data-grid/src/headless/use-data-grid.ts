@@ -17,6 +17,7 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
       // First click sorts ascending for every data type.
       sortDescFirst: false,
       columnResizeMode: "onChange",
+      columnResizeDirection: options.direction ?? "ltr",
       // Tree Data filtering keeps the ancestors of matching rows.
       filterFromLeafRows: treeData,
       ...options,

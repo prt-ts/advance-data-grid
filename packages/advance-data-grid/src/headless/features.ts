@@ -44,6 +44,8 @@ import {
   treeDataFeature,
 } from "@/headless/tree-data-feature"
 import { columnTextWrapFeature } from "@/headless/column-text-wrap-feature"
+import { gridDirectionFeature } from "@/headless/grid-direction-feature"
+import { gridTextFeature } from "@/headless/grid-text-feature"
 import { multiSortModifierFeature } from "@/headless/multi-sort-modifier-feature"
 
 export const dataGridFeatures = tableFeatures({
@@ -58,6 +60,8 @@ export const dataGridFeatures = tableFeatures({
   rowPinningFeature,
   densityFeature,
   columnTextWrapFeature,
+  gridTextFeature,
+  gridDirectionFeature,
   rowSortingFeature,
   multiSortModifierFeature,
   sortedRowModel: createSortedRowModel(),

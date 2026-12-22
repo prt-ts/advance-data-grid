@@ -144,6 +144,7 @@ export function useDataGridVirtualizer<TData extends RowData>(
 
   const columnVirtualizer = useVirtualizer<HTMLElement, Element>({
     horizontal: true,
+    isRtl: grid.getDirection() === "rtl",
     rangeExtractor: columnRange,
     scrollPaddingStart: startWidth,
     scrollPaddingEnd: endWidth,

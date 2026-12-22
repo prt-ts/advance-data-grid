@@ -121,6 +121,20 @@ export const examples: readonly Example[] = [
     description:
       "Region, city and product merge down repeated values; subtotal rows span two columns. Scroll to see merges that start above the view.",
   },
+  {
+    slug: "right-to-left",
+    group: "Layout and language",
+    title: "Right to left and translation",
+    description:
+      "An Arabic Grid laid out right to left, with its built-in text replaced through the text table.",
+  },
+  {
+    slug: "csv-export",
+    group: "Export and charts",
+    title: "CSV export",
+    description:
+      "Export all, visible or selected rows to CSV, as displayed or raw, with or without hidden columns and Column Group headers. Preview the same export called from code.",
+  },
 ]
 
 export function examplesByGroup() {

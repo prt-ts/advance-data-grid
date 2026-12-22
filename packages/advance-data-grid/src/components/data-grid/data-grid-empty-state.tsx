@@ -10,6 +10,7 @@ import {
 } from "react"
 
 import type { DataGridInstance } from "@/headless/features"
+import type { DataGridText } from "@/headless/grid-text"
 import type { DataGridEmptyReason } from "@/headless/loading-skeleton-feature"
 import {
   useGridContext,
@@ -23,9 +24,12 @@ export interface DataGridEmptyStateContext<TData extends RowData = RowData> {
   clearFilters: () => void
 }
 
-export const emptyMessages: Record<DataGridEmptyReason, string> = {
-  "no-rows": "No rows",
-  "no-matches": "No rows match the filters",
+export function emptyMessage(
+  grid: { getText: () => DataGridText },
+  reason: DataGridEmptyReason
+) {
+  const text = grid.getText()
+  return reason === "no-matches" ? text.noMatchingRows : text.noRows
 }
 
 export interface DataGridEmptyStateProps extends Omit<
@@ -84,14 +88,14 @@ export function DataGridEmptyState({
       >
         {children ?? (
           <>
-            <span>{emptyMessages[reason]}</span>
+            <span>{emptyMessage(grid, reason)}</span>
             {reason === "no-matches" ? (
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => grid.clearAllFilters()}
               >
-                Clear filters
+                {grid.getText().clearFilters}
               </Button>
             ) : null}
           </>
