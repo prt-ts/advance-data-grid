@@ -5,6 +5,7 @@ import { createContext, use } from "react"
 
 import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import type { DataGridInstance, GridColumn } from "@/headless/features"
+import type { GridCellSpanIndex } from "@/headless/merged-cells"
 import type { ColumnWindow } from "@/components/data-grid/column-window"
 
 export const cellPaddingInline = "var(--data-grid-cell-padding-inline, 12px)"
@@ -25,9 +26,26 @@ export interface RowPosition extends ColumnWindow {
   measureElement: ((node: Element | null) => void) | undefined
   minHeight: number
   columns: GridColumn<RowData>[]
+  isFirstRendered: boolean
+  spanIndex: GridCellSpanIndex<RowData>
+  /** This row's position in `spanIndex.rows`. */
+  spanRowIndex: number
+  /** Height of `count` rows starting at row `index`. */
+  getRowsHeight: (index: number, count: number) => number
+  stickyTop: number
 }
 export const RowPositionContext = createContext<RowPosition | null>(null)
 export const ColumnIndexContext = createContext<number>(-1)
+
+export interface CellSpan {
+  rowSpan: number
+  colSpan: number
+  width: number
+  height: number
+  rowHeight: number
+  stickyTop: number
+}
+export const CellSpanContext = createContext<CellSpan | null>(null)
 
 function required<T>(value: T | null, part: string): T {
   if (value === null) {

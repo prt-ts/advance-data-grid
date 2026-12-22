@@ -66,6 +66,20 @@ export function renderColumnWindow(
   return nodes
 }
 
+export function renderColumnRanges(
+  window: ColumnWindow,
+  columnCount: number,
+  renderRange: (first: number, last: number) => ReactNode[]
+): ReactNode[] {
+  return [
+    ...renderRange(0, window.startCount - 1),
+    gap("leading-gap", window.leadingGap),
+    ...renderRange(window.firstCenter, window.lastCenter),
+    gap("trailing-gap", window.trailingGap),
+    ...renderRange(columnCount - window.endCount, columnCount - 1),
+  ]
+}
+
 export function pinnedColumnStyle<TData extends RowData>(
   column: GridColumn<TData>
 ): CSSProperties | undefined {
@@ -73,7 +87,8 @@ export function pinnedColumnStyle<TData extends RowData>(
   if (!pinned) return undefined
   return {
     position: "sticky",
-    zIndex: 1,
+    // above merged centre cells (1); pinned merged cells use 3
+    zIndex: 2,
     ...(pinned === "start"
       ? { insetInlineStart: column.getStart("start") }
       : { insetInlineEnd: column.getAfter("end") }),
