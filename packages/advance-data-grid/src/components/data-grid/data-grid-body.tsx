@@ -1,7 +1,13 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import { memo, useMemo, type ComponentProps, type ReactNode } from "react"
+import {
+  memo,
+  useCallback,
+  useMemo,
+  type ComponentProps,
+  type ReactNode,
+} from "react"
 
 import type { DataGridInstance, GridColumn, GridRow } from "@/headless/features"
 import type { PinnedRowsLayout } from "@/headless/use-data-grid-virtualizer"
@@ -59,11 +65,35 @@ export function DataGridBody<TData extends RowData = RowData>({
   const bodyHeight = layout.totalHeight - headerBlockHeight
   const centerStart = layout.headerRowCount + layout.topRows.length
   const bottomStart = centerStart + layout.rows.length
+  const firstRow = layout.virtualRows[0]?.index
+  const spanIndex =
+    grid.getCellSpanIndex() as unknown as RowPosition["spanIndex"]
+  // positions in the span index run top rows, then centre rows, then bottom rows
+  const centerSpanStart = layout.topRows.length
+  const bottomSpanStart = centerSpanStart + layout.rows.length
+  const { rowVirtualizer } = layout
+  const getRowsHeight = useCallback(
+    (index: number, count: number) => {
+      const measured = rowVirtualizer.measurementsCache
+      const top = measured[index]
+      const bottom = measured[index + count - 1]
+      return top && bottom ? bottom.end - top.start : 0
+    },
+    [rowVirtualizer]
+  )
+  const getTopRowsHeight = usePinnedRowsHeight(layout.topLayout)
+  const getBottomRowsHeight = usePinnedRowsHeight(layout.bottomLayout)
+  const spanLayout =
+    layout.measureRows && Object.keys(spanIndex.rowSpans).length > 0
+      ? layout.totalHeight
+      : 0
 
   const pinnedRows = (
     rows: GridRow<RowData>[],
     pinned: PinnedRowsLayout,
-    firstAriaIndex: number
+    firstAriaIndex: number,
+    firstSpanIndex: number,
+    getPinnedRowsHeight: RowPosition["getRowsHeight"]
   ) =>
     rows.map((row, i) => (
       <RowSlot
@@ -78,6 +108,12 @@ export function DataGridBody<TData extends RowData = RowData>({
         size={pinned.sizes[i] ?? 0}
         measureElement={pinned.measureElement}
         minHeight={layout.estimatedRowHeight}
+        isFirstRendered={false}
+        spanIndex={spanIndex}
+        spanRowIndex={firstSpanIndex + i}
+        getRowsHeight={getPinnedRowsHeight}
+        stickyTop={headerBlockHeight}
+        spanLayout={spanLayout}
         {...columnWindow}
       />
     ))
@@ -86,7 +122,7 @@ export function DataGridBody<TData extends RowData = RowData>({
     <div
       role="rowgroup"
       data-slot="data-grid-body"
-      style={{ height: bodyHeight, ...style }}
+      style={{ height: bodyHeight, isolation: "isolate", ...style }}
       {...props}
     >
       {layout.loading ? null : renderEmptyState(grid, emptyState)}
@@ -98,11 +134,18 @@ export function DataGridBody<TData extends RowData = RowData>({
           style={{
             position: "sticky",
             top: headerBlockHeight,
-            zIndex: 1,
+            // above the body's cell scale (merged 1, pinned 2, pinned merged 3)
+            zIndex: 4,
             height: topHeight,
           }}
         >
-          {pinnedRows(layout.topRows, layout.topLayout, layout.headerRowCount)}
+          {pinnedRows(
+            layout.topRows,
+            layout.topLayout,
+            layout.headerRowCount,
+            0,
+            getTopRowsHeight
+          )}
         </div>
       ) : null}
       {layout.virtualRows.map((virtualRow) => {
@@ -122,6 +165,12 @@ export function DataGridBody<TData extends RowData = RowData>({
             measureElement={measureElement}
             minHeight={layout.estimatedRowHeight}
             selected={row?.getIsSelected() ?? false}
+            isFirstRendered={virtualRow.index === firstRow}
+            spanIndex={spanIndex}
+            spanRowIndex={centerSpanStart + virtualRow.index}
+            getRowsHeight={getRowsHeight}
+            stickyTop={headerBlockHeight + topHeight}
+            spanLayout={spanLayout}
             {...columnWindow}
           />
         )
@@ -136,16 +185,36 @@ export function DataGridBody<TData extends RowData = RowData>({
             style={{
               position: "sticky",
               bottom: 0,
-              zIndex: 1,
+              zIndex: 4,
               height: bottomHeight,
             }}
           >
-            {pinnedRows(layout.bottomRows, layout.bottomLayout, bottomStart)}
+            {pinnedRows(
+              layout.bottomRows,
+              layout.bottomLayout,
+              bottomStart,
+              bottomSpanStart,
+              getBottomRowsHeight
+            )}
           </div>
         </>
       ) : null}
     </div>
   )
+}
+
+function usePinnedRowsHeight(
+  pinned: PinnedRowsLayout
+): RowPosition["getRowsHeight"] {
+  const sizes = pinned.sizes.join()
+  return useMemo(() => {
+    const heights = sizes ? sizes.split(",").map(Number) : []
+    return (index, count) => {
+      let total = 0
+      for (let i = index; i < index + count; i++) total += heights[i] ?? 0
+      return total
+    }
+  }, [sizes])
 }
 
 function renderedColumnSizes(
@@ -169,6 +238,8 @@ interface RowSlotProps extends RowPosition {
   columnSizes: string
   // Busts the memo only; row objects keep identity across selection changes.
   selected: boolean
+  // re-renders rows drawing merged cells when measured row heights change
+  spanLayout: number
 }
 
 const RowSlot = memo(function RowSlot({
@@ -189,6 +260,11 @@ const RowSlot = memo(function RowSlot({
   leadingGap,
   trailingGap,
   selected: _selected,
+  isFirstRendered,
+  spanIndex,
+  spanRowIndex,
+  getRowsHeight,
+  stickyTop,
 }: RowSlotProps) {
   const position = useMemo(
     () => ({
@@ -205,6 +281,11 @@ const RowSlot = memo(function RowSlot({
       lastCenter,
       leadingGap,
       trailingGap,
+      isFirstRendered,
+      spanIndex,
+      spanRowIndex,
+      getRowsHeight,
+      stickyTop,
     }),
     [
       index,
@@ -220,6 +301,11 @@ const RowSlot = memo(function RowSlot({
       lastCenter,
       leadingGap,
       trailingGap,
+      isFirstRendered,
+      spanIndex,
+      spanRowIndex,
+      getRowsHeight,
+      stickyTop,
     ]
   )
   return (

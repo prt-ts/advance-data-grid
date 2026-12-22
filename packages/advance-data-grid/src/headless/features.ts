@@ -1,4 +1,6 @@
 import {
+  cellSelectionFeature,
+  cellSpanningFeature,
   columnFilteringFeature,
   columnPinningFeature,
   columnResizingFeature,
@@ -65,6 +67,8 @@ export const dataGridFeatures = tableFeatures({
     datetime: sortFn_datetime,
     text: sortFn_text,
   },
+  cellSelectionFeature,
+  cellSpanningFeature,
   columnOrderingFeature,
   columnVisibilityFeature,
   columnReorderingFeature,

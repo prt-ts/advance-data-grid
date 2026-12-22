@@ -8,13 +8,18 @@ import {
   type Ref,
 } from "react"
 
-import type { GridCell, GridRow } from "@/headless/features"
+import type { GridCell, GridColumn, GridRow } from "@/headless/features"
 import {
+  getRowCellSlots,
+  type GridCellSpanIndex,
+} from "@/headless/merged-cells"
+import {
+  CellSpanContext,
   ColumnIndexContext,
   useRowPosition,
 } from "@/components/data-grid/data-grid-context"
 import { DataGridCell } from "@/components/data-grid/data-grid-cell"
-import { renderColumnWindow } from "@/components/data-grid/column-window"
+import { renderColumnRanges } from "@/components/data-grid/column-window"
 import { cn } from "@/lib/utils"
 
 export interface DataGridRowProps<TData extends RowData = RowData> extends Omit<
@@ -40,7 +45,15 @@ export function DataGridRow<TData extends RowData = RowData>({
   ) => ReactNode
   const position = useRowPosition("DataGridRow")
   const treeData = row.table.getIsTreeData()
-  const cells = row.getAllCellsByColumnId()
+  const columns = position.columns as unknown as GridColumn<TData>[]
+  const spanIndex = position.spanIndex as unknown as GridCellSpanIndex<TData>
+  const widthOf = (first: number, count: number) => {
+    let total = 0
+    for (let c = first; c < first + count; c++) {
+      total += columns[c]?.getSize() ?? 0
+    }
+    return total
+  }
   const measureElement = position.measureElement
   const rowRef = useMergedRef(ref, measureElement)
   const selectable = row.getCanSelect()
@@ -68,25 +81,65 @@ export function DataGridRow<TData extends RowData = RowData>({
           style={{
             display: "flex",
             position: "absolute",
-            top: 0,
+            // top, not transform: keeps pinned and merged cells in one stacking context
+            top: position.start,
             insetInlineStart: 0,
             minWidth: "100%",
             height: measureElement ? undefined : position.size,
             minHeight: measureElement ? position.minHeight : undefined,
-            transform: `translateY(${position.start}px)`,
             ...style,
           }}
           {...props}
         >
-          {renderColumnWindow(position, position.columns, (column, index) => {
-            const cell = cells[column.id] as GridCell<TData> | undefined
-            if (!cell) return null
-            return (
-              <ColumnIndexContext key={cell.id} value={index}>
-                {render(cell)}
-              </ColumnIndexContext>
-            )
-          })}
+          {renderColumnRanges(position, columns.length, (first, last) =>
+            getRowCellSlots({
+              row,
+              rowIndex: position.spanRowIndex,
+              columns,
+              firstColumn: first,
+              lastColumn: last,
+              isFirstRenderedRow: position.isFirstRendered,
+              spanIndex,
+            }).map((slot) => {
+              if (slot.kind === "covered") {
+                return (
+                  <div
+                    key={`covered-${slot.columnIndex}`}
+                    aria-hidden
+                    data-slot="data-grid-covered-cell"
+                    style={{
+                      flex: "none",
+                      width: widthOf(slot.columnIndex, 1),
+                    }}
+                  />
+                )
+              }
+              const content = (
+                <ColumnIndexContext key={slot.cell.id} value={slot.columnIndex}>
+                  {render(slot.cell)}
+                </ColumnIndexContext>
+              )
+              if (slot.rowSpan === 1 && slot.colSpan === 1) return content
+              return (
+                <CellSpanContext
+                  key={slot.cell.id}
+                  value={{
+                    rowSpan: slot.rowSpan,
+                    colSpan: slot.colSpan,
+                    width: widthOf(slot.columnIndex, slot.colSpan),
+                    height: position.getRowsHeight(
+                      position.index,
+                      slot.rowSpan
+                    ),
+                    rowHeight: position.size,
+                    stickyTop: position.stickyTop,
+                  }}
+                >
+                  {content}
+                </CellSpanContext>
+              )
+            })
+          )}
         </div>
       )}
     </Subscribe>
