@@ -1,0 +1,97 @@
+export type BuiltInDataType =
+  | "text"
+  | "number"
+  | "currency"
+  | "percent"
+  | "date"
+  | "datetime"
+  | "boolean"
+  | "select"
+
+export type DataGridDataType = BuiltInDataType | (string & {})
+
+export type FormatOptions = Intl.NumberFormatOptions &
+  Intl.DateTimeFormatOptions
+
+export interface DataTypeFormatContext {
+  locale: string | undefined
+  formatOptions: FormatOptions | undefined
+}
+
+export interface DataTypeDefinition {
+  format: (value: unknown, context: DataTypeFormatContext) => string
+  align?: "start" | "end"
+}
+
+export type DataTypeRegistry = Record<string, DataTypeDefinition>
+
+const formatters = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat>()
+
+function cached<T extends Intl.NumberFormat | Intl.DateTimeFormat>(
+  kind: string,
+  locale: string | undefined,
+  options: FormatOptions,
+  create: () => T
+): T {
+  const key = `${kind}|${locale ?? ""}|${JSON.stringify(options)}`
+  let formatter = formatters.get(key)
+  if (!formatter) {
+    formatter = create()
+    formatters.set(key, formatter)
+  }
+  return formatter as T
+}
+
+const isBlank = (value: unknown) =>
+  value === null || value === undefined || value === ""
+
+function numberType(defaults: FormatOptions): DataTypeDefinition {
+  return {
+    align: "end",
+    format: (value, { locale, formatOptions }) => {
+      if (isBlank(value)) return ""
+      const number = Number(value)
+      if (Number.isNaN(number)) return String(value)
+      const options = { ...defaults, ...formatOptions }
+      return cached(
+        "number",
+        locale,
+        options,
+        () => new Intl.NumberFormat(locale, options)
+      ).format(number)
+    },
+  }
+}
+
+function dateType(defaults: FormatOptions): DataTypeDefinition {
+  return {
+    format: (value, { locale, formatOptions }) => {
+      if (isBlank(value)) return ""
+      const date =
+        value instanceof Date ? value : new Date(value as string | number)
+      if (Number.isNaN(date.getTime())) return String(value)
+      const options = { ...defaults, ...formatOptions }
+      return cached(
+        "date",
+        locale,
+        options,
+        () => new Intl.DateTimeFormat(locale, options)
+      ).format(date)
+    },
+  }
+}
+
+const asText = (value: unknown) => (isBlank(value) ? "" : String(value))
+
+export const builtInDataTypes: Record<BuiltInDataType, DataTypeDefinition> = {
+  text: { format: asText },
+  number: numberType({}),
+  currency: numberType({ style: "currency", currency: "USD" }),
+  percent: numberType({ style: "percent", maximumFractionDigits: 2 }),
+  date: dateType({ dateStyle: "medium" }),
+  datetime: dateType({ dateStyle: "medium", timeStyle: "short" }),
+  boolean: {
+    format: (value) => (isBlank(value) ? "" : value ? "Yes" : "No"),
+  },
+  select: { format: asText },
+}

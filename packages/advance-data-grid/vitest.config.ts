@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url"
+import tailwindcss from "@tailwindcss/vite"
 import { playwright } from "@vitest/browser-playwright"
 import { defineConfig } from "vitest/config"
 
@@ -8,6 +9,7 @@ const src = (path: string) =>
 const serverTests = "tests/formulas/**"
 
 export default defineConfig({
+  plugins: [tailwindcss()],
   resolve: {
     alias: [
       { find: /^@prt-ts\/advance-data-grid$/, replacement: src("index.ts") },
@@ -16,6 +18,18 @@ export default defineConfig({
         replacement: src("$1/index.ts"),
       },
       { find: /^@\//, replacement: src("") },
+    ],
+  },
+  optimizeDeps: {
+    include: [
+      "react",
+      "react-dom",
+      "react-dom/client",
+      "react/jsx-runtime",
+      "react/jsx-dev-runtime",
+      "@tanstack/react-table",
+      "@tanstack/react-virtual",
+      "vitest-browser-react",
     ],
   },
   test: {

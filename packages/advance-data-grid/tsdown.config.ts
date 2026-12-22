@@ -14,6 +14,7 @@ export default defineConfig({
   dts: true,
   unbundle: true,
   fixedExtension: false,
+  deps: { neverBundle: [/^@tanstack\//] },
   alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   copy: [{ from: "src/styles/theme.css", to: "dist" }],
 })

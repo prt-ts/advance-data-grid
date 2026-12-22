@@ -1,12 +1,49 @@
 "use client"
 
-import type { ComponentProps } from "react"
+import type { RowData } from "@tanstack/react-table"
 
-export type DataGridProps = Pick<
-  ComponentProps<"div">,
-  "aria-label" | "aria-labelledby" | "className"
->
+import type { DataGridOptions } from "@/headless/features"
+import { useDataGrid } from "@/headless/use-data-grid"
+import { DataGridBody } from "@/components/data-grid/data-grid-body"
+import { DataGridHeader } from "@/components/data-grid/data-grid-header"
+import {
+  DataGridRoot,
+  type DataGridRootProps,
+} from "@/components/data-grid/data-grid-root"
 
-export function DataGrid(props: DataGridProps) {
-  return <div role="grid" {...props} />
+export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
+  Pick<
+    DataGridRootProps<TData>,
+    | "aria-label"
+    | "aria-labelledby"
+    | "className"
+    | "style"
+    | "rowHeight"
+    | "headerHeight"
+  >
+
+export function DataGrid<TData extends RowData>({
+  "aria-label": ariaLabel,
+  "aria-labelledby": ariaLabelledBy,
+  className,
+  style,
+  rowHeight,
+  headerHeight,
+  ...options
+}: DataGridProps<TData>) {
+  const grid = useDataGrid(options)
+  return (
+    <DataGridRoot
+      grid={grid}
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy}
+      className={className}
+      style={style}
+      rowHeight={rowHeight}
+      headerHeight={headerHeight}
+    >
+      <DataGridHeader />
+      <DataGridBody />
+    </DataGridRoot>
+  )
 }
