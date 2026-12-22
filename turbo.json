@@ -30,6 +30,11 @@
     },
     "@prt-ts/advance-data-grid#test": {
       "dependsOn": ["^build", "build"]
+    },
+    "web#benchmark": {
+      "dependsOn": ["build"],
+      "cache": false,
+      "passThroughEnv": ["CI", "GITHUB_STEP_SUMMARY", "BENCHMARK_CPU_THROTTLE"]
     }
   }
 }

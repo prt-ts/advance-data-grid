@@ -10,7 +10,8 @@
     "lint": "eslint --max-warnings=0",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
-    "test": "playwright test"
+    "test": "playwright test",
+    "benchmark": "playwright test -c playwright.benchmark.config.ts"
   },
   "dependencies": {
     "@prt-ts/advance-data-grid": "*",
