@@ -71,4 +71,10 @@ export const examples: readonly Example[] = [
     description:
       "Tick rows, Shift-click a range, or select all rows or all rows matching the filter. Click a header to re-sort: the selection is kept.",
   },
+  {
+    slug: "csv-export",
+    title: "CSV export",
+    description:
+      "Export all, visible or selected rows to CSV, as displayed or raw, with or without hidden columns and Column Group headers. Preview the same export called from code.",
+  },
 ]
