@@ -30,6 +30,12 @@ export const examples: readonly Example[] = [
       "Pin columns to the start or end. Pinned columns stay put while the middle scrolls sideways.",
   },
   {
+    slug: "row-pinning",
+    title: "Row pinning",
+    description:
+      "Pin rows to the top or bottom. Pinned rows stay visible while the rest scroll and keep their place when sorted.",
+  },
+  {
     slug: "sparklines",
     title: "Sparklines",
     description:

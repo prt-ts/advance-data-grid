@@ -4,6 +4,7 @@ import type { RowData } from "@tanstack/react-table"
 import { memo, useMemo, type ComponentProps, type ReactNode } from "react"
 
 import type { DataGridInstance, GridColumn, GridRow } from "@/headless/features"
+import type { PinnedRowsLayout } from "@/headless/use-data-grid-virtualizer"
 import {
   RowPositionContext,
   useGridContext,
@@ -34,6 +35,7 @@ const renderRow = (row: GridRow<RowData>) => <DataGridRow row={row} />
 export function DataGridBody<TData extends RowData = RowData>({
   children,
   emptyState,
+  style,
   ...props
 }: DataGridBodyProps<TData>) {
   const grid = useGridContext("DataGridBody") as unknown as DataGridInstance<
@@ -43,14 +45,66 @@ export function DataGridBody<TData extends RowData = RowData>({
   const render = (children ?? renderRow) as RowSlotProps["render"]
   const layout = useLayoutContext("DataGridBody")
   const window = getColumnWindow(layout)
-  const columnSizes = renderedColumnSizes(window, layout.columns)
+  const columnWindow = {
+    columns: layout.columns,
+    ...window,
+    columnSizes: renderedColumnSizes(window, layout.columns),
+  }
   const measureElement = layout.measureRows
     ? layout.rowVirtualizer.measureElement
     : undefined
+  const headerBlockHeight = layout.headerHeight * layout.headerRowCount
+  const topHeight = layout.topLayout.height
+  const bottomHeight = layout.bottomLayout.height
+  const bodyHeight = layout.totalHeight - headerBlockHeight
+  const centerStart = layout.headerRowCount + layout.topRows.length
+  const bottomStart = centerStart + layout.rows.length
+
+  const pinnedRows = (
+    rows: GridRow<RowData>[],
+    pinned: PinnedRowsLayout,
+    firstAriaIndex: number
+  ) =>
+    rows.map((row, i) => (
+      <RowSlot
+        key={row.id}
+        row={row}
+        expanded={row.getIsExpanded()}
+        selected={row.getIsSelected()}
+        render={render}
+        index={i}
+        ariaRowIndex={firstAriaIndex + i + 1}
+        start={pinned.starts[i] ?? 0}
+        size={pinned.sizes[i] ?? 0}
+        measureElement={pinned.measureElement}
+        minHeight={layout.estimatedRowHeight}
+        {...columnWindow}
+      />
+    ))
 
   return (
-    <div role="rowgroup" data-slot="data-grid-body" {...props}>
+    <div
+      role="rowgroup"
+      data-slot="data-grid-body"
+      style={{ height: bodyHeight, ...style }}
+      {...props}
+    >
       {layout.loading ? null : renderEmptyState(grid, emptyState)}
+      {layout.topRows.length > 0 ? (
+        <div
+          data-slot="data-grid-pinned-rows"
+          data-position="top"
+          className="bg-background shadow-sm"
+          style={{
+            position: "sticky",
+            top: headerBlockHeight,
+            zIndex: 1,
+            height: topHeight,
+          }}
+        >
+          {pinnedRows(layout.topRows, layout.topLayout, layout.headerRowCount)}
+        </div>
+      ) : null}
       {layout.virtualRows.map((virtualRow) => {
         const row = layout.loading ? null : layout.rows[virtualRow.index]
         if (row === undefined) return null
@@ -62,18 +116,34 @@ export function DataGridBody<TData extends RowData = RowData>({
             expanded={row?.getIsExpanded() ?? false}
             render={render}
             index={virtualRow.index}
-            ariaRowIndex={layout.headerRowCount + virtualRow.index + 1}
+            ariaRowIndex={centerStart + virtualRow.index + 1}
             start={virtualRow.start}
             size={virtualRow.size}
             measureElement={measureElement}
             minHeight={layout.estimatedRowHeight}
-            columns={layout.columns}
             selected={row?.getIsSelected() ?? false}
-            {...window}
-            columnSizes={columnSizes}
+            {...columnWindow}
           />
         )
       })}
+      {layout.bottomRows.length > 0 ? (
+        <>
+          <div style={{ height: bodyHeight - topHeight - bottomHeight }} />
+          <div
+            data-slot="data-grid-pinned-rows"
+            data-position="bottom"
+            className="bg-background shadow-sm"
+            style={{
+              position: "sticky",
+              bottom: 0,
+              zIndex: 1,
+              height: bottomHeight,
+            }}
+          >
+            {pinnedRows(layout.bottomRows, layout.bottomLayout, bottomStart)}
+          </div>
+        </>
+      ) : null}
     </div>
   )
 }

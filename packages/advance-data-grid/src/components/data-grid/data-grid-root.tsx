@@ -51,7 +51,10 @@ export function DataGridRoot<TData extends RowData>({
   const emptyReason = grid.getEmptyReason()
   const rowCount = layout.loading
     ? -1
-    : layout.headerRowCount + (emptyReason ? 1 : layout.rows.length)
+    : layout.headerRowCount +
+      (emptyReason
+        ? 1
+        : layout.topRows.length + layout.rows.length + layout.bottomRows.length)
   const density = grid.getDensityMetrics()
 
   return (
