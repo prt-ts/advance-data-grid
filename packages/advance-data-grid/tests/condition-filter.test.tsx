@@ -402,3 +402,29 @@ test("typing in a header's filter neither sorts nor moves the column", async () 
     .element(grid.getByRole("columnheader", { name: "Name" }))
     .not.toHaveAttribute("aria-sort")
 })
+
+test("a column with its own filter function has no Condition Filter button", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Products"
+      data={products}
+      columns={[
+        {
+          accessorKey: "name",
+          header: "Name",
+          filterFn: (row, id, value: string) =>
+            String(row.getValue(id)).startsWith(value),
+        },
+        productColumns[1]!,
+      ]}
+      style={{ height: 400, width: 700 }}
+    />
+  )
+
+  await expect
+    .element(screen.getByRole("button", { name: "Filter Stock", exact: true }))
+    .toBeVisible()
+  expect(
+    screen.getByRole("button", { name: "Filter Name", exact: true }).query()
+  ).toBeNull()
+})

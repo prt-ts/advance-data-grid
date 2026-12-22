@@ -5,9 +5,11 @@ import {
   columnSizingFeature,
   columnVisibilityFeature,
   createColumnHelper,
+  createExpandedRowModel,
   createFilteredRowModel,
   createSortedRowModel,
   globalFilteringFeature,
+  rowExpandingFeature,
   rowSortingFeature,
   sortFn_alphanumeric,
   sortFn_basic,
@@ -26,10 +28,15 @@ import {
   type TableState,
 } from "@tanstack/react-table"
 
+import { cellFlashFeature } from "@/headless/cell-flash-feature"
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
 import { columnReorderingFeature } from "@/headless/column-reordering-feature"
 import { conditionFilterFeature } from "@/headless/condition-filter-feature"
 import { quickSearchFeature } from "@/headless/quick-search-feature"
+import {
+  createTreeDataCoreRowModel,
+  treeDataFeature,
+} from "@/headless/tree-data-feature"
 
 export const dataGridFeatures = tableFeatures({
   columnSizingFeature,
@@ -46,11 +53,16 @@ export const dataGridFeatures = tableFeatures({
   columnOrderingFeature,
   columnVisibilityFeature,
   columnReorderingFeature,
+  cellFlashFeature,
   columnFilteringFeature,
   globalFilteringFeature,
   filteredRowModel: createFilteredRowModel(),
   conditionFilterFeature,
   quickSearchFeature,
+  rowExpandingFeature,
+  expandedRowModel: createExpandedRowModel(),
+  treeDataFeature,
+  coreRowModel: createTreeDataCoreRowModel(),
 })
 
 export type DataGridFeatures = typeof dataGridFeatures

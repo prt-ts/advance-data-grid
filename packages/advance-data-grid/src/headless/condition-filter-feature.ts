@@ -35,6 +35,8 @@ export interface Table_ConditionFilter {
 }
 
 export interface Column_ConditionFilter {
+  /** Filterable, and filtered by the grid's own filter function (not a custom `filterFn`). */
+  getCanConditionFilter: () => boolean
   getFilterType: () => string
   getFilterTypeDefinition: () => FilterTypeDefinition
 }
@@ -137,6 +139,12 @@ export const conditionFilterFeature: TableFeature = {
   },
   assignColumnPrototype: (prototype, table) => {
     assignPrototypeAPIs("conditionFilterFeature", prototype, table, {
+      column_getCanConditionFilter: {
+        fn: (column) =>
+          (
+            column as unknown as { getCanFilter: () => boolean }
+          ).getCanFilter() && column.columnDef.filterFn === dataGridFilterFn,
+      },
       column_getFilterType: {
         fn: (column) => filterTypeName(column as unknown as FilterColumn),
       },

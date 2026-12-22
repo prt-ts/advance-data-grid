@@ -246,7 +246,7 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
             {label}
           </span>
         ))}
-      {ownContent && column.getCanFilter() ? (
+      {ownContent && column.getCanConditionFilter() ? (
         <DataGridHeaderFilter header={header} />
       ) : null}
       {dropPosition ? (
