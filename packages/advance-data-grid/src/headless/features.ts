@@ -46,6 +46,7 @@ import {
 import { columnTextWrapFeature } from "@/headless/column-text-wrap-feature"
 import { gridDirectionFeature } from "@/headless/grid-direction-feature"
 import { gridTextFeature } from "@/headless/grid-text-feature"
+import { detailRowFeature } from "@/headless/detail-row-feature"
 import { multiSortModifierFeature } from "@/headless/multi-sort-modifier-feature"
 
 export const dataGridFeatures = tableFeatures({
@@ -81,6 +82,7 @@ export const dataGridFeatures = tableFeatures({
   filteredRowModel: createFilteredRowModel(),
   rowExpandingFeature,
   expandedRowModel: createExpandedRowModel(),
+  detailRowFeature,
   treeDataFeature,
   coreRowModel: createTreeDataCoreRowModel(),
 })

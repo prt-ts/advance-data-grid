@@ -45,7 +45,8 @@ export function DataGridCell<TData extends RowData = RowData>({
     children ?? flexRender(column.columnDef.cell, cell.getContext())
   const wraps = column.getWrapsText()
   const inner =
-    children === undefined && cell.getIsTreeCell() ? (
+    children === undefined &&
+    (cell.getIsTreeCell() || cell.getIsDetailToggleCell()) ? (
       <DataGridRowExpander row={cell.row}>{content}</DataGridRowExpander>
     ) : (
       content

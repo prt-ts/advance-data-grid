@@ -56,6 +56,9 @@ export function DataGridRow<TData extends RowData = RowData>({
   }
   const measureElement = position.measureElement
   const rowRef = useMergedRef(ref, measureElement)
+  const inGroup = position.inDetailGroup === true
+  const autoHeight =
+    measureElement !== undefined || position.autoHeight === true
   const selectable = row.getCanSelect()
 
   return (
@@ -69,7 +72,10 @@ export function DataGridRow<TData extends RowData = RowData>({
           role="row"
           aria-rowindex={position.ariaRowIndex}
           aria-level={treeData ? row.depth + 1 : undefined}
-          aria-expanded={row.getCanExpand() ? row.getIsExpanded() : undefined}
+          // only treegrid rows may carry aria-expanded; Detail Rows in a grid rely on the button's name
+          aria-expanded={
+            treeData && row.getCanExpand() ? row.getIsExpanded() : undefined
+          }
           aria-selected={selectable ? selected : undefined}
           data-selected={selected ? "" : undefined}
           data-index={measureElement ? position.index : undefined}
@@ -80,13 +86,13 @@ export function DataGridRow<TData extends RowData = RowData>({
           )}
           style={{
             display: "flex",
-            position: "absolute",
+            position: inGroup ? "relative" : "absolute",
             // top, not transform: keeps pinned and merged cells in one stacking context
-            top: position.start,
-            insetInlineStart: 0,
+            top: inGroup ? undefined : position.start,
+            insetInlineStart: inGroup ? undefined : 0,
             minWidth: "100%",
-            height: measureElement ? undefined : position.size,
-            minHeight: measureElement ? position.minHeight : undefined,
+            height: autoHeight ? undefined : position.size,
+            minHeight: autoHeight ? position.minHeight : undefined,
             ...style,
           }}
           {...props}

@@ -26,6 +26,7 @@ export interface DataGridRootProps<TData extends RowData> extends Omit<
   grid: DataGridInstance<TData, unknown>
   rowHeight?: DataGridRowHeight<TData>
   estimatedRowHeight?: number
+  estimatedDetailRowHeight?: number
   headerHeight?: number
 }
 
@@ -33,6 +34,7 @@ export function DataGridRoot<TData extends RowData>({
   grid,
   rowHeight,
   estimatedRowHeight,
+  estimatedDetailRowHeight,
   headerHeight,
   className,
   style,
@@ -45,6 +47,7 @@ export function DataGridRoot<TData extends RowData>({
     getScrollElement: () => scrollRef.current,
     rowHeight,
     estimatedRowHeight,
+    estimatedDetailRowHeight,
     headerHeight,
   })
 
@@ -54,7 +57,10 @@ export function DataGridRoot<TData extends RowData>({
     : layout.headerRowCount +
       (emptyReason
         ? 1
-        : layout.topRows.length + layout.rows.length + layout.bottomRows.length)
+        : layout.topRows.length +
+          layout.rows.length +
+          layout.detailRowCount +
+          layout.bottomRows.length)
   const density = grid.getDensityMetrics()
 
   return (

@@ -32,6 +32,7 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     | "style"
     | "rowHeight"
     | "estimatedRowHeight"
+    | "estimatedDetailRowHeight"
     | "headerHeight"
   > &
   Pick<DataGridBodyProps<TData>, "emptyState"> & {
@@ -47,6 +48,7 @@ export function DataGrid<TData extends RowData>({
   style,
   rowHeight,
   estimatedRowHeight,
+  estimatedDetailRowHeight,
   headerHeight,
   emptyState,
   csvExport,
@@ -71,6 +73,7 @@ export function DataGrid<TData extends RowData>({
       style={style}
       rowHeight={rowHeight}
       estimatedRowHeight={estimatedRowHeight}
+      estimatedDetailRowHeight={estimatedDetailRowHeight}
       headerHeight={headerHeight}
     >
       <DataGridHeader />

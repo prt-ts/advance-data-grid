@@ -18,6 +18,7 @@ import {
   type RowPosition,
 } from "@/components/data-grid/data-grid-context"
 import { DataGridRow } from "@/components/data-grid/data-grid-row"
+import { DataGridDetailRow } from "@/components/data-grid/data-grid-detail-row"
 import { DataGridSkeletonRow } from "@/components/data-grid/data-grid-skeleton"
 import {
   renderEmptyState,
@@ -34,13 +35,19 @@ export interface DataGridBodyProps<
   children?: (row: GridRow<TData>) => ReactNode
   /** Replaces the message shown when there are no rows or no rows match the filters. */
   emptyState?: (context: DataGridEmptyStateContext<TData>) => ReactNode
+  /** Renders an open Detail Row; defaults to `<DataGridDetailRow row={row} />`. */
+  detailRow?: (row: GridRow<TData>) => ReactNode
 }
 
 const renderRow = (row: GridRow<RowData>) => <DataGridRow row={row} />
+const renderDetailRow = (row: GridRow<RowData>) => (
+  <DataGridDetailRow row={row} />
+)
 
 export function DataGridBody<TData extends RowData = RowData>({
   children,
   emptyState,
+  detailRow,
   style,
   ...props
 }: DataGridBodyProps<TData>) {
@@ -59,12 +66,15 @@ export function DataGridBody<TData extends RowData = RowData>({
   const measureElement = layout.measureRows
     ? layout.rowVirtualizer.measureElement
     : undefined
+  const renderDetail = grid.getHasDetailRows()
+    ? ((detailRow ?? renderDetailRow) as RowSlotProps["render"])
+    : undefined
   const headerBlockHeight = layout.headerHeight * layout.headerRowCount
   const topHeight = layout.topLayout.height
   const bottomHeight = layout.bottomLayout.height
   const bodyHeight = layout.totalHeight - headerBlockHeight
   const centerStart = layout.headerRowCount + layout.topRows.length
-  const bottomStart = centerStart + layout.rows.length
+  const bottomStart = centerStart + layout.rows.length + layout.detailRowCount
   const firstRow = layout.virtualRows[0]?.index
   const spanIndex =
     grid.getCellSpanIndex() as unknown as RowPosition["spanIndex"]
@@ -151,15 +161,27 @@ export function DataGridBody<TData extends RowData = RowData>({
       {layout.virtualRows.map((virtualRow) => {
         const row = layout.loading ? null : layout.rows[virtualRow.index]
         if (row === undefined) return null
+        const detailOpen = Boolean(renderDetail && row?.getIsDetailRowOpen())
         return (
           <RowSlot
-            key={virtualRow.key}
+            key={row?.id ?? virtualRow.key}
             row={row}
             // re-renders the row when it expands or collapses
             expanded={row?.getIsExpanded() ?? false}
             render={render}
+            renderDetail={row ? renderDetail : undefined}
+            detailOpen={detailOpen}
+            groupMeasureElement={layout.rowVirtualizer.measureElement}
+            rowHeight={layout.getRowHeight(virtualRow.index)}
+            autoHeight={layout.measureRows}
+            viewportWidth={detailOpen ? layout.viewportWidth : 0}
             index={virtualRow.index}
-            ariaRowIndex={centerStart + virtualRow.index + 1}
+            ariaRowIndex={
+              centerStart +
+              virtualRow.index +
+              layout.getDetailRowsBefore(virtualRow.index) +
+              1
+            }
             start={virtualRow.start}
             size={virtualRow.size}
             measureElement={measureElement}
@@ -240,12 +262,24 @@ interface RowSlotProps extends RowPosition {
   selected: boolean
   // re-renders rows drawing merged cells when measured row heights change
   spanLayout: number
+  /** Set in grids with Detail Rows: the row and its open Detail Row are positioned and measured as a group. */
+  renderDetail?: (row: GridRow<RowData>) => ReactNode
+  detailOpen?: boolean
+  groupMeasureElement?: (node: Element | null) => void
+  rowHeight?: number
+  autoHeight?: boolean
 }
 
 const RowSlot = memo(function RowSlot({
   row,
   expanded: _expanded,
   render,
+  renderDetail,
+  detailOpen,
+  groupMeasureElement,
+  rowHeight,
+  autoHeight,
+  viewportWidth,
   index,
   ariaRowIndex,
   start,
@@ -308,9 +342,42 @@ const RowSlot = memo(function RowSlot({
       stickyTop,
     ]
   )
+  const groupPosition = useMemo(
+    () => ({
+      ...position,
+      start: 0,
+      size: rowHeight ?? size,
+      measureElement: undefined,
+      inDetailGroup: true,
+      autoHeight,
+      viewportWidth,
+    }),
+    [position, rowHeight, size, autoHeight, viewportWidth]
+  )
+  if (!row || !renderDetail) {
+    return (
+      <RowPositionContext value={position}>
+        {row ? render(row) : <DataGridSkeletonRow />}
+      </RowPositionContext>
+    )
+  }
   return (
-    <RowPositionContext value={position}>
-      {row ? render(row) : <DataGridSkeletonRow />}
-    </RowPositionContext>
+    <div
+      ref={groupMeasureElement}
+      data-index={index}
+      data-slot="data-grid-row-group"
+      style={{
+        position: "absolute",
+        // top, not transform: keeps pinned and merged cells in one stacking context
+        top: start,
+        insetInlineStart: 0,
+        minWidth: "100%",
+      }}
+    >
+      <RowPositionContext value={groupPosition}>
+        {render(row)}
+        {detailOpen ? renderDetail(row) : null}
+      </RowPositionContext>
+    </div>
   )
 })

@@ -135,6 +135,13 @@ export const examples: readonly Example[] = [
     description:
       "Export all, visible or selected rows to CSV, as displayed or raw, with or without hidden columns and Column Group headers. Preview the same export called from code.",
   },
+  {
+    slug: "detail-rows",
+    group: "Rows",
+    title: "Detail Rows",
+    description:
+      "10,000 orders. Expand an order to see its lines in a nested Grid that keeps its own state.",
+  },
 ]
 
 export function examplesByGroup() {

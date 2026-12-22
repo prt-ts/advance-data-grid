@@ -26,6 +26,8 @@ export interface DataGridVirtualizerOptions<TData extends RowData = RowData> {
   rowHeight?: DataGridRowHeight<TData>
   /** First guess and minimum height of measured (`"auto"`) rows. */
   estimatedRowHeight?: number
+  /** First guess of a Detail Row's height before it is measured. */
+  estimatedDetailRowHeight?: number
   headerHeight?: number
   rowOverscan?: number
   columnOverscan?: number
@@ -58,6 +60,13 @@ export interface DataGridVirtualizer<TData extends RowData> {
   estimatedRowHeight: number
   totalHeight: number
   totalWidth: number
+  /** Width of the visible area, 0 before the first measurement. */
+  viewportWidth: number
+  /** Height of the row itself, without its Detail Row (the guess when rows are measured). */
+  getRowHeight: (index: number) => number
+  /** Open Detail Rows in total, and above the row at `index`. */
+  detailRowCount: number
+  getDetailRowsBefore: (index: number) => number
   startColumnCount: number
   endColumnCount: number
   startWidth: number
@@ -75,6 +84,7 @@ export function useDataGridVirtualizer<TData extends RowData>(
     getScrollElement,
     rowHeight = grid.getDensityMetrics().rowHeight,
     estimatedRowHeight = grid.getDensityMetrics().rowHeight,
+    estimatedDetailRowHeight = 200,
     headerHeight = grid.getDensityMetrics().headerHeight,
     rowOverscan = 6,
     columnOverscan = 2,
@@ -107,20 +117,39 @@ export function useDataGridVirtualizer<TData extends RowData>(
   const bottomLayout = usePinnedRowsLayout(bottomRows, heightOf, measureRows)
   const startPadding = headerBlockHeight + topLayout.height
   const endPadding = bottomLayout.height
+  const getRowHeight = (index: number) => {
+    const row = rows[index]
+    return row && !loading ? heightOf(row) : fixedRowHeight
+  }
+
+  const hasDetailRows = grid.getHasDetailRows() && !loading
+  const expanded = grid.atoms.expanded.get()
+  const detailRowsBefore = useMemo(() => {
+    if (!hasDetailRows || !expanded) return undefined
+    const before = new Uint32Array(rows.length + 1)
+    rows.forEach((row, i) => {
+      before[i + 1] = before[i]! + (row.getIsDetailRowOpen() ? 1 : 0)
+    })
+    return before
+  }, [hasDetailRows, expanded, rows])
+  const getDetailRowsBefore = (index: number) => detailRowsBefore?.[index] ?? 0
+  const isDetailRowOpen = (index: number) =>
+    getDetailRowsBefore(index + 1) > getDetailRowsBefore(index)
 
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual returns mutable instances
   const rowVirtualizer = useVirtualizer<HTMLElement, Element>({
     count: rowCount,
     getScrollElement,
-    estimateSize:
-      typeof rowHeight === "function" && !loading
-        ? (index) => {
-            const row = rows[index]
-            return row ? rowHeight(row) : estimatedRowHeight
-          }
-        : () => fixedRowHeight,
-    getItemKey: (index) =>
-      loading ? `skeleton-${index}` : (rows[index]?.id ?? index),
+    estimateSize: (index) =>
+      getRowHeight(index) +
+      (isDetailRowOpen(index) ? estimatedDetailRowHeight : 0),
+    // an open Detail Row gets its own key, so its measured height never sticks to the closed row
+    getItemKey: (index) => {
+      if (loading) return `skeleton-${index}`
+      const id = rows[index]?.id
+      if (id === undefined) return index
+      return isDetailRowOpen(index) ? `${id}\u0000detail` : id
+    },
     overscan: rowOverscan,
     paddingStart: startPadding,
     paddingEnd: endPadding,
@@ -187,6 +216,10 @@ export function useDataGridVirtualizer<TData extends RowData>(
     estimatedRowHeight: fixedRowHeight,
     totalHeight: rowVirtualizer.getTotalSize(),
     totalWidth,
+    viewportWidth: rowVirtualizer.scrollRect?.width ?? 0,
+    getRowHeight,
+    detailRowCount: detailRowsBefore?.[rows.length] ?? 0,
+    getDetailRowsBefore,
     startColumnCount,
     endColumnCount,
     startWidth,

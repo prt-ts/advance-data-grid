@@ -33,6 +33,12 @@ export interface RowPosition extends ColumnWindow {
   /** Height of `count` rows starting at row `index`. */
   getRowsHeight: (index: number, count: number) => number
   stickyTop: number
+  /** The row sits in flow inside its Detail Row group, which is positioned and measured instead. */
+  inDetailGroup?: boolean
+  /** Height follows content (with `minHeight`) even when this row isn't measured itself. */
+  autoHeight?: boolean
+  /** Width of the visible area, given to rows with an open Detail Row. */
+  viewportWidth?: number
 }
 export const RowPositionContext = createContext<RowPosition | null>(null)
 export const ColumnIndexContext = createContext<number>(-1)

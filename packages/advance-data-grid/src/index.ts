@@ -26,6 +26,10 @@ export {
   type DataGridCellProps,
 } from "@/components/data-grid/data-grid-cell"
 export {
+  DataGridDetailRow,
+  type DataGridDetailRowProps,
+} from "@/components/data-grid/data-grid-detail-row"
+export {
   DataGridEmptyState,
   type DataGridEmptyStateContext,
   type DataGridEmptyStateProps,

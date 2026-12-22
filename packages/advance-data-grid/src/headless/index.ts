@@ -101,6 +101,14 @@ export {
   type TableOptions_TreeData,
 } from "@/headless/tree-data-feature"
 export {
+  detailRowFeature,
+  type Cell_DetailRow,
+  type DetailRowContext,
+  type Row_DetailRow,
+  type TableOptions_DetailRow,
+  type Table_DetailRow,
+} from "@/headless/detail-row-feature"
+export {
   functionalUpdate,
   type ColumnFilter,
   type ColumnFiltersState,
@@ -109,6 +117,7 @@ export {
   type ColumnOrderState,
   type ColumnSort,
   type ColumnVisibilityState,
+  type ExpandedState,
   type RowSelectionState,
   type SortingState,
   type Updater,
