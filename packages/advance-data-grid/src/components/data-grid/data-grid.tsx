@@ -1,7 +1,7 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import { useMemo } from "react"
+import { useMemo, type ReactNode } from "react"
 
 import type { DataGridOptions } from "@/headless/features"
 import { useDataGrid } from "@/headless/use-data-grid"
@@ -13,6 +13,10 @@ import {
   DataGridCsvExportMenu,
   type DataGridCsvExportMenuProps,
 } from "@/components/data-grid/data-grid-csv-export-menu"
+import {
+  DataGridColumnMenu,
+  type DataGridColumnMenuContext,
+} from "@/components/data-grid/data-grid-column-menu"
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
 import { DataGridQuickSearch } from "@/components/data-grid/data-grid-quick-search"
 import {
@@ -42,6 +46,8 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
       boolean | Omit<DataGridCsvExportMenuProps<TData>, "grid" | "children">
     /** Shows a quick search box above the grid. */
     quickSearch?: boolean
+    /** Replaces the column menu's content. */
+    columnMenu?: (context: DataGridColumnMenuContext<TData>) => ReactNode
   }
 
 export function DataGrid<TData extends RowData>({
@@ -56,6 +62,7 @@ export function DataGrid<TData extends RowData>({
   emptyState,
   csvExport,
   quickSearch,
+  columnMenu,
   ...options
 }: DataGridProps<TData>) {
   const { columns, enableRowSelection } = options
@@ -80,7 +87,13 @@ export function DataGrid<TData extends RowData>({
       estimatedDetailRowHeight={estimatedDetailRowHeight}
       headerHeight={headerHeight}
     >
-      <DataGridHeader />
+      <DataGridHeader
+        columnMenu={
+          columnMenu ? (
+            <DataGridColumnMenu<TData>>{columnMenu}</DataGridColumnMenu>
+          ) : undefined
+        }
+      />
       <DataGridBody<TData> emptyState={emptyState} />
     </DataGridRoot>
   )

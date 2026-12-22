@@ -95,6 +95,20 @@ export {
   type Table_ColumnReordering,
 } from "@/headless/column-reordering-feature"
 export {
+  columnMenuFeature,
+  type ColumnDef_ColumnMenu,
+  type ColumnMenuContext,
+  type ColumnMenuItem,
+  type ColumnMenuItemProvider,
+  type ColumnMenuTrigger,
+  type Column_ColumnMenu,
+  type TableOptions_ColumnMenu,
+} from "@/headless/column-menu-feature"
+export {
+  fitColumnToContent,
+  fitColumnsToContent,
+} from "@/headless/fit-column-to-content"
+export {
   createTreeDataCoreRowModel,
   treeDataFeature,
   type Cell_TreeData,

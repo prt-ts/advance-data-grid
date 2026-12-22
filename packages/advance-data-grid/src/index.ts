@@ -10,6 +10,15 @@ export {
   type DataGridHeaderProps,
 } from "@/components/data-grid/data-grid-header"
 export {
+  DataGridColumnMenu,
+  DataGridColumnMenuButton,
+  DataGridColumnMenuItems,
+  type DataGridColumnMenuButtonProps,
+  type DataGridColumnMenuContext,
+  type DataGridColumnMenuItemsProps,
+  type DataGridColumnMenuProps,
+} from "@/components/data-grid/data-grid-column-menu"
+export {
   DataGridBody,
   type DataGridBodyProps,
 } from "@/components/data-grid/data-grid-body"

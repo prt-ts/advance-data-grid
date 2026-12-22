@@ -209,8 +209,7 @@ function moveFocus(
 
   // A merged cell is one stop: leave it from its far edge, land on its top-left anchor.
   const merges = table.getCellSelectionMergeBounds?.() ?? []
-  const displayIndexOf = (index: number) =>
-    rows[index]?.getDisplayIndex() ?? -1
+  const displayIndexOf = (index: number) => rows[index]?.getDisplayIndex() ?? -1
   const rowIndexAt = (displayIndex: number) =>
     displayIndexOf(displayIndex) === displayIndex
       ? displayIndex

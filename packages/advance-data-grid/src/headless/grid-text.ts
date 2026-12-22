@@ -56,6 +56,19 @@ export const defaultDataGridText = {
   csvExportAllRows: "All rows",
   csvExportVisibleRows: "Visible rows",
   csvExportSelectedRows: "Selected rows",
+  columnMenuButton: "Column menu",
+  columnMenuSortAscending: "Sort ascending",
+  columnMenuSortDescending: "Sort descending",
+  columnMenuAddToSort: "Add to sort",
+  columnMenuClearSort: "Clear sort",
+  columnMenuPinStart: "Pin to start",
+  columnMenuPinEnd: "Pin to end",
+  columnMenuUnpin: "Unpin",
+  columnMenuAutoSize: "Auto-size this column",
+  columnMenuAutoSizeAll: "Auto-size all columns",
+  columnMenuHide: "Hide column",
+  columnMenuGroupBy: "Group by this column",
+  columnMenuUngroup: "Ungroup",
 }
 
 export type DataGridText = typeof defaultDataGridText

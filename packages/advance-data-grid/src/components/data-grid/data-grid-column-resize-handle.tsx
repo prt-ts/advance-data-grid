@@ -4,7 +4,7 @@ import type { RowData } from "@tanstack/react-table"
 import type { ComponentProps } from "react"
 
 import type { GridHeader } from "@/headless/features"
-import { fitColumnToContent } from "@/components/data-grid/fit-column-to-content"
+import { fitColumnToContent } from "@/headless/fit-column-to-content"
 import { cn } from "@/lib/utils"
 
 export interface DataGridColumnResizeHandleProps<
@@ -52,7 +52,7 @@ export function DataGridColumnResizeHandle<TData extends RowData = RowData>({
       onTouchStart={resize}
       onDoubleClick={(event) => {
         onDoubleClick?.(event)
-        const grid = event.currentTarget.closest('[role="grid"]')
+        const grid = event.currentTarget.closest('[data-slot="data-grid"]')
         if (grid && !event.defaultPrevented) {
           fitColumnToContent(grid, header.column)
         }

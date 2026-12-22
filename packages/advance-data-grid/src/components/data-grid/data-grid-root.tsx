@@ -26,6 +26,10 @@ import {
   LayoutContext,
   type AnyDataGrid,
 } from "@/components/data-grid/data-grid-context"
+import {
+  ColumnMenuController,
+  ColumnMenuControllerContext,
+} from "@/components/data-grid/data-grid-column-menu-controller"
 import { DataGridDndContext } from "@/components/data-grid/data-grid-dnd"
 import { emptyMessage } from "@/components/data-grid/data-grid-empty-state"
 import { FocusContext, GridFocus } from "@/components/data-grid/data-grid-focus"
@@ -82,6 +86,7 @@ export function DataGridRoot<TData extends RowData>({
   const pointerDown = useRef(false)
   const [focus] = useState(() => new GridFocus())
   const dndId = useId()
+  const [columnMenu] = useState(() => new ColumnMenuController(scrollRef))
   const layout = useDataGridVirtualizer(grid, {
     getScrollElement: () => scrollRef.current,
     rowHeight,
@@ -446,7 +451,9 @@ export function DataGridRoot<TData extends RowData>({
                   height: layout.totalHeight,
                 }}
               >
-                {children}
+                <ColumnMenuControllerContext value={columnMenu}>
+                  {children}
+                </ColumnMenuControllerContext>
               </div>
             </div>
             <div

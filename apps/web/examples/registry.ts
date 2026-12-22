@@ -163,6 +163,13 @@ export const examples: readonly Example[] = [
     description:
       "Headers over three levels: halves, quarters and months. Collapse a quarter to its total. Drag a group header to move its columns together; a month only moves within its quarter.",
   },
+  {
+    slug: "column-menu",
+    group: "Columns",
+    title: "Column menu",
+    description:
+      "Every column's actions from its header: a ⋮ button, right-click or Shift+F10 opens a menu to sort, pin, auto-size and hide. Choose where it opens from.",
+  },
 ]
 
 export function examplesByGroup() {

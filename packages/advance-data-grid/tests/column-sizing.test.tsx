@@ -153,6 +153,7 @@ function ControlledSizes() {
         state={{ columnSizing }}
         onColumnSizingChange={setColumnSizing}
         enableColumnFilters={false}
+        columnMenuTrigger="none"
         style={{ height: 300, width: 800 }}
       />
     </>
