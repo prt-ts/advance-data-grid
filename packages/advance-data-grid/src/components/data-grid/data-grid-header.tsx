@@ -1,7 +1,12 @@
 "use client"
 
+import {
+  horizontalListSortingStrategy,
+  SortableContext,
+  useSortable,
+} from "@dnd-kit/sortable"
 import { flexRender, type RowData } from "@tanstack/react-table"
-import type { ComponentProps, ReactNode } from "react"
+import { useMemo, type ComponentProps, type ReactNode } from "react"
 
 import type { GridHeader } from "@/headless/features"
 import {
@@ -10,6 +15,10 @@ import {
   useGridContext,
   useLayoutContext,
 } from "@/components/data-grid/data-grid-context"
+import {
+  isColumnDrag,
+  type ColumnDragData,
+} from "@/components/data-grid/data-grid-dnd"
 import { cn } from "@/lib/utils"
 
 export interface DataGridHeaderProps<
@@ -37,6 +46,10 @@ export function DataGridHeader<TData extends RowData = RowData>({
     []) as GridHeader<TData>[]
   const first = layout.virtualColumns[0]
   const last = layout.virtualColumns.at(-1)
+  const columnIds = useMemo(
+    () => layout.columns.map((column) => column.id),
+    [layout.columns]
+  )
 
   return (
     <div
@@ -62,13 +75,20 @@ export function DataGridHeader<TData extends RowData = RowData>({
           paddingInlineStart: first?.start ?? 0,
         }}
       >
-        {first && last
-          ? leafHeaders.slice(first.index, last.index + 1).map((header, i) => (
-              <ColumnIndexContext key={header.id} value={first.index + i}>
-                {render(header)}
-              </ColumnIndexContext>
-            ))
-          : null}
+        <SortableContext
+          items={columnIds}
+          strategy={horizontalListSortingStrategy}
+        >
+          {first && last
+            ? leafHeaders
+                .slice(first.index, last.index + 1)
+                .map((header, i) => (
+                  <ColumnIndexContext key={header.id} value={first.index + i}>
+                    {render(header)}
+                  </ColumnIndexContext>
+                ))
+            : null}
+        </SortableContext>
       </div>
     </div>
   )
@@ -89,23 +109,75 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
 }: DataGridHeaderCellProps<TData>) {
   const columnIndex = useColumnIndex("DataGridHeaderCell")
   const align = header.column.getDataTypeDefinition().align
+  const canReorder = header.column.getCanReorder()
+  const {
+    setNodeRef,
+    attributes,
+    listeners,
+    isDragging,
+    isOver,
+    active,
+    activeIndex,
+    index,
+  } = useSortable({
+    id: header.column.id,
+    data: {
+      type: "column",
+      columnId: header.column.id,
+    } satisfies ColumnDragData,
+    disabled: !canReorder,
+  })
+  const dropPosition =
+    isOver && isColumnDrag(active?.data.current) && activeIndex !== index
+      ? activeIndex < index
+        ? "after"
+        : "before"
+      : undefined
+
   return (
     <div
+      ref={setNodeRef}
       role="columnheader"
       aria-colindex={columnIndex + 1}
+      aria-describedby={canReorder ? attributes["aria-describedby"] : undefined}
+      tabIndex={canReorder ? 0 : undefined}
       data-slot="data-grid-header-cell"
+      data-dragging={isDragging || undefined}
+      data-drop-position={dropPosition}
       className={cn(
-        "flex items-center overflow-hidden px-3",
+        "flex items-center overflow-hidden px-3 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset",
         align === "end" && "justify-end text-end",
+        isDragging && "opacity-50",
         className
       )}
-      style={{ flex: "none", width: header.getSize(), ...style }}
+      style={{
+        position: "relative",
+        flex: "none",
+        width: header.getSize(),
+        ...style,
+      }}
+      {...(canReorder ? listeners : undefined)}
       {...props}
     >
       {children ??
         (header.isPlaceholder
           ? null
           : flexRender(header.column.columnDef.header, header.getContext()))}
+      {dropPosition ? (
+        <span
+          aria-hidden
+          data-slot="data-grid-drop-indicator"
+          className="bg-primary"
+          style={{
+            position: "absolute",
+            top: 0,
+            bottom: 0,
+            width: 2,
+            [dropPosition === "after" ? "insetInlineEnd" : "insetInlineStart"]:
+              0,
+          }}
+        />
+      ) : null}
     </div>
   )
 }

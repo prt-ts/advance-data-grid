@@ -40,7 +40,7 @@ export function useDataGridVirtualizer<TData extends RowData>(
   }: DataGridVirtualizerOptions
 ): DataGridVirtualizer<TData> {
   const rows = grid.getRowModel().rows
-  const columns = grid.getAllLeafColumns()
+  const columns = grid.getVisibleLeafColumns()
   const headerRowCount = grid.getHeaderGroups().length
   const headerBlockHeight = headerHeight * headerRowCount
 

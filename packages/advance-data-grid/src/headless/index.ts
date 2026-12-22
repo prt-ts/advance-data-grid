@@ -32,3 +32,10 @@ export {
   type DataTypeRegistry,
   type FormatOptions,
 } from "@/headless/data-types"
+export {
+  columnReorderingFeature,
+  type ColumnDef_ColumnReordering,
+  type Column_ColumnReordering,
+  type TableOptions_ColumnReordering,
+  type Table_ColumnReordering,
+} from "@/headless/column-reordering-feature"

@@ -1,5 +1,7 @@
 import {
+  columnOrderingFeature,
   columnSizingFeature,
+  columnVisibilityFeature,
   createColumnHelper,
   tableFeatures,
   type Cell,
@@ -15,10 +17,14 @@ import {
 } from "@tanstack/react-table"
 
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
+import { columnReorderingFeature } from "@/headless/column-reordering-feature"
 
 export const dataGridFeatures = tableFeatures({
   columnSizingFeature,
   columnDataTypeFeature,
+  columnOrderingFeature,
+  columnVisibilityFeature,
+  columnReorderingFeature,
 })
 
 export type DataGridFeatures = typeof dataGridFeatures
