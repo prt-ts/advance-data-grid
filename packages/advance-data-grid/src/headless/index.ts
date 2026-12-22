@@ -50,6 +50,16 @@ export {
   type Column_ColumnTextWrap,
 } from "@/headless/column-text-wrap-feature"
 export {
+  gridTextFeature,
+  type TableOptions_GridText,
+} from "@/headless/grid-text-feature"
+export {
+  gridDirectionFeature,
+  type DataGridDirection,
+  type TableOptions_GridDirection,
+} from "@/headless/grid-direction-feature"
+export { defaultDataGridText, type DataGridText } from "@/headless/grid-text"
+export {
   isMultiSortModifierEvent,
   multiSortModifierFeature,
   type MultiSortModifier,

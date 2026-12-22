@@ -5,6 +5,7 @@ import { memo, useMemo, type ComponentProps } from "react"
 
 import { summarizeSparkline, type FormatOptions } from "@/headless/data-types"
 import type { DataGridFeatures } from "@/headless/features"
+import { defaultDataGridText, type DataGridText } from "@/headless/grid-text"
 import { cn } from "@/lib/utils"
 
 export type SparklineType = "line" | "bar" | "area"
@@ -23,6 +24,8 @@ export interface SparklineProps extends Omit<
   /** Formats the numbers in the default summary. */
   locale?: string
   formatOptions?: FormatOptions
+  /** Translates the default summary; missing keys stay English. */
+  text?: Partial<DataGridText>
 }
 
 const noValues: readonly SparklineValue[] = []
@@ -118,6 +121,7 @@ export const Sparkline = memo(function Sparkline({
   label,
   locale,
   formatOptions,
+  text,
   className,
   style,
   height = 20,
@@ -135,7 +139,12 @@ export const Sparkline = memo(function Sparkline({
     <svg
       role="img"
       aria-label={
-        label ?? summarizeSparkline(series, { locale, formatOptions })
+        label ??
+        summarizeSparkline(series, {
+          locale,
+          formatOptions,
+          text: text ? { ...defaultDataGridText, ...text } : undefined,
+        })
       }
       data-slot="sparkline"
       data-type={type}
@@ -201,6 +210,7 @@ export function sparklineCell<TData extends RowData = RowData>(
         {...options}
         values={values}
         locale={table.getLocale()}
+        text={table.getText()}
         label={
           cell.column.getDataType() === "sparkline"
             ? cell.getFormattedValue()

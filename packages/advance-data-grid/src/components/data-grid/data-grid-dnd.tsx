@@ -59,27 +59,26 @@ export function DataGridDndContext({
     })
   )
 
+  const text = grid.getText()
   const announcements = useMemo<Announcements>(() => {
-    const label = (columnId: UniqueIdentifier) =>
-      columnLabel(grid.getColumn(String(columnId)))
-    const position = (columnId: UniqueIdentifier) => {
+    const at = (activeId: UniqueIdentifier, overId = activeId) => {
       const visible = grid.getVisibleLeafColumns()
-      const index = visible.findIndex((column) => column.id === columnId)
-      return `position ${index + 1} of ${visible.length}`
+      return {
+        column: columnLabel(grid.getColumn(String(activeId))),
+        position: visible.findIndex((column) => column.id === overId) + 1,
+        count: visible.length,
+      }
     }
     return {
-      onDragStart: ({ active }) =>
-        `Picked up column ${label(active.id)}, ${position(active.id)}.`,
+      onDragStart: ({ active }) => text.columnPickedUp(at(active.id)),
       onDragOver: ({ active, over }) =>
         over
-          ? `Column ${label(active.id)} is over ${position(over.id)}.`
-          : `Column ${label(active.id)} is not over a column.`,
-      onDragEnd: ({ active }) =>
-        `Column ${label(active.id)} moved to ${position(active.id)}.`,
-      onDragCancel: ({ active }) =>
-        `Moving column ${label(active.id)} was cancelled.`,
+          ? text.columnOver(at(active.id, over.id))
+          : text.columnNotOver(at(active.id)),
+      onDragEnd: ({ active }) => text.columnMoved(at(active.id)),
+      onDragCancel: ({ active }) => text.columnMoveCancelled(at(active.id)),
     }
-  }, [grid])
+  }, [grid, text])
 
   const onDragStart = ({ active }: DragStartEvent) => {
     if (isColumnDrag(active.data.current)) {
@@ -124,8 +123,7 @@ export function DataGridDndContext({
       accessibility={{
         announcements,
         screenReaderInstructions: {
-          draggable:
-            "To move a column, focus its header and press space. Use the left and right arrow keys to choose its new place, then press space to drop it, or escape to cancel.",
+          draggable: text.columnMoveInstructions,
         },
       }}
       onDragStart={onDragStart}

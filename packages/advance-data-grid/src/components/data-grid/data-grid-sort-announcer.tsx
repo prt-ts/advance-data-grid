@@ -17,15 +17,17 @@ const visuallyHidden: CSSProperties = {
   whiteSpace: "nowrap",
 }
 
-// English for now; the translatable text table should own these strings.
 function describeSorting(grid: AnyDataGrid, sorting: SortingState) {
-  if (!sorting.length) return "Sort removed"
-  const parts = sorting.map((sort) => {
+  const text = grid.getText()
+  if (!sorting.length) return text.sortRemoved
+  const columns = sorting.map((sort) => {
     const header = grid.getColumn(sort.id)?.columnDef.header
-    const name = typeof header === "string" ? header : sort.id
-    return `${name} ${sort.desc ? "descending" : "ascending"}`
+    const column = typeof header === "string" ? header : sort.id
+    return sort.desc
+      ? text.sortDescending({ column })
+      : text.sortAscending({ column })
   })
-  return `Sorted by ${parts.join(", then ")}`
+  return text.sortedBy({ columns })
 }
 
 function SortAnnouncement({

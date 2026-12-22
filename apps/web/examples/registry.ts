@@ -83,4 +83,10 @@ export const examples: readonly Example[] = [
     description:
       "The Loading Skeleton copies the real columns while rows load. Clear messages show when there are no rows or none match the filters.",
   },
+  {
+    slug: "right-to-left",
+    title: "Right to left and translation",
+    description:
+      "An Arabic Grid laid out right to left, with its built-in text replaced through the text table.",
+  },
 ]

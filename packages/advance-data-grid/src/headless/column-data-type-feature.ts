@@ -15,6 +15,7 @@ import {
   type DataTypeRegistry,
   type FormatOptions,
 } from "@/headless/data-types"
+import type { DataGridText } from "@/headless/grid-text"
 
 export interface CellFormatContext<
   TFeatures extends TableFeatures,
@@ -101,6 +102,7 @@ type AnyDataTypeTable = {
   options: TableOptions_ColumnDataType
   getLocale: () => string | undefined
   getDataTypeDefinition: (name: DataGridDataType) => DataTypeDefinition
+  getText: () => DataGridText
 }
 type AnyDataTypeColumnDef = ColumnDef_ColumnDataType<
   TableFeatures,
@@ -158,7 +160,11 @@ export const columnDataTypeFeature: TableFeature = {
           }
           return grid
             .getDataTypeDefinition(columnDef.dataType ?? "text")
-            .format(value, { locale, formatOptions: columnDef.formatOptions })
+            .format(value, {
+              locale,
+              formatOptions: columnDef.formatOptions,
+              text: grid.getText(),
+            })
         },
       },
     })
