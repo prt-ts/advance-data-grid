@@ -32,6 +32,7 @@ import {
 
 import { cellFlashFeature } from "@/headless/cell-flash-feature"
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
+import { loadingSkeletonFeature } from "@/headless/loading-skeleton-feature"
 import { densityFeature } from "@/headless/density-feature"
 import { columnReorderingFeature } from "@/headless/column-reordering-feature"
 import { rowSelectAllFeature } from "@/headless/row-select-all-feature"
@@ -51,6 +52,7 @@ export const dataGridFeatures = tableFeatures({
   columnPinningFeature,
   columnResizingFeature,
   columnDataTypeFeature,
+  loadingSkeletonFeature,
   densityFeature,
   columnTextWrapFeature,
   rowSortingFeature,

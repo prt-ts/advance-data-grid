@@ -83,5 +83,6 @@ export function createRowDragColumn<
     enableReordering: false,
     enableResizing: false,
     enableCellFlash: false,
+    skeleton: () => null,
   }
 }
