@@ -1,12 +1,7 @@
 "use client"
 
 import { dataGridFeatures } from "@prt-ts/advance-data-grid/headless"
-import {
-  columnGroupingFeature,
-  createGroupedRowModel,
-  tableFeatures,
-  useTable,
-} from "@tanstack/react-table"
+import { tableFeatures, useTable } from "@tanstack/react-table"
 import {
   createTableWorker,
   createWorkerRowModel,
@@ -39,13 +34,8 @@ interface ProcessingTable {
 
 type Measure = (apply: () => void) => Promise<Measurement>
 
-// The Grid's own features, plus stock grouping until the Grid has it.
-const mainThreadFeatures = tableFeatures({
-  ...dataGridFeatures,
-  columnGroupingFeature,
-  groupedRowModel: createGroupedRowModel(),
-  filterFns: processingFeatures.filterFns,
-})
+// The Grid's own features, Row Grouping included.
+const mainThreadFeatures = dataGridFeatures
 
 const tableWorker = createTableWorker({
   createWorker: () =>
