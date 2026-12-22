@@ -3,7 +3,7 @@
 import type { RowData } from "@tanstack/react-table"
 import { useMemo, type ReactNode } from "react"
 
-import type { DataGridOptions } from "@/headless/features"
+import type { DataGridColumnDef, DataGridOptions } from "@/headless/features"
 import { useDataGrid } from "@/headless/use-data-grid"
 import {
   DataGridBody,
@@ -17,8 +17,13 @@ import {
   DataGridColumnMenu,
   type DataGridColumnMenuContext,
 } from "@/components/data-grid/data-grid-column-menu"
+import { DataGridGroupPanel } from "@/components/data-grid/data-grid-group-panel"
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
 import { DataGridQuickSearch } from "@/components/data-grid/data-grid-quick-search"
+import {
+  createRowDragColumn,
+  rowDragColumnId,
+} from "@/components/data-grid/data-grid-row-drag"
 import {
   createRowSelectionColumn,
   rowSelectionColumnId,
@@ -48,6 +53,8 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     quickSearch?: boolean
     /** Replaces the column menu's content. */
     columnMenu?: (context: DataGridColumnMenuContext<TData>) => ReactNode
+    /** Shows the Group Panel above the grid. */
+    groupPanel?: boolean
   }
 
 export function DataGrid<TData extends RowData>({
@@ -63,18 +70,22 @@ export function DataGrid<TData extends RowData>({
   csvExport,
   quickSearch,
   columnMenu,
+  groupPanel,
   ...options
 }: DataGridProps<TData>) {
-  const { columns, enableRowSelection } = options
-  const withSelection = useMemo(
-    () =>
-      enableRowSelection &&
-      !columns.some((column) => column.id === rowSelectionColumnId)
-        ? [createRowSelectionColumn<TData>(), ...columns]
-        : columns,
-    [columns, enableRowSelection]
-  )
-  const grid = useDataGrid({ ...options, columns: withSelection })
+  const { columns, enableRowSelection, enableRowDragging } = options
+  const gridColumns = useMemo(() => {
+    const has = (id: string) => columns.some((column) => column.id === id)
+    const added: DataGridColumnDef<TData>[] = []
+    if (enableRowDragging && !has(rowDragColumnId)) {
+      added.push(createRowDragColumn<TData>())
+    }
+    if (enableRowSelection && !has(rowSelectionColumnId)) {
+      added.push(createRowSelectionColumn<TData>())
+    }
+    return added.length ? [...added, ...columns] : columns
+  }, [columns, enableRowSelection, enableRowDragging])
+  const grid = useDataGrid({ ...options, columns: gridColumns })
   const root = (
     <DataGridRoot
       grid={grid}
@@ -86,6 +97,7 @@ export function DataGrid<TData extends RowData>({
       estimatedRowHeight={estimatedRowHeight}
       estimatedDetailRowHeight={estimatedDetailRowHeight}
       headerHeight={headerHeight}
+      toolbar={groupPanel ? <DataGridGroupPanel /> : undefined}
     >
       <DataGridHeader
         columnMenu={

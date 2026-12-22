@@ -2,6 +2,7 @@ import {
   cellSelectionFeature,
   cellSpanningFeature,
   columnFilteringFeature,
+  columnGroupingFeature,
   columnPinningFeature,
   columnResizingFeature,
   columnOrderingFeature,
@@ -13,6 +14,7 @@ import {
   rowPinningFeature,
   createExpandedRowModel,
   createFilteredRowModel,
+  createGroupedRowModel,
   createSortedRowModel,
   globalFilteringFeature,
   rowExpandingFeature,
@@ -43,6 +45,7 @@ import { keyboardNavigationFeature } from "@/headless/keyboard-navigation-featur
 import { columnReorderingFeature } from "@/headless/column-reordering-feature"
 import { conditionFilterFeature } from "@/headless/condition-filter-feature"
 import { quickSearchFeature } from "@/headless/quick-search-feature"
+import { rowGroupingFeature } from "@/headless/row-grouping-feature"
 import { rowSelectAllFeature } from "@/headless/row-select-all-feature"
 import {
   createTreeDataCoreRowModel,
@@ -54,6 +57,7 @@ import { gridTextFeature } from "@/headless/grid-text-feature"
 import { detailRowFeature } from "@/headless/detail-row-feature"
 import { multiSortModifierFeature } from "@/headless/multi-sort-modifier-feature"
 import { columnMenuFeature } from "@/headless/column-menu-feature"
+import { rowDraggingFeature } from "@/headless/row-dragging-feature"
 
 export const dataGridFeatures = tableFeatures({
   filterFns,
@@ -97,6 +101,10 @@ export const dataGridFeatures = tableFeatures({
   detailRowFeature,
   treeDataFeature,
   coreRowModel: createTreeDataCoreRowModel(),
+  columnGroupingFeature,
+  groupedRowModel: createGroupedRowModel(),
+  rowGroupingFeature,
+  rowDraggingFeature,
 })
 
 export type DataGridFeatures = typeof dataGridFeatures

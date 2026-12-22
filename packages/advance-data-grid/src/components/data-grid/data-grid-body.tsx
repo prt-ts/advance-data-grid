@@ -1,8 +1,10 @@
 "use client"
 
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import type { RowData } from "@tanstack/react-table"
 import {
   memo,
+  use,
   useCallback,
   useMemo,
   type ComponentProps,
@@ -28,6 +30,7 @@ import {
   getColumnWindow,
   type ColumnWindow,
 } from "@/components/data-grid/column-window"
+import { rowDragId, RowDragContext } from "@/components/data-grid/data-grid-dnd"
 
 export interface DataGridBodyProps<
   TData extends RowData = RowData,
@@ -69,6 +72,7 @@ export function DataGridBody<TData extends RowData = RowData>({
   const renderDetail = grid.getHasDetailRows()
     ? ((detailRow ?? renderDetailRow) as RowSlotProps["render"])
     : undefined
+  const grouping = grid.atoms.grouping.get().join("\n")
   const headerBlockHeight = layout.headerHeight * layout.headerRowCount
   const topHeight = layout.topLayout.height
   const bottomHeight = layout.bottomLayout.height
@@ -111,6 +115,7 @@ export function DataGridBody<TData extends RowData = RowData>({
         row={row}
         expanded={row.getIsExpanded()}
         selected={row.getIsSelected()}
+        grouping={grouping}
         render={render}
         index={i}
         ariaRowIndex={firstAriaIndex + i + 1}
@@ -127,6 +132,11 @@ export function DataGridBody<TData extends RowData = RowData>({
         {...columnWindow}
       />
     ))
+  const canDragRows = use(RowDragContext).enabled
+  const rowIds = useMemo(
+    () => (canDragRows ? layout.rows.map((row) => rowDragId(row.id)) : []),
+    [canDragRows, layout.rows]
+  )
 
   return (
     <div
@@ -158,45 +168,49 @@ export function DataGridBody<TData extends RowData = RowData>({
           )}
         </div>
       ) : null}
-      {layout.virtualRows.map((virtualRow) => {
-        const row = layout.loading ? null : layout.rows[virtualRow.index]
-        if (row === undefined) return null
-        const detailOpen = Boolean(renderDetail && row?.getIsDetailRowOpen())
-        return (
-          <RowSlot
-            key={row?.id ?? virtualRow.key}
-            row={row}
-            // re-renders the row when it expands or collapses
-            expanded={row?.getIsExpanded() ?? false}
-            render={render}
-            renderDetail={row ? renderDetail : undefined}
-            detailOpen={detailOpen}
-            groupMeasureElement={layout.rowVirtualizer.measureElement}
-            rowHeight={layout.getRowHeight(virtualRow.index)}
-            autoHeight={layout.measureRows}
-            viewportWidth={detailOpen ? layout.viewportWidth : 0}
-            index={virtualRow.index}
-            ariaRowIndex={
-              centerStart +
-              virtualRow.index +
-              layout.getDetailRowsBefore(virtualRow.index) +
-              1
-            }
-            start={virtualRow.start}
-            size={virtualRow.size}
-            measureElement={measureElement}
-            minHeight={layout.estimatedRowHeight}
-            selected={row?.getIsSelected() ?? false}
-            isFirstRendered={virtualRow.index === firstRow}
-            spanIndex={spanIndex}
-            spanRowIndex={centerSpanStart + virtualRow.index}
-            getRowsHeight={getRowsHeight}
-            stickyTop={headerBlockHeight + topHeight}
-            spanLayout={spanLayout}
-            {...columnWindow}
-          />
-        )
-      })}
+      <SortableContext items={rowIds} strategy={verticalListSortingStrategy}>
+        {layout.virtualRows.map((virtualRow) => {
+          const row = layout.loading ? null : layout.rows[virtualRow.index]
+          if (row === undefined) return null
+          const detailOpen = Boolean(renderDetail && row?.getIsDetailRowOpen())
+          return (
+            <RowSlot
+              key={row?.id ?? virtualRow.key}
+              row={row}
+              // re-renders the row when it expands or collapses
+              expanded={row?.getIsExpanded() ?? false}
+              // rows keep their identity when grouping changes their cells
+              grouping={grouping}
+              render={render}
+              renderDetail={row ? renderDetail : undefined}
+              detailOpen={detailOpen}
+              groupMeasureElement={layout.rowVirtualizer.measureElement}
+              rowHeight={layout.getRowHeight(virtualRow.index)}
+              autoHeight={layout.measureRows}
+              viewportWidth={detailOpen ? layout.viewportWidth : 0}
+              index={virtualRow.index}
+              ariaRowIndex={
+                centerStart +
+                virtualRow.index +
+                layout.getDetailRowsBefore(virtualRow.index) +
+                1
+              }
+              start={virtualRow.start}
+              size={virtualRow.size}
+              measureElement={measureElement}
+              minHeight={layout.estimatedRowHeight}
+              selected={row?.getIsSelected() ?? false}
+              isFirstRendered={virtualRow.index === firstRow}
+              spanIndex={spanIndex}
+              spanRowIndex={centerSpanStart + virtualRow.index}
+              getRowsHeight={getRowsHeight}
+              stickyTop={headerBlockHeight + topHeight}
+              spanLayout={spanLayout}
+              {...columnWindow}
+            />
+          )
+        })}
+      </SortableContext>
       {layout.bottomRows.length > 0 ? (
         <>
           <div style={{ height: bodyHeight - topHeight - bottomHeight }} />
@@ -255,6 +269,7 @@ interface RowSlotProps extends RowPosition {
   /** null draws a Loading Skeleton row. */
   row: GridRow<RowData> | null
   expanded: boolean
+  grouping: string
   render: (row: GridRow<RowData>) => ReactNode
   // re-renders the row when a visible column is resized
   columnSizes: string
@@ -273,6 +288,7 @@ interface RowSlotProps extends RowPosition {
 const RowSlot = memo(function RowSlot({
   row,
   expanded: _expanded,
+  grouping: _grouping,
   render,
   renderDetail,
   detailOpen,

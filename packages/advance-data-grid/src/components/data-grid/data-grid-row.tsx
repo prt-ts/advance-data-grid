@@ -2,6 +2,7 @@
 
 import { Subscribe, type RowData } from "@tanstack/react-table"
 import {
+  use,
   useCallback,
   type ComponentProps,
   type ReactNode,
@@ -20,6 +21,7 @@ import {
 } from "@/components/data-grid/data-grid-context"
 import { DataGridCell } from "@/components/data-grid/data-grid-cell"
 import { renderColumnRanges } from "@/components/data-grid/column-window"
+import { RowDragContext } from "@/components/data-grid/data-grid-dnd"
 import { cn } from "@/lib/utils"
 
 export interface DataGridRowProps<TData extends RowData = RowData> extends Omit<
@@ -44,7 +46,7 @@ export function DataGridRow<TData extends RowData = RowData>({
     cell: GridCell<TData>
   ) => ReactNode
   const position = useRowPosition("DataGridRow")
-  const treeData = row.table.getIsTreeData()
+  const leveled = row.table.getIsTreeData() || row.table.getIsRowGrouping()
   const columns = position.columns as unknown as GridColumn<TData>[]
   const spanIndex = position.spanIndex as unknown as GridCellSpanIndex<TData>
   const widthOf = (first: number, count: number) => {
@@ -60,6 +62,9 @@ export function DataGridRow<TData extends RowData = RowData>({
   const autoHeight =
     measureElement !== undefined || position.autoHeight === true
   const selectable = row.getCanSelect()
+  const rowDrag = use(RowDragContext)
+  const dropPosition =
+    rowDrag.overRowId === row.id ? rowDrag.position : undefined
 
   return (
     <Subscribe
@@ -71,17 +76,20 @@ export function DataGridRow<TData extends RowData = RowData>({
           ref={rowRef}
           role="row"
           aria-rowindex={position.ariaRowIndex}
-          aria-level={treeData ? row.depth + 1 : undefined}
+          aria-level={leveled ? row.depth + 1 : undefined}
           // only treegrid rows may carry aria-expanded; Detail Rows in a grid rely on the button's name
           aria-expanded={
-            treeData && row.getCanExpand() ? row.getIsExpanded() : undefined
+            leveled && row.getCanExpand() ? row.getIsExpanded() : undefined
           }
           aria-selected={selectable ? selected : undefined}
           data-selected={selected ? "" : undefined}
           data-index={measureElement ? position.index : undefined}
           data-slot="data-grid-row"
+          data-dragging={rowDrag.activeRowId === row.id || undefined}
+          data-drop-position={dropPosition}
           className={cn(
             "group/row border-b border-border hover:bg-muted/50 data-selected:bg-muted",
+            rowDrag.activeRowId === row.id && "opacity-50",
             className
           )}
           style={{
@@ -146,6 +154,22 @@ export function DataGridRow<TData extends RowData = RowData>({
               )
             })
           )}
+          {dropPosition ? (
+            <span
+              aria-hidden
+              data-slot="data-grid-drop-indicator"
+              className="bg-primary"
+              style={{
+                position: "absolute",
+                insetInline: 0,
+                height: 2,
+                // above the cell scale (merged 1, pinned 2, pinned merged 3)
+                zIndex: 3,
+                pointerEvents: "none",
+                [dropPosition === "after" ? "bottom" : "top"]: -1,
+              }}
+            />
+          ) : null}
         </div>
       )}
     </Subscribe>

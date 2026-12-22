@@ -62,6 +62,16 @@ export {
   type DataGridCsvExportMenuProps,
 } from "@/components/data-grid/data-grid-csv-export-menu"
 export {
+  DataGridGroupPanel,
+  type DataGridGroupPanelProps,
+} from "@/components/data-grid/data-grid-group-panel"
+export {
+  createRowDragColumn,
+  DataGridRowDragHandle,
+  rowDragColumnId,
+  type DataGridRowDragHandleProps,
+} from "@/components/data-grid/data-grid-row-drag"
+export {
   DataGridRowExpander,
   type DataGridRowExpanderProps,
 } from "@/components/data-grid/data-grid-row-expander"

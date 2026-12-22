@@ -34,6 +34,11 @@ export interface DataGridCellProps<
   cell: GridCell<TData>
 }
 
+const formatCount = (
+  count: number,
+  grid: { getLocale: () => string | undefined }
+) => new Intl.NumberFormat(grid.getLocale()).format(count)
+
 export function DataGridCell<TData extends RowData = RowData>({
   cell,
   className,
@@ -58,8 +63,21 @@ export function DataGridCell<TData extends RowData = RowData>({
     children ?? flexRender(column.columnDef.cell, cell.getContext())
   const wraps = column.getWrapsText()
   const inner =
-    children === undefined &&
-    (cell.getIsTreeCell() || cell.getIsDetailToggleCell()) ? (
+    children !== undefined ? (
+      children
+    ) : cell.getIsGrouped() ? (
+      <DataGridRowExpander row={cell.row} indent={0}>
+        {content}{" "}
+        <span
+          data-slot="data-grid-group-count"
+          className="text-muted-foreground tabular-nums"
+        >
+          ({formatCount(cell.row.getGroupChildCount(), cell.table)})
+        </span>
+      </DataGridRowExpander>
+    ) : cell.getIsPlaceholder() ||
+      cell.row.getIsGrouped() ? null : cell.getIsTreeCell() ||
+      cell.getIsDetailToggleCell() ? (
       <DataGridRowExpander row={cell.row}>{content}</DataGridRowExpander>
     ) : (
       content

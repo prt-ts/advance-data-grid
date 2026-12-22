@@ -36,6 +36,7 @@ import {
 import {
   columnLabel,
   isColumnDrag,
+  useGroupPanelPresence,
   type ColumnDragData,
 } from "@/components/data-grid/data-grid-dnd"
 import { DataGridHeaderFilter } from "@/components/data-grid/data-grid-header-filter"
@@ -325,6 +326,9 @@ function LeafHeaderCell<TData extends RowData>({
     : flexRender(column.columnDef.header, header.getContext())
   const pinned = column.getIsPinned()
   const canReorder = column.getCanReorder()
+  // a header can also be dragged to a Group Panel
+  const groupPanel = useGroupPanelPresence().mounted
+  const canDrag = canReorder || (groupPanel && column.getCanGroup())
   const { dropPosition, accepts } = useColumnDrop(
     column as unknown as GridColumn<RowData>,
     pinned
@@ -337,7 +341,7 @@ function LeafHeaderCell<TData extends RowData>({
         columnId: column.id,
         pinned,
       } satisfies ColumnDragData,
-      disabled: { draggable: !canReorder, droppable: !canReorder || !accepts },
+      disabled: { draggable: !canDrag, droppable: !canReorder || !accepts },
     })
 
   const ownContent = children === undefined && !header.isPlaceholder
@@ -396,11 +400,11 @@ function LeafHeaderCell<TData extends RowData>({
         ...pinnedColumnStyle(column),
         ...style,
       }}
-      {...(canReorder ? listeners : undefined)}
+      {...(canDrag ? listeners : undefined)}
       onKeyDown={(event) => {
         onKeyDown?.(event)
         if (menuTrigger === "none" || !isColumnMenuKey(event, hasFilter)) {
-          if (canReorder) listeners?.onKeyDown?.(event)
+          if (canDrag) listeners?.onKeyDown?.(event)
           return
         }
         event.preventDefault()
@@ -498,7 +502,9 @@ function useColumnDrop(
   const layout = useLayoutContext("DataGridHeaderCell")
   const { active, over } = useDndContext()
   const from = active?.data.current
-  if (!isColumnDrag(from)) return { accepts: true, dropPosition: undefined }
+  if (!active) return { accepts: true, dropPosition: undefined }
+  // headers are no drop target for other drags (rows, group chips)
+  if (!isColumnDrag(from)) return { accepts: false, dropPosition: undefined }
   const source = grid.getColumn(from.columnId)
   const accepts =
     from.pinned === pinned &&

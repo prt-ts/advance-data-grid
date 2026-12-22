@@ -94,6 +94,7 @@ test("the ⋮ button opens the column menu without sorting, and its items sort",
     "Unpin",
     "Auto-size this column",
     "Auto-size all columns",
+    "Group by this column",
     "Hide column",
   ])
 
@@ -358,6 +359,7 @@ test("consumers add, remove and reorder menu items", async () => {
     "Copy region",
     "Highlight",
     "Hide column",
+    "Group by this column",
     "Auto-size this column",
     "Clear sort",
     "Add to sort",
@@ -668,6 +670,33 @@ test("the menu's labels come from the text table", async () => {
     "Unpin",
     "Auto-size this column",
     "Auto-size all columns",
+    "Group by this column",
     "Spalte ausblenden",
   ])
+})
+
+test("the menu's Group by item groups rows by the column, and Ungroup removes it", async () => {
+  const screen = await renderOrders()
+  const grid = screen.getByRole("grid", { name: "Orders" })
+
+  await choose(grid, "Region", "Group by this column")
+  const tree = screen.getByRole("treegrid", { name: "Orders" })
+  await expect
+    .element(tree.getByRole("row", { name: /North \(2\)/ }))
+    .toBeVisible()
+  await expect
+    .element(tree.getByRole("row", { name: /South \(1\)/ }))
+    .toBeVisible()
+
+  await choose(tree, "Region", "Ungroup")
+  await expect
+    .element(screen.getByRole("grid", { name: "Orders" }))
+    .toBeVisible()
+  await expect
+    .element(
+      screen
+        .getByRole("grid", { name: "Orders" })
+        .getByRole("gridcell", { name: "Desk" })
+    )
+    .toBeVisible()
 })

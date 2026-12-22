@@ -4,6 +4,12 @@ interface ColumnPosition {
   count: number
 }
 
+interface RowPosition {
+  row: string
+  position: number
+  count: number
+}
+
 // One key per user-visible string. Add new keys here; translations replace them via the `text` option.
 export const defaultDataGridText = {
   booleanTrue: "Yes",
@@ -37,6 +43,39 @@ export const defaultDataGridText = {
     `Column ${column} moved to position ${position} of ${count}.`,
   columnMoveCancelled: ({ column }: { column: string }) =>
     `Moving column ${column} was cancelled.`,
+  rowMoveInstructions:
+    "To move a row, focus its drag handle and press space. Use the up and down arrow keys to choose its new place, then press space to drop it, or escape to cancel.",
+  moveRow: ({ row }: { row: string }) => `Move row ${row}`,
+  moveRowColumn: "Move row",
+  rowPickedUp: ({ row, position, count }: RowPosition) =>
+    `Picked up row ${row}, position ${position} of ${count}.`,
+  rowOver: ({ row, position, count }: RowPosition) =>
+    `Row ${row} is over position ${position} of ${count}.`,
+  rowNotOver: ({ row }: { row: string }) => `Row ${row} is not over a row.`,
+  rowMoved: ({ row, position, count }: RowPosition) =>
+    `Row ${row} moved to position ${position} of ${count}.`,
+  rowMoveCancelled: ({ row }: { row: string }) =>
+    `Moving row ${row} was cancelled.`,
+  groupPanel: "Row grouping",
+  groupPanelEmpty: "Drag a column header here to group rows",
+  groupPanelExpandAll: "Expand all",
+  groupPanelCollapseAll: "Collapse all",
+  removeGrouping: ({ column }: { column: string }) =>
+    `Remove ${column} grouping`,
+  columnOverGroupPanel: ({ column }: { column: string }) =>
+    `Column ${column} is over the group panel.`,
+  rowsGroupedBy: ({ column, position, count }: ColumnPosition) =>
+    `Rows grouped by ${column}, position ${position} of ${count}.`,
+  groupPickedUp: ({ column, position, count }: ColumnPosition) =>
+    `Picked up group ${column}, position ${position} of ${count}.`,
+  groupOver: ({ column, position, count }: ColumnPosition) =>
+    `Group ${column} is over position ${position} of ${count}.`,
+  groupNotOver: ({ column }: { column: string }) =>
+    `Group ${column} is not over a group.`,
+  groupMoved: ({ column, position, count }: ColumnPosition) =>
+    `Group ${column} moved to position ${position} of ${count}.`,
+  groupMoveCancelled: ({ column }: { column: string }) =>
+    `Moving group ${column} was cancelled.`,
   sortAscending: ({ column }: { column: string }) => `${column} ascending`,
   sortDescending: ({ column }: { column: string }) => `${column} descending`,
   sortedBy: ({ columns }: { columns: string[] }) =>

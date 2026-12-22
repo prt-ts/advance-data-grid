@@ -12,6 +12,7 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
+  type ReactNode,
 } from "react"
 
 import type { DataGridFeatures, DataGridInstance } from "@/headless/features"
@@ -34,6 +35,7 @@ import { DataGridDndContext } from "@/components/data-grid/data-grid-dnd"
 import { emptyMessage } from "@/components/data-grid/data-grid-empty-state"
 import { FocusContext, GridFocus } from "@/components/data-grid/data-grid-focus"
 import { rowSelectionColumnId } from "@/components/data-grid/data-grid-row-selection"
+import { rowDragColumnId } from "@/components/data-grid/data-grid-row-drag"
 import { DataGridSortAnnouncer } from "@/components/data-grid/data-grid-sort-announcer"
 import { cn } from "@/lib/utils"
 
@@ -46,6 +48,8 @@ export interface DataGridRootProps<TData extends RowData> extends Omit<
   estimatedRowHeight?: number
   estimatedDetailRowHeight?: number
   headerHeight?: number
+  /** Rendered above the scroll area, inside the grid's contexts (e.g. `<DataGridGroupPanel />`). */
+  toolbar?: ReactNode
 }
 
 type AnyPosition = FocusPosition<DataGridFeatures, RowData>
@@ -72,6 +76,7 @@ export function DataGridRoot<TData extends RowData>({
   estimatedRowHeight,
   estimatedDetailRowHeight,
   headerHeight,
+  toolbar,
   className,
   style,
   children,
@@ -87,12 +92,14 @@ export function DataGridRoot<TData extends RowData>({
   const [focus] = useState(() => new GridFocus())
   const dndId = useId()
   const [columnMenu] = useState(() => new ColumnMenuController(scrollRef))
+  const [draggedRowId, setDraggedRowId] = useState<string | null>(null)
   const layout = useDataGridVirtualizer(grid, {
     getScrollElement: () => scrollRef.current,
     rowHeight,
     estimatedRowHeight,
     estimatedDetailRowHeight,
     headerHeight,
+    keepRowId: draggedRowId,
   })
 
   const emptyReason = grid.getEmptyReason()
@@ -306,6 +313,8 @@ export function DataGridRoot<TData extends RowData>({
     if (event.defaultPrevented) return
     // Portalled popups (header filter) bubble here through the React tree.
     if (!scrollRef.current?.contains(event.target as Node)) return
+    // dnd-kit owns the keys while a header or row is being dragged
+    if (scrollRef.current.querySelector("[data-dragging]")) return
     const target = event.target as HTMLElement
     if (inDetailRow(scrollRef.current, target)) return
     const header = target.closest('[role="columnheader"]')
@@ -316,6 +325,24 @@ export function DataGridRoot<TData extends RowData>({
     if (target !== scrollRef.current && !isCellKeyTarget(target)) return
     const focusedRow = position?.cell.row
     if (event.key === " " && focusedRow && target === focusCellElement()) {
+      if (position.cell.column.id === rowDragColumnId) {
+        // dnd-kit starts keyboard drags from a keydown on the handle itself
+        const handle = target.querySelector<HTMLButtonElement>(
+          '[data-slot="data-grid-row-drag-handle"]'
+        )
+        event.preventDefault()
+        if (!handle || handle.disabled) return
+        handle.focus({ preventScroll: true })
+        handle.dispatchEvent(
+          new globalThis.KeyboardEvent("keydown", {
+            key: " ",
+            code: "Space",
+            bubbles: true,
+            cancelable: true,
+          })
+        )
+        return
+      }
       if (position.cell.column.id === rowSelectionColumnId) {
         event.preventDefault()
         if (focusedRow.getCanSelect()) {
@@ -397,10 +424,19 @@ export function DataGridRoot<TData extends RowData>({
     <GridContext value={anyGrid}>
       <LayoutContext value={layout as unknown as DataGridVirtualizer<RowData>}>
         <FocusContext value={focus}>
-          <DataGridDndContext id={dndId} grid={anyGrid}>
+          <DataGridDndContext
+            id={dndId}
+            grid={anyGrid}
+            onRowDragChange={setDraggedRowId}
+          >
+            {toolbar}
             <div
               ref={scrollRef}
-              role={anyGrid.getIsTreeData() ? "treegrid" : "grid"}
+              role={
+                anyGrid.getIsTreeData() || anyGrid.getIsRowGrouping()
+                  ? "treegrid"
+                  : "grid"
+              }
               dir={anyGrid.getDirection()}
               aria-rowcount={rowCount}
               aria-busy={layout.loading || undefined}

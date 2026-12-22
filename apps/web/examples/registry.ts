@@ -170,6 +170,20 @@ export const examples: readonly Example[] = [
     description:
       "Every column's actions from its header: a ⋮ button, right-click or Shift+F10 opens a menu to sort, pin, auto-size and hide. Choose where it opens from.",
   },
+  {
+    slug: "row-grouping",
+    group: "Grouping and pivot",
+    title: "Row grouping",
+    description:
+      "Drag headers into the Group Panel to group 50,000 orders. Drag chips to reorder groups, expand or collapse them all. The grouping is held outside the Grid.",
+  },
+  {
+    slug: "row-dragging",
+    group: "Rows",
+    title: "Row dragging",
+    description:
+      "Drag rows by their handle, or move them from the keyboard. The host keeps the new order; dragging is off while sorted or grouped.",
+  },
 ]
 
 export function examplesByGroup() {

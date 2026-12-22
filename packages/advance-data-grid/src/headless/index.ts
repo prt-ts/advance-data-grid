@@ -124,9 +124,24 @@ export {
   type Table_DetailRow,
 } from "@/headless/detail-row-feature"
 export {
+  moveGroupingColumn,
+  rowGroupingFeature,
+  type Row_RowGrouping,
+  type Table_RowGrouping,
+} from "@/headless/row-grouping-feature"
+export {
+  applyRowMove,
+  rowDraggingFeature,
+  type DataGridRowMove,
+  type Row_RowDragging,
+  type TableOptions_RowDragging,
+  type Table_RowDragging,
+} from "@/headless/row-dragging-feature"
+export {
   functionalUpdate,
   type ColumnFilter,
   type ColumnFiltersState,
+  type GroupingState,
   type RowPinningPosition,
   type RowPinningState,
   type ColumnOrderState,
