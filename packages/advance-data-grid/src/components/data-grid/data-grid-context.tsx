@@ -7,6 +7,8 @@ import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import type { DataGridInstance, GridColumn } from "@/headless/features"
 import type { ColumnWindow } from "@/components/data-grid/column-window"
 
+export const cellPaddingInline = "var(--data-grid-cell-padding-inline, 12px)"
+
 export type AnyDataGrid = DataGridInstance<RowData, unknown>
 
 export const GridContext = createContext<AnyDataGrid | null>(null)

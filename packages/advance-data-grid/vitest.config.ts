@@ -33,6 +33,7 @@ export default defineConfig({
       "@dnd-kit/sortable",
       "vitest-browser-react",
       "@base-ui/react/button",
+      "@base-ui/react/checkbox",
       "@base-ui/react/input",
       "@base-ui/react/popover",
       "@base-ui/react/radio",

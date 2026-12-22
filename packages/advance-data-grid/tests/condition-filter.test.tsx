@@ -428,3 +428,18 @@ test("a column with its own filter function has no Condition Filter button", asy
     screen.getByRole("button", { name: "Filter Name", exact: true }).query()
   ).toBeNull()
 })
+
+test("a plain filter value keeps TanStack's automatic filter", async () => {
+  await render(
+    <DataGrid
+      aria-label="Products"
+      data={products}
+      columns={productColumns}
+      getRowId={(product) => product.id}
+      style={{ height: 400, width: 700 }}
+      initialState={{ columnFilters: [{ id: "name", value: "LAMP" }] }}
+    />
+  )
+
+  await expect.poll(visibleNames).toEqual(["Red Lamp", "Blue Lamp"])
+})

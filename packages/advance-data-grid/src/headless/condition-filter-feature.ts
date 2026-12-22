@@ -77,6 +77,7 @@ declare module "@tanstack/table-core" {
 type FilterColumn = Column<TableFeatures, RowData> &
   Column_ConditionFilter & {
     getDataTypeDefinition: () => DataTypeDefinition
+    getAutoFilterFn: () => FilterFn<TableFeatures, RowData> | undefined
   }
 type FilterTable = {
   options: TableOptions_ConditionFilter
@@ -100,17 +101,33 @@ export function isColumnFilterActive(
       isConditionComplete(filterType, condition)
     )
   }
-  return value !== undefined
+  return value !== undefined && value !== null && value !== ""
+}
+
+// Plain values (not a filter model) keep TanStack's `filterFn: "auto"` behaviour.
+function autoFilter(
+  column: FilterColumn,
+  row: Row<TableFeatures, RowData>,
+  columnId: string,
+  value: unknown,
+  addMeta: Parameters<FilterFn<TableFeatures, RowData>>[3]
+) {
+  const auto = column.getAutoFilterFn()
+  if (!auto) return true
+  return auto(row, columnId, auto.resolveFilterValue?.(value) ?? value, addMeta)
 }
 
 const dataGridFilterFn: FilterFn<TableFeatures, RowData> = (
   row: Row<TableFeatures, RowData>,
   columnId: string,
-  filterValue: unknown
+  filterValue: unknown,
+  addMeta
 ) => {
-  if (!isConditionFilterModel(filterValue)) return true
   const column = (row.table as unknown as FilterTable).getColumn(columnId)
   if (!column) return true
+  if (!isConditionFilterModel(filterValue)) {
+    return autoFilter(column, row, columnId, filterValue, addMeta)
+  }
   return matchesConditionFilter(
     filterValue,
     column.getFilterTypeDefinition(),

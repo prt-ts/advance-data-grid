@@ -1,7 +1,7 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import { useId, useRef, type ComponentProps } from "react"
+import { useId, useRef, type ComponentProps, type CSSProperties } from "react"
 
 import type { DataGridInstance } from "@/headless/features"
 import type {
@@ -47,6 +47,8 @@ export function DataGridRoot<TData extends RowData>({
     headerHeight,
   })
 
+  const density = grid.getDensityMetrics()
+
   return (
     <GridContext value={grid as unknown as AnyDataGrid}>
       <LayoutContext value={layout as unknown as DataGridVirtualizer<RowData>}>
@@ -56,6 +58,12 @@ export function DataGridRoot<TData extends RowData>({
             role={grid.getIsTreeData() ? "treegrid" : "grid"}
             aria-rowcount={layout.headerRowCount + layout.rows.length}
             aria-colcount={layout.columns.length}
+            aria-multiselectable={
+              grid.options.enableRowSelection &&
+              grid.options.enableMultiRowSelection !== false
+                ? true
+                : undefined
+            }
             aria-describedby={
               layout.columns.some((column) => column.getCanReorder())
                 ? dndId
@@ -63,11 +71,19 @@ export function DataGridRoot<TData extends RowData>({
             }
             tabIndex={0}
             data-slot="data-grid"
+            data-density={grid.getDensity()}
             className={cn(
               "isolate rounded-lg border border-border bg-background text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
               className
             )}
-            style={{ position: "relative", overflow: "auto", ...style }}
+            style={
+              {
+                position: "relative",
+                overflow: "auto",
+                "--data-grid-cell-padding-inline": `${density.cellPaddingInline}px`,
+                ...style,
+              } as CSSProperties
+            }
             {...props}
           >
             <div
