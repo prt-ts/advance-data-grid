@@ -78,7 +78,7 @@ export function CsvExportExample() {
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex flex-wrap items-end gap-4 text-sm">
         <label className="flex flex-col gap-1">
           Product contains
@@ -157,7 +157,7 @@ export function CsvExportExample() {
       <DataGridRoot
         grid={grid}
         aria-label="Sample orders"
-        className="h-[360px]"
+        className="min-h-80 flex-1"
       >
         <DataGridHeader />
         <DataGridBody />
@@ -167,7 +167,7 @@ export function CsvExportExample() {
           role="region"
           aria-label="CSV preview"
           tabIndex={0}
-          className="overflow-x-auto rounded-lg border border-border bg-muted p-3 text-xs"
+          className="max-h-48 shrink-0 overflow-auto rounded-lg border border-border bg-muted p-3 text-xs"
         >
           {preview}
         </pre>
