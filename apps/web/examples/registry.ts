@@ -53,6 +53,7 @@ export const examples: readonly Example[] = [
   },
   {
     slug: "row-pinning",
+    group: "Rows",
     title: "Row pinning",
     description:
       "Pin rows to the top or bottom. Pinned rows stay visible while the rest scroll and keep their place when sorted.",

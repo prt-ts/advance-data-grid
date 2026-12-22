@@ -74,7 +74,7 @@ export function RowPinningExample() {
   })
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <button
           type="button"
@@ -94,7 +94,7 @@ export function RowPinningExample() {
         onRowPinningChange={(updater) =>
           setRowPinning((old) => functionalUpdate(updater, old))
         }
-        className="h-[480px]"
+        className="min-h-80 flex-1"
       />
       <p className="text-sm text-muted-foreground">
         Pinned rows stay at the top or bottom while the rest scroll, and keep
