@@ -131,7 +131,9 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
   const pinned = column.getIsPinned()
   const canReorder = column.getCanReorder()
   const dragged = useDndContext().active?.data.current
-  const otherRegion = isColumnDrag(dragged) && dragged.pinned !== pinned
+  const otherRegion =
+    dragged !== undefined &&
+    (!isColumnDrag(dragged) || dragged.pinned !== pinned)
   const {
     setNodeRef,
     setActivatorNodeRef,

@@ -1,0 +1,75 @@
+"use client"
+
+import {
+  applyRowMove,
+  DataGrid,
+  functionalUpdate,
+  type DataGridColumnDef,
+  type DataGridRowMove,
+  type SortingState,
+} from "@prt-ts/advance-data-grid"
+import {
+  makeSampleRows,
+  sampleFields,
+  type SampleRow,
+} from "@workspace/sample-data"
+import { useState } from "react"
+
+const columns: DataGridColumnDef<SampleRow>[] = [
+  { accessorKey: "id", header: "Order", size: 110 },
+  ...sampleFields.map((field): DataGridColumnDef<SampleRow> => ({
+    accessorKey: field.key,
+    header: field.header,
+    dataType: field.dataType,
+    size: field.dataType === "datetime" ? 200 : 150,
+  })),
+]
+
+export function RowDraggingExample() {
+  const [rows, setRows] = useState(() => makeSampleRows(1_000))
+  const [sorting, setSorting] = useState<SortingState>([])
+  const [lastMove, setLastMove] = useState<DataGridRowMove | null>(null)
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <span className="text-muted-foreground">Last move:</span>
+        <output aria-live="polite" className="font-medium">
+          {lastMove
+            ? `${lastMove.rowId} from row ${lastMove.fromIndex + 1} to row ${lastMove.toIndex + 1}`
+            : "none yet"}
+        </output>
+        <button
+          type="button"
+          className="rounded-md border border-border px-2 py-1 hover:bg-muted disabled:opacity-50"
+          disabled={!sorting.length}
+          onClick={() => setSorting([])}
+        >
+          Clear sort
+        </button>
+      </div>
+      <DataGrid
+        aria-label="Sample orders"
+        data={rows}
+        columns={columns}
+        getRowId={(row) => row.id}
+        enableRowDragging
+        onRowMove={(move) => {
+          setLastMove(move)
+          setRows((old) => applyRowMove(old, move))
+        }}
+        state={{ sorting }}
+        onSortingChange={(updater) =>
+          setSorting((old) => functionalUpdate(updater, old))
+        }
+        className="h-[480px]"
+      />
+      <p className="text-sm text-muted-foreground">
+        Drag a row by its handle; hold it near the top or bottom edge to scroll.
+        From the keyboard, focus a handle, press space, use the up and down
+        arrows, then press space again. Rows can&apos;t be moved while the grid
+        is sorted.
+      </p>
+    </div>
+  )
+}

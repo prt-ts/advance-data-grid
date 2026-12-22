@@ -59,4 +59,10 @@ export const examples: readonly Example[] = [
     description:
       "Fixed, per-row and measured row heights. The Body column wraps its text.",
   },
+  {
+    slug: "row-dragging",
+    title: "Row dragging",
+    description:
+      "Drag rows by their handle, or move them from the keyboard. The host keeps the new order; dragging is off while sorted.",
+  },
 ]

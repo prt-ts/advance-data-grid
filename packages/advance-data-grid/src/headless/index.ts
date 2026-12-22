@@ -60,6 +60,14 @@ export {
   type TableOptions_TreeData,
 } from "@/headless/tree-data-feature"
 export {
+  applyRowMove,
+  rowDraggingFeature,
+  type DataGridRowMove,
+  type Row_RowDragging,
+  type TableOptions_RowDragging,
+  type Table_RowDragging,
+} from "@/headless/row-dragging-feature"
+export {
   functionalUpdate,
   type ColumnOrderState,
   type ColumnSort,

@@ -1,11 +1,16 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
+import { useMemo } from "react"
 
 import type { DataGridOptions } from "@/headless/features"
 import { useDataGrid } from "@/headless/use-data-grid"
 import { DataGridBody } from "@/components/data-grid/data-grid-body"
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
+import {
+  createRowDragColumn,
+  rowDragColumnId,
+} from "@/components/data-grid/data-grid-row-drag"
 import {
   DataGridRoot,
   type DataGridRootProps,
@@ -33,7 +38,16 @@ export function DataGrid<TData extends RowData>({
   headerHeight,
   ...options
 }: DataGridProps<TData>) {
-  const grid = useDataGrid(options)
+  const { columns, enableRowDragging } = options
+  const gridColumns = useMemo(
+    () =>
+      enableRowDragging &&
+      !columns.some((column) => column.id === rowDragColumnId)
+        ? [createRowDragColumn<TData>(), ...columns]
+        : columns,
+    [columns, enableRowDragging]
+  )
+  const grid = useDataGrid({ ...options, columns: gridColumns })
   return (
     <DataGridRoot
       grid={grid}

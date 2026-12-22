@@ -1,7 +1,7 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import { useId, useRef, type ComponentProps } from "react"
+import { useId, useRef, useState, type ComponentProps } from "react"
 
 import type { DataGridInstance } from "@/headless/features"
 import type {
@@ -39,17 +39,23 @@ export function DataGridRoot<TData extends RowData>({
 }: DataGridRootProps<TData>) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const dndId = useId()
+  const [draggedRowId, setDraggedRowId] = useState<string | null>(null)
   const layout = useDataGridVirtualizer(grid, {
     getScrollElement: () => scrollRef.current,
     rowHeight,
     estimatedRowHeight,
     headerHeight,
+    keepRowId: draggedRowId,
   })
 
   return (
     <GridContext value={grid as unknown as AnyDataGrid}>
       <LayoutContext value={layout as unknown as DataGridVirtualizer<RowData>}>
-        <DataGridDndContext id={dndId} grid={grid as unknown as AnyDataGrid}>
+        <DataGridDndContext
+          id={dndId}
+          grid={grid as unknown as AnyDataGrid}
+          onRowDragChange={setDraggedRowId}
+        >
           <div
             ref={scrollRef}
             role={grid.getIsTreeData() ? "treegrid" : "grid"}

@@ -23,6 +23,8 @@ export interface DataGridVirtualizerOptions<TData extends RowData = RowData> {
   headerHeight?: number
   rowOverscan?: number
   columnOverscan?: number
+  /** Keeps this row rendered when it scrolls out of view (e.g. while it is dragged). */
+  keepRowId?: string | null
 }
 
 export interface DataGridVirtualizer<TData extends RowData> {
@@ -54,6 +56,7 @@ export function useDataGridVirtualizer<TData extends RowData>(
     headerHeight = 40,
     rowOverscan = 6,
     columnOverscan = 2,
+    keepRowId,
   }: DataGridVirtualizerOptions<TData>
 ): DataGridVirtualizer<TData> {
   const rows = grid.getRowModel().rows
@@ -74,6 +77,18 @@ export function useDataGridVirtualizer<TData extends RowData>(
   const fixedRowHeight =
     typeof rowHeight === "number" ? rowHeight : estimatedRowHeight
 
+  const keepRowIndex = keepRowId
+    ? rows.findIndex((row) => row.id === keepRowId)
+    : -1
+  const rowRange = useCallback(
+    (range: Range) => {
+      const indexes = defaultRangeExtractor(range)
+      if (keepRowIndex < 0 || indexes.includes(keepRowIndex)) return indexes
+      return [...indexes, keepRowIndex].sort((a, b) => a - b)
+    },
+    [keepRowIndex]
+  )
+
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual returns mutable instances
   const rowVirtualizer = useVirtualizer<HTMLElement, Element>({
     count: rows.length,
@@ -87,6 +102,7 @@ export function useDataGridVirtualizer<TData extends RowData>(
         : () => fixedRowHeight,
     getItemKey: (index) => rows[index]?.id ?? index,
     overscan: rowOverscan,
+    rangeExtractor: rowRange,
     paddingStart: headerBlockHeight,
     scrollPaddingStart: headerBlockHeight,
   })

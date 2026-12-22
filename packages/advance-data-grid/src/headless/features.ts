@@ -35,6 +35,7 @@ import {
   treeDataFeature,
 } from "@/headless/tree-data-feature"
 import { columnTextWrapFeature } from "@/headless/column-text-wrap-feature"
+import { rowDraggingFeature } from "@/headless/row-dragging-feature"
 
 export const dataGridFeatures = tableFeatures({
   columnSizingFeature,
@@ -59,6 +60,7 @@ export const dataGridFeatures = tableFeatures({
   expandedRowModel: createExpandedRowModel(),
   treeDataFeature,
   coreRowModel: createTreeDataCoreRowModel(),
+  rowDraggingFeature,
 })
 
 export type DataGridFeatures = typeof dataGridFeatures

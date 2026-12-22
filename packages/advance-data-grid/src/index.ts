@@ -22,6 +22,12 @@ export {
   type DataGridCellProps,
 } from "@/components/data-grid/data-grid-cell"
 export {
+  createRowDragColumn,
+  DataGridRowDragHandle,
+  rowDragColumnId,
+  type DataGridRowDragHandleProps,
+} from "@/components/data-grid/data-grid-row-drag"
+export {
   DataGridRowExpander,
   type DataGridRowExpanderProps,
 } from "@/components/data-grid/data-grid-row-expander"
