@@ -11,6 +11,13 @@ import {
   useGridContext,
   useLayoutContext,
 } from "@/components/data-grid/data-grid-context"
+import {
+  getColumnWindow,
+  pinnedColumnEdge,
+  pinnedColumnStyle,
+  pinnedEdgeClass,
+  renderColumnWindow,
+} from "@/components/data-grid/column-window"
 import { cn } from "@/lib/utils"
 
 export interface DataGridHeaderProps<
@@ -34,10 +41,10 @@ export function DataGridHeader<TData extends RowData = RowData>({
   ) => ReactNode
   const grid = useGridContext("DataGridHeader")
   const layout = useLayoutContext("DataGridHeader")
-  const leafHeaders = (grid.getHeaderGroups().at(-1)?.headers ??
-    []) as GridHeader<TData>[]
-  const first = layout.virtualColumns[0]
-  const last = layout.virtualColumns.at(-1)
+  const leafHeaders = grid.getHeaderGroups().at(-1)?.headers ?? []
+  const headersById = new Map(
+    leafHeaders.map((header) => [header.column.id, header])
+  )
 
   return (
     <div
@@ -60,16 +67,21 @@ export function DataGridHeader<TData extends RowData = RowData>({
         style={{
           display: "flex",
           height: layout.headerHeight,
-          paddingInlineStart: first?.start ?? 0,
         }}
       >
-        {first && last
-          ? leafHeaders.slice(first.index, last.index + 1).map((header, i) => (
-              <ColumnIndexContext key={header.id} value={first.index + i}>
-                {render(header)}
+        {renderColumnWindow(
+          getColumnWindow(layout),
+          layout.columns,
+          (column, index) => {
+            const header = headersById.get(column.id)
+            if (!header) return null
+            return (
+              <ColumnIndexContext key={header.id} value={index}>
+                {render(header as GridHeader<TData>)}
               </ColumnIndexContext>
-            ))
-          : null}
+            )
+          }
+        )}
       </div>
     </div>
   )
@@ -97,6 +109,7 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
   const label = header.isPlaceholder
     ? null
     : flexRender(column.columnDef.header, header.getContext())
+  const pinned = column.getIsPinned()
   return (
     <div
       role="columnheader"
@@ -114,12 +127,21 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
           : undefined
       }
       data-slot="data-grid-header-cell"
+      data-pinned={pinned || undefined}
+      data-pinned-edge={pinnedColumnEdge(column)}
       className={cn(
         "flex items-center overflow-hidden px-3",
         align === "end" && "justify-end text-end",
+        pinned && "bg-muted",
+        pinnedEdgeClass,
         className
       )}
-      style={{ flex: "none", width: header.getSize(), ...style }}
+      style={{
+        flex: "none",
+        width: header.getSize(),
+        ...pinnedColumnStyle(column),
+        ...style,
+      }}
       {...props}
     >
       {children ??
