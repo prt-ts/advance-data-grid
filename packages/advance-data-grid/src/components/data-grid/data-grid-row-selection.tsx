@@ -35,6 +35,7 @@ export function DataGridRowCheckbox<TData extends RowData = RowData>({
       {(selected) => (
         <Checkbox
           aria-label={row.table.getText().selectRow}
+          tabIndex={-1}
           {...props}
           checked={selected}
           disabled={!row.getCanSelect()}
@@ -77,6 +78,7 @@ export function DataGridSelectAllCheckbox<TData extends RowData = RowData>({
               ? grid.getText().selectAllMatchingRows
               : grid.getText().selectAllRows
           }
+          tabIndex={-1}
           {...props}
           checked={state === "all"}
           indeterminate={state === "some"}
@@ -89,6 +91,19 @@ export function DataGridSelectAllCheckbox<TData extends RowData = RowData>({
 }
 
 /** A checkbox column: a select-all checkbox in the header and one per row. */
+// Stable renderers: flexRender mounts them as components, so new functions would remount the checkboxes.
+function SelectAllHeader({ table }: { table: unknown }) {
+  return (
+    <DataGridSelectAllCheckbox
+      grid={table as DataGridInstance<RowData, unknown>}
+    />
+  )
+}
+
+function RowCheckboxCell({ row }: { row: GridRow<RowData> }) {
+  return <DataGridRowCheckbox row={row} />
+}
+
 export function createRowSelectionColumn<
   TData extends RowData,
 >(): DataGridColumnDef<TData> {
@@ -100,11 +115,7 @@ export function createRowSelectionColumn<
     enableColumnFilter: false,
     enableHiding: false,
     enableReordering: false,
-    header: ({ table }) => (
-      <DataGridSelectAllCheckbox
-        grid={table as unknown as DataGridInstance<TData, unknown>}
-      />
-    ),
-    cell: ({ row }) => <DataGridRowCheckbox row={row} />,
+    header: SelectAllHeader,
+    cell: RowCheckboxCell as DataGridColumnDef<TData>["cell"],
   }
 }

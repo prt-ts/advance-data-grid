@@ -1,0 +1,200 @@
+"use client"
+
+import type { RowData } from "@tanstack/react-table"
+import { useState, type ComponentProps } from "react"
+
+import type { GridColumn } from "@/headless/features"
+import {
+  getOperandCount,
+  isConditionComplete,
+  isConditionFilterModel,
+  type ConditionFilterModel,
+  type FilterCondition,
+  type FilterJoin,
+  type FilterOperand,
+  type FilterTypeDefinition,
+} from "@/headless/filter-types"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { cn } from "@/lib/utils"
+
+export interface DataGridConditionFilterProps<
+  TData extends RowData = RowData,
+> extends Omit<ComponentProps<"div">, "children"> {
+  column: GridColumn<TData>
+}
+
+function initialDraft(
+  value: unknown,
+  filterType: FilterTypeDefinition
+): ConditionFilterModel {
+  if (isConditionFilterModel(value)) return value
+  return {
+    kind: "condition",
+    join: "and",
+    conditions: [{ condition: Object.keys(filterType.conditions)[0] ?? "" }],
+  }
+}
+
+/** The Condition Filter form for one column; changes apply as the user types. */
+export function DataGridConditionFilter<TData extends RowData = RowData>({
+  column,
+  className,
+  ...props
+}: DataGridConditionFilterProps<TData>) {
+  const filterType = column.getFilterTypeDefinition()
+  const [draft, setDraft] = useState(() =>
+    initialDraft(column.getFilterValue(), filterType)
+  )
+  const [first, second] = draft.conditions
+  const firstComplete = !!first && isConditionComplete(filterType, first)
+
+  function update(next: ConditionFilterModel) {
+    setDraft(next)
+    const [a, b] = next.conditions
+    const applied =
+      a && isConditionComplete(filterType, a)
+        ? [a, ...(b && isConditionComplete(filterType, b) ? [b] : [])]
+        : []
+    column.setFilterValue(
+      applied.length ? { ...next, conditions: applied } : undefined
+    )
+  }
+
+  function updateCondition(index: number, condition: FilterCondition) {
+    const conditions = [...draft.conditions]
+    conditions[index] = condition
+    update({ ...draft, conditions })
+  }
+
+  function clear() {
+    setDraft(initialDraft(undefined, filterType))
+    column.setFilterValue(undefined)
+  }
+
+  return (
+    <div
+      data-slot="data-grid-condition-filter"
+      className={cn("flex flex-col gap-2", className)}
+      {...props}
+    >
+      {first ? (
+        <ConditionRow
+          filterType={filterType}
+          condition={first}
+          prefix=""
+          onChange={(condition) => updateCondition(0, condition)}
+        />
+      ) : null}
+      {firstComplete ? (
+        <>
+          <RadioGroup
+            aria-label="Join conditions"
+            value={draft.join}
+            onValueChange={(join) =>
+              update({ ...draft, join: join as FilterJoin })
+            }
+            className="flex gap-4"
+          >
+            <Label className="font-normal">
+              <RadioGroupItem value="and" />
+              AND
+            </Label>
+            <Label className="font-normal">
+              <RadioGroupItem value="or" />
+              OR
+            </Label>
+          </RadioGroup>
+          <ConditionRow
+            filterType={filterType}
+            condition={
+              second ?? {
+                condition: Object.keys(filterType.conditions)[0] ?? "",
+              }
+            }
+            prefix="Second "
+            onChange={(condition) => updateCondition(1, condition)}
+          />
+        </>
+      ) : null}
+      <Button
+        variant="ghost"
+        size="sm"
+        className="self-end"
+        onClick={clear}
+        disabled={!column.getIsFiltered()}
+      >
+        Clear
+      </Button>
+    </div>
+  )
+}
+
+function ConditionRow({
+  filterType,
+  condition,
+  prefix,
+  onChange,
+}: {
+  filterType: FilterTypeDefinition
+  condition: FilterCondition
+  prefix: string
+  onChange: (condition: FilterCondition) => void
+}) {
+  const count = getOperandCount(filterType, condition.condition)
+  const labels = count === 2 ? ["from", "to"] : ["value"]
+  const values = condition.values ?? []
+
+  function setValue(index: number, input: string) {
+    const next = [...values]
+    next[index] = toOperand(input, filterType)
+    onChange({ ...condition, values: next })
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <NativeSelect
+        aria-label={capitalize(`${prefix}condition`)}
+        size="sm"
+        className="w-full"
+        value={condition.condition}
+        onChange={(event) =>
+          onChange({ ...condition, condition: event.target.value })
+        }
+      >
+        {Object.entries(filterType.conditions).map(([name, definition]) => (
+          <NativeSelectOption key={name} value={name}>
+            {definition.label}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+      {count > 0 ? (
+        <div className="flex gap-2">
+          {labels.slice(0, count).map((label, index) => (
+            <Input
+              key={label}
+              aria-label={capitalize(`${prefix}${label}`)}
+              type={filterType.inputType}
+              className="h-7"
+              value={values[index] == null ? "" : String(values[index])}
+              onChange={(event) => setValue(index, event.target.value)}
+            />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function toOperand(
+  input: string,
+  filterType: FilterTypeDefinition
+): FilterOperand {
+  if (input === "") return null
+  return filterType.inputType === "number" ? Number(input) : input
+}
+
+const capitalize = (text: string) => text[0]!.toUpperCase() + text.slice(1)

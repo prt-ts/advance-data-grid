@@ -1,0 +1,640 @@
+import {
+  DataGrid,
+  DataGridBody,
+  DataGridHeader,
+  DataGridRoot,
+  useDataGrid,
+  type DataGridColumnDef,
+  type DataGridState,
+} from "@prt-ts/advance-data-grid"
+import { useState } from "react"
+import { expect, test } from "vitest"
+import { page, userEvent, type Locator } from "vitest/browser"
+import { render } from "vitest-browser-react"
+
+interface Product {
+  id: string
+  name: string
+  colour: string
+  stock: number
+}
+
+const products: Product[] = [
+  { id: "p1", name: "Lamp", colour: "Red", stock: 3 },
+  { id: "p2", name: "Chair", colour: "Blue", stock: 12 },
+  { id: "p3", name: "Desk", colour: "Oak", stock: 5 },
+]
+
+const productColumns: DataGridColumnDef<Product>[] = [
+  { accessorKey: "name", header: "Name" },
+  { accessorKey: "colour", header: "Colour" },
+  { accessorKey: "stock", header: "Stock", dataType: "number" },
+]
+
+async function renderProducts() {
+  return render(
+    <>
+      <button type="button">Before</button>
+      <DataGrid
+        aria-label="Products"
+        data={products}
+        columns={productColumns}
+        getRowId={(product) => product.id}
+        style={{ height: 300, width: 600 }}
+      />
+      <button type="button">After</button>
+    </>
+  )
+}
+
+const tabStops = (grid: Element) =>
+  [grid, ...grid.querySelectorAll("[tabindex]")].filter(
+    (element) => (element as HTMLElement).tabIndex >= 0
+  )
+
+// Fully inside the grid's scroll view and not under its sticky header.
+async function expectInView(cell: Locator, grid: Locator) {
+  await expect
+    .poll(() => {
+      const view = grid.element().getBoundingClientRect()
+      const header = grid
+        .getByRole("row")
+        .first()
+        .element()
+        .getBoundingClientRect()
+      const rect = cell.element().getBoundingClientRect()
+      const scroller = grid.element() as HTMLElement
+      return (
+        rect.top >= header.bottom - 0.5 &&
+        rect.left >= view.left &&
+        rect.bottom <=
+          view.top + scroller.clientTop + scroller.clientHeight + 0.5 &&
+        rect.right <=
+          view.left + scroller.clientLeft + scroller.clientWidth + 0.5
+      )
+    })
+    .toBe(true)
+}
+
+test("exactly one cell is in the tab order, and Tab enters the grid there", async () => {
+  const screen = await renderProducts()
+  const grid = screen.getByRole("grid", { name: "Products" })
+  await expect
+    .element(grid.getByRole("gridcell", { name: "Lamp" }))
+    .toBeVisible()
+
+  expect(tabStops(grid.element())).toEqual([
+    grid.getByRole("gridcell", { name: "Lamp" }).element(),
+  ])
+  expect((grid.element() as HTMLElement).tabIndex).toBe(-1)
+
+  screen.getByRole("button", { name: "Before" }).element().focus()
+  await userEvent.tab()
+  await expect
+    .element(grid.getByRole("gridcell", { name: "Lamp" }))
+    .toHaveFocus()
+})
+
+test("arrow keys move focus one cell and stop at the grid's edges", async () => {
+  const screen = await renderProducts()
+  const grid = screen.getByRole("grid", { name: "Products" })
+  const cell = (name: string) => grid.getByRole("gridcell", { name })
+  await cell("Lamp").click()
+  await expect.element(cell("Lamp")).toHaveFocus()
+
+  await userEvent.keyboard("{ArrowRight}")
+  await expect.element(cell("Red")).toHaveFocus()
+  await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}")
+  await expect.element(cell("Oak")).toHaveFocus()
+  await userEvent.keyboard("{ArrowLeft}{ArrowLeft}")
+  await expect.element(cell("Desk")).toHaveFocus()
+  await userEvent.keyboard("{ArrowUp}")
+  await expect.element(cell("Chair")).toHaveFocus()
+
+  expect(tabStops(grid.element())).toEqual([cell("Chair").element()])
+})
+
+test("Tab and Shift+Tab move along the row and leave the grid at its ends", async () => {
+  const screen = await renderProducts()
+  const grid = screen.getByRole("grid", { name: "Products" })
+  const cell = (name: string) => grid.getByRole("gridcell", { name })
+  await cell("Chair").click()
+
+  await userEvent.tab()
+  await expect.element(cell("Blue")).toHaveFocus()
+  await userEvent.tab()
+  await expect.element(cell("12")).toHaveFocus()
+  await userEvent.tab()
+  await expect
+    .element(screen.getByRole("button", { name: "After" }))
+    .toHaveFocus()
+
+  await userEvent.tab({ shift: true })
+  await expect.element(cell("12")).toHaveFocus()
+  await userEvent.keyboard("{Home}")
+  await expect.element(cell("Chair")).toHaveFocus()
+  await userEvent.tab({ shift: true })
+  await expect
+    .element(screen.getByRole("button", { name: "Before" }))
+    .toHaveFocus()
+})
+
+interface Coordinate {
+  n: number
+}
+
+const manyRows: Coordinate[] = Array.from({ length: 100_000 }, (_, n) => ({
+  n,
+}))
+const manyColumns: DataGridColumnDef<Coordinate>[] = Array.from(
+  { length: 100 },
+  (_, c) => ({
+    id: `c${c}`,
+    header: `Column ${c + 1}`,
+    size: 120,
+    accessorFn: (row: Coordinate) => `R${row.n + 1}C${c + 1}`,
+  })
+)
+
+async function renderLargeGrid() {
+  const screen = await render(
+    <>
+      <button type="button">Before</button>
+      <DataGrid
+        aria-label="Large"
+        data={manyRows}
+        columns={manyColumns}
+        rowHeight={36}
+        headerHeight={40}
+        style={{ height: 400, width: 800 }}
+      />
+    </>
+  )
+  const grid = screen.getByRole("grid", { name: "Large" })
+  const cell = (name: string) =>
+    grid.getByRole("gridcell", { name, exact: true })
+  await cell("R1C1").click()
+  return { screen, grid, cell, scroller: grid.element() as HTMLElement }
+}
+
+test("Ctrl+End and Ctrl+Home scroll to the last and first cell and focus them", async () => {
+  const { grid, cell } = await renderLargeGrid()
+
+  await userEvent.keyboard("{Control>}{End}{/Control}")
+  await expect.element(cell("R100000C100")).toHaveFocus()
+  await expectInView(cell("R100000C100"), grid)
+  expect(cell("R1C1").query()).toBeNull()
+  await expect
+    .element(grid.getByRole("row", { name: /R100000C100/ }))
+    .toHaveAttribute("aria-rowindex", "100001")
+
+  await userEvent.keyboard("{Control>}{Home}{/Control}")
+  await expect.element(cell("R1C1")).toHaveFocus()
+  await expectInView(cell("R1C1"), grid)
+})
+
+test("Home and End move to the ends of the row, scrolling sideways", async () => {
+  const { grid, cell } = await renderLargeGrid()
+  await userEvent.keyboard("{ArrowDown}{End}")
+  await expect.element(cell("R2C100")).toHaveFocus()
+  await expectInView(cell("R2C100"), grid)
+  await userEvent.keyboard("{Home}")
+  await expect.element(cell("R2C1")).toHaveFocus()
+  await expectInView(cell("R2C1"), grid)
+})
+
+test("Page Down and Page Up move by one page of rows and keep the cell in view", async () => {
+  const { grid, cell } = await renderLargeGrid()
+  // 400px tall grid, 40px header, 36px rows: 10 full rows a page.
+  await userEvent.keyboard("{PageDown}")
+  await expect.element(cell("R11C1")).toHaveFocus()
+  await userEvent.keyboard("{PageDown}{PageDown}")
+  await expect.element(cell("R31C1")).toHaveFocus()
+  await expectInView(cell("R31C1"), grid)
+  await userEvent.keyboard("{PageUp}")
+  await expect.element(cell("R21C1")).toHaveFocus()
+  await expectInView(cell("R21C1"), grid)
+})
+
+test("moving down past the page scrolls the next row in under the header", async () => {
+  const { grid, cell } = await renderLargeGrid()
+  for (let i = 0; i < 12; i++) await userEvent.keyboard("{ArrowDown}")
+  await expect.element(cell("R13C1")).toHaveFocus()
+  await expectInView(cell("R13C1"), grid)
+
+  for (let i = 0; i < 12; i++) await userEvent.keyboard("{ArrowUp}")
+  await expect.element(cell("R1C1")).toHaveFocus()
+  await expectInView(cell("R1C1"), grid)
+})
+
+test("focus returns to the same cell after scrolling away and back", async () => {
+  const { screen, grid, cell, scroller } = await renderLargeGrid()
+  await userEvent.keyboard("{ArrowDown}{ArrowRight}")
+  await expect.element(cell("R2C2")).toHaveFocus()
+
+  scroller.scrollTop = 200_000
+  await expect.element(cell("R2C2")).not.toBeInTheDocument()
+  await expect.element(grid).toHaveFocus()
+  expect(tabStops(scroller)).toEqual([scroller])
+
+  scroller.scrollTop = 0
+  await expect.element(cell("R2C2")).toHaveFocus()
+
+  scroller.scrollTop = 200_000
+  await expect.element(cell("R2C2")).not.toBeInTheDocument()
+  await userEvent.keyboard("{ArrowDown}")
+  await expect.element(cell("R3C2")).toHaveFocus()
+  await expectInView(cell("R3C2"), grid)
+
+  scroller.scrollTop = 200_000
+  await expect.element(cell("R3C2")).not.toBeInTheDocument()
+  screen.getByRole("button", { name: "Before" }).element().focus()
+  await userEvent.tab()
+  await expect.element(cell("R3C2")).toHaveFocus()
+  await expectInView(cell("R3C2"), grid)
+})
+
+type Line = string[]
+
+const sheet: Line[] = [
+  ["1", "", "", "4", "5"],
+  ["", "x", "x", "x", "x"],
+  ["", "x", "x", "x", "x"],
+  ["4", "x", "x", "x", "x"],
+  ["5", "x", "x", "x", "x"],
+  ["", "x", "x", "x", "x"],
+]
+const sheetColumns: DataGridColumnDef<Line>[] = ["A", "B", "C", "D", "E"].map(
+  (letter, index) => ({
+    id: letter,
+    header: letter,
+    accessorFn: (line: Line) => line[index],
+  })
+)
+
+const focusedAddress = () => {
+  const cell = document.activeElement
+  const row = cell?.closest('[role="row"]')
+  if (!cell || !row) return undefined
+  const column = sheetColumns[Number(cell.getAttribute("aria-colindex")) - 1]
+  return `${column?.id}${Number(row.getAttribute("aria-rowindex")) - 1}`
+}
+
+test("Ctrl+arrows jump across filled and empty cells like Excel", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Sheet"
+      data={sheet}
+      columns={sheetColumns}
+      style={{ height: 400, width: 800 }}
+    />
+  )
+  await screen.getByRole("gridcell", { name: "1", exact: true }).click()
+  expect(focusedAddress()).toBe("A1")
+
+  const press = async (key: string) => {
+    await userEvent.keyboard(`{Control>}{${key}}{/Control}`)
+    return focusedAddress()
+  }
+  expect(await press("ArrowRight")).toBe("D1")
+  expect(await press("ArrowRight")).toBe("E1")
+  expect(await press("ArrowRight")).toBe("E1")
+  expect(await press("ArrowLeft")).toBe("D1")
+  expect(await press("ArrowLeft")).toBe("A1")
+
+  expect(await press("ArrowDown")).toBe("A4")
+  expect(await press("ArrowDown")).toBe("A5")
+  expect(await press("ArrowDown")).toBe("A6")
+  expect(await press("ArrowUp")).toBe("A5")
+  expect(await press("ArrowUp")).toBe("A4")
+  expect(await press("ArrowUp")).toBe("A1")
+})
+
+const cellAt = (rowId: string, columnId: string) => ({
+  anchorRowId: rowId,
+  anchorColumnId: columnId,
+  focusRowId: rowId,
+  focusColumnId: columnId,
+})
+
+test("the Focused Cell can be controlled from outside and reported back", async () => {
+  function ControlledGrid() {
+    const [cellSelection, setCellSelection] = useState<
+      DataGridState["cellSelection"]
+    >([cellAt("p2", "colour")])
+    const focused = cellSelection.at(-1)
+    return (
+      <>
+        <output aria-label="Focused">
+          {focused ? `${focused.anchorRowId}/${focused.anchorColumnId}` : ""}
+        </output>
+        <button
+          type="button"
+          onClick={() => setCellSelection([cellAt("p1", "stock")])}
+        >
+          Go to Lamp stock
+        </button>
+        <DataGrid
+          aria-label="Products"
+          data={products}
+          columns={productColumns}
+          getRowId={(product) => product.id}
+          state={{ cellSelection }}
+          onCellSelectionChange={setCellSelection}
+          style={{ height: 300, width: 600 }}
+        />
+      </>
+    )
+  }
+  const screen = await render(<ControlledGrid />)
+  const grid = screen.getByRole("grid", { name: "Products" })
+  const cell = (name: string) => grid.getByRole("gridcell", { name })
+  await expect.element(cell("Blue")).toHaveAttribute("tabindex", "0")
+
+  screen.getByRole("button", { name: "Go to Lamp stock" }).element().focus()
+  await userEvent.tab()
+  await expect.element(cell("Blue")).toHaveFocus()
+  await userEvent.keyboard("{ArrowDown}")
+  await expect.element(cell("Oak")).toHaveFocus()
+  await expect
+    .element(screen.getByRole("status", { name: "Focused" }))
+    .toHaveTextContent("p3/colour")
+
+  await screen.getByRole("button", { name: "Go to Lamp stock" }).click()
+  await expect.element(cell("3")).toHaveAttribute("tabindex", "0")
+  expect(tabStops(grid.element())).toEqual([cell("3").element()])
+})
+
+test("a layout built from the building blocks navigates the same way", async () => {
+  function BlocksGrid() {
+    const grid = useDataGrid({
+      data: products,
+      columns: productColumns,
+      getRowId: (product) => product.id,
+    })
+    return (
+      <DataGridRoot
+        grid={grid}
+        aria-label="Products"
+        style={{ height: 300, width: 600 }}
+      >
+        <DataGridHeader />
+        <DataGridBody />
+      </DataGridRoot>
+    )
+  }
+  const screen = await render(<BlocksGrid />)
+  const grid = screen.getByRole("grid", { name: "Products" })
+  await grid.getByRole("gridcell", { name: "Lamp" }).click()
+  await userEvent.keyboard("{Control>}{End}{/Control}")
+  await expect.element(grid.getByRole("gridcell", { name: "5" })).toHaveFocus()
+})
+
+test("Arrow Up from the first row reaches the headers, where Enter sorts and Ctrl/Cmd+Enter adds a sort", async () => {
+  const screen = await renderProducts()
+  const grid = screen.getByRole("grid", { name: "Products" })
+  const cell = (name: string) => grid.getByRole("gridcell", { name })
+  const header = (name: string) => grid.getByRole("columnheader", { name })
+  await cell("Lamp").click()
+
+  await userEvent.keyboard("{ArrowUp}")
+  await expect.element(header("Name")).toHaveFocus()
+  await userEvent.keyboard("{Enter}")
+  await expect.element(header("Name")).toHaveAttribute("aria-sort", "ascending")
+
+  await userEvent.keyboard("{ArrowRight}")
+  await expect.element(header("Colour")).toHaveFocus()
+  await userEvent.keyboard("{ControlOrMeta>}{Enter}{/ControlOrMeta}")
+  await expect
+    .element(header("Colour"))
+    .toHaveAttribute("aria-sort", "ascending")
+  await expect.element(header("Name")).toHaveAttribute("aria-sort", "ascending")
+  await userEvent.keyboard("{ArrowDown}")
+  await expect.element(cell("Blue")).toHaveFocus()
+  expect(tabStops(grid.element())).toEqual([cell("Blue").element()])
+})
+
+test("a focused header picks up its column with Space to move it", async () => {
+  const screen = await renderProducts()
+  const grid = screen.getByRole("grid", { name: "Products" })
+  await grid.getByRole("gridcell", { name: "Lamp" }).click()
+
+  await userEvent.keyboard("{ArrowUp}")
+  await userEvent.keyboard("{ }")
+  await userEvent.keyboard("{ArrowRight}")
+  await userEvent.keyboard("{ }")
+  await expect
+    .element(grid.getByRole("columnheader").first())
+    .toHaveTextContent("Colour")
+  await expect
+    .element(grid.getByRole("columnheader", { name: "Name" }))
+    .toHaveFocus()
+})
+
+test("focus crosses between pinned and scrolling columns", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Pinned"
+      data={manyRows}
+      columns={manyColumns}
+      initialState={{ columnPinning: { start: ["c0"], end: [] } }}
+      style={{ height: 400, width: 800 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Pinned" })
+  const cell = (name: string) =>
+    grid.getByRole("gridcell", { name, exact: true })
+  await cell("R1C1").click()
+
+  await userEvent.keyboard("{End}")
+  await expect.element(cell("R1C100")).toHaveFocus()
+  await userEvent.keyboard("{Home}")
+  await expect.element(cell("R1C1")).toHaveFocus()
+  expect((grid.element() as HTMLElement).scrollLeft).toBeGreaterThan(0)
+
+  await userEvent.keyboard("{ArrowRight}")
+  await expect.element(cell("R1C2")).toHaveFocus()
+  await expectInView(cell("R1C2"), grid)
+  const pinned = cell("R1C1").element().getBoundingClientRect()
+  expect(
+    cell("R1C2").element().getBoundingClientRect().left
+  ).toBeGreaterThanOrEqual(pinned.right - 0.5)
+})
+
+interface FileNode {
+  id: string
+  name: string
+  size: number
+  children?: FileNode[]
+}
+
+const files: FileNode[] = [
+  {
+    id: "docs",
+    name: "Documents",
+    size: 30,
+    children: [{ id: "notes", name: "notes.md", size: 10 }],
+  },
+  { id: "readme", name: "README", size: 1 },
+]
+
+test("in Tree Data, Right expands and Left collapses the focused row", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Files"
+      data={files}
+      columns={[
+        { accessorKey: "name", header: "Name" },
+        { accessorKey: "size", header: "Size", dataType: "number" },
+      ]}
+      getRowId={(file) => file.id}
+      getSubRows={(file) => file.children}
+      style={{ height: 300, width: 600 }}
+    />
+  )
+  const tree = screen.getByRole("treegrid", { name: "Files" })
+  const documents = tree.getByRole("row", { name: /Documents/ })
+  const name = tree.getByRole("gridcell", { name: /Documents/ })
+  await expect.element(name).toHaveAttribute("tabindex", "0")
+  expect(tabStops(tree.element())).toEqual([name.element()])
+
+  name.element().focus()
+  await userEvent.keyboard("{ArrowRight}")
+  await expect.element(documents).toHaveAttribute("aria-expanded", "true")
+  await expect.element(name).toHaveFocus()
+  await userEvent.keyboard("{ArrowRight}")
+  await expect.element(tree.getByRole("gridcell", { name: "30" })).toHaveFocus()
+  await userEvent.keyboard("{ArrowLeft}{ArrowLeft}")
+  await expect.element(documents).toHaveAttribute("aria-expanded", "false")
+  await expect.element(name).toHaveFocus()
+
+  await documents.getByRole("button", { name: "Expand" }).click()
+  await expect.element(documents).toHaveAttribute("aria-expanded", "true")
+  await userEvent.keyboard("{ArrowDown}")
+  await expect
+    .element(tree.getByRole("gridcell", { name: /notes\.md/ }))
+    .toHaveFocus()
+})
+
+test("Space on a focused selection cell or header ticks its checkbox", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Products"
+      data={products}
+      columns={productColumns}
+      getRowId={(product) => product.id}
+      enableRowSelection
+      style={{ height: 300, width: 600 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Products" })
+  const lamp = grid.getByRole("row", { name: /Lamp/ })
+  await grid.getByRole("gridcell", { name: "Lamp" }).click()
+  expect(tabStops(grid.element())).toHaveLength(1)
+
+  await userEvent.keyboard("{ArrowLeft}")
+  await expect.element(lamp.getByRole("gridcell").first()).toHaveFocus()
+  await userEvent.keyboard("{ }")
+  await expect.element(lamp).toHaveAttribute("aria-selected", "true")
+  await expect
+    .element(lamp.getByRole("checkbox", { name: "Select row" }))
+    .toBeChecked()
+
+  await userEvent.keyboard("{ArrowUp}{ }")
+  await expect
+    .element(grid.getByRole("checkbox", { name: "Select all rows" }))
+    .toBeChecked()
+  await expect
+    .element(grid.getByRole("row", { name: /Desk/ }))
+    .toHaveAttribute("aria-selected", "true")
+})
+
+// Every element a Tab press could land on, whether or not it sets tabindex.
+const focusables = (grid: Element) =>
+  [
+    grid,
+    ...grid.querySelectorAll("[tabindex], button, input, select, a[href]"),
+  ].filter((element) => (element as HTMLElement).tabIndex >= 0)
+
+test("the header filter button stays out of the tab order and Alt+ArrowDown opens it", async () => {
+  const screen = await renderProducts()
+  const grid = screen.getByRole("grid", { name: "Products" })
+  const header = grid.getByRole("columnheader", { name: "Colour" })
+  await expect
+    .element(grid.getByRole("button", { name: "Filter Colour", exact: true }))
+    .toBeInTheDocument()
+  await grid.getByRole("gridcell", { name: "Lamp" }).click()
+  expect(focusables(grid.element())).toEqual([
+    grid.getByRole("gridcell", { name: "Lamp" }).element(),
+  ])
+
+  await userEvent.keyboard("{ArrowUp}{ArrowRight}")
+  await expect.element(header).toHaveFocus()
+  await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}")
+  const dialog = page.getByRole("dialog", { name: "Filter Colour" })
+  await expect.element(dialog).toBeVisible()
+  await dialog.getByRole("textbox", { name: "Value" }).fill("o")
+  await userEvent.keyboard("{ArrowLeft}")
+  await expect.element(header).not.toHaveFocus()
+
+  await userEvent.keyboard("{Escape}")
+  await expect.element(dialog).not.toBeInTheDocument()
+  await expect.element(header).toHaveFocus()
+  await expect.element(header).toHaveAttribute("data-filtered", "true")
+  await userEvent.keyboard("{ArrowDown}")
+  await expect
+    .element(grid.getByRole("gridcell", { name: "Oak" }))
+    .toHaveFocus()
+})
+
+test("focus moves through top pinned, scrolling and bottom pinned rows in display order", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Pinned rows"
+      data={manyRows}
+      columns={manyColumns.slice(0, 3)}
+      getRowId={(row) => `r${row.n + 1}`}
+      initialState={{ rowPinning: { top: ["r5"], bottom: ["r900"] } }}
+      rowHeight={36}
+      headerHeight={40}
+      style={{ height: 400, width: 400 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Pinned rows" })
+  const scroller = grid.element() as HTMLElement
+  const cell = (name: string) =>
+    grid.getByRole("gridcell", { name, exact: true })
+  const header = grid.getByRole("columnheader", { name: "Column 1" })
+
+  // The first row on screen is the pinned R5, so it holds the tab stop.
+  await expect.element(cell("R5C1")).toHaveAttribute("tabindex", "0")
+  await cell("R5C1").click()
+  await userEvent.keyboard("{ArrowUp}")
+  await expect.element(header).toHaveFocus()
+  await userEvent.keyboard("{ArrowDown}")
+  await expect.element(cell("R5C1")).toHaveFocus()
+
+  await userEvent.keyboard("{ArrowDown}")
+  await expect.element(cell("R1C1")).toHaveFocus()
+  await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}")
+  // R5 is pinned, so it is skipped among the scrolling rows.
+  await expect.element(cell("R6C1")).toHaveFocus()
+
+  await userEvent.keyboard("{ControlOrMeta>}{End}{/ControlOrMeta}")
+  await expect.element(cell("R900C3")).toHaveFocus()
+  await userEvent.keyboard("{ArrowUp}")
+  await expect.element(cell("R100000C3")).toHaveFocus()
+  await expectInView(cell("R100000C3"), grid)
+  await userEvent.keyboard("{ArrowDown}")
+  await expect.element(cell("R900C3")).toHaveFocus()
+
+  // A focused pinned row stays rendered while the scrolling rows move away.
+  const scrolled = scroller.scrollTop
+  scroller.scrollTop = 0
+  await expect.poll(() => scroller.scrollTop).toBe(0)
+  expect(scrolled).toBeGreaterThan(0)
+  await expect.element(cell("R900C3")).toHaveFocus()
+  expect(tabStops(scroller)).toEqual([cell("R900C3").element()])
+  await userEvent.keyboard("{ControlOrMeta>}{Home}{/ControlOrMeta}")
+  await expect.element(cell("R5C1")).toHaveFocus()
+})

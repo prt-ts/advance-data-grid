@@ -142,6 +142,27 @@ export const examples: readonly Example[] = [
     description:
       "10,000 orders. Expand an order to see its lines in a nested Grid that keeps its own state.",
   },
+  {
+    slug: "filtering",
+    group: "Sorting and filtering",
+    title: "Condition Filter and quick search",
+    description:
+      "Filter each column with conditions that suit its data type, join two with AND or OR, or search every column at once.",
+  },
+  {
+    slug: "keyboard-navigation",
+    group: "Basics",
+    title: "Keyboard navigation",
+    description:
+      "Move through 100,000 orders with Excel's keys. One cell is in the tab order and focus follows it as it scrolls.",
+  },
+  {
+    slug: "column-groups",
+    group: "Columns",
+    title: "Column Groups",
+    description:
+      "Headers over three levels: halves, quarters and months. Collapse a quarter to its total. Drag a group header to move its columns together; a month only moves within its quarter.",
+  },
 ]
 
 export function examplesByGroup() {

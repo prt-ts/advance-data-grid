@@ -14,6 +14,7 @@ import {
   createExpandedRowModel,
   createFilteredRowModel,
   createSortedRowModel,
+  globalFilteringFeature,
   rowExpandingFeature,
   rowSortingFeature,
   sortFn_alphanumeric,
@@ -34,10 +35,14 @@ import {
 } from "@tanstack/react-table"
 
 import { cellFlashFeature } from "@/headless/cell-flash-feature"
+import { columnGroupFeature } from "@/headless/column-group-feature"
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
 import { loadingSkeletonFeature } from "@/headless/loading-skeleton-feature"
 import { densityFeature } from "@/headless/density-feature"
+import { keyboardNavigationFeature } from "@/headless/keyboard-navigation-feature"
 import { columnReorderingFeature } from "@/headless/column-reordering-feature"
+import { conditionFilterFeature } from "@/headless/condition-filter-feature"
+import { quickSearchFeature } from "@/headless/quick-search-feature"
 import { rowSelectAllFeature } from "@/headless/row-select-all-feature"
 import {
   createTreeDataCoreRowModel,
@@ -74,12 +79,17 @@ export const dataGridFeatures = tableFeatures({
   },
   cellSelectionFeature,
   cellSpanningFeature,
+  keyboardNavigationFeature,
   columnOrderingFeature,
   columnVisibilityFeature,
   columnReorderingFeature,
+  columnGroupFeature,
   cellFlashFeature,
   columnFilteringFeature,
+  globalFilteringFeature,
   filteredRowModel: createFilteredRowModel(),
+  conditionFilterFeature,
+  quickSearchFeature,
   rowExpandingFeature,
   expandedRowModel: createExpandedRowModel(),
   detailRowFeature,

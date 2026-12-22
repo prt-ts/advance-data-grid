@@ -75,3 +75,44 @@ test("the grid follows the host's dark mode", async () => {
     colorOf(screen.getByRole("gridcell", { name: "Desk" }).element(), "color")
   ).toBe("oklch(0.985 0 0)")
 })
+
+const toRgb = (color: string) => {
+  const context = document.createElement("canvas").getContext("2d")!
+  context.fillStyle = color
+  context.fillRect(0, 0, 1, 1)
+  const [r, g, b] = context.getImageData(0, 0, 1, 1).data
+  return [r!, g!, b!]
+}
+
+const luminance = (color: string) => {
+  const [r, g, b] = toRgb(color).map((channel) => {
+    const c = channel / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+}
+
+const contrast = (a: string, b: string) => {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (light! + 0.05) / (dark! + 0.05)
+}
+
+for (const mode of ["light", "dark"] as const) {
+  test(`the focused cell has a visible focus ring with 3:1 contrast (${mode})`, async () => {
+    const screen = await render(
+      <ThemedGrid className={mode === "dark" ? "dark" : undefined} />
+    )
+    const cell = screen.getByRole("gridcell", { name: "Desk" })
+    await cell.click()
+    await expect.element(cell).toHaveFocus()
+
+    const style = getComputedStyle(cell.element())
+    expect(style.outlineStyle).toBe("solid")
+    expect(parseFloat(style.outlineWidth)).toBeGreaterThanOrEqual(2)
+    const background = colorOf(
+      screen.getByRole("grid", { name: "Items" }).element(),
+      "backgroundColor"
+    )
+    expect(contrast(style.outlineColor, background)).toBeGreaterThanOrEqual(3)
+  })
+}

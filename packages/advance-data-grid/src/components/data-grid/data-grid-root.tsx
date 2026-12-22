@@ -1,9 +1,21 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import { useId, useRef, type ComponentProps, type CSSProperties } from "react"
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ComponentProps,
+  type CSSProperties,
+  type FocusEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+} from "react"
 
-import type { DataGridInstance } from "@/headless/features"
+import type { DataGridFeatures, DataGridInstance } from "@/headless/features"
+import type { FocusPosition } from "@/headless/keyboard-navigation-feature"
 import type {
   DataGridRowHeight,
   DataGridVirtualizer,
@@ -16,6 +28,8 @@ import {
 } from "@/components/data-grid/data-grid-context"
 import { DataGridDndContext } from "@/components/data-grid/data-grid-dnd"
 import { emptyMessage } from "@/components/data-grid/data-grid-empty-state"
+import { FocusContext, GridFocus } from "@/components/data-grid/data-grid-focus"
+import { rowSelectionColumnId } from "@/components/data-grid/data-grid-row-selection"
 import { DataGridSortAnnouncer } from "@/components/data-grid/data-grid-sort-announcer"
 import { cn } from "@/lib/utils"
 
@@ -30,6 +44,15 @@ export interface DataGridRootProps<TData extends RowData> extends Omit<
   headerHeight?: number
 }
 
+type AnyPosition = FocusPosition<DataGridFeatures, RowData>
+
+// The cell itself or a control in it; editable fields keep their own keys.
+function isCellKeyTarget(target: HTMLElement) {
+  if (target.getAttribute("role") === "gridcell") return true
+  if (!target.closest('[role="gridcell"]')) return false
+  return !target.matches("input, textarea, select, [contenteditable]")
+}
+
 export function DataGridRoot<TData extends RowData>({
   grid,
   rowHeight,
@@ -39,9 +62,16 @@ export function DataGridRoot<TData extends RowData>({
   className,
   style,
   children,
+  onKeyDown,
+  onFocus,
+  onBlur,
+  onMouseDown,
+  onMouseUp,
   ...props
 }: DataGridRootProps<TData>) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const pointerDown = useRef(false)
+  const [focus] = useState(() => new GridFocus())
   const dndId = useId()
   const layout = useDataGridVirtualizer(grid, {
     getScrollElement: () => scrollRef.current,
@@ -62,70 +92,364 @@ export function DataGridRoot<TData extends RowData>({
           layout.detailRowCount +
           layout.bottomRows.length)
   const density = grid.getDensityMetrics()
+  const anyGrid = grid as unknown as AnyDataGrid
+  const selection = anyGrid.atoms.cellSelection
+  useSyncExternalStore(
+    (listener) => {
+      const subscription = selection.subscribe(() => listener())
+      return () => subscription.unsubscribe()
+    },
+    () => selection.get(),
+    () => selection.get()
+  )
+  const position = anyGrid.getFocusPosition() as AnyPosition | undefined
+  const tabStop = position?.cell.id
+  const isPinnedRow = (rowId: string) =>
+    layout.topRows.some((row) => row.id === rowId) ||
+    layout.bottomRows.some((row) => row.id === rowId)
+  const tabStopRendered =
+    !!position &&
+    !layout.loading &&
+    (isPinnedRow(position.cell.row.id) ||
+      layout.virtualRows.some(
+        (item) => layout.rows[item.index]?.id === position.cell.row.id
+      )) &&
+    layout.virtualColumns.some(
+      (item) => layout.columns[item.index]?.id === position.cell.column.id
+    )
+
+  useLayoutEffect(() => {
+    focus.attach(scrollRef.current)
+    focus.setTabStop(tabStop)
+  }, [focus, tabStop])
+
+  const scrollIntoView = (target: AnyPosition) => {
+    const rowId = target.cell.row.id
+    // Pinned rows are always on screen; only centre rows scroll.
+    const centerIndex = target.rowIndex - layout.topRows.length
+    const rowIndex =
+      layout.rows[centerIndex]?.id === rowId
+        ? centerIndex
+        : isPinnedRow(rowId)
+          ? -1
+          : layout.rows.findIndex((row) => row.id === rowId)
+    const columnIndex = columnIndexOf(target.cell.column.id)
+    if (rowIndex >= 0) layout.rowVirtualizer.scrollToIndex(rowIndex)
+    if (columnIndex >= 0) layout.scrollToColumn(columnIndex)
+  }
+
+  const pageSize = () => {
+    const element = scrollRef.current
+    const size = layout.rowVirtualizer.options.estimateSize(0)
+    if (!element || size <= 0) return undefined
+    const fixed =
+      layout.headerHeight * layout.headerRowCount +
+      layout.topLayout.height +
+      layout.bottomLayout.height
+    return Math.max(1, Math.floor((element.clientHeight - fixed) / size))
+  }
+
+  const columnIndexOf = (columnId: string) =>
+    layout.columns.findIndex((column) => column.id === columnId)
+
+  // The header over leaf column `index` in header row `level`; a shallow leaf's header sits in a lower row.
+  const headerAt = (level: number, index: number, orBelow: boolean) => {
+    const root = scrollRef.current
+    if (!root) return null
+    for (let row = level; row <= layout.headerRowCount; row++) {
+      const headers = root.querySelectorAll<HTMLElement>(
+        `[role="row"][aria-rowindex="${row}"] [role="columnheader"]`
+      )
+      for (const header of headers) {
+        const start = Number(header.getAttribute("aria-colindex")) - 1
+        const span = Number(header.getAttribute("aria-colspan") ?? 1)
+        if (index >= start && index < start + span) return header
+      }
+      if (!orBelow) return null
+    }
+    return null
+  }
+
+  const focusHeader = (index: number, level = layout.headerRowCount) => {
+    if (!layout.columns[index]) return
+    focus.setActive(false)
+    focus.requestHeader({ level, index })
+    layout.scrollToColumn(index)
+    focusRequestedHeader()
+  }
+
+  const focusRequestedHeader = () => {
+    const request = focus.takeHeader()
+    if (!request) return
+    const header = headerAt(request.level, request.index, true)
+    if (!header) {
+      focus.requestHeader(request)
+      return
+    }
+    header.focus({ preventScroll: true })
+  }
+
+  useLayoutEffect(focusRequestedHeader)
+
+  const handleHeaderKeyDown = (
+    event: KeyboardEvent<HTMLDivElement>,
+    header: Element
+  ) => {
+    if (scrollRef.current?.querySelector("[data-dragging]")) return
+    const index = Number(header.getAttribute("aria-colindex")) - 1
+    const span = Number(header.getAttribute("aria-colspan") ?? 1)
+    const level =
+      Number(header.closest('[role="row"]')?.getAttribute("aria-rowindex")) ||
+      layout.headerRowCount
+    const isGroup = header.hasAttribute("data-column-group")
+    if (event.key === "Enter" || event.key === " ") {
+      if (event.target !== header) return
+      if (isGroup) {
+        // Collapse or expand the group; Space on a reorderable group is dnd-kit's pick-up.
+        const toggle = header.querySelector<HTMLElement>(
+          '[data-slot="data-grid-column-group-toggle"]'
+        )
+        if (!toggle) return
+        event.preventDefault()
+        toggle.click()
+        // The group's header is drawn again over its new columns: focus it after the render.
+        focus.requestHeader({ level, index })
+        return
+      }
+      // Sort with the key's modifiers (Shift/Ctrl/Cmd add columns).
+      const column = layout.columns[index]
+      const sort = column?.getCanSort()
+        ? column.getToggleSortingHandler()
+        : undefined
+      if (sort) {
+        event.preventDefault()
+        sort(event)
+      } else if (column?.id === rowSelectionColumnId) {
+        event.preventDefault()
+        anyGrid.toggleRowSelectAll()
+      }
+      return
+    }
+    if (event.altKey && event.key === "ArrowDown") {
+      // Header controls stay out of the tab order; Alt+ArrowDown opens the filter.
+      const filter = header.querySelector<HTMLElement>(
+        '[data-slot="data-grid-header-filter"]'
+      )
+      if (!filter) return
+      event.preventDefault()
+      filter.click()
+      return
+    }
+    const move = anyGrid.getFocusMoveForKey(event)
+    const last = layout.columns.length - 1
+    const target =
+      move === "left"
+        ? index - 1
+        : move === "right"
+          ? index + span
+          : move === "rowStart" || move === "dataLeft"
+            ? 0
+            : move === "rowEnd" || move === "dataRight"
+              ? last
+              : undefined
+    if (target !== undefined) {
+      event.preventDefault()
+      focusHeader(Math.min(last, Math.max(0, target)), level)
+      return
+    }
+    if (move === "up") {
+      event.preventDefault()
+      for (let row = level - 1; row >= 1; row--) {
+        if (headerAt(row, index, false)) return focusHeader(index, row)
+      }
+      return
+    }
+    if (move !== "down") return
+    event.preventDefault()
+    if (level < layout.headerRowCount) {
+      focusHeader(index, level + 1)
+      return
+    }
+    const row = layout.topRows[0] ?? layout.rows[0]
+    const column = layout.columns[index]
+    if (!row || !column) return
+    focus.setActive(true)
+    if (position?.cell.id !== row.getAllCellsByColumnId()[column.id]?.id) {
+      anyGrid.setFocusedCell(row.id, column.id)
+    }
+    if (!layout.topRows[0]) layout.rowVirtualizer.scrollToIndex(0)
+    layout.scrollToColumn(index)
+    scrollRef.current
+      ?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')
+      ?.focus({ preventScroll: true })
+  }
+
+  const focusCellElement = () =>
+    scrollRef.current?.querySelector('[role="gridcell"][tabindex="0"]')
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    onKeyDown?.(event)
+    if (event.defaultPrevented) return
+    // Portalled popups (header filter) bubble here through the React tree.
+    if (!scrollRef.current?.contains(event.target as Node)) return
+    const target = event.target as HTMLElement
+    const header = target.closest('[role="columnheader"]')
+    if (header && scrollRef.current?.contains(header)) {
+      handleHeaderKeyDown(event, header)
+      return
+    }
+    if (target !== scrollRef.current && !isCellKeyTarget(target)) return
+    const focusedRow = position?.cell.row
+    if (event.key === " " && focusedRow && target === focusCellElement()) {
+      if (position.cell.column.id === rowSelectionColumnId) {
+        event.preventDefault()
+        if (focusedRow.getCanSelect()) {
+          focusedRow.getToggleSelectedHandler()({
+            target: { checked: !focusedRow.getIsSelected() },
+            shiftKey: event.shiftKey,
+          })
+        }
+        return
+      }
+      if (position.cell.getIsTreeCell() && focusedRow.getCanExpand()) {
+        event.preventDefault()
+        focusedRow.toggleExpanded()
+        return
+      }
+    }
+    const move = anyGrid.getFocusMoveForKey(event)
+    if (!move) return
+    const row = position?.cell.row
+    if (row && position.cell.getIsTreeCell()) {
+      const expand =
+        move === "right" && row.getCanExpand() && !row.getIsExpanded()
+      if (expand || (move === "left" && row.getIsExpanded())) {
+        event.preventDefault()
+        row.toggleExpanded(expand)
+        return
+      }
+    }
+    if (move === "up" && position?.rowIndex === 0) {
+      event.preventDefault()
+      focusHeader(columnIndexOf(position.cell.column.id))
+      return
+    }
+    const next = anyGrid.moveFocus(move, { pageSize: pageSize() }) as
+      AnyPosition | undefined
+    if (!next) {
+      if (move !== "next" && move !== "previous") event.preventDefault()
+      return
+    }
+    event.preventDefault()
+    focus.setActive(true)
+    scrollIntoView(next)
+  }
+
+  const handleFocus = (event: FocusEvent<HTMLDivElement>) => {
+    onFocus?.(event)
+    if (!scrollRef.current?.contains(event.target)) return
+    if (event.target.closest('[role="columnheader"]')) {
+      focus.setActive(false)
+      return
+    }
+    if (event.target !== scrollRef.current) {
+      focus.setActive(true)
+      if (position && event.target.getAttribute("tabindex") === "0") {
+        scrollIntoView(position)
+      }
+      return
+    }
+    if (focus.isParking() || pointerDown.current || !position) return
+    focus.setActive(true)
+    scrollIntoView(position)
+    scrollRef.current
+      ?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')
+      ?.focus({ preventScroll: true })
+  }
+
+  const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
+    onBlur?.(event)
+    if (!scrollRef.current?.contains(event.relatedTarget)) {
+      focus.setActive(false)
+    }
+  }
 
   return (
-    <GridContext value={grid as unknown as AnyDataGrid}>
+    <GridContext value={anyGrid}>
       <LayoutContext value={layout as unknown as DataGridVirtualizer<RowData>}>
-        <DataGridDndContext id={dndId} grid={grid as unknown as AnyDataGrid}>
-          <div
-            ref={scrollRef}
-            role={grid.getIsTreeData() ? "treegrid" : "grid"}
-            dir={grid.getDirection()}
-            aria-rowcount={rowCount}
-            aria-busy={layout.loading || undefined}
-            aria-colcount={layout.columns.length}
-            aria-multiselectable={
-              grid.options.enableRowSelection &&
-              grid.options.enableMultiRowSelection !== false
-                ? true
-                : undefined
-            }
-            aria-describedby={
-              layout.columns.some((column) => column.getCanReorder())
-                ? dndId
-                : undefined
-            }
-            tabIndex={0}
-            data-slot="data-grid"
-            data-density={grid.getDensity()}
-            className={cn(
-              "isolate rounded-lg border border-border bg-background text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-              className
-            )}
-            style={
-              {
-                position: "relative",
-                overflow: "auto",
-                "--data-grid-cell-padding-inline": `${density.cellPaddingInline}px`,
-                ...style,
-              } as CSSProperties
-            }
-            {...props}
-          >
+        <FocusContext value={focus}>
+          <DataGridDndContext id={dndId} grid={anyGrid}>
             <div
-              style={{
-                position: "relative",
-                width: layout.totalWidth,
-                height: layout.totalHeight,
+              ref={scrollRef}
+              role={anyGrid.getIsTreeData() ? "treegrid" : "grid"}
+              dir={anyGrid.getDirection()}
+              aria-rowcount={rowCount}
+              aria-busy={layout.loading || undefined}
+              aria-colcount={layout.columns.length}
+              aria-multiselectable={
+                anyGrid.options.enableRowSelection &&
+                anyGrid.options.enableMultiRowSelection !== false
+                  ? true
+                  : undefined
+              }
+              aria-describedby={
+                layout.columns.some((column) => column.getCanReorder())
+                  ? dndId
+                  : undefined
+              }
+              tabIndex={tabStopRendered ? -1 : 0}
+              data-slot="data-grid"
+              data-density={anyGrid.getDensity()}
+              className={cn(
+                "isolate rounded-lg border border-border bg-background text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                className
+              )}
+              style={
+                {
+                  position: "relative",
+                  overflow: "auto",
+                  "--data-grid-cell-padding-inline": `${density.cellPaddingInline}px`,
+                  ...style,
+                } as CSSProperties
+              }
+              onKeyDown={handleKeyDown}
+              onFocus={handleFocus}
+              onBlur={handleBlur}
+              onMouseDown={(event: MouseEvent<HTMLDivElement>) => {
+                pointerDown.current = true
+                onMouseDown?.(event)
               }}
+              onMouseUp={(event: MouseEvent<HTMLDivElement>) => {
+                pointerDown.current = false
+                onMouseUp?.(event)
+              }}
+              {...props}
             >
-              {children}
+              <div
+                style={{
+                  position: "relative",
+                  width: layout.totalWidth,
+                  height: layout.totalHeight,
+                }}
+              >
+                {children}
+              </div>
             </div>
-          </div>
-          <div
-            aria-live="polite"
-            aria-atomic
-            data-slot="data-grid-status"
-            style={visuallyHidden}
-          >
-            {layout.loading
-              ? grid.getText().loadingRows
-              : emptyReason
-                ? emptyMessage(grid, emptyReason)
-                : ""}
-          </div>
-          <DataGridSortAnnouncer grid={grid as unknown as AnyDataGrid} />
-        </DataGridDndContext>
+            <div
+              aria-live="polite"
+              aria-atomic
+              data-slot="data-grid-status"
+              style={visuallyHidden}
+            >
+              {layout.loading
+                ? anyGrid.getText().loadingRows
+                : emptyReason
+                  ? emptyMessage(anyGrid, emptyReason)
+                  : ""}
+            </div>
+            <DataGridSortAnnouncer grid={anyGrid} />
+          </DataGridDndContext>
+        </FocusContext>
       </LayoutContext>
     </GridContext>
   )

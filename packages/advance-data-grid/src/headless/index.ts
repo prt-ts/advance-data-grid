@@ -26,6 +26,7 @@ export {
 } from "@/headless/features"
 export {
   columnDataTypeFeature,
+  formatColumnValue,
   type CellFormatContext,
   type ColumnDef_ColumnDataType,
   type TableOptions_ColumnDataType,
@@ -141,3 +142,43 @@ export {
   type CsvDownloadOptions,
   type CsvExportOptions,
 } from "@/headless/csv-export"
+export {
+  conditionFilterFeature,
+  isColumnFilterActive,
+  type ColumnDef_ConditionFilter,
+  type Column_ConditionFilter,
+  type TableOptions_ConditionFilter,
+  type Table_ConditionFilter,
+} from "@/headless/condition-filter-feature"
+export {
+  builtInFilterTypes,
+  isConditionComplete,
+  isConditionFilterModel,
+  matchesConditionFilter,
+  type BuiltInFilterType,
+  type ConditionDefinition,
+  type ConditionFilterModel,
+  type FilterCondition,
+  type FilterJoin,
+  type FilterOperand,
+  type FilterTypeDefinition,
+  type FilterTypeRegistry,
+} from "@/headless/filter-types"
+export {
+  quickSearchFeature,
+  quickSearchFilterFn,
+} from "@/headless/quick-search-feature"
+export {
+  keyboardNavigationFeature,
+  type FocusKeyEvent,
+  type FocusMove,
+  type FocusMoveOptions,
+  type FocusPosition,
+  type Table_KeyboardNavigation,
+} from "@/headless/keyboard-navigation-feature"
+export {
+  columnGroupFeature,
+  type ColumnDef_ColumnGroup,
+  type ColumnGroupShow,
+  type Column_ColumnGroup,
+} from "@/headless/column-group-feature"

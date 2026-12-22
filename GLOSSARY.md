@@ -70,6 +70,10 @@ _Avoid_: Sub-row, child grid, master-detail row
 
 ### Selection and editing
 
+**Focused Cell**:
+The one cell that takes keyboard input and is in the tab order. Keys move it, and a Cell Range starts from it.
+_Avoid_: Active cell, current cell, cursor
+
 **Cell Range**:
 A rectangular block of cells selected together. It is the unit for copying, pasting, filling and charting.
 _Avoid_: Selection, block, area
@@ -111,3 +115,7 @@ _Avoid_: Floating filter, inline filter
 **Advanced Filter**:
 A filter that combines conditions across many columns with nested AND and OR groups.
 _Avoid_: Query builder, filter builder
+
+**Quick Search**:
+A search box that keeps the rows where any searchable column shows the typed text.
+_Avoid_: Global filter (TanStack's name for the mechanism), find (that is Find, which steps through matches)

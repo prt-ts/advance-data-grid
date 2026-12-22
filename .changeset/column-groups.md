@@ -1,0 +1,5 @@
+---
+"@prt-ts/advance-data-grid": minor
+---
+
+Column Groups: nest column definitions (`columns: [...]`) to any depth and the header draws one level per depth, with `aria-colspan`/`aria-colindex` on group headers and `aria-rowindex` per level; shallower columns' headers fill the levels above them. Group headers follow the column window and pinning. A group with `collapsible: true` gets a Collapse/Expand button that switches between its `columnGroupShow: "expanded"` columns and its `columnGroupShow: "collapsed"` summary columns (without either, it keeps its first column); `initiallyCollapsed` starts it collapsed. Collapsing writes `columnVisibility`, so a controlled `state.columnVisibility` must hide the summary columns itself at first. Headless: `columnGroupFeature`, `column.getCanCollapseGroup()`, `getIsGroupCollapsed()`, `toggleGroupCollapsed()`, `getToggleGroupCollapsedHandler()`. Reordering keeps groups together: drag a group header to move all its columns, a column only moves within its own group, and `grid.moveColumn` accepts a group id and places a column dropped inside another group beside it.

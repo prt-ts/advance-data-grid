@@ -152,6 +152,7 @@ function ControlledSizes() {
         getRowId={(order) => order.id}
         state={{ columnSizing }}
         onColumnSizingChange={setColumnSizing}
+        enableColumnFilters={false}
         style={{ height: 300, width: 800 }}
       />
     </>

@@ -14,6 +14,7 @@ import {
   type DataGridCsvExportMenuProps,
 } from "@/components/data-grid/data-grid-csv-export-menu"
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
+import { DataGridQuickSearch } from "@/components/data-grid/data-grid-quick-search"
 import {
   createRowSelectionColumn,
   rowSelectionColumnId,
@@ -39,6 +40,8 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     /** Shows a CSV export menu above the grid; an object sets its export options. */
     csvExport?:
       boolean | Omit<DataGridCsvExportMenuProps<TData>, "grid" | "children">
+    /** Shows a quick search box above the grid. */
+    quickSearch?: boolean
   }
 
 export function DataGrid<TData extends RowData>({
@@ -52,6 +55,7 @@ export function DataGrid<TData extends RowData>({
   headerHeight,
   emptyState,
   csvExport,
+  quickSearch,
   ...options
 }: DataGridProps<TData>) {
   const { columns, enableRowSelection } = options
@@ -80,13 +84,18 @@ export function DataGrid<TData extends RowData>({
       <DataGridBody<TData> emptyState={emptyState} />
     </DataGridRoot>
   )
-  if (!csvExport) return root
+  if (!csvExport && !quickSearch) return root
   return (
     <>
-      <DataGridCsvExportMenu
-        grid={grid}
-        {...(csvExport === true ? {} : csvExport)}
-      />
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        {quickSearch ? <DataGridQuickSearch grid={grid} /> : null}
+        {csvExport ? (
+          <DataGridCsvExportMenu
+            grid={grid}
+            {...(csvExport === true ? {} : csvExport)}
+          />
+        ) : null}
+      </div>
       {root}
     </>
   )
