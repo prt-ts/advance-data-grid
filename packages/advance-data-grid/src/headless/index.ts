@@ -24,6 +24,12 @@ export {
   type TableOptions_ColumnDataType,
 } from "@/headless/column-data-type-feature"
 export {
+  isMultiSortModifierEvent,
+  multiSortModifierFeature,
+  type MultiSortModifier,
+  type TableOptions_MultiSortModifier,
+} from "@/headless/multi-sort-modifier-feature"
+export {
   builtInDataTypes,
   summarizeSparkline,
   type BuiltInDataType,
