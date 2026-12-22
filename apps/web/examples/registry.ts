@@ -88,18 +88,21 @@ export const examples: readonly Example[] = [
   },
   {
     slug: "column-sizing",
+    group: "Columns",
     title: "Column sizing and density",
     description:
       "Drag a header edge to resize, double-click it to fit the content, and switch between compact, normal and comfortable density.",
   },
   {
     slug: "row-selection",
+    group: "Selection and ranges",
     title: "Row selection",
     description:
       "Tick rows, Shift-click a range, or select all rows or all rows matching the filter. Click a header to re-sort: the selection is kept.",
   },
   {
     slug: "loading-and-empty-states",
+    group: "Basics",
     title: "Loading and empty states",
     description:
       "The Loading Skeleton copies the real columns while rows load. Clear messages show when there are no rows or none match the filters.",

@@ -35,7 +35,7 @@ export function ColumnSizingExample() {
   >({})
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-center gap-6 text-sm">
         <fieldset className="flex items-center gap-3">
           <legend className="sr-only">Density</legend>
@@ -69,7 +69,7 @@ export function ColumnSizingExample() {
         density={density}
         state={{ columnSizing }}
         onColumnSizingChange={setColumnSizing}
-        className="h-[480px]"
+        className="min-h-80 flex-1"
       />
       <p className="text-sm text-muted-foreground">
         Drag a header edge to resize (Order is fixed), double-click it to fit
