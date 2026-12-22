@@ -25,6 +25,9 @@
     },
     "web#test": {
       "dependsOn": ["build"]
+    },
+    "@prt-ts/advance-data-grid#test": {
+      "dependsOn": ["^build", "build"]
     }
   }
 }
