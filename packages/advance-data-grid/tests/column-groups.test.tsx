@@ -279,6 +279,9 @@ test("a collapsible Column Group toggles between its columns and its summary col
         getRowId={(row) => row.id}
         style={{ height: 400, width: 400 }}
         defaultColumn={{ size: 70 }}
+        // unstyled 70px headers have no room for the filter and ⋮ buttons
+        enableColumnFilters={false}
+        columnMenuTrigger="none"
         state={{ columnVisibility }}
         onColumnVisibilityChange={(updater) =>
           setColumnVisibility((old) => {
