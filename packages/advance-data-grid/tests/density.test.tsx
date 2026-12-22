@@ -111,3 +111,23 @@ test("explicit row and header heights override the density", async () => {
     60
   )
 })
+
+test("with measured row heights the density sets each row's minimum height", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      data={orders}
+      columns={columns}
+      getRowId={(order) => order.id}
+      density="comfortable"
+      rowHeight="auto"
+      style={{ height: 300, width: 600 }}
+    />
+  )
+  const row = screen.getByRole("row", { name: /Quiet Chair/ })
+  await expect.element(row).toBeVisible()
+  expect(heightOf(row)).toBe(48)
+  await expect
+    .element(screen.getByRole("row", { name: /Red Lamp/ }))
+    .toHaveStyle({ transform: "translateY(52px)" })
+})
