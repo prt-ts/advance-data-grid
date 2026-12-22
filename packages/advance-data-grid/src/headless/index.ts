@@ -94,6 +94,8 @@ export {
   functionalUpdate,
   type ColumnFilter,
   type ColumnFiltersState,
+  type RowPinningPosition,
+  type RowPinningState,
   type ColumnOrderState,
   type ColumnSort,
   type ColumnVisibilityState,
