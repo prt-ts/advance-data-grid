@@ -1,4 +1,5 @@
 import {
+  cellSelectionFeature,
   columnSizingFeature,
   createColumnHelper,
   tableFeatures,
@@ -15,10 +16,13 @@ import {
 } from "@tanstack/react-table"
 
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
+import { keyboardNavigationFeature } from "@/headless/keyboard-navigation-feature"
 
 export const dataGridFeatures = tableFeatures({
   columnSizingFeature,
   columnDataTypeFeature,
+  cellSelectionFeature,
+  keyboardNavigationFeature,
 })
 
 export type DataGridFeatures = typeof dataGridFeatures

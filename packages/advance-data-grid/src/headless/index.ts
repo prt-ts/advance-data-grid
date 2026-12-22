@@ -32,3 +32,11 @@ export {
   type DataTypeRegistry,
   type FormatOptions,
 } from "@/headless/data-types"
+export {
+  keyboardNavigationFeature,
+  type FocusKeyEvent,
+  type FocusMove,
+  type FocusMoveOptions,
+  type FocusPosition,
+  type Table_KeyboardNavigation,
+} from "@/headless/keyboard-navigation-feature"
