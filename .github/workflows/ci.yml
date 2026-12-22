@@ -24,8 +24,26 @@ jobs:
         env:
           CI: "true"
 
+  # Separate job so a noisy run can be re-run on its own.
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          echo "| Benchmark | Measure | Result | Limit |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| --- | --- | --- | --- |" >> "$GITHUB_STEP_SUMMARY"
+      - run: npx turbo benchmark --ui=stream
+        env:
+          CI: "true"
+
   release:
-    needs: check
+    needs: [check, benchmark]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

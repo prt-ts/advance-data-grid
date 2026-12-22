@@ -5,7 +5,10 @@ import { useImperativeHandle, useRef, type ComponentProps } from "react"
 
 import type { GridCell } from "@/headless/features"
 import { useCellFlash } from "@/headless/use-cell-flash"
-import { useColumnIndex } from "@/components/data-grid/data-grid-context"
+import {
+  cellPaddingInline,
+  useColumnIndex,
+} from "@/components/data-grid/data-grid-context"
 import {
   pinnedColumnEdge,
   pinnedColumnStyle,
@@ -37,25 +40,32 @@ export function DataGridCell<TData extends RowData = RowData>({
   const pinned = column.getIsPinned()
   const content =
     children ?? flexRender(column.columnDef.cell, cell.getContext())
+  const wraps = column.getWrapsText()
   return (
     <div
       ref={element}
       role="gridcell"
       aria-colindex={columnIndex + 1}
       data-slot="data-grid-cell"
+      data-column-id={column.id}
       data-pinned={pinned || undefined}
       data-pinned-edge={pinnedColumnEdge(column)}
       className={cn(
-        "flex items-center overflow-hidden px-3",
+        "flex items-center overflow-hidden",
         align === "end" && "justify-end text-end tabular-nums",
+        wraps && "items-start py-2",
         pinned &&
-          "bg-background group-hover/row:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-background))]",
+          "bg-background group-hover/row:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-background))] group-data-selected/row:bg-muted",
         pinnedEdgeClass,
         className
       )}
       style={{
         flex: "none",
         width: column.getSize(),
+        boxSizing: "border-box",
+        paddingInline: cellPaddingInline,
+        whiteSpace: wraps ? "normal" : "nowrap",
+        overflowWrap: wraps ? "anywhere" : undefined,
         ...pinnedColumnStyle(column),
         ...style,
       }}
