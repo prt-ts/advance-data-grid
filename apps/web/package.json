@@ -9,11 +9,13 @@
     "start": "next start",
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "playwright test"
   },
   "dependencies": {
     "@prt-ts/advance-data-grid": "*",
     "@tanstack/react-table": "^9.3.6",
+    "@workspace/sample-data": "*",
     "cn": "^0.5.2",
     "lucide-react": "^1.95.0",
     "next": "16.5.1",
@@ -22,6 +24,8 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
