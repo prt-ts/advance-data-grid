@@ -71,4 +71,10 @@ export const examples: readonly Example[] = [
     description:
       "Drag a header edge to resize, double-click it to fit the content, and switch between compact, normal and comfortable density.",
   },
+  {
+    slug: "row-selection",
+    title: "Row selection",
+    description:
+      "Tick rows, Shift-click a range, or select all rows or all rows matching the filter. Click a header to re-sort: the selection is kept.",
+  },
 ]

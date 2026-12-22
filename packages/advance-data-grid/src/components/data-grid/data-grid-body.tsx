@@ -57,6 +57,7 @@ export function DataGridBody<TData extends RowData = RowData>({
         key={row.id}
         row={row}
         expanded={row.getIsExpanded()}
+        selected={row.getIsSelected()}
         render={render}
         index={i}
         ariaRowIndex={firstAriaIndex + i + 1}
@@ -106,6 +107,7 @@ export function DataGridBody<TData extends RowData = RowData>({
             size={virtualRow.size}
             measureElement={measureElement}
             minHeight={layout.estimatedRowHeight}
+            selected={row.getIsSelected()}
             {...columnWindow}
           />
         )
@@ -150,6 +152,8 @@ interface RowSlotProps extends RowPosition {
   render: (row: GridRow<RowData>) => ReactNode
   // re-renders the row when a visible column is resized
   columnSizes: string
+  // Busts the memo only; row objects keep identity across selection changes.
+  selected: boolean
 }
 
 const RowSlot = memo(function RowSlot({
@@ -169,6 +173,7 @@ const RowSlot = memo(function RowSlot({
   lastCenter,
   leadingGap,
   trailingGap,
+  selected: _selected,
 }: RowSlotProps) {
   const position = useMemo(
     () => ({
