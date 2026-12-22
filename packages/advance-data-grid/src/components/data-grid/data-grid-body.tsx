@@ -27,6 +27,10 @@ export function DataGridBody<TData extends RowData = RowData>({
   const layout = useLayoutContext("DataGridBody")
   const first = layout.virtualColumns[0]
   const last = layout.virtualColumns.at(-1)
+  const columnSizes = layout.columns
+    .slice(first?.index ?? 0, (last?.index ?? -1) + 1)
+    .map((column) => column.getSize())
+    .join()
 
   return (
     <div role="rowgroup" data-slot="data-grid-body" {...props}>
@@ -45,6 +49,7 @@ export function DataGridBody<TData extends RowData = RowData>({
             firstColumn={first?.index ?? 0}
             lastColumn={last?.index ?? -1}
             columnOffset={first?.start ?? 0}
+            columnSizes={columnSizes}
           />
         )
       })}
@@ -55,6 +60,8 @@ export function DataGridBody<TData extends RowData = RowData>({
 interface RowSlotProps extends RowPosition {
   row: GridRow<RowData>
   render: (row: GridRow<RowData>) => ReactNode
+  // re-renders the row when a visible column is resized
+  columnSizes: string
 }
 
 const RowSlot = memo(function RowSlot({

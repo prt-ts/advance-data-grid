@@ -5,11 +5,13 @@ import type { ComponentProps, ReactNode } from "react"
 
 import type { GridHeader } from "@/headless/features"
 import {
+  cellPaddingInline,
   ColumnIndexContext,
   useColumnIndex,
   useGridContext,
   useLayoutContext,
 } from "@/components/data-grid/data-grid-context"
+import { DataGridColumnResizeHandle } from "@/components/data-grid/data-grid-column-resize-handle"
 import { cn } from "@/lib/utils"
 
 export interface DataGridHeaderProps<
@@ -94,18 +96,27 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
       role="columnheader"
       aria-colindex={columnIndex + 1}
       data-slot="data-grid-header-cell"
+      data-column-id={header.column.id}
       className={cn(
-        "flex items-center overflow-hidden px-3",
+        "flex items-center overflow-hidden",
         align === "end" && "justify-end text-end",
         className
       )}
-      style={{ flex: "none", width: header.getSize(), ...style }}
+      style={{
+        position: "relative",
+        flex: "none",
+        width: header.getSize(),
+        boxSizing: "border-box",
+        paddingInline: cellPaddingInline,
+        ...style,
+      }}
       {...props}
     >
       {children ??
         (header.isPlaceholder
           ? null
           : flexRender(header.column.columnDef.header, header.getContext()))}
+      <DataGridColumnResizeHandle header={header} />
     </div>
   )
 }

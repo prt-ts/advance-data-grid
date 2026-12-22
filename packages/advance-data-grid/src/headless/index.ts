@@ -24,6 +24,13 @@ export {
   type TableOptions_ColumnDataType,
 } from "@/headless/column-data-type-feature"
 export {
+  densityFeature,
+  densityMetrics,
+  type DataGridDensity,
+  type DensityMetrics,
+  type TableOptions_Density,
+} from "@/headless/density-feature"
+export {
   builtInDataTypes,
   type BuiltInDataType,
   type DataGridDataType,

@@ -11,5 +11,8 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
   options: DataGridOptions<TData>,
   selector?: (state: DataGridState) => TSelected
 ): DataGridInstance<TData, TSelected> {
-  return useTable({ ...options, features: dataGridFeatures }, selector)
+  return useTable(
+    { columnResizeMode: "onChange", ...options, features: dataGridFeatures },
+    selector
+  )
 }

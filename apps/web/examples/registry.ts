@@ -17,4 +17,10 @@ export const examples: readonly Example[] = [
     description:
       "100,000 rows × 100 columns. Only the rows and columns on screen are drawn.",
   },
+  {
+    slug: "column-sizing",
+    title: "Column sizing and density",
+    description:
+      "Drag a header edge to resize, double-click it to fit the content, and switch between compact, normal and comfortable density.",
+  },
 ]

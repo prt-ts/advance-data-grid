@@ -1,4 +1,5 @@
 import {
+  columnResizingFeature,
   columnSizingFeature,
   createColumnHelper,
   tableFeatures,
@@ -15,10 +16,13 @@ import {
 } from "@tanstack/react-table"
 
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
+import { densityFeature } from "@/headless/density-feature"
 
 export const dataGridFeatures = tableFeatures({
   columnSizingFeature,
+  columnResizingFeature,
   columnDataTypeFeature,
+  densityFeature,
 })
 
 export type DataGridFeatures = typeof dataGridFeatures
