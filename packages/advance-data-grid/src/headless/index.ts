@@ -25,6 +25,7 @@ export {
 } from "@/headless/column-data-type-feature"
 export {
   builtInDataTypes,
+  summarizeSparkline,
   type BuiltInDataType,
   type DataGridDataType,
   type DataTypeDefinition,
@@ -39,3 +40,9 @@ export {
   type Table_TreeData,
   type TableOptions_TreeData,
 } from "@/headless/tree-data-feature"
+export {
+  functionalUpdate,
+  type ColumnSort,
+  type SortingState,
+  type Updater,
+} from "@tanstack/react-table"

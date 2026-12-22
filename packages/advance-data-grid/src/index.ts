@@ -25,4 +25,12 @@ export {
   DataGridRowExpander,
   type DataGridRowExpanderProps,
 } from "@/components/data-grid/data-grid-row-expander"
+export {
+  Sparkline,
+  sparklineCell,
+  type SparklineCellOptions,
+  type SparklineProps,
+  type SparklineType,
+  type SparklineValue,
+} from "@/components/sparkline/sparkline"
 export * from "@/headless/index"
