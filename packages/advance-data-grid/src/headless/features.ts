@@ -14,11 +14,13 @@ import {
   type TableState,
 } from "@tanstack/react-table"
 
+import { cellFlashFeature } from "@/headless/cell-flash-feature"
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
 
 export const dataGridFeatures = tableFeatures({
   columnSizingFeature,
   columnDataTypeFeature,
+  cellFlashFeature,
 })
 
 export type DataGridFeatures = typeof dataGridFeatures
