@@ -37,6 +37,8 @@ import {
   createTreeDataCoreRowModel,
   treeDataFeature,
 } from "@/headless/tree-data-feature"
+import { columnTextWrapFeature } from "@/headless/column-text-wrap-feature"
+import { multiSortModifierFeature } from "@/headless/multi-sort-modifier-feature"
 
 export const dataGridFeatures = tableFeatures({
   filterFns,
@@ -45,7 +47,9 @@ export const dataGridFeatures = tableFeatures({
   columnSizingFeature,
   columnPinningFeature,
   columnDataTypeFeature,
+  columnTextWrapFeature,
   rowSortingFeature,
+  multiSortModifierFeature,
   sortedRowModel: createSortedRowModel(),
   sortFns: {
     alphanumeric: sortFn_alphanumeric,

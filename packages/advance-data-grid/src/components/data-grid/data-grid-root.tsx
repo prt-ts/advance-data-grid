@@ -4,7 +4,10 @@ import type { RowData } from "@tanstack/react-table"
 import { useId, useRef, type ComponentProps } from "react"
 
 import type { DataGridInstance } from "@/headless/features"
-import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
+import type {
+  DataGridRowHeight,
+  DataGridVirtualizer,
+} from "@/headless/use-data-grid-virtualizer"
 import { useDataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import {
   GridContext,
@@ -12,6 +15,7 @@ import {
   type AnyDataGrid,
 } from "@/components/data-grid/data-grid-context"
 import { DataGridDndContext } from "@/components/data-grid/data-grid-dnd"
+import { DataGridSortAnnouncer } from "@/components/data-grid/data-grid-sort-announcer"
 import { cn } from "@/lib/utils"
 
 export interface DataGridRootProps<TData extends RowData> extends Omit<
@@ -19,13 +23,15 @@ export interface DataGridRootProps<TData extends RowData> extends Omit<
   "role"
 > {
   grid: DataGridInstance<TData, unknown>
-  rowHeight?: number
+  rowHeight?: DataGridRowHeight<TData>
+  estimatedRowHeight?: number
   headerHeight?: number
 }
 
 export function DataGridRoot<TData extends RowData>({
   grid,
   rowHeight,
+  estimatedRowHeight,
   headerHeight,
   className,
   style,
@@ -37,6 +43,7 @@ export function DataGridRoot<TData extends RowData>({
   const layout = useDataGridVirtualizer(grid, {
     getScrollElement: () => scrollRef.current,
     rowHeight,
+    estimatedRowHeight,
     headerHeight,
   })
 
@@ -79,6 +86,7 @@ export function DataGridRoot<TData extends RowData>({
               {children}
             </div>
           </div>
+          <DataGridSortAnnouncer grid={grid as unknown as AnyDataGrid} />
         </DataGridDndContext>
       </LayoutContext>
     </GridContext>
