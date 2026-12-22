@@ -44,7 +44,7 @@ export function SortingExample() {
     useState<MultiSortModifier>("either")
   const [maxSortColumns, setMaxSortColumns] = useState(0)
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <span className="text-muted-foreground">Sorted by:</span>
         <output aria-live="polite" className="font-medium">
@@ -108,7 +108,7 @@ export function SortingExample() {
         onSortingChange={(updater) =>
           setSorting((old) => functionalUpdate(updater, old))
         }
-        className="h-[480px]"
+        className="min-h-80 flex-1"
       />
       <p className="text-sm text-muted-foreground">
         Click a header to sort. Shift-click or Ctrl-click (Cmd-click on macOS)

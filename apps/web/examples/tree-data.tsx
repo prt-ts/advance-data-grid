@@ -117,8 +117,8 @@ export function TreeDataExample() {
   const search = String(columnFilters[0]?.value ?? "")
 
   return (
-    <div className="flex flex-col gap-8">
-      <section className="flex flex-col gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-8">
+      <section className="flex min-h-0 flex-1 flex-col gap-3">
         <h2 className="font-medium">From sub-rows</h2>
         <div className="flex items-center gap-2">
           <label htmlFor={filterId} className="text-sm">
@@ -150,10 +150,10 @@ export function TreeDataExample() {
           initialState={{ expanded: { home: true } }}
           state={{ columnFilters }}
           onColumnFiltersChange={setColumnFilters}
-          className="h-[420px]"
+          className="min-h-80 flex-1"
         />
       </section>
-      <section className="flex flex-col gap-3">
+      <section className="flex min-h-0 flex-1 flex-col gap-3">
         <h2 className="font-medium">From a parent path</h2>
         <DataGrid
           aria-label="Staff"
@@ -162,7 +162,7 @@ export function TreeDataExample() {
           getRowId={(employee) => employee.path.join("/")}
           getDataPath={(employee) => employee.path}
           initialState={{ expanded: true }}
-          className="h-[320px]"
+          className="min-h-64 flex-1"
         />
       </section>
     </div>

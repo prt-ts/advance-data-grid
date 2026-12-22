@@ -49,7 +49,7 @@ export function RowSelectionExample() {
   const count = grid.getSelectedRowIds().length
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex flex-wrap items-end gap-4 text-sm">
         <label className="flex flex-col gap-1">
           Product contains
@@ -84,7 +84,7 @@ export function RowSelectionExample() {
       <DataGridRoot
         grid={grid}
         aria-label="Sample orders"
-        className="h-[440px]"
+        className="min-h-80 flex-1"
       >
         <DataGridHeader />
         <DataGridBody />

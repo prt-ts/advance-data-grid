@@ -26,7 +26,7 @@ export function BasicGridExample() {
       data={rows}
       columns={columns}
       getRowId={(row) => row.id}
-      className="h-[480px]"
+      className="min-h-80 flex-1"
     />
   )
 }

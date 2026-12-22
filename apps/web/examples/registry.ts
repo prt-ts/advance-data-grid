@@ -1,92 +1,133 @@
+// Sidebar order. Groups without examples are not shown.
+export const exampleGroups = [
+  "Basics",
+  "Columns",
+  "Rows",
+  "Cells",
+  "Sorting and filtering",
+  "Selection and ranges",
+  "Editing",
+  "Grouping and pivot",
+  "Server data",
+  "Export and charts",
+  "Layout and language",
+] as const
+
+export type ExampleGroup = (typeof exampleGroups)[number]
+
 export interface Example {
   slug: string
   title: string
   description: string
+  group: ExampleGroup
 }
 
 export const examples: readonly Example[] = [
   {
     slug: "basic-grid",
+    group: "Basics",
     title: "Basic grid",
     description:
       "100,000 sample orders with one column per data type, each formatted for your locale.",
   },
   {
     slug: "virtual-scrolling",
+    group: "Basics",
     title: "Virtual scrolling",
     description:
       "100,000 rows × 100 columns. Only the rows and columns on screen are drawn.",
   },
   {
     slug: "sorting",
+    group: "Sorting and filtering",
     title: "Sorting",
     description:
       "Click a header to sort, Shift- or Ctrl/Cmd-click to sort by several columns. Pick the modifier and a column limit. The sort state is held outside the Grid.",
   },
   {
     slug: "column-pinning",
+    group: "Columns",
     title: "Column pinning",
     description:
       "Pin columns to the start or end. Pinned columns stay put while the middle scrolls sideways.",
   },
   {
     slug: "row-pinning",
+    group: "Rows",
     title: "Row pinning",
     description:
       "Pin rows to the top or bottom. Pinned rows stay visible while the rest scroll and keep their place when sorted.",
   },
   {
     slug: "sparklines",
+    group: "Cells",
     title: "Sparklines",
     description:
       "100,000 products with line, bar and area trend charts in cells. Each chart has a text summary for screen readers.",
   },
   {
     slug: "column-reordering",
+    group: "Columns",
     title: "Column reordering and hiding",
     description:
       "Drag a header, or focus it and press space then the arrow keys, to move a column. The Order column is locked. Tick boxes to show and hide columns.",
   },
   {
     slug: "cell-flash",
+    group: "Cells",
     title: "Cell flash",
     description:
       "Live prices tick every 400 ms. Changed cells flash, each column with its own timing.",
   },
   {
     slug: "tree-data",
+    group: "Rows",
     title: "Tree Data",
     description:
       "Rows with their own hierarchy, from sub-rows or a parent path. Expand, collapse and filter.",
   },
   {
     slug: "row-heights",
+    group: "Rows",
     title: "Row heights",
     description:
       "Fixed, per-row and measured row heights. The Body column wraps its text.",
   },
   {
     slug: "column-sizing",
+    group: "Columns",
     title: "Column sizing and density",
     description:
       "Drag a header edge to resize, double-click it to fit the content, and switch between compact, normal and comfortable density.",
   },
   {
     slug: "row-selection",
+    group: "Selection and ranges",
     title: "Row selection",
     description:
       "Tick rows, Shift-click a range, or select all rows or all rows matching the filter. Click a header to re-sort: the selection is kept.",
   },
   {
     slug: "loading-and-empty-states",
+    group: "Basics",
     title: "Loading and empty states",
     description:
       "The Loading Skeleton copies the real columns while rows load. Clear messages show when there are no rows or none match the filters.",
   },
   {
     slug: "merged-cells",
+    group: "Cells",
     title: "Merged cells",
     description:
       "Region, city and product merge down repeated values; subtotal rows span two columns. Scroll to see merges that start above the view.",
   },
 ]
+
+export function examplesByGroup() {
+  return exampleGroups
+    .map((group) => ({
+      group,
+      examples: examples.filter((example) => example.group === group),
+    }))
+    .filter(({ examples }) => examples.length > 0)
+}
