@@ -31,6 +31,7 @@ export {
 } from "@/headless/column-text-wrap-feature"
 export {
   builtInDataTypes,
+  summarizeSparkline,
   type BuiltInDataType,
   type DataGridDataType,
   type DataTypeDefinition,
@@ -38,3 +39,9 @@ export {
   type DataTypeRegistry,
   type FormatOptions,
 } from "@/headless/data-types"
+export {
+  functionalUpdate,
+  type ColumnSort,
+  type SortingState,
+  type Updater,
+} from "@tanstack/react-table"

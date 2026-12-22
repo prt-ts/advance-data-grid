@@ -5,6 +5,7 @@ import { createContext, use } from "react"
 
 import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import type { DataGridInstance, GridColumn } from "@/headless/features"
+import type { ColumnWindow } from "@/components/data-grid/column-window"
 
 export type AnyDataGrid = DataGridInstance<RowData, unknown>
 
@@ -13,7 +14,7 @@ export const LayoutContext = createContext<DataGridVirtualizer<RowData> | null>(
   null
 )
 
-export interface RowPosition {
+export interface RowPosition extends ColumnWindow {
   index: number
   ariaRowIndex: number
   start: number
@@ -22,9 +23,6 @@ export interface RowPosition {
   measureElement: ((node: Element | null) => void) | undefined
   minHeight: number
   columns: GridColumn<RowData>[]
-  firstColumn: number
-  lastColumn: number
-  columnOffset: number
 }
 export const RowPositionContext = createContext<RowPosition | null>(null)
 export const ColumnIndexContext = createContext<number>(-1)

@@ -10,6 +10,7 @@ import {
   type RowPosition,
 } from "@/components/data-grid/data-grid-context"
 import { DataGridRow } from "@/components/data-grid/data-grid-row"
+import { getColumnWindow } from "@/components/data-grid/column-window"
 
 export interface DataGridBodyProps<
   TData extends RowData = RowData,
@@ -25,8 +26,7 @@ export function DataGridBody<TData extends RowData = RowData>({
 }: DataGridBodyProps<TData>) {
   const render = (children ?? renderRow) as RowSlotProps["render"]
   const layout = useLayoutContext("DataGridBody")
-  const first = layout.virtualColumns[0]
-  const last = layout.virtualColumns.at(-1)
+  const window = getColumnWindow(layout)
   const measureElement = layout.measureRows
     ? layout.rowVirtualizer.measureElement
     : undefined
@@ -48,9 +48,7 @@ export function DataGridBody<TData extends RowData = RowData>({
             measureElement={measureElement}
             minHeight={layout.estimatedRowHeight}
             columns={layout.columns}
-            firstColumn={first?.index ?? 0}
-            lastColumn={last?.index ?? -1}
-            columnOffset={first?.start ?? 0}
+            {...window}
           />
         )
       })}
@@ -73,9 +71,12 @@ const RowSlot = memo(function RowSlot({
   measureElement,
   minHeight,
   columns,
-  firstColumn,
-  lastColumn,
-  columnOffset,
+  startCount,
+  endCount,
+  firstCenter,
+  lastCenter,
+  leadingGap,
+  trailingGap,
 }: RowSlotProps) {
   const position = useMemo(
     () => ({
@@ -86,9 +87,12 @@ const RowSlot = memo(function RowSlot({
       measureElement,
       minHeight,
       columns,
-      firstColumn,
-      lastColumn,
-      columnOffset,
+      startCount,
+      endCount,
+      firstCenter,
+      lastCenter,
+      leadingGap,
+      trailingGap,
     }),
     [
       index,
@@ -98,9 +102,12 @@ const RowSlot = memo(function RowSlot({
       measureElement,
       minHeight,
       columns,
-      firstColumn,
-      lastColumn,
-      columnOffset,
+      startCount,
+      endCount,
+      firstCenter,
+      lastCenter,
+      leadingGap,
+      trailingGap,
     ]
   )
   return <RowPositionContext value={position}>{render(row)}</RowPositionContext>
