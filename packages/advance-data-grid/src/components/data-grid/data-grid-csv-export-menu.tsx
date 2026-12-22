@@ -17,13 +17,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
-export const csvExportMenuText = {
-  trigger: "Export",
-  heading: "Export to CSV",
-  all: "All rows",
-  visible: "Visible rows",
-  selected: "Selected rows",
-}
+const scopeText = {
+  all: "csvExportAllRows",
+  visible: "csvExportVisibleRows",
+  selected: "csvExportSelectedRows",
+} as const
 
 export interface DataGridCsvExportMenuProps<
   TData extends RowData,
@@ -47,6 +45,7 @@ export function DataGridCsvExportMenu<
   children,
   ...options
 }: DataGridCsvExportMenuProps<TData, TSelected>) {
+  const text = grid.getText()
   const count = (scope: ExportRowScope) =>
     scope === "all"
       ? grid.getCoreRowModel().flatRows.length
@@ -62,13 +61,13 @@ export function DataGridCsvExportMenu<
         {children ?? (
           <>
             <Download aria-hidden />
-            {csvExportMenuText.trigger}
+            {text.csvExport}
           </>
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-auto">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>{csvExportMenuText.heading}</DropdownMenuLabel>
+          <DropdownMenuLabel>{text.csvExportHeading}</DropdownMenuLabel>
           {scopes.map((scope) => {
             const rows = count(scope)
             return (
@@ -77,7 +76,7 @@ export function DataGridCsvExportMenu<
                 disabled={rows === 0}
                 onClick={() => downloadCsv(grid, { ...options, rows: scope })}
               >
-                {csvExportMenuText[scope]}
+                {text[scopeText[scope]]}
                 <span className="ml-auto pl-4 text-xs text-muted-foreground tabular-nums">
                   {rows.toLocaleString(grid.getLocale())}
                 </span>

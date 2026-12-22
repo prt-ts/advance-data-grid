@@ -51,6 +51,11 @@ export const defaultDataGridText = {
   clearFilters: "Clear filters",
   expandRow: "Expand",
   collapseRow: "Collapse",
+  csvExport: "Export",
+  csvExportHeading: "Export to CSV",
+  csvExportAllRows: "All rows",
+  csvExportVisibleRows: "Visible rows",
+  csvExportSelectedRows: "Selected rows",
 }
 
 export type DataGridText = typeof defaultDataGridText

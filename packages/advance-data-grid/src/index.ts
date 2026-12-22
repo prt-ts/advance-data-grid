@@ -45,7 +45,6 @@ export {
   type DataGridSelectAllCheckboxProps,
 } from "@/components/data-grid/data-grid-row-selection"
 export {
-  csvExportMenuText,
   DataGridCsvExportMenu,
   type DataGridCsvExportMenuProps,
 } from "@/components/data-grid/data-grid-csv-export-menu"

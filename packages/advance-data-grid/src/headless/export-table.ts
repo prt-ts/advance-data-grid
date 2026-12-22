@@ -2,7 +2,7 @@ import type { RowData } from "@tanstack/react-table"
 
 import type { DataGridInstance, GridColumn, GridRow } from "@/headless/features"
 
-/** `"all"`: every row, including rows hidden by filters or collapsed parents, in data order; `"visible"`: the rows the user can scroll to, in display order; `"selected"`: the selected rows. */
+/** `"all"`: every row, including rows hidden by filters or collapsed parents, in data order; `"visible"`: the rows the user can scroll to, in display order (top pinned, centre, bottom pinned); `"selected"`: the selected rows. */
 export type ExportRowScope = "all" | "visible" | "selected"
 
 export interface ExportOptions {
@@ -39,11 +39,21 @@ export interface ExportTable<TData extends RowData> {
   rows: GridRow<TData>[]
 }
 
+function getDisplayedRows<TData extends RowData, TSelected>(
+  grid: DataGridInstance<TData, TSelected>
+): GridRow<TData>[] {
+  return [
+    ...grid.getTopRows(),
+    ...grid.getCenterRows(),
+    ...grid.getBottomRows(),
+  ]
+}
+
 export function getExportRows<TData extends RowData, TSelected>(
   grid: DataGridInstance<TData, TSelected>,
   scope: ExportRowScope = "visible"
 ): GridRow<TData>[] {
-  if (scope === "visible") return grid.getRowModel().rows
+  if (scope === "visible") return getDisplayedRows(grid)
   const all = grid.getCoreRowModel().flatRows
   if (scope === "all") return all
 
@@ -61,7 +71,7 @@ export function getExportRows<TData extends RowData, TSelected>(
         .map((row) => row.id)
     )
   }
-  const visible = grid.getRowModel().rows.filter((row) => selected.has(row.id))
+  const visible = getDisplayedRows(grid).filter((row) => selected.has(row.id))
   const shown = new Set(visible.map((row) => row.id))
   return [
     ...visible,

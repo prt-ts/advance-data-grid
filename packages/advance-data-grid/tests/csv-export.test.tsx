@@ -63,6 +63,46 @@ test("exports the visible rows with their displayed values", async () => {
   )
 })
 
+test("visible rows are the top pinned rows, then the centre rows, then the bottom pinned rows", async () => {
+  const grid = await gridOf({
+    state: {
+      sorting: [{ id: "price", desc: false }],
+      rowPinning: { top: ["p1"], bottom: ["p3"] },
+    },
+  })
+
+  expect(exportToCsv(grid.current, { columnIds: ["name"] })).toBe(
+    ["Name", "Red Lamp", "Quiet Chair", "Blue Lamp"].join("\r\n")
+  )
+})
+
+test("a pinned row the filter hides is still visible, and exported", async () => {
+  const grid = await gridOf({
+    state: {
+      columnFilters: [{ id: "name", value: "Chair" }],
+      rowPinning: { top: ["p3"], bottom: [] },
+    },
+  })
+
+  expect(exportToCsv(grid.current, { columnIds: ["name"] })).toBe(
+    ["Name", "Blue Lamp", "Quiet Chair"].join("\r\n")
+  )
+})
+
+test("selected rows follow the pinned display order", async () => {
+  const grid = await gridOf({
+    enableRowSelection: true,
+    state: {
+      rowSelection: { p1: true, p2: true, p3: true },
+      rowPinning: { top: [], bottom: ["p1"] },
+    },
+  })
+
+  expect(
+    exportToCsv(grid.current, { rows: "selected", columnIds: ["name"] })
+  ).toBe(["Name", "Quiet Chair", "Blue Lamp", "Red Lamp"].join("\r\n"))
+})
+
 test("exports every row, including ones the filter hides, in data order", async () => {
   const grid = await gridOf({
     state: {
@@ -392,4 +432,40 @@ test("the export menu block works beside a hand-built grid with raw values", asy
     fileName: "export.csv",
     text: "Name,Price\r\nRed Lamp,1234.5\r\nQuiet Chair,120\r\nBlue Lamp,25",
   })
+})
+
+test("the export menu's text comes from the text table", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Produkte"
+      data={products}
+      columns={columns}
+      getRowId={(product) => product.id}
+      locale="de-DE"
+      enableRowSelection
+      csvExport
+      text={{
+        csvExport: "Exportieren",
+        csvExportHeading: "Als CSV exportieren",
+        csvExportAllRows: "Alle Zeilen",
+        csvExportVisibleRows: "Sichtbare Zeilen",
+        csvExportSelectedRows: "Ausgewählte Zeilen",
+      }}
+      style={{ height: 300, width: 600 }}
+    />
+  )
+
+  await screen.getByRole("button", { name: "Exportieren" }).click()
+  await expect
+    .element(screen.getByText("Als CSV exportieren"))
+    .toBeInTheDocument()
+  await expect
+    .element(screen.getByRole("menuitem", { name: /Alle Zeilen/ }))
+    .toHaveTextContent("Alle Zeilen3")
+  await expect
+    .element(screen.getByRole("menuitem", { name: /Sichtbare Zeilen/ }))
+    .toBeInTheDocument()
+  await expect
+    .element(screen.getByRole("menuitem", { name: /Ausgewählte Zeilen/ }))
+    .toHaveAttribute("aria-disabled", "true")
 })
