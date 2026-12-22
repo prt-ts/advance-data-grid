@@ -58,7 +58,7 @@ async function dragHeaderEdge(header: Locator, dx: number) {
   )
 }
 
-test("dragging a header edge resizes the column within its min and max widths", async () => {
+test("dragging a header edge resizes the column within its min and max widths and does not move it", async () => {
   const screen = await render(
     <DataGrid
       aria-label="Orders"
@@ -84,6 +84,12 @@ test("dragging a header edge resizes the column within its min and max widths", 
   await dragHeaderEdge(header, -200)
   await expect.poll(() => widthOf(header)).toBe(100)
   expect(widthOf(cell)).toBe(100)
+  expect(
+    screen
+      .getByRole("columnheader")
+      .elements()
+      .map((element) => element.textContent)
+  ).toEqual(["Product", "Quantity"])
 })
 
 const textWidthOf = (element: Element) => {
@@ -170,4 +176,37 @@ test("column sizes can be controlled from outside", async () => {
 
   await userEvent.dblClick(page.elementLocator(resizeHandleOf(header)))
   await expect.element(sizes).toHaveTextContent('{"product":100}')
+})
+
+test("dragging a header edge onto the next header resizes instead of starting a column move", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      data={orders}
+      columns={columns}
+      getRowId={(order) => order.id}
+      style={{ height: 300, width: 800 }}
+    />
+  )
+  const product = screen.getByRole("columnheader", { name: "Product" })
+  const quantity = screen.getByRole("columnheader", { name: "Quantity" })
+  await expect.element(product).toBeVisible()
+  const handle = page.elementLocator(resizeHandleOf(product))
+
+  await userEvent.pointer([{ target: handle, keys: "[MouseLeft>]" }])
+  await userEvent.pointer([{ target: quantity, coords: { x: 40, y: 10 } }])
+  await userEvent.pointer([{ target: quantity, coords: { x: 60, y: 10 } }])
+  await expect.element(product).not.toHaveAttribute("data-dragging")
+  await expect.element(quantity).not.toHaveAttribute("data-drop-position")
+  await userEvent.pointer([
+    { target: quantity, coords: { x: 60, y: 10 }, keys: "[/MouseLeft]" },
+  ])
+
+  await expect.poll(() => widthOf(product)).toBeGreaterThan(150)
+  expect(
+    screen
+      .getByRole("columnheader")
+      .elements()
+      .map((element) => element.textContent)
+  ).toEqual(["Product", "Quantity"])
 })

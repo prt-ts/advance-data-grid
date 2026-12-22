@@ -41,8 +41,17 @@ export {
   type FormatOptions,
 } from "@/headless/data-types"
 export {
+  columnReorderingFeature,
+  type ColumnDef_ColumnReordering,
+  type Column_ColumnReordering,
+  type TableOptions_ColumnReordering,
+  type Table_ColumnReordering,
+} from "@/headless/column-reordering-feature"
+export {
   functionalUpdate,
+  type ColumnOrderState,
   type ColumnSort,
+  type ColumnVisibilityState,
   type SortingState,
   type Updater,
 } from "@tanstack/react-table"

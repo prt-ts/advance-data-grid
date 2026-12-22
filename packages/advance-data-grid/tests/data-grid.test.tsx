@@ -246,6 +246,10 @@ test("the grid exposes row and column counts and positions for assistive technol
     .toHaveAttribute("aria-rowindex", "100001")
 })
 
+// React ids differ per mount
+const markup = (element: Element) =>
+  element.outerHTML.replace(/_r_\w+_/g, "_r_id_")
+
 function BuildingBlockGrid() {
   const grid = useDataGrid({
     data: orders,
@@ -278,7 +282,7 @@ test("a layout built from the building blocks matches the ready-made grid", asyn
   await expect
     .element(fromBlocks.getByRole("gridcell", { name: "Quiet Chair" }))
     .toBeVisible()
-  const blocksMarkup = fromBlocks.element().outerHTML
+  const blocksMarkup = markup(fromBlocks.element())
   await blocks.unmount()
 
   const ready = await render(
@@ -294,7 +298,7 @@ test("a layout built from the building blocks matches the ready-made grid", asyn
   await expect
     .element(readyMade.getByRole("gridcell", { name: "Quiet Chair" }))
     .toBeVisible()
-  expect(readyMade.element().outerHTML).toBe(blocksMarkup)
+  expect(markup(readyMade.element())).toBe(blocksMarkup)
 })
 
 test("building block slots replace a row's cells and a header's content", async () => {

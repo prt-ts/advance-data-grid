@@ -1,7 +1,9 @@
 import {
   columnPinningFeature,
   columnResizingFeature,
+  columnOrderingFeature,
   columnSizingFeature,
+  columnVisibilityFeature,
   createColumnHelper,
   createSortedRowModel,
   rowSortingFeature,
@@ -24,6 +26,7 @@ import {
 
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
 import { densityFeature } from "@/headless/density-feature"
+import { columnReorderingFeature } from "@/headless/column-reordering-feature"
 
 export const dataGridFeatures = tableFeatures({
   columnSizingFeature,
@@ -39,6 +42,9 @@ export const dataGridFeatures = tableFeatures({
     datetime: sortFn_datetime,
     text: sortFn_text,
   },
+  columnOrderingFeature,
+  columnVisibilityFeature,
+  columnReorderingFeature,
 })
 
 export type DataGridFeatures = typeof dataGridFeatures
