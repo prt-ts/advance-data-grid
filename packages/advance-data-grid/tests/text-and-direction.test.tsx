@@ -304,3 +304,32 @@ test("in a right-to-left grid the left arrow moves a header towards the end, ann
       "Leertaste drücken, um eine Spalte zu bewegen."
     )
 })
+
+interface Folder {
+  id: string
+  name: string
+  children?: Folder[]
+}
+
+test("Tree Data expand and collapse buttons are named from the text table", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Ordner"
+      data={
+        [
+          { id: "a", name: "Dokumente", children: [{ id: "b", name: "Plan" }] },
+        ] satisfies Folder[]
+      }
+      columns={[{ accessorKey: "name", header: "Name" }]}
+      getRowId={(folder) => folder.id}
+      getSubRows={(folder) => folder.children}
+      text={{ expandRow: "Aufklappen", collapseRow: "Zuklappen" }}
+      style={{ height: 300, width: 400 }}
+    />
+  )
+  const tree = screen.getByRole("treegrid", { name: "Ordner" })
+  await tree.getByRole("button", { name: "Aufklappen" }).click()
+  await expect
+    .element(tree.getByRole("button", { name: "Zuklappen" }))
+    .toBeVisible()
+})

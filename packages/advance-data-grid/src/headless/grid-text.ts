@@ -37,6 +37,8 @@ export const defaultDataGridText = {
     `Column ${column} moved to position ${position} of ${count}.`,
   columnMoveCancelled: ({ column }: { column: string }) =>
     `Moving column ${column} was cancelled.`,
+  expandRow: "Expand",
+  collapseRow: "Collapse",
 }
 
 export type DataGridText = typeof defaultDataGridText

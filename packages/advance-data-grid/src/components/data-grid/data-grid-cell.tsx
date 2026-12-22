@@ -1,15 +1,17 @@
 "use client"
 
 import { flexRender, type RowData } from "@tanstack/react-table"
-import type { ComponentProps } from "react"
+import { useImperativeHandle, useRef, type ComponentProps } from "react"
 
 import type { GridCell } from "@/headless/features"
+import { useCellFlash } from "@/headless/use-cell-flash"
 import { useColumnIndex } from "@/components/data-grid/data-grid-context"
 import {
   pinnedColumnEdge,
   pinnedColumnStyle,
   pinnedEdgeClass,
 } from "@/components/data-grid/column-window"
+import { DataGridRowExpander } from "@/components/data-grid/data-grid-row-expander"
 import { cn } from "@/lib/utils"
 
 export interface DataGridCellProps<
@@ -23,14 +25,22 @@ export function DataGridCell<TData extends RowData = RowData>({
   className,
   style,
   children,
+  ref,
   ...props
 }: DataGridCellProps<TData>) {
   const columnIndex = useColumnIndex("DataGridCell")
+  const element = useRef<HTMLDivElement>(null)
+  useImperativeHandle(ref, () => element.current!, [])
+  useCellFlash(cell, element)
   const { column } = cell
   const align = column.getDataTypeDefinition().align
   const pinned = column.getIsPinned()
+  const content =
+    children ?? flexRender(column.columnDef.cell, cell.getContext())
+  const wraps = column.getWrapsText()
   return (
     <div
+      ref={element}
       role="gridcell"
       aria-colindex={columnIndex + 1}
       data-slot="data-grid-cell"
@@ -39,6 +49,7 @@ export function DataGridCell<TData extends RowData = RowData>({
       className={cn(
         "flex items-center overflow-hidden px-3",
         align === "end" && "justify-end text-end tabular-nums",
+        wraps && "items-start py-2",
         pinned &&
           "bg-background group-hover/row:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-background))]",
         pinnedEdgeClass,
@@ -47,12 +58,18 @@ export function DataGridCell<TData extends RowData = RowData>({
       style={{
         flex: "none",
         width: column.getSize(),
+        whiteSpace: wraps ? "normal" : "nowrap",
+        overflowWrap: wraps ? "anywhere" : undefined,
         ...pinnedColumnStyle(column),
         ...style,
       }}
       {...props}
     >
-      {children ?? flexRender(cell.column.columnDef.cell, cell.getContext())}
+      {children === undefined && cell.getIsTreeCell() ? (
+        <DataGridRowExpander row={cell.row}>{content}</DataGridRowExpander>
+      ) : (
+        content
+      )}
     </div>
   )
 }

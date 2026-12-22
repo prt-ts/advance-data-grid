@@ -4,7 +4,10 @@ import type { RowData } from "@tanstack/react-table"
 import { useId, useRef, type ComponentProps } from "react"
 
 import type { DataGridInstance } from "@/headless/features"
-import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
+import type {
+  DataGridRowHeight,
+  DataGridVirtualizer,
+} from "@/headless/use-data-grid-virtualizer"
 import { useDataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import {
   GridContext,
@@ -19,13 +22,15 @@ export interface DataGridRootProps<TData extends RowData> extends Omit<
   "role"
 > {
   grid: DataGridInstance<TData, unknown>
-  rowHeight?: number
+  rowHeight?: DataGridRowHeight<TData>
+  estimatedRowHeight?: number
   headerHeight?: number
 }
 
 export function DataGridRoot<TData extends RowData>({
   grid,
   rowHeight,
+  estimatedRowHeight,
   headerHeight,
   className,
   style,
@@ -37,6 +42,7 @@ export function DataGridRoot<TData extends RowData>({
   const layout = useDataGridVirtualizer(grid, {
     getScrollElement: () => scrollRef.current,
     rowHeight,
+    estimatedRowHeight,
     headerHeight,
   })
 
@@ -46,7 +52,7 @@ export function DataGridRoot<TData extends RowData>({
         <DataGridDndContext id={dndId} grid={grid as unknown as AnyDataGrid}>
           <div
             ref={scrollRef}
-            role="grid"
+            role={grid.getIsTreeData() ? "treegrid" : "grid"}
             dir={grid.getDirection()}
             aria-rowcount={layout.headerRowCount + layout.rows.length}
             aria-colcount={layout.columns.length}

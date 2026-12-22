@@ -2,4 +2,4 @@
 "@prt-ts/advance-data-grid": minor
 ---
 
-Right-to-left Grids and translatable text. `direction: "rtl"` mirrors the layout, the pinned areas and horizontal scrolling (`grid.getDirection()` reports it). All built-in text (Yes/No, the sort order description, sparkline summaries, column move announcements and instructions) comes from a text table: pass `text` with any keys of `defaultDataGridText` to translate them; read the merged table with `grid.getText()`. `Sparkline` takes `text` too.
+Right-to-left Grids and translatable text. `direction: "rtl"` mirrors the layout, the pinned areas and horizontal scrolling (`grid.getDirection()` reports it). All built-in text (Yes/No, the sort order description, sparkline summaries, column move announcements and instructions, Tree Data expand/collapse buttons) comes from a text table: pass `text` with any keys of `defaultDataGridText` to translate them; read the merged table with `grid.getText()`. `Sparkline` takes `text` too.

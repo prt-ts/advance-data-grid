@@ -27,6 +27,9 @@ export function DataGridBody<TData extends RowData = RowData>({
   const render = (children ?? renderRow) as RowSlotProps["render"]
   const layout = useLayoutContext("DataGridBody")
   const window = getColumnWindow(layout)
+  const measureElement = layout.measureRows
+    ? layout.rowVirtualizer.measureElement
+    : undefined
 
   return (
     <div role="rowgroup" data-slot="data-grid-body" {...props}>
@@ -37,10 +40,15 @@ export function DataGridBody<TData extends RowData = RowData>({
           <RowSlot
             key={virtualRow.key}
             row={row}
+            // re-renders the row when it expands or collapses
+            expanded={row.getIsExpanded()}
             render={render}
+            index={virtualRow.index}
             ariaRowIndex={layout.headerRowCount + virtualRow.index + 1}
             start={virtualRow.start}
             size={virtualRow.size}
+            measureElement={measureElement}
+            minHeight={layout.estimatedRowHeight}
             columns={layout.columns}
             {...window}
           />
@@ -52,15 +60,20 @@ export function DataGridBody<TData extends RowData = RowData>({
 
 interface RowSlotProps extends RowPosition {
   row: GridRow<RowData>
+  expanded: boolean
   render: (row: GridRow<RowData>) => ReactNode
 }
 
 const RowSlot = memo(function RowSlot({
   row,
+  expanded: _expanded,
   render,
+  index,
   ariaRowIndex,
   start,
   size,
+  measureElement,
+  minHeight,
   columns,
   startCount,
   endCount,
@@ -71,9 +84,12 @@ const RowSlot = memo(function RowSlot({
 }: RowSlotProps) {
   const position = useMemo(
     () => ({
+      index,
       ariaRowIndex,
       start,
       size,
+      measureElement,
+      minHeight,
       columns,
       startCount,
       endCount,
@@ -83,9 +99,12 @@ const RowSlot = memo(function RowSlot({
       trailingGap,
     }),
     [
+      index,
       ariaRowIndex,
       start,
       size,
+      measureElement,
+      minHeight,
       columns,
       startCount,
       endCount,

@@ -1,6 +1,13 @@
 export { useDataGrid } from "@/headless/use-data-grid"
+export { useCellFlash } from "@/headless/use-cell-flash"
+export {
+  cellFlashFeature,
+  defaultCellFlashDuration,
+  type ColumnDef_CellFlash,
+} from "@/headless/cell-flash-feature"
 export {
   useDataGridVirtualizer,
+  type DataGridRowHeight,
   type DataGridVirtualizer,
   type DataGridVirtualizerOptions,
 } from "@/headless/use-data-grid-virtualizer"
@@ -23,6 +30,11 @@ export {
   type ColumnDef_ColumnDataType,
   type TableOptions_ColumnDataType,
 } from "@/headless/column-data-type-feature"
+export {
+  columnTextWrapFeature,
+  type ColumnDef_ColumnTextWrap,
+  type Column_ColumnTextWrap,
+} from "@/headless/column-text-wrap-feature"
 export {
   gridTextFeature,
   type TableOptions_GridText,
@@ -50,6 +62,13 @@ export {
   type TableOptions_ColumnReordering,
   type Table_ColumnReordering,
 } from "@/headless/column-reordering-feature"
+export {
+  createTreeDataCoreRowModel,
+  treeDataFeature,
+  type Cell_TreeData,
+  type Table_TreeData,
+  type TableOptions_TreeData,
+} from "@/headless/tree-data-feature"
 export {
   functionalUpdate,
   type ColumnOrderState,
