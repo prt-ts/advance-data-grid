@@ -31,7 +31,7 @@ export function ColumnReorderingExample() {
   >({})
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <legend className="mb-2 font-medium">Shown columns</legend>
         {columnLabels.map(({ id, label }) => (
@@ -68,7 +68,7 @@ export function ColumnReorderingExample() {
         state={{ columnOrder, columnVisibility }}
         onColumnOrderChange={setColumnOrder}
         onColumnVisibilityChange={setColumnVisibility}
-        className="h-[480px]"
+        className="min-h-80 flex-1"
       />
       <p className="text-sm text-muted-foreground">
         Column order:{" "}

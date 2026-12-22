@@ -59,7 +59,7 @@ export function RowHeightsExample() {
     []
   )
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       <fieldset className="flex flex-wrap gap-4 text-sm">
         <legend className="mb-2 font-medium">Row height</legend>
         {(Object.keys(modes) as Mode[]).map((key) => (
@@ -81,7 +81,7 @@ export function RowHeightsExample() {
         columns={columns}
         getRowId={(row) => row.id}
         rowHeight={modes[mode].rowHeight}
-        className="h-[480px]"
+        className="min-h-80 flex-1"
       />
     </div>
   )

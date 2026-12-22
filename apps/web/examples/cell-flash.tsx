@@ -84,7 +84,7 @@ export function CellFlashExample() {
   }, [live])
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
@@ -98,7 +98,7 @@ export function CellFlashExample() {
         data={quotes}
         columns={columns}
         getRowId={(quote) => quote.symbol}
-        className="h-[420px]"
+        className="min-h-80 flex-1"
       />
       <p className="text-sm text-muted-foreground">
         With reduced motion turned on in your system settings, changed cells are

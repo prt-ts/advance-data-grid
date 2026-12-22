@@ -27,7 +27,7 @@ export function VirtualScrollingExample() {
       aria-label="100,000 rows by 100 columns"
       data={rows}
       columns={columns}
-      className="h-[480px]"
+      className="min-h-80 flex-1"
     />
   )
 }

@@ -53,7 +53,7 @@ export function ColumnPinningExample() {
   })
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       <fieldset className="flex flex-wrap gap-3 text-sm">
         <legend className="mb-2 font-medium">Pin columns</legend>
         {columnIds.map((id) => (
@@ -82,7 +82,7 @@ export function ColumnPinningExample() {
         getRowId={(row) => row.id}
         state={{ columnPinning }}
         onColumnPinningChange={setColumnPinning}
-        className="h-[480px]"
+        className="min-h-80 flex-1"
       />
       <p className="text-sm text-muted-foreground">
         Pinning state: <code>{JSON.stringify(columnPinning)}</code>

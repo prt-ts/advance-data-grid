@@ -29,7 +29,10 @@ for (const { title, path } of pages) {
 test("the example index links to every example", async ({ page }) => {
   await page.goto("/")
   for (const example of examples) {
-    await page.getByRole("link", { name: example.title }).click()
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: example.title, exact: true })
+      .click()
     await expect(page).toHaveURL(`/examples/${example.slug}`)
     await expect(
       page.getByRole("heading", { level: 1, name: example.title })
