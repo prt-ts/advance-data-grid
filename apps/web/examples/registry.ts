@@ -34,5 +34,9 @@ export const examples: readonly Example[] = [
     title: "Row pinning",
     description:
       "Pin rows to the top or bottom. Pinned rows stay visible while the rest scroll and keep their place when sorted.",
+    slug: "sparklines",
+    title: "Sparklines",
+    description:
+      "100,000 products with line, bar and area trend charts in cells. Each chart has a text summary for screen readers.",
   },
 ]
