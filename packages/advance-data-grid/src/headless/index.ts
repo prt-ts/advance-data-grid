@@ -32,3 +32,10 @@ export {
   type DataTypeRegistry,
   type FormatOptions,
 } from "@/headless/data-types"
+export {
+  createTreeDataCoreRowModel,
+  treeDataFeature,
+  type Cell_TreeData,
+  type Table_TreeData,
+  type TableOptions_TreeData,
+} from "@/headless/tree-data-feature"

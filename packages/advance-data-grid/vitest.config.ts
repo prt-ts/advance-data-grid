@@ -30,6 +30,9 @@ export default defineConfig({
       "@tanstack/react-table",
       "@tanstack/react-virtual",
       "vitest-browser-react",
+      "lucide-react",
+      "@base-ui/react/button",
+      "class-variance-authority",
     ],
   },
   test: {

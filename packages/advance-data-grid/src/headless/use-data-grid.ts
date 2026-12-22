@@ -11,5 +11,10 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
   options: DataGridOptions<TData>,
   selector?: (state: DataGridState) => TSelected
 ): DataGridInstance<TData, TSelected> {
-  return useTable({ ...options, features: dataGridFeatures }, selector)
+  const treeData = Boolean(options.getSubRows ?? options.getDataPath)
+  return useTable(
+    // Tree Data filtering keeps the ancestors of matching rows.
+    { filterFromLeafRows: treeData, ...options, features: dataGridFeatures },
+    selector
+  )
 }

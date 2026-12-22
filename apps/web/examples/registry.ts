@@ -17,4 +17,10 @@ export const examples: readonly Example[] = [
     description:
       "100,000 rows × 100 columns. Only the rows and columns on screen are drawn.",
   },
+  {
+    slug: "tree-data",
+    title: "Tree Data",
+    description:
+      "Rows with their own hierarchy, from sub-rows or a parent path. Expand, collapse and filter.",
+  },
 ]

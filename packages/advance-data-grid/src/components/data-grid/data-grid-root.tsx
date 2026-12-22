@@ -43,7 +43,7 @@ export function DataGridRoot<TData extends RowData>({
       <LayoutContext value={layout as unknown as DataGridVirtualizer<RowData>}>
         <div
           ref={scrollRef}
-          role="grid"
+          role={grid.getIsTreeData() ? "treegrid" : "grid"}
           aria-rowcount={layout.headerRowCount + layout.rows.length}
           aria-colcount={layout.columns.length}
           tabIndex={0}

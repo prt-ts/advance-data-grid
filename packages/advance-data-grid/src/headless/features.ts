@@ -1,6 +1,10 @@
 import {
+  columnFilteringFeature,
   columnSizingFeature,
   createColumnHelper,
+  createExpandedRowModel,
+  createFilteredRowModel,
+  rowExpandingFeature,
   tableFeatures,
   type Cell,
   type CellData,
@@ -15,10 +19,20 @@ import {
 } from "@tanstack/react-table"
 
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
+import {
+  createTreeDataCoreRowModel,
+  treeDataFeature,
+} from "@/headless/tree-data-feature"
 
 export const dataGridFeatures = tableFeatures({
   columnSizingFeature,
   columnDataTypeFeature,
+  columnFilteringFeature,
+  filteredRowModel: createFilteredRowModel(),
+  rowExpandingFeature,
+  expandedRowModel: createExpandedRowModel(),
+  treeDataFeature,
+  coreRowModel: createTreeDataCoreRowModel(),
 })
 
 export type DataGridFeatures = typeof dataGridFeatures
