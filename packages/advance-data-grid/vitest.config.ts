@@ -32,6 +32,9 @@ export default defineConfig({
       "@dnd-kit/core",
       "@dnd-kit/sortable",
       "vitest-browser-react",
+      "lucide-react",
+      "@base-ui/react/button",
+      "class-variance-authority",
     ],
   },
   test: {

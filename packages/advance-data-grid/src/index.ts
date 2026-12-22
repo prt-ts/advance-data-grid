@@ -26,6 +26,10 @@ export {
   type DataGridCellProps,
 } from "@/components/data-grid/data-grid-cell"
 export {
+  DataGridRowExpander,
+  type DataGridRowExpanderProps,
+} from "@/components/data-grid/data-grid-row-expander"
+export {
   Sparkline,
   sparklineCell,
   type SparklineCellOptions,

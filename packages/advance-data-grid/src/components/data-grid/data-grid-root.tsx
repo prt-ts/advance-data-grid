@@ -48,7 +48,7 @@ export function DataGridRoot<TData extends RowData>({
         <DataGridDndContext id={dndId} grid={grid as unknown as AnyDataGrid}>
           <div
             ref={scrollRef}
-            role="grid"
+            role={grid.getIsTreeData() ? "treegrid" : "grid"}
             aria-rowcount={layout.headerRowCount + layout.rows.length}
             aria-colcount={layout.columns.length}
             aria-describedby={

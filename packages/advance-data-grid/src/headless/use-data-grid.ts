@@ -11,11 +11,14 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
   options: DataGridOptions<TData>,
   selector?: (state: DataGridState) => TSelected
 ): DataGridInstance<TData, TSelected> {
+  const treeData = Boolean(options.getSubRows ?? options.getDataPath)
   return useTable(
     {
       // First click sorts ascending for every data type.
       sortDescFirst: false,
       columnResizeMode: "onChange",
+      // Tree Data filtering keeps the ancestors of matching rows.
+      filterFromLeafRows: treeData,
       ...options,
       features: dataGridFeatures,
     },
