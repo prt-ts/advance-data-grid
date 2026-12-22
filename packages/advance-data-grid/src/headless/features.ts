@@ -1,10 +1,17 @@
 import {
   cellSelectionFeature,
   cellSpanningFeature,
+  columnFilteringFeature,
   columnPinningFeature,
+  columnResizingFeature,
+  columnOrderingFeature,
   columnSizingFeature,
+  columnVisibilityFeature,
   createColumnHelper,
+  createExpandedRowModel,
+  createFilteredRowModel,
   createSortedRowModel,
+  rowExpandingFeature,
   rowSortingFeature,
   sortFn_alphanumeric,
   sortFn_basic,
@@ -23,13 +30,26 @@ import {
   type TableState,
 } from "@tanstack/react-table"
 
+import { cellFlashFeature } from "@/headless/cell-flash-feature"
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
+import { densityFeature } from "@/headless/density-feature"
+import { columnReorderingFeature } from "@/headless/column-reordering-feature"
+import {
+  createTreeDataCoreRowModel,
+  treeDataFeature,
+} from "@/headless/tree-data-feature"
+import { columnTextWrapFeature } from "@/headless/column-text-wrap-feature"
+import { multiSortModifierFeature } from "@/headless/multi-sort-modifier-feature"
 
 export const dataGridFeatures = tableFeatures({
   columnSizingFeature,
   columnPinningFeature,
+  columnResizingFeature,
   columnDataTypeFeature,
+  densityFeature,
+  columnTextWrapFeature,
   rowSortingFeature,
+  multiSortModifierFeature,
   sortedRowModel: createSortedRowModel(),
   sortFns: {
     alphanumeric: sortFn_alphanumeric,
@@ -39,6 +59,16 @@ export const dataGridFeatures = tableFeatures({
   },
   cellSelectionFeature,
   cellSpanningFeature,
+  columnOrderingFeature,
+  columnVisibilityFeature,
+  columnReorderingFeature,
+  cellFlashFeature,
+  columnFilteringFeature,
+  filteredRowModel: createFilteredRowModel(),
+  rowExpandingFeature,
+  expandedRowModel: createExpandedRowModel(),
+  treeDataFeature,
+  coreRowModel: createTreeDataCoreRowModel(),
 })
 
 export type DataGridFeatures = typeof dataGridFeatures

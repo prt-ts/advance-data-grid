@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react"
 
-import type { GridRow } from "@/headless/features"
+import type { GridColumn, GridRow } from "@/headless/features"
 import {
   RowPositionContext,
   useGridContext,
@@ -17,7 +17,10 @@ import {
   type RowPosition,
 } from "@/components/data-grid/data-grid-context"
 import { DataGridRow } from "@/components/data-grid/data-grid-row"
-import { getColumnWindow } from "@/components/data-grid/column-window"
+import {
+  getColumnWindow,
+  type ColumnWindow,
+} from "@/components/data-grid/column-window"
 
 export interface DataGridBodyProps<
   TData extends RowData = RowData,
@@ -36,18 +39,26 @@ export function DataGridBody<TData extends RowData = RowData>({
   const grid = useGridContext("DataGridBody")
   const layout = useLayoutContext("DataGridBody")
   const window = getColumnWindow(layout)
+  const columnSizes = renderedColumnSizes(window, layout.columns)
+  const measureElement = layout.measureRows
+    ? layout.rowVirtualizer.measureElement
+    : undefined
   const firstRow = layout.virtualRows[0]?.index
   const spanIndex = grid.getCellSpanIndex()
   const { rowVirtualizer } = layout
-  const measureRows = useCallback(
-    (rowIndex: number, count: number) => {
+  const getRowsHeight = useCallback(
+    (index: number, count: number) => {
       const measured = rowVirtualizer.measurementsCache
-      const top = measured[rowIndex]
-      const bottom = measured[rowIndex + count - 1]
+      const top = measured[index]
+      const bottom = measured[index + count - 1]
       return top && bottom ? bottom.end - top.start : 0
     },
     [rowVirtualizer]
   )
+  const spanLayout =
+    layout.measureRows && Object.keys(spanIndex.rowSpans).length > 0
+      ? layout.totalHeight
+      : 0
 
   return (
     <div
@@ -63,17 +74,23 @@ export function DataGridBody<TData extends RowData = RowData>({
           <RowSlot
             key={virtualRow.key}
             row={row}
+            // re-renders the row when it expands or collapses
+            expanded={row.getIsExpanded()}
             render={render}
+            index={virtualRow.index}
             ariaRowIndex={layout.headerRowCount + virtualRow.index + 1}
             start={virtualRow.start}
             size={virtualRow.size}
+            measureElement={measureElement}
+            minHeight={layout.estimatedRowHeight}
             columns={layout.columns}
-            rowIndex={virtualRow.index}
             isFirstRendered={virtualRow.index === firstRow}
             spanIndex={spanIndex}
-            measureRows={measureRows}
+            getRowsHeight={getRowsHeight}
             stickyTop={layout.headerHeight * layout.headerRowCount}
+            spanLayout={spanLayout}
             {...window}
+            columnSizes={columnSizes}
           />
         )
       })}
@@ -81,17 +98,38 @@ export function DataGridBody<TData extends RowData = RowData>({
   )
 }
 
+function renderedColumnSizes(
+  window: ColumnWindow,
+  columns: GridColumn<RowData>[]
+) {
+  const sizes: number[] = []
+  const at = (index: number) => sizes.push(columns[index]?.getSize() ?? 0)
+  for (let i = 0; i < window.startCount; i++) at(i)
+  for (let i = window.firstCenter; i <= window.lastCenter; i++) at(i)
+  for (let i = columns.length - window.endCount; i < columns.length; i++) at(i)
+  return sizes.join()
+}
+
 interface RowSlotProps extends RowPosition {
   row: GridRow<RowData>
+  expanded: boolean
   render: (row: GridRow<RowData>) => ReactNode
+  // re-renders the row when a visible column is resized
+  columnSizes: string
+  // re-renders rows drawing merged cells when measured row heights change
+  spanLayout: number
 }
 
 const RowSlot = memo(function RowSlot({
   row,
+  expanded: _expanded,
   render,
+  index,
   ariaRowIndex,
   start,
   size,
+  measureElement,
+  minHeight,
   columns,
   startCount,
   endCount,
@@ -99,17 +137,19 @@ const RowSlot = memo(function RowSlot({
   lastCenter,
   leadingGap,
   trailingGap,
-  rowIndex,
   isFirstRendered,
   spanIndex,
-  measureRows,
+  getRowsHeight,
   stickyTop,
 }: RowSlotProps) {
   const position = useMemo(
     () => ({
+      index,
       ariaRowIndex,
       start,
       size,
+      measureElement,
+      minHeight,
       columns,
       startCount,
       endCount,
@@ -117,16 +157,18 @@ const RowSlot = memo(function RowSlot({
       lastCenter,
       leadingGap,
       trailingGap,
-      rowIndex,
       isFirstRendered,
       spanIndex,
-      measureRows,
+      getRowsHeight,
       stickyTop,
     }),
     [
+      index,
       ariaRowIndex,
       start,
       size,
+      measureElement,
+      minHeight,
       columns,
       startCount,
       endCount,
@@ -134,10 +176,9 @@ const RowSlot = memo(function RowSlot({
       lastCenter,
       leadingGap,
       trailingGap,
-      rowIndex,
       isFirstRendered,
       spanIndex,
-      measureRows,
+      getRowsHeight,
       stickyTop,
     ]
   )

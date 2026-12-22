@@ -8,6 +8,8 @@ import type { DataGridInstance, GridColumn } from "@/headless/features"
 import type { GridCellSpanIndex } from "@/headless/merged-cells"
 import type { ColumnWindow } from "@/components/data-grid/column-window"
 
+export const cellPaddingInline = "var(--data-grid-cell-padding-inline, 12px)"
+
 export type AnyDataGrid = DataGridInstance<RowData, unknown>
 
 export const GridContext = createContext<AnyDataGrid | null>(null)
@@ -16,15 +18,18 @@ export const LayoutContext = createContext<DataGridVirtualizer<RowData> | null>(
 )
 
 export interface RowPosition extends ColumnWindow {
+  index: number
   ariaRowIndex: number
   start: number
   size: number
+  /** Set when rows are measured from content; `size` is then the last measurement. */
+  measureElement: ((node: Element | null) => void) | undefined
+  minHeight: number
   columns: GridColumn<RowData>[]
-  rowIndex: number
   isFirstRendered: boolean
   spanIndex: GridCellSpanIndex<RowData>
-  /** Height of `count` rows starting at `rowIndex`. */
-  measureRows: (rowIndex: number, count: number) => number
+  /** Height of `count` rows starting at row `index`. */
+  getRowsHeight: (index: number, count: number) => number
   stickyTop: number
 }
 export const RowPositionContext = createContext<RowPosition | null>(null)

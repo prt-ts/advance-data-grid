@@ -1,7 +1,12 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import type { ComponentProps, ReactNode } from "react"
+import {
+  useCallback,
+  type ComponentProps,
+  type ReactNode,
+  type Ref,
+} from "react"
 
 import type { GridCell, GridColumn, GridRow } from "@/headless/features"
 import {
@@ -32,12 +37,14 @@ export function DataGridRow<TData extends RowData = RowData>({
   children,
   className,
   style,
+  ref,
   ...props
 }: DataGridRowProps<TData>) {
   const render = (children ?? renderCell) as (
     cell: GridCell<TData>
   ) => ReactNode
   const position = useRowPosition("DataGridRow")
+  const treeData = row.table.getIsTreeData()
   const columns = position.columns as unknown as GridColumn<TData>[]
   const spanIndex = position.spanIndex as unknown as GridCellSpanIndex<TData>
   const widthOf = (first: number, count: number) => {
@@ -47,11 +54,17 @@ export function DataGridRow<TData extends RowData = RowData>({
     }
     return total
   }
+  const measureElement = position.measureElement
+  const rowRef = useMergedRef(ref, measureElement)
 
   return (
     <div
+      ref={rowRef}
       role="row"
       aria-rowindex={position.ariaRowIndex}
+      aria-level={treeData ? row.depth + 1 : undefined}
+      aria-expanded={row.getCanExpand() ? row.getIsExpanded() : undefined}
+      data-index={measureElement ? position.index : undefined}
       data-slot="data-grid-row"
       className={cn(
         "group/row border-b border-border hover:bg-muted/50",
@@ -64,7 +77,8 @@ export function DataGridRow<TData extends RowData = RowData>({
         top: position.start,
         insetInlineStart: 0,
         minWidth: "100%",
-        height: position.size,
+        height: measureElement ? undefined : position.size,
+        minHeight: measureElement ? position.minHeight : undefined,
         ...style,
       }}
       {...props}
@@ -72,7 +86,7 @@ export function DataGridRow<TData extends RowData = RowData>({
       {renderColumnRanges(position, columns.length, (first, last) =>
         getRowCellSlots({
           row,
-          rowIndex: position.rowIndex,
+          rowIndex: position.index,
           columns,
           firstColumn: first,
           lastColumn: last,
@@ -102,7 +116,7 @@ export function DataGridRow<TData extends RowData = RowData>({
                 rowSpan: slot.rowSpan,
                 colSpan: slot.colSpan,
                 width: widthOf(slot.columnIndex, slot.colSpan),
-                height: position.measureRows(position.rowIndex, slot.rowSpan),
+                height: position.getRowsHeight(position.index, slot.rowSpan),
                 rowHeight: position.size,
                 stickyTop: position.stickyTop,
               }}
@@ -114,4 +128,30 @@ export function DataGridRow<TData extends RowData = RowData>({
       )}
     </div>
   )
+}
+
+function useMergedRef(
+  ref: Ref<HTMLDivElement> | undefined,
+  measureElement: ((node: Element | null) => void) | undefined
+) {
+  return useCallback(
+    (node: HTMLDivElement | null) => {
+      measureElement?.(node)
+      const cleanup = setRef(ref, node)
+      return () => {
+        measureElement?.(null)
+        if (cleanup) cleanup()
+        else setRef(ref, null)
+      }
+    },
+    [ref, measureElement]
+  )
+}
+
+function setRef(
+  ref: Ref<HTMLDivElement> | undefined,
+  node: HTMLDivElement | null
+): (() => void) | undefined {
+  if (typeof ref === "function") return ref(node) || undefined
+  if (ref) ref.current = node
 }

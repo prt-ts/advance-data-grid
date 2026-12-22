@@ -21,7 +21,7 @@ export const examples: readonly Example[] = [
     slug: "sorting",
     title: "Sorting",
     description:
-      "Click a header to sort, Shift-click to sort by several columns. The sort state is held outside the Grid.",
+      "Click a header to sort, Shift- or Ctrl/Cmd-click to sort by several columns. Pick the modifier and a column limit. The sort state is held outside the Grid.",
   },
   {
     slug: "column-pinning",
@@ -34,6 +34,36 @@ export const examples: readonly Example[] = [
     title: "Sparklines",
     description:
       "100,000 products with line, bar and area trend charts in cells. Each chart has a text summary for screen readers.",
+  },
+  {
+    slug: "column-reordering",
+    title: "Column reordering and hiding",
+    description:
+      "Drag a header, or focus it and press space then the arrow keys, to move a column. The Order column is locked. Tick boxes to show and hide columns.",
+  },
+  {
+    slug: "cell-flash",
+    title: "Cell flash",
+    description:
+      "Live prices tick every 400 ms. Changed cells flash, each column with its own timing.",
+  },
+  {
+    slug: "tree-data",
+    title: "Tree Data",
+    description:
+      "Rows with their own hierarchy, from sub-rows or a parent path. Expand, collapse and filter.",
+  },
+  {
+    slug: "row-heights",
+    title: "Row heights",
+    description:
+      "Fixed, per-row and measured row heights. The Body column wraps its text.",
+  },
+  {
+    slug: "column-sizing",
+    title: "Column sizing and density",
+    description:
+      "Drag a header edge to resize, double-click it to fit the content, and switch between compact, normal and comfortable density.",
   },
   {
     slug: "merged-cells",

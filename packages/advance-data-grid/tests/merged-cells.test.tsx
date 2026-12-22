@@ -342,3 +342,26 @@ test("merged cells stay under pinned columns, and pinned merged cells stay on to
   const inGroup = document.elementFromPoint(view.left + 220, box(row3).top + 15)
   expect(group.element().contains(inGroup)).toBe(true)
 })
+
+test("with measured row heights a merged cell covers its rows without stretching the first", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Measured sales"
+      data={sales}
+      columns={saleColumns}
+      getRowId={(sale) => sale.id}
+      rowHeight="auto"
+      estimatedRowHeight={rowHeight}
+      style={{ height: 400, width: 600 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Measured sales" })
+  const east = grid.getByRole("gridcell", { name: "East" })
+  await expect.element(east).toHaveAttribute("aria-rowspan", "3")
+
+  const firstRow = grid.getByRole("row", { name: /Ana/ }).element()
+  const thirdRow = grid.getByRole("row", { name: /Cy/ }).element()
+  await expect.poll(() => box(firstRow).height).toBeLessThan(2 * rowHeight)
+  await expect.poll(() => box(east.element()).bottom).toBe(box(thirdRow).bottom)
+  expect(box(east.element()).top).toBe(box(firstRow).top)
+})
