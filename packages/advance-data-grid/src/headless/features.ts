@@ -1,0 +1,59 @@
+import {
+  columnSizingFeature,
+  createColumnHelper,
+  tableFeatures,
+  type Cell,
+  type CellData,
+  type Column,
+  type ColumnDef,
+  type Header,
+  type ReactTable,
+  type Row,
+  type RowData,
+  type TableOptions,
+  type TableState,
+} from "@tanstack/react-table"
+
+import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
+
+export const dataGridFeatures = tableFeatures({
+  columnSizingFeature,
+  columnDataTypeFeature,
+})
+
+export type DataGridFeatures = typeof dataGridFeatures
+
+export type DataGridOptions<TData extends RowData> = Omit<
+  TableOptions<DataGridFeatures, TData>,
+  "features"
+>
+
+export type DataGridState = TableState<DataGridFeatures>
+
+export type DataGridInstance<
+  TData extends RowData,
+  TSelected = DataGridState,
+> = ReactTable<DataGridFeatures, TData, TSelected>
+
+export type DataGridColumnDef<
+  TData extends RowData,
+  TValue extends CellData = any,
+> = ColumnDef<DataGridFeatures, TData, TValue>
+
+export type GridRow<TData extends RowData> = Row<DataGridFeatures, TData>
+export type GridColumn<
+  TData extends RowData,
+  TValue extends CellData = CellData,
+> = Column<DataGridFeatures, TData, TValue>
+export type GridCell<
+  TData extends RowData,
+  TValue extends CellData = CellData,
+> = Cell<DataGridFeatures, TData, TValue>
+export type GridHeader<
+  TData extends RowData,
+  TValue extends CellData = CellData,
+> = Header<DataGridFeatures, TData, TValue>
+
+export function createDataGridColumnHelper<TData extends RowData>() {
+  return createColumnHelper<DataGridFeatures, TData>()
+}

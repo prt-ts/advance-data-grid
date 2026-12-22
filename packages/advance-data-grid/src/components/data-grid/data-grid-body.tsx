@@ -1,0 +1,83 @@
+"use client"
+
+import { memo, useMemo, type ComponentProps, type ReactNode } from "react"
+
+import type { GridColumn, GridRow } from "@/headless/features"
+import {
+  RowPositionContext,
+  useLayoutContext,
+  type RowPosition,
+} from "@/components/data-grid/data-grid-context"
+import { DataGridRow } from "@/components/data-grid/data-grid-row"
+
+export interface DataGridBodyProps extends Omit<
+  ComponentProps<"div">,
+  "children" | "role"
+> {
+  children?: (row: GridRow<any>) => ReactNode
+}
+
+const renderRow = (row: GridRow<any>) => <DataGridRow row={row} />
+
+export function DataGridBody({
+  children = renderRow,
+  ...props
+}: DataGridBodyProps) {
+  const layout = useLayoutContext("DataGridBody")
+  const first = layout.virtualColumns[0]
+  const last = layout.virtualColumns.at(-1)
+
+  return (
+    <div role="rowgroup" data-slot="data-grid-body" {...props}>
+      {layout.virtualRows.map((virtualRow) => {
+        const row = layout.rows[virtualRow.index]
+        if (!row) return null
+        return (
+          <RowSlot
+            key={virtualRow.key}
+            row={row}
+            render={children}
+            ariaRowIndex={layout.headerRowCount + virtualRow.index + 1}
+            start={virtualRow.start}
+            size={virtualRow.size}
+            columns={layout.columns}
+            firstColumn={first?.index ?? 0}
+            lastColumn={last?.index ?? -1}
+            columnOffset={first?.start ?? 0}
+          />
+        )
+      })}
+    </div>
+  )
+}
+
+interface RowSlotProps extends RowPosition {
+  row: GridRow<any>
+  render: (row: GridRow<any>) => ReactNode
+}
+
+const RowSlot = memo(function RowSlot({
+  row,
+  render,
+  ariaRowIndex,
+  start,
+  size,
+  columns,
+  firstColumn,
+  lastColumn,
+  columnOffset,
+}: RowSlotProps) {
+  const position = useMemo(
+    () => ({
+      ariaRowIndex,
+      start,
+      size,
+      columns: columns as GridColumn<any>[],
+      firstColumn,
+      lastColumn,
+      columnOffset,
+    }),
+    [ariaRowIndex, start, size, columns, firstColumn, lastColumn, columnOffset]
+  )
+  return <RowPositionContext value={position}>{render(row)}</RowPositionContext>
+})

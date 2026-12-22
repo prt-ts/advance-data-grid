@@ -1,0 +1,154 @@
+import {
+  assignPrototypeAPIs,
+  assignTableAPIs,
+  type CellData,
+  type Row,
+  type RowData,
+  type TableFeature,
+  type TableFeatures,
+} from "@tanstack/react-table"
+
+import {
+  builtInDataTypes,
+  type DataGridDataType,
+  type DataTypeDefinition,
+  type DataTypeRegistry,
+  type FormatOptions,
+} from "@/headless/data-types"
+
+export interface CellFormatContext<
+  TFeatures extends TableFeatures,
+  TData extends RowData,
+> {
+  row: Row<TFeatures, TData>
+  locale: string | undefined
+}
+
+export interface ColumnDef_ColumnDataType<
+  TFeatures extends TableFeatures,
+  TData extends RowData,
+  TValue extends CellData,
+> {
+  /** Sets the default formatter and alignment; `"text"` when omitted. */
+  dataType?: DataGridDataType
+  /** Passed to the data type's `Intl` formatter, e.g. `{ currency: "EUR" }`. */
+  formatOptions?: FormatOptions
+  /** Replaces the data type's formatter for this column. */
+  format?: (
+    value: TValue,
+    context: CellFormatContext<TFeatures, TData>
+  ) => string
+}
+
+export interface TableOptions_ColumnDataType {
+  /** BCP 47 locale for formatting; the user's locale when omitted. */
+  locale?: string
+  /** Adds data types or replaces built-in ones by name. */
+  dataTypes?: DataTypeRegistry
+}
+
+export interface Table_ColumnDataType {
+  getLocale: () => string | undefined
+  getDataTypeDefinition: (name: DataGridDataType) => DataTypeDefinition
+}
+
+export interface Column_ColumnDataType {
+  getDataType: () => DataGridDataType
+  getDataTypeDefinition: () => DataTypeDefinition
+}
+
+export interface Cell_ColumnDataType {
+  getFormattedValue: () => string
+}
+
+declare module "@tanstack/table-core" {
+  interface Plugins {
+    columnDataTypeFeature: TableFeature
+  }
+  interface TableOptions_FeatureMap<
+    TFeatures extends TableFeatures,
+    TData extends RowData,
+  > {
+    columnDataTypeFeature: TableOptions_ColumnDataType
+  }
+  interface Table_FeatureMap<
+    TFeatures extends TableFeatures,
+    TData extends RowData,
+  > {
+    columnDataTypeFeature: Table_ColumnDataType
+  }
+  interface ColumnDef_FeatureMap<
+    TFeatures extends TableFeatures,
+    TData extends RowData,
+    TValue extends CellData,
+  > {
+    columnDataTypeFeature: ColumnDef_ColumnDataType<TFeatures, TData, TValue>
+  }
+  interface Column_FeatureMap<
+    TFeatures extends TableFeatures,
+    TData extends RowData,
+  > {
+    columnDataTypeFeature: Column_ColumnDataType
+  }
+  interface Cell_FeatureMap {
+    columnDataTypeFeature: Cell_ColumnDataType
+  }
+}
+
+type AnyDataTypeTable = {
+  options: TableOptions_ColumnDataType
+  getLocale: () => string | undefined
+  getDataTypeDefinition: (name: DataGridDataType) => DataTypeDefinition
+}
+type AnyDataTypeColumnDef = ColumnDef_ColumnDataType<any, any, any>
+
+export const columnDataTypeFeature: TableFeature = {
+  getDefaultColumnDef: () => ({
+    cell: ({ cell }: { cell: unknown }) =>
+      (cell as Cell_ColumnDataType).getFormattedValue(),
+  }),
+  constructTableAPIs: (table) => {
+    const options = () => table.options as TableOptions_ColumnDataType
+    assignTableAPIs("columnDataTypeFeature", table, {
+      table_getLocale: { fn: () => options().locale },
+      table_getDataTypeDefinition: {
+        fn: (name: DataGridDataType) =>
+          options().dataTypes?.[name] ??
+          builtInDataTypes[name as keyof typeof builtInDataTypes] ??
+          builtInDataTypes.text,
+      },
+    })
+  },
+  assignColumnPrototype: (prototype, table) => {
+    assignPrototypeAPIs("columnDataTypeFeature", prototype, table, {
+      column_getDataType: {
+        fn: (column) =>
+          (column.columnDef as AnyDataTypeColumnDef).dataType ?? "text",
+      },
+      column_getDataTypeDefinition: {
+        fn: (column) =>
+          (column.table as unknown as AnyDataTypeTable).getDataTypeDefinition(
+            (column.columnDef as AnyDataTypeColumnDef).dataType ?? "text"
+          ),
+      },
+    })
+  },
+  assignCellPrototype: (prototype, table) => {
+    assignPrototypeAPIs("columnDataTypeFeature", prototype, table, {
+      cell_getFormattedValue: {
+        fn: (cell) => {
+          const grid = cell.table as unknown as AnyDataTypeTable
+          const columnDef = cell.column.columnDef as AnyDataTypeColumnDef
+          const locale = grid.getLocale()
+          const value = cell.getValue()
+          if (columnDef.format) {
+            return columnDef.format(value, { row: cell.row, locale })
+          }
+          return grid
+            .getDataTypeDefinition(columnDef.dataType ?? "text")
+            .format(value, { locale, formatOptions: columnDef.formatOptions })
+        },
+      },
+    })
+  },
+}
