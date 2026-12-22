@@ -21,15 +21,61 @@ const renderRow = (row: GridRow<RowData>) => <DataGridRow row={row} />
 
 export function DataGridBody<TData extends RowData = RowData>({
   children,
+  style,
   ...props
 }: DataGridBodyProps<TData>) {
   const render = (children ?? renderRow) as RowSlotProps["render"]
   const layout = useLayoutContext("DataGridBody")
   const first = layout.virtualColumns[0]
   const last = layout.virtualColumns.at(-1)
+  const columnWindow = {
+    columns: layout.columns,
+    firstColumn: first?.index ?? 0,
+    lastColumn: last?.index ?? -1,
+    columnOffset: first?.start ?? 0,
+  }
+  const headerBlockHeight = layout.headerHeight * layout.headerRowCount
+  const topHeight = layout.rowHeight * layout.topRows.length
+  const bottomHeight = layout.rowHeight * layout.bottomRows.length
+  const bodyHeight = layout.totalHeight - headerBlockHeight
+  const centerStart = layout.headerRowCount + layout.topRows.length
+  const bottomStart = centerStart + layout.rows.length
+
+  const pinnedRows = (rows: GridRow<RowData>[], firstAriaIndex: number) =>
+    rows.map((row, i) => (
+      <RowSlot
+        key={row.id}
+        row={row}
+        render={render}
+        ariaRowIndex={firstAriaIndex + i + 1}
+        start={i * layout.rowHeight}
+        size={layout.rowHeight}
+        {...columnWindow}
+      />
+    ))
 
   return (
-    <div role="rowgroup" data-slot="data-grid-body" {...props}>
+    <div
+      role="rowgroup"
+      data-slot="data-grid-body"
+      style={{ height: bodyHeight, ...style }}
+      {...props}
+    >
+      {layout.topRows.length > 0 ? (
+        <div
+          data-slot="data-grid-pinned-rows"
+          data-position="top"
+          className="bg-background shadow-sm"
+          style={{
+            position: "sticky",
+            top: headerBlockHeight,
+            zIndex: 1,
+            height: topHeight,
+          }}
+        >
+          {pinnedRows(layout.topRows, layout.headerRowCount)}
+        </div>
+      ) : null}
       {layout.virtualRows.map((virtualRow) => {
         const row = layout.rows[virtualRow.index]
         if (!row) return null
@@ -38,16 +84,33 @@ export function DataGridBody<TData extends RowData = RowData>({
             key={virtualRow.key}
             row={row}
             render={render}
-            ariaRowIndex={layout.headerRowCount + virtualRow.index + 1}
+            ariaRowIndex={centerStart + virtualRow.index + 1}
             start={virtualRow.start}
             size={virtualRow.size}
-            columns={layout.columns}
-            firstColumn={first?.index ?? 0}
-            lastColumn={last?.index ?? -1}
-            columnOffset={first?.start ?? 0}
+            {...columnWindow}
           />
         )
       })}
+      {layout.bottomRows.length > 0 ? (
+        <>
+          <div
+            style={{ height: bodyHeight - topHeight - bottomHeight }}
+          />
+        <div
+          data-slot="data-grid-pinned-rows"
+          data-position="bottom"
+          className="bg-background shadow-sm"
+          style={{
+            position: "sticky",
+            bottom: 0,
+            zIndex: 1,
+            height: bottomHeight,
+          }}
+        >
+          {pinnedRows(layout.bottomRows, bottomStart)}
+        </div>
+        </>
+      ) : null}
     </div>
   )
 }

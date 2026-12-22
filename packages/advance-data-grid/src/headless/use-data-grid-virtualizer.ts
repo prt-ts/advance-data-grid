@@ -17,7 +17,11 @@ export interface DataGridVirtualizerOptions {
 }
 
 export interface DataGridVirtualizer<TData extends RowData> {
+  /** The scrolling (centre) rows, in the row virtualizer's index order. */
   rows: GridRow<TData>[]
+  topRows: GridRow<TData>[]
+  bottomRows: GridRow<TData>[]
+  rowHeight: number
   columns: GridColumn<TData>[]
   virtualRows: VirtualItem[]
   virtualColumns: VirtualItem[]
@@ -39,10 +43,14 @@ export function useDataGridVirtualizer<TData extends RowData>(
     columnOverscan = 2,
   }: DataGridVirtualizerOptions
 ): DataGridVirtualizer<TData> {
-  const rows = grid.getRowModel().rows
+  const rows = grid.getCenterRows()
+  const topRows = grid.getTopRows()
+  const bottomRows = grid.getBottomRows()
   const columns = grid.getAllLeafColumns()
   const headerRowCount = grid.getHeaderGroups().length
   const headerBlockHeight = headerHeight * headerRowCount
+  const startPadding = headerBlockHeight + rowHeight * topRows.length
+  const endPadding = rowHeight * bottomRows.length
 
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual returns mutable instances
   const rowVirtualizer = useVirtualizer<HTMLElement, Element>({
@@ -51,8 +59,10 @@ export function useDataGridVirtualizer<TData extends RowData>(
     estimateSize: () => rowHeight,
     getItemKey: (index) => rows[index]?.id ?? index,
     overscan: rowOverscan,
-    paddingStart: headerBlockHeight,
-    scrollPaddingStart: headerBlockHeight,
+    paddingStart: startPadding,
+    paddingEnd: endPadding,
+    scrollPaddingStart: startPadding,
+    scrollPaddingEnd: endPadding,
   })
 
   const columnVirtualizer = useVirtualizer<HTMLElement, Element>({
@@ -70,10 +80,13 @@ export function useDataGridVirtualizer<TData extends RowData>(
   }, [columnVirtualizer, columns, totalWidth])
   useLayoutEffect(() => {
     rowVirtualizer.measure()
-  }, [rowVirtualizer, rowHeight, headerBlockHeight])
+  }, [rowVirtualizer, rowHeight, startPadding, endPadding])
 
   return {
     rows,
+    topRows,
+    bottomRows,
+    rowHeight,
     columns,
     virtualRows: rowVirtualizer.getVirtualItems(),
     virtualColumns: columnVirtualizer.getVirtualItems(),

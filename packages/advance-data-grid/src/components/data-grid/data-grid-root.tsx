@@ -44,7 +44,12 @@ export function DataGridRoot<TData extends RowData>({
         <div
           ref={scrollRef}
           role="grid"
-          aria-rowcount={layout.headerRowCount + layout.rows.length}
+          aria-rowcount={
+            layout.headerRowCount +
+            layout.topRows.length +
+            layout.rows.length +
+            layout.bottomRows.length
+          }
           aria-colcount={layout.columns.length}
           tabIndex={0}
           data-slot="data-grid"
