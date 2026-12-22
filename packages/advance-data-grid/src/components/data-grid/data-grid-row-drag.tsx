@@ -81,6 +81,7 @@ export function createRowDragColumn<
     enableColumnFilter: false,
     enableHiding: false,
     enableReordering: false,
+    enableResizing: false,
     enableCellFlash: false,
   }
 }

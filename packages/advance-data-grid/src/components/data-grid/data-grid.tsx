@@ -3,7 +3,7 @@
 import type { RowData } from "@tanstack/react-table"
 import { useMemo } from "react"
 
-import type { DataGridOptions } from "@/headless/features"
+import type { DataGridColumnDef, DataGridOptions } from "@/headless/features"
 import { useDataGrid } from "@/headless/use-data-grid"
 import { DataGridBody } from "@/components/data-grid/data-grid-body"
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
@@ -11,6 +11,10 @@ import {
   createRowDragColumn,
   rowDragColumnId,
 } from "@/components/data-grid/data-grid-row-drag"
+import {
+  createRowSelectionColumn,
+  rowSelectionColumnId,
+} from "@/components/data-grid/data-grid-row-selection"
 import {
   DataGridRoot,
   type DataGridRootProps,
@@ -38,15 +42,18 @@ export function DataGrid<TData extends RowData>({
   headerHeight,
   ...options
 }: DataGridProps<TData>) {
-  const { columns, enableRowDragging } = options
-  const gridColumns = useMemo(
-    () =>
-      enableRowDragging &&
-      !columns.some((column) => column.id === rowDragColumnId)
-        ? [createRowDragColumn<TData>(), ...columns]
-        : columns,
-    [columns, enableRowDragging]
-  )
+  const { columns, enableRowSelection, enableRowDragging } = options
+  const gridColumns = useMemo(() => {
+    const has = (id: string) => columns.some((column) => column.id === id)
+    const added: DataGridColumnDef<TData>[] = []
+    if (enableRowDragging && !has(rowDragColumnId)) {
+      added.push(createRowDragColumn<TData>())
+    }
+    if (enableRowSelection && !has(rowSelectionColumnId)) {
+      added.push(createRowSelectionColumn<TData>())
+    }
+    return added.length ? [...added, ...columns] : columns
+  }, [columns, enableRowSelection, enableRowDragging])
   const grid = useDataGrid({ ...options, columns: gridColumns })
   return (
     <DataGridRoot
