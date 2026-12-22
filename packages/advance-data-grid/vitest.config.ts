@@ -30,6 +30,13 @@ export default defineConfig({
       "@tanstack/react-table",
       "@tanstack/react-virtual",
       "vitest-browser-react",
+      "@base-ui/react/button",
+      "@base-ui/react/input",
+      "@base-ui/react/popover",
+      "@base-ui/react/radio",
+      "@base-ui/react/radio-group",
+      "class-variance-authority",
+      "lucide-react",
     ],
   },
   test: {

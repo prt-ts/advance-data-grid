@@ -1,6 +1,9 @@
 import {
+  columnFilteringFeature,
   columnSizingFeature,
   createColumnHelper,
+  createFilteredRowModel,
+  globalFilteringFeature,
   tableFeatures,
   type Cell,
   type CellData,
@@ -15,10 +18,17 @@ import {
 } from "@tanstack/react-table"
 
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
+import { conditionFilterFeature } from "@/headless/condition-filter-feature"
+import { quickSearchFeature } from "@/headless/quick-search-feature"
 
 export const dataGridFeatures = tableFeatures({
   columnSizingFeature,
   columnDataTypeFeature,
+  columnFilteringFeature,
+  globalFilteringFeature,
+  filteredRowModel: createFilteredRowModel(),
+  conditionFilterFeature,
+  quickSearchFeature,
 })
 
 export type DataGridFeatures = typeof dataGridFeatures

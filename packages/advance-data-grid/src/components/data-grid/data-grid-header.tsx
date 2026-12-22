@@ -1,7 +1,7 @@
 "use client"
 
 import { flexRender, type RowData } from "@tanstack/react-table"
-import type { ComponentProps, ReactNode } from "react"
+import { useId, type ComponentProps, type ReactNode } from "react"
 
 import type { GridHeader } from "@/headless/features"
 import {
@@ -10,6 +10,7 @@ import {
   useGridContext,
   useLayoutContext,
 } from "@/components/data-grid/data-grid-context"
+import { DataGridHeaderFilter } from "@/components/data-grid/data-grid-header-filter"
 import { cn } from "@/lib/utils"
 
 export interface DataGridHeaderProps<
@@ -89,13 +90,17 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
 }: DataGridHeaderCellProps<TData>) {
   const columnIndex = useColumnIndex("DataGridHeaderCell")
   const align = header.column.getDataTypeDefinition().align
+  const labelId = useId()
+  const ownContent = children === undefined && !header.isPlaceholder
   return (
     <div
       role="columnheader"
       aria-colindex={columnIndex + 1}
       data-slot="data-grid-header-cell"
+      data-filtered={header.column.getIsFiltered() || undefined}
+      aria-labelledby={ownContent ? labelId : undefined}
       className={cn(
-        "flex items-center overflow-hidden px-3",
+        "flex items-center gap-1 overflow-hidden px-3",
         align === "end" && "justify-end text-end",
         className
       )}
@@ -103,9 +108,16 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
       {...props}
     >
       {children ??
-        (header.isPlaceholder
-          ? null
-          : flexRender(header.column.columnDef.header, header.getContext()))}
+        (header.isPlaceholder ? null : (
+          <>
+            <span id={labelId} className="min-w-0 flex-1 truncate">
+              {flexRender(header.column.columnDef.header, header.getContext())}
+            </span>
+            {header.column.getCanFilter() ? (
+              <DataGridHeaderFilter header={header} />
+            ) : null}
+          </>
+        ))}
     </div>
   )
 }

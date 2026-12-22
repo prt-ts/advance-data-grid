@@ -6,6 +6,7 @@ import type { DataGridOptions } from "@/headless/features"
 import { useDataGrid } from "@/headless/use-data-grid"
 import { DataGridBody } from "@/components/data-grid/data-grid-body"
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
+import { DataGridQuickSearch } from "@/components/data-grid/data-grid-quick-search"
 import {
   DataGridRoot,
   type DataGridRootProps,
@@ -20,7 +21,10 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     | "style"
     | "rowHeight"
     | "headerHeight"
-  >
+  > & {
+    /** Shows a quick search box above the grid. */
+    quickSearch?: boolean
+  }
 
 export function DataGrid<TData extends RowData>({
   "aria-label": ariaLabel,
@@ -29,10 +33,11 @@ export function DataGrid<TData extends RowData>({
   style,
   rowHeight,
   headerHeight,
+  quickSearch,
   ...options
 }: DataGridProps<TData>) {
   const grid = useDataGrid(options)
-  return (
+  const root = (
     <DataGridRoot
       grid={grid}
       aria-label={ariaLabel}
@@ -45,5 +50,12 @@ export function DataGrid<TData extends RowData>({
       <DataGridHeader />
       <DataGridBody />
     </DataGridRoot>
+  )
+  if (!quickSearch) return root
+  return (
+    <>
+      <DataGridQuickSearch grid={grid} className="mb-2" />
+      {root}
+    </>
   )
 }

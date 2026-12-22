@@ -272,6 +272,8 @@ function BuildingBlockGrid() {
   )
 }
 
+const withoutGeneratedIds = (html: string) => html.replace(/_r_\w+_/g, "_r_")
+
 test("a layout built from the building blocks matches the ready-made grid", async () => {
   const blocks = await render(<BuildingBlockGrid />)
   const fromBlocks = blocks.getByRole("grid", { name: "Orders" })
@@ -294,7 +296,9 @@ test("a layout built from the building blocks matches the ready-made grid", asyn
   await expect
     .element(readyMade.getByRole("gridcell", { name: "Quiet Chair" }))
     .toBeVisible()
-  expect(readyMade.element().outerHTML).toBe(blocksMarkup)
+  expect(withoutGeneratedIds(readyMade.element().outerHTML)).toBe(
+    withoutGeneratedIds(blocksMarkup)
+  )
 })
 
 test("building block slots replace a row's cells and a header's content", async () => {
