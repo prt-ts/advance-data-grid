@@ -5,6 +5,8 @@ import { defineConfig } from "vitest/config"
 const src = (path: string) =>
   fileURLToPath(new URL(`./src/${path}`, import.meta.url))
 
+const serverTests = "tests/formulas/**"
+
 export default defineConfig({
   resolve: {
     alias: [
@@ -23,13 +25,21 @@ export default defineConfig({
         test: {
           name: "browser",
           include: ["tests/**/*.test.{ts,tsx}"],
-          exclude: ["tests/package/**"],
+          exclude: ["tests/package/**", serverTests],
           browser: {
             enabled: true,
             headless: true,
             provider: playwright(),
             instances: [{ browser: "chromium" }],
           },
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "server",
+          include: [`${serverTests}/*.test.ts`],
+          environment: "node",
         },
       },
       {
