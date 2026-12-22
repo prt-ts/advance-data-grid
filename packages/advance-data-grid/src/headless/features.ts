@@ -1,5 +1,6 @@
 import {
   columnFilteringFeature,
+  columnGroupingFeature,
   columnPinningFeature,
   columnOrderingFeature,
   columnSizingFeature,
@@ -7,6 +8,7 @@ import {
   createColumnHelper,
   createExpandedRowModel,
   createFilteredRowModel,
+  createGroupedRowModel,
   createSortedRowModel,
   rowExpandingFeature,
   rowSortingFeature,
@@ -30,6 +32,7 @@ import {
 import { cellFlashFeature } from "@/headless/cell-flash-feature"
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
 import { columnReorderingFeature } from "@/headless/column-reordering-feature"
+import { rowGroupingFeature } from "@/headless/row-grouping-feature"
 import {
   createTreeDataCoreRowModel,
   treeDataFeature,
@@ -57,6 +60,9 @@ export const dataGridFeatures = tableFeatures({
   expandedRowModel: createExpandedRowModel(),
   treeDataFeature,
   coreRowModel: createTreeDataCoreRowModel(),
+  columnGroupingFeature,
+  groupedRowModel: createGroupedRowModel(),
+  rowGroupingFeature,
 })
 
 export type DataGridFeatures = typeof dataGridFeatures

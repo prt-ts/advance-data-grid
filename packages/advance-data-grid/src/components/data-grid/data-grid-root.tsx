@@ -1,7 +1,7 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import { useId, useRef, type ComponentProps } from "react"
+import { useId, useRef, type ComponentProps, type ReactNode } from "react"
 
 import type { DataGridInstance } from "@/headless/features"
 import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
@@ -21,12 +21,15 @@ export interface DataGridRootProps<TData extends RowData> extends Omit<
   grid: DataGridInstance<TData, unknown>
   rowHeight?: number
   headerHeight?: number
+  /** Rendered above the scroll area, inside the grid's contexts (e.g. `<DataGridGroupPanel />`). */
+  toolbar?: ReactNode
 }
 
 export function DataGridRoot<TData extends RowData>({
   grid,
   rowHeight,
   headerHeight,
+  toolbar,
   className,
   style,
   children,
@@ -44,9 +47,14 @@ export function DataGridRoot<TData extends RowData>({
     <GridContext value={grid as unknown as AnyDataGrid}>
       <LayoutContext value={layout as unknown as DataGridVirtualizer<RowData>}>
         <DataGridDndContext id={dndId} grid={grid as unknown as AnyDataGrid}>
+          {toolbar}
           <div
             ref={scrollRef}
-            role={grid.getIsTreeData() ? "treegrid" : "grid"}
+            role={
+              grid.getIsTreeData() || grid.getIsRowGrouping()
+                ? "treegrid"
+                : "grid"
+            }
             aria-rowcount={layout.headerRowCount + layout.rows.length}
             aria-colcount={layout.columns.length}
             aria-describedby={

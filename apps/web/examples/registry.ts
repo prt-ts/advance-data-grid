@@ -53,4 +53,10 @@ export const examples: readonly Example[] = [
     description:
       "Rows with their own hierarchy, from sub-rows or a parent path. Expand, collapse and filter.",
   },
+  {
+    slug: "row-grouping",
+    title: "Row grouping",
+    description:
+      "Drag headers into the Group Panel to group 50,000 orders. Drag chips to reorder groups, expand or collapse them all. The grouping is held outside the Grid.",
+  },
 ]

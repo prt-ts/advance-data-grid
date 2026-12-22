@@ -5,6 +5,7 @@ import type { RowData } from "@tanstack/react-table"
 import type { DataGridOptions } from "@/headless/features"
 import { useDataGrid } from "@/headless/use-data-grid"
 import { DataGridBody } from "@/components/data-grid/data-grid-body"
+import { DataGridGroupPanel } from "@/components/data-grid/data-grid-group-panel"
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
 import {
   DataGridRoot,
@@ -20,7 +21,10 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     | "style"
     | "rowHeight"
     | "headerHeight"
-  >
+  > & {
+    /** Shows the Group Panel above the grid. */
+    groupPanel?: boolean
+  }
 
 export function DataGrid<TData extends RowData>({
   "aria-label": ariaLabel,
@@ -29,6 +33,7 @@ export function DataGrid<TData extends RowData>({
   style,
   rowHeight,
   headerHeight,
+  groupPanel,
   ...options
 }: DataGridProps<TData>) {
   const grid = useDataGrid(options)
@@ -41,6 +46,7 @@ export function DataGrid<TData extends RowData>({
       style={style}
       rowHeight={rowHeight}
       headerHeight={headerHeight}
+      toolbar={groupPanel ? <DataGridGroupPanel /> : undefined}
     >
       <DataGridHeader />
       <DataGridBody />

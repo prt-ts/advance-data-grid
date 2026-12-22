@@ -6,6 +6,7 @@ import { memo, useMemo, type ComponentProps, type ReactNode } from "react"
 import type { GridRow } from "@/headless/features"
 import {
   RowPositionContext,
+  useGridContext,
   useLayoutContext,
   type RowPosition,
 } from "@/components/data-grid/data-grid-context"
@@ -27,6 +28,9 @@ export function DataGridBody<TData extends RowData = RowData>({
   const render = (children ?? renderRow) as RowSlotProps["render"]
   const layout = useLayoutContext("DataGridBody")
   const window = getColumnWindow(layout)
+  const grouping = useGridContext("DataGridBody")
+    .atoms.grouping.get()
+    .join("\n")
 
   return (
     <div role="rowgroup" data-slot="data-grid-body" {...props}>
@@ -39,6 +43,8 @@ export function DataGridBody<TData extends RowData = RowData>({
             row={row}
             // re-renders the row when it expands or collapses
             expanded={row.getIsExpanded()}
+            // rows keep their identity when grouping changes their cells
+            grouping={grouping}
             render={render}
             ariaRowIndex={layout.headerRowCount + virtualRow.index + 1}
             start={virtualRow.start}
@@ -55,12 +61,14 @@ export function DataGridBody<TData extends RowData = RowData>({
 interface RowSlotProps extends RowPosition {
   row: GridRow<RowData>
   expanded: boolean
+  grouping: string
   render: (row: GridRow<RowData>) => ReactNode
 }
 
 const RowSlot = memo(function RowSlot({
   row,
   expanded: _expanded,
+  grouping: _grouping,
   render,
   ariaRowIndex,
   start,

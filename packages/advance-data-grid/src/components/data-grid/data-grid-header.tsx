@@ -26,6 +26,7 @@ import {
 } from "@/components/data-grid/column-window"
 import {
   isColumnDrag,
+  useGroupPanelPresence,
   type ColumnDragData,
 } from "@/components/data-grid/data-grid-dnd"
 import { cn } from "@/lib/utils"
@@ -130,6 +131,8 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
     : flexRender(column.columnDef.header, header.getContext())
   const pinned = column.getIsPinned()
   const canReorder = column.getCanReorder()
+  const groupPanel = useGroupPanelPresence().mounted
+  const canDrag = canReorder || (groupPanel && column.getCanGroup())
   const dragged = useDndContext().active?.data.current
   const otherRegion = isColumnDrag(dragged) && dragged.pinned !== pinned
   const {
@@ -147,7 +150,7 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
       columnId: column.id,
       pinned,
     } satisfies ColumnDragData,
-    disabled: { draggable: !canReorder, droppable: !canReorder || otherRegion },
+    disabled: { draggable: !canDrag, droppable: !canReorder || otherRegion },
   })
   const dropPosition =
     isOver && isColumnDrag(dragged) && activeIndex !== index
@@ -176,7 +179,7 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
           ? `Sort order ${column.getSortIndex() + 1} of ${sortCount}`
           : undefined
       }
-      tabIndex={canReorder ? 0 : undefined}
+      tabIndex={canDrag ? 0 : undefined}
       data-slot="data-grid-header-cell"
       data-dragging={isDragging || undefined}
       data-drop-position={dropPosition}
@@ -185,7 +188,7 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
       className={cn(
         "flex items-center overflow-hidden px-3",
         align === "end" && "justify-end text-end",
-        canReorder &&
+        canDrag &&
           "outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset",
         isDragging && "opacity-50",
         pinned && "bg-muted",
@@ -199,7 +202,7 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
         ...pinnedColumnStyle(column),
         ...style,
       }}
-      {...(canReorder ? listeners : undefined)}
+      {...(canDrag ? listeners : undefined)}
       {...props}
     >
       {children ??
