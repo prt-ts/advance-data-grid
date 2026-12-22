@@ -1,0 +1,218 @@
+import { DataGrid, type DataGridColumnDef } from "@prt-ts/advance-data-grid"
+import {
+  defaultDataGridText,
+  useDataGrid,
+  type DataGridText,
+} from "@prt-ts/advance-data-grid/headless"
+import { expect, test } from "vitest"
+import { render, renderHook } from "vitest-browser-react"
+
+import "./host-theme.css"
+
+interface Order {
+  id: number
+  region: string
+  amount: number
+  paid: boolean
+}
+
+const orders: Order[] = [
+  { id: 1, region: "North", amount: 30, paid: true },
+  { id: 2, region: "South", amount: 10, paid: false },
+  { id: 3, region: "North", amount: 20, paid: true },
+]
+
+const columns: DataGridColumnDef<Order>[] = [
+  { accessorKey: "region", header: "Region" },
+  { accessorKey: "amount", header: "Amount", dataType: "number" },
+  { accessorKey: "paid", header: "Paid", dataType: "boolean" },
+]
+
+const german: Partial<DataGridText> = {
+  booleanTrue: "Ja",
+  booleanFalse: "Nein",
+  sortOrder: ({ index, count }) => `Sortierung ${index} von ${count}`,
+}
+
+test("built-in text comes from the text table and can be replaced", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      data={orders}
+      columns={columns}
+      text={german}
+      initialState={{
+        sorting: [
+          { id: "region", desc: false },
+          { id: "amount", desc: false },
+        ],
+      }}
+      style={{ height: 300, width: 600 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Orders" })
+
+  await expect
+    .element(grid.getByRole("gridcell", { name: "Ja" }).first())
+    .toBeVisible()
+  await expect
+    .element(grid.getByRole("gridcell", { name: "Nein" }))
+    .toBeVisible()
+  await expect
+    .element(grid.getByRole("columnheader", { name: "Region" }))
+    .toHaveAccessibleDescription("Sortierung 1 von 2")
+  await expect
+    .element(grid.getByRole("columnheader", { name: "Amount" }))
+    .toHaveAccessibleDescription("Sortierung 2 von 2")
+})
+
+test("keys left out of a partial text table keep the English default", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      data={orders}
+      columns={columns}
+      text={{ booleanTrue: "Ja" }}
+      style={{ height: 300, width: 600 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Orders" })
+  await expect
+    .element(grid.getByRole("gridcell", { name: "Ja" }).first())
+    .toBeVisible()
+  await expect
+    .element(grid.getByRole("gridcell", { name: "No", exact: true }))
+    .toBeVisible()
+})
+
+test("the headless grid hands the consumer the merged text table", async () => {
+  const { result } = await renderHook(() =>
+    useDataGrid({ data: orders, columns, text: german })
+  )
+  const text = result.current.getText()
+  expect(text.booleanTrue).toBe("Ja")
+  expect(text.sortOrder({ index: 1, count: 3 })).toBe("Sortierung 1 von 3")
+
+  const { result: english } = await renderHook(() =>
+    useDataGrid({ data: orders, columns })
+  )
+  expect(english.current.getText()).toBe(defaultDataGridText)
+  expect(english.current.getText().sortOrder({ index: 2, count: 3 })).toBe(
+    "Sort order 2 of 3"
+  )
+})
+
+interface Coordinate {
+  index: number
+}
+
+const wideColumns: DataGridColumnDef<Coordinate>[] = Array.from(
+  { length: 100 },
+  (_, column) => ({
+    id: `c${column + 1}`,
+    header: `Column ${column + 1}`,
+    size: 100,
+    accessorFn: (row: Coordinate) => `R${row.index + 1}C${column + 1}`,
+  })
+)
+
+const wideRows: Coordinate[] = Array.from({ length: 1000 }, (_, index) => ({
+  index,
+}))
+
+function innerEdges(scroller: HTMLElement) {
+  const left = scroller.getBoundingClientRect().left + scroller.clientLeft
+  return {
+    left: Math.round(left),
+    right: Math.round(left + scroller.clientWidth),
+  }
+}
+
+const left = (element: Element) =>
+  Math.round(element.getBoundingClientRect().left)
+const right = (element: Element) =>
+  Math.round(element.getBoundingClientRect().right)
+
+test("a right-to-left grid lays columns out from the right and scrolls them leftwards", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Wide"
+      direction="rtl"
+      data={wideRows}
+      columns={wideColumns}
+      style={{ height: 400, width: 800 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Wide" })
+  const scroller = grid.element() as HTMLElement
+  const inner = innerEdges(scroller)
+  await expect.element(grid).toHaveAttribute("dir", "rtl")
+
+  const first = grid.getByRole("columnheader", { name: "Column 1", exact: true })
+  const second = grid.getByRole("columnheader", {
+    name: "Column 2",
+    exact: true,
+  })
+  await expect.element(first).toBeVisible()
+  expect(right(first.element())).toBe(inner.right)
+  expect(right(second.element())).toBe(inner.right - 100)
+  expect(right(grid.getByRole("gridcell", { name: "R1C1" }).element())).toBe(
+    inner.right
+  )
+
+  scroller.scrollLeft = -5000
+  scroller.scrollTop = 3000
+  const far = grid.getByRole("gridcell", { name: "R85C55", exact: true })
+  await expect.element(far).toBeInViewport()
+  expect(
+    grid.getByRole("gridcell", { name: "R85C2", exact: true }).query()
+  ).toBeNull()
+})
+
+test("in a right-to-left grid, start-pinned columns stick to the right and end-pinned to the left", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Pinned"
+      direction="rtl"
+      data={wideRows}
+      columns={wideColumns}
+      initialState={{ columnPinning: { start: ["c1"], end: ["c100"] } }}
+      style={{ height: 400, width: 800 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Pinned" })
+  const scroller = grid.element() as HTMLElement
+  const inner = innerEdges(scroller)
+  await expect
+    .element(grid.getByRole("columnheader", { name: "Column 100" }))
+    .toBeVisible()
+
+  scroller.scrollLeft = -5000
+  scroller.scrollTop = 3000
+  await expect
+    .element(grid.getByRole("gridcell", { name: "R85C55", exact: true }))
+    .toBeInViewport()
+
+  const startCell = grid.getByRole("gridcell", { name: "R85C1", exact: true })
+  const endCell = grid.getByRole("gridcell", { name: "R85C100" })
+  expect(right(startCell.element())).toBe(inner.right)
+  expect(left(endCell.element())).toBe(inner.left)
+  // The divider sits on the pinned area's inner (left) side.
+  expect(getComputedStyle(startCell.element()).boxShadow).toMatch(
+    / 1px 0px 0px 0px inset$/
+  )
+  expect(getComputedStyle(endCell.element()).boxShadow).toMatch(
+    / -1px 0px 0px 0px inset$/
+  )
+})
+
+test("the headless grid reports its direction to the consumer", async () => {
+  const { result: rtl } = await renderHook(() =>
+    useDataGrid({ data: orders, columns, direction: "rtl" })
+  )
+  expect(rtl.current.getDirection()).toBe("rtl")
+  const { result: ltr } = await renderHook(() =>
+    useDataGrid({ data: orders, columns })
+  )
+  expect(ltr.current.getDirection()).toBe("ltr")
+})

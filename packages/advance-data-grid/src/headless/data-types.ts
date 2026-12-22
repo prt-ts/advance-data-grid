@@ -1,3 +1,5 @@
+import type { DataGridText } from "@/headless/grid-text"
+
 export type BuiltInDataType =
   | "text"
   | "number"
@@ -16,6 +18,7 @@ export type FormatOptions = Intl.NumberFormatOptions &
 export interface DataTypeFormatContext {
   locale: string | undefined
   formatOptions: FormatOptions | undefined
+  text: DataGridText
 }
 
 export interface DataTypeDefinition {
@@ -91,7 +94,8 @@ export const builtInDataTypes: Record<BuiltInDataType, DataTypeDefinition> = {
   date: dateType({ dateStyle: "medium" }),
   datetime: dateType({ dateStyle: "medium", timeStyle: "short" }),
   boolean: {
-    format: (value) => (isBlank(value) ? "" : value ? "Yes" : "No"),
+    format: (value, { text }) =>
+      isBlank(value) ? "" : value ? text.booleanTrue : text.booleanFalse,
   },
   select: { format: asText },
 }

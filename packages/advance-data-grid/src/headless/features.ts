@@ -22,11 +22,15 @@ import {
 } from "@tanstack/react-table"
 
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
+import { gridDirectionFeature } from "@/headless/grid-direction-feature"
+import { gridTextFeature } from "@/headless/grid-text-feature"
 
 export const dataGridFeatures = tableFeatures({
   columnSizingFeature,
   columnPinningFeature,
   columnDataTypeFeature,
+  gridTextFeature,
+  gridDirectionFeature,
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
   sortFns: {

@@ -24,6 +24,16 @@ export {
   type TableOptions_ColumnDataType,
 } from "@/headless/column-data-type-feature"
 export {
+  gridTextFeature,
+  type TableOptions_GridText,
+} from "@/headless/grid-text-feature"
+export {
+  gridDirectionFeature,
+  type DataGridDirection,
+  type TableOptions_GridDirection,
+} from "@/headless/grid-direction-feature"
+export { defaultDataGridText, type DataGridText } from "@/headless/grid-text"
+export {
   builtInDataTypes,
   type BuiltInDataType,
   type DataGridDataType,
