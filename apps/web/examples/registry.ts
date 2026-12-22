@@ -89,4 +89,10 @@ export const examples: readonly Example[] = [
     description:
       "An Arabic Grid laid out right to left, with its built-in text replaced through the text table.",
   },
+  {
+    slug: "csv-export",
+    title: "CSV export",
+    description:
+      "Export all, visible or selected rows to CSV, as displayed or raw, with or without hidden columns and Column Group headers. Preview the same export called from code.",
+  },
 ]
