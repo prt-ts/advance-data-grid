@@ -1,9 +1,10 @@
 "use client"
 
 import { flexRender, type RowData } from "@tanstack/react-table"
+import { ArrowDown, ArrowUp } from "lucide-react"
 import type { ComponentProps, ReactNode } from "react"
 
-import type { GridColumn, GridHeader } from "@/headless/features"
+import type { GridHeader } from "@/headless/features"
 import {
   ColumnIndexContext,
   useColumnIndex,
@@ -100,13 +101,31 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
   ...props
 }: DataGridHeaderCellProps<TData>) {
   const columnIndex = useColumnIndex("DataGridHeaderCell")
-  const column = header.column as GridColumn<RowData>
+  const grid = useGridContext("DataGridHeaderCell")
+  const { column } = header
   const align = column.getDataTypeDefinition().align
+  const sorted = column.getIsSorted()
+  const sortCount = grid.atoms.sorting.get().length
+  const label = header.isPlaceholder
+    ? null
+    : flexRender(column.columnDef.header, header.getContext())
   const pinned = column.getIsPinned()
   return (
     <div
       role="columnheader"
       aria-colindex={columnIndex + 1}
+      aria-sort={
+        sorted === "asc"
+          ? "ascending"
+          : sorted === "desc"
+            ? "descending"
+            : undefined
+      }
+      aria-description={
+        sorted && sortCount > 1
+          ? `Sort order ${column.getSortIndex() + 1} of ${sortCount}`
+          : undefined
+      }
       data-slot="data-grid-header-cell"
       data-pinned={pinned || undefined}
       data-pinned-edge={pinnedColumnEdge(column)}
@@ -126,9 +145,40 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
       {...props}
     >
       {children ??
-        (header.isPlaceholder
-          ? null
-          : flexRender(header.column.columnDef.header, header.getContext()))}
+        (column.getCanSort() ? (
+          <button
+            type="button"
+            data-slot="data-grid-sort-button"
+            className={cn(
+              "flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              align === "end" && "flex-row-reverse"
+            )}
+            onClick={column.getToggleSortingHandler()}
+          >
+            <span className="truncate">{label}</span>
+            {sorted ? (
+              <span
+                aria-hidden
+                data-slot="data-grid-sort-indicator"
+                data-direction={sorted}
+                className="flex flex-none items-center text-muted-foreground"
+              >
+                {sorted === "asc" ? (
+                  <ArrowUp className="size-3.5" />
+                ) : (
+                  <ArrowDown className="size-3.5" />
+                )}
+                {sortCount > 1 ? (
+                  <span className="text-xs tabular-nums">
+                    {column.getSortIndex() + 1}
+                  </span>
+                ) : null}
+              </span>
+            ) : null}
+          </button>
+        ) : (
+          label
+        ))}
     </div>
   )
 }

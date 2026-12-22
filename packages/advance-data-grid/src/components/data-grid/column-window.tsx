@@ -66,8 +66,8 @@ export function renderColumnWindow(
   return nodes
 }
 
-export function pinnedColumnStyle(
-  column: GridColumn<RowData>
+export function pinnedColumnStyle<TData extends RowData>(
+  column: GridColumn<TData>
 ): CSSProperties | undefined {
   const pinned = column.getIsPinned()
   if (!pinned) return undefined
@@ -80,7 +80,9 @@ export function pinnedColumnStyle(
   }
 }
 
-export function pinnedColumnEdge(column: GridColumn<RowData>) {
+export function pinnedColumnEdge<TData extends RowData>(
+  column: GridColumn<TData>
+) {
   const pinned = column.getIsPinned()
   if (pinned === "start" && column.getAfter("start") === 0) return "start"
   if (pinned === "end" && column.getStart("end") === 0) return "end"

@@ -3,7 +3,7 @@
 import { flexRender, type RowData } from "@tanstack/react-table"
 import type { ComponentProps } from "react"
 
-import type { GridCell, GridColumn } from "@/headless/features"
+import type { GridCell } from "@/headless/features"
 import { useColumnIndex } from "@/components/data-grid/data-grid-context"
 import {
   pinnedColumnEdge,
@@ -26,7 +26,7 @@ export function DataGridCell<TData extends RowData = RowData>({
   ...props
 }: DataGridCellProps<TData>) {
   const columnIndex = useColumnIndex("DataGridCell")
-  const column = cell.column as GridColumn<RowData>
+  const { column } = cell
   const align = column.getDataTypeDefinition().align
   const pinned = column.getIsPinned()
   return (

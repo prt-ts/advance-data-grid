@@ -16,6 +16,9 @@
     "typecheck": {
       "dependsOn": ["^build"]
     },
+    "web#typecheck": {
+      "dependsOn": ["^build", "build"]
+    },
     "dev": {
       "dependsOn": ["^build"],
       "cache": false,
