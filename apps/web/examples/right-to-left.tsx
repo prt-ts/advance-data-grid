@@ -35,6 +35,9 @@ const arabicText: Partial<DataGridText> = {
   sortDescending: ({ column }) => `${column} تنازليًا`,
   sortedBy: ({ columns }) => `مرتّب حسب ${columns.join("، ثم ")}`,
   sortRemoved: "أُزيل الفرز",
+  selectRow: "تحديد الصف",
+  selectAllRows: "تحديد كل الصفوف",
+  selectAllMatchingRows: "تحديد كل الصفوف المطابقة",
   columnMoveInstructions:
     "لنقل عمود، ركّز على عنوانه واضغط مسافة. استخدم مفاتيح الأسهم لاختيار مكانه الجديد، ثم اضغط مسافة للإفلات أو Escape للإلغاء.",
   columnPickedUp: ({ column, position, count }) =>
@@ -91,6 +94,7 @@ export function RightToLeftExample() {
           direction={arabic ? "rtl" : "ltr"}
           locale={arabic ? "ar-EG" : undefined}
           text={arabic ? arabicText : undefined}
+          enableRowSelection
           initialState={{
             columnPinning: { start: ["id"], end: [] },
             sorting: [

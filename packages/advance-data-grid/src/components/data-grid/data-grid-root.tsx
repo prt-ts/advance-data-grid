@@ -59,6 +59,12 @@ export function DataGridRoot<TData extends RowData>({
             dir={grid.getDirection()}
             aria-rowcount={layout.headerRowCount + layout.rows.length}
             aria-colcount={layout.columns.length}
+            aria-multiselectable={
+              grid.options.enableRowSelection &&
+              grid.options.enableMultiRowSelection !== false
+                ? true
+                : undefined
+            }
             aria-describedby={
               layout.columns.some((column) => column.getCanReorder())
                 ? dndId

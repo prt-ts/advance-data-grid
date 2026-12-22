@@ -26,6 +26,14 @@ export {
   type DataGridCellProps,
 } from "@/components/data-grid/data-grid-cell"
 export {
+  createRowSelectionColumn,
+  DataGridRowCheckbox,
+  DataGridSelectAllCheckbox,
+  rowSelectionColumnId,
+  type DataGridRowCheckboxProps,
+  type DataGridSelectAllCheckboxProps,
+} from "@/components/data-grid/data-grid-row-selection"
+export {
   DataGridRowExpander,
   type DataGridRowExpanderProps,
 } from "@/components/data-grid/data-grid-row-expander"

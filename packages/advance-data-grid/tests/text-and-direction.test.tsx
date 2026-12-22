@@ -405,3 +405,23 @@ test("in a right-to-left grid, dragging a header's left edge to the left widens 
     .poll(() => header.element().getBoundingClientRect().width)
     .toBeCloseTo(140, -1)
 })
+
+test("row selection checkboxes are named from the text table", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      data={orders}
+      columns={columns}
+      enableRowSelection
+      text={{ selectRow: "Zeile auswählen", selectAllRows: "Alle auswählen" }}
+      style={{ height: 300, width: 600 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Orders" })
+  await expect
+    .element(grid.getByRole("checkbox", { name: "Alle auswählen" }))
+    .toBeVisible()
+  expect(
+    grid.getByRole("checkbox", { name: "Zeile auswählen" }).elements()
+  ).toHaveLength(3)
+})

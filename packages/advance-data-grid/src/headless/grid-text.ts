@@ -42,6 +42,9 @@ export const defaultDataGridText = {
   sortedBy: ({ columns }: { columns: string[] }) =>
     `Sorted by ${columns.join(", then ")}`,
   sortRemoved: "Sort removed",
+  selectRow: "Select row",
+  selectAllRows: "Select all rows",
+  selectAllMatchingRows: "Select all matching rows",
   expandRow: "Expand",
   collapseRow: "Collapse",
 }
