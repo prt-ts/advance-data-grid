@@ -252,3 +252,25 @@ test.each([
     expect(cells[1]?.getAttribute("data-column-id")).toBe("product")
   }
 )
+
+test("the row selection column draws a checkbox skeleton", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      data={[]}
+      columns={columns}
+      enableRowSelection
+      loading
+      style={{ height: 300, width: 700 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Orders" })
+  await expect
+    .element(grid.getByRole("columnheader", { name: "Product" }))
+    .toBeVisible()
+  expect(
+    firstRowCells(grid.element() as HTMLElement)[0]?.getAttribute(
+      "data-skeleton"
+    )
+  ).toBe("checkbox")
+})

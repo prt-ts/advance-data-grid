@@ -3,13 +3,14 @@ import {
   columnPinningFeature,
   columnResizingFeature,
   columnOrderingFeature,
+  filterFns,
+  rowSelectionFeature,
   columnSizingFeature,
   columnVisibilityFeature,
   createColumnHelper,
   createExpandedRowModel,
   createFilteredRowModel,
   createSortedRowModel,
-  filterFns,
   rowExpandingFeature,
   rowSortingFeature,
   sortFn_alphanumeric,
@@ -34,6 +35,7 @@ import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
 import { loadingSkeletonFeature } from "@/headless/loading-skeleton-feature"
 import { densityFeature } from "@/headless/density-feature"
 import { columnReorderingFeature } from "@/headless/column-reordering-feature"
+import { rowSelectAllFeature } from "@/headless/row-select-all-feature"
 import {
   createTreeDataCoreRowModel,
   treeDataFeature,
@@ -42,6 +44,9 @@ import { columnTextWrapFeature } from "@/headless/column-text-wrap-feature"
 import { multiSortModifierFeature } from "@/headless/multi-sort-modifier-feature"
 
 export const dataGridFeatures = tableFeatures({
+  filterFns,
+  rowSelectionFeature,
+  rowSelectAllFeature,
   columnSizingFeature,
   columnPinningFeature,
   columnResizingFeature,
@@ -64,7 +69,6 @@ export const dataGridFeatures = tableFeatures({
   cellFlashFeature,
   columnFilteringFeature,
   filteredRowModel: createFilteredRowModel(),
-  filterFns,
   rowExpandingFeature,
   expandedRowModel: createExpandedRowModel(),
   treeDataFeature,
