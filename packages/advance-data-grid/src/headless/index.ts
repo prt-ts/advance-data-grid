@@ -32,3 +32,9 @@ export {
   type DataTypeRegistry,
   type FormatOptions,
 } from "@/headless/data-types"
+export {
+  functionalUpdate,
+  type ColumnSort,
+  type SortingState,
+  type Updater,
+} from "@tanstack/react-table"
