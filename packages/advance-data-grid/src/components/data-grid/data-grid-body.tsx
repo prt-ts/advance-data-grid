@@ -27,6 +27,9 @@ export function DataGridBody<TData extends RowData = RowData>({
   const layout = useLayoutContext("DataGridBody")
   const first = layout.virtualColumns[0]
   const last = layout.virtualColumns.at(-1)
+  const measureElement = layout.measureRows
+    ? layout.rowVirtualizer.measureElement
+    : undefined
 
   return (
     <div role="rowgroup" data-slot="data-grid-body" {...props}>
@@ -38,9 +41,12 @@ export function DataGridBody<TData extends RowData = RowData>({
             key={virtualRow.key}
             row={row}
             render={render}
+            index={virtualRow.index}
             ariaRowIndex={layout.headerRowCount + virtualRow.index + 1}
             start={virtualRow.start}
             size={virtualRow.size}
+            measureElement={measureElement}
+            minHeight={layout.estimatedRowHeight}
             columns={layout.columns}
             firstColumn={first?.index ?? 0}
             lastColumn={last?.index ?? -1}
@@ -60,9 +66,12 @@ interface RowSlotProps extends RowPosition {
 const RowSlot = memo(function RowSlot({
   row,
   render,
+  index,
   ariaRowIndex,
   start,
   size,
+  measureElement,
+  minHeight,
   columns,
   firstColumn,
   lastColumn,
@@ -70,15 +79,29 @@ const RowSlot = memo(function RowSlot({
 }: RowSlotProps) {
   const position = useMemo(
     () => ({
+      index,
       ariaRowIndex,
       start,
       size,
+      measureElement,
+      minHeight,
       columns,
       firstColumn,
       lastColumn,
       columnOffset,
     }),
-    [ariaRowIndex, start, size, columns, firstColumn, lastColumn, columnOffset]
+    [
+      index,
+      ariaRowIndex,
+      start,
+      size,
+      measureElement,
+      minHeight,
+      columns,
+      firstColumn,
+      lastColumn,
+      columnOffset,
+    ]
   )
   return <RowPositionContext value={position}>{render(row)}</RowPositionContext>
 })

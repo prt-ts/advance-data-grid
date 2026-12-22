@@ -1,7 +1,12 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import type { ComponentProps, ReactNode } from "react"
+import {
+  useCallback,
+  type ComponentProps,
+  type ReactNode,
+  type Ref,
+} from "react"
 
 import type { GridCell, GridRow } from "@/headless/features"
 import {
@@ -26,6 +31,7 @@ export function DataGridRow<TData extends RowData = RowData>({
   children,
   className,
   style,
+  ref,
   ...props
 }: DataGridRowProps<TData>) {
   const render = (children ?? renderCell) as (
@@ -33,6 +39,8 @@ export function DataGridRow<TData extends RowData = RowData>({
   ) => ReactNode
   const position = useRowPosition("DataGridRow")
   const cells = row.getAllCellsByColumnId()
+  const measureElement = position.measureElement
+  const rowRef = useMergedRef(ref, measureElement)
   const visible = position.columns.slice(
     position.firstColumn,
     position.lastColumn + 1
@@ -40,8 +48,10 @@ export function DataGridRow<TData extends RowData = RowData>({
 
   return (
     <div
+      ref={rowRef}
       role="row"
       aria-rowindex={position.ariaRowIndex}
+      data-index={measureElement ? position.index : undefined}
       data-slot="data-grid-row"
       className={cn("border-b border-border hover:bg-muted/50", className)}
       style={{
@@ -50,7 +60,8 @@ export function DataGridRow<TData extends RowData = RowData>({
         top: 0,
         insetInlineStart: 0,
         minWidth: "100%",
-        height: position.size,
+        height: measureElement ? undefined : position.size,
+        minHeight: measureElement ? position.minHeight : undefined,
         transform: `translateY(${position.start}px)`,
         paddingInlineStart: position.columnOffset,
         ...style,
@@ -68,4 +79,30 @@ export function DataGridRow<TData extends RowData = RowData>({
       })}
     </div>
   )
+}
+
+function useMergedRef(
+  ref: Ref<HTMLDivElement> | undefined,
+  measureElement: ((node: Element | null) => void) | undefined
+) {
+  return useCallback(
+    (node: HTMLDivElement | null) => {
+      measureElement?.(node)
+      const cleanup = setRef(ref, node)
+      return () => {
+        measureElement?.(null)
+        if (cleanup) cleanup()
+        else setRef(ref, null)
+      }
+    },
+    [ref, measureElement]
+  )
+}
+
+function setRef(
+  ref: Ref<HTMLDivElement> | undefined,
+  node: HTMLDivElement | null
+): (() => void) | undefined {
+  if (typeof ref === "function") return ref(node) || undefined
+  if (ref) ref.current = node
 }

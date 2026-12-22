@@ -1,6 +1,7 @@
 export { useDataGrid } from "@/headless/use-data-grid"
 export {
   useDataGridVirtualizer,
+  type DataGridRowHeight,
   type DataGridVirtualizer,
   type DataGridVirtualizerOptions,
 } from "@/headless/use-data-grid-virtualizer"
@@ -23,6 +24,11 @@ export {
   type ColumnDef_ColumnDataType,
   type TableOptions_ColumnDataType,
 } from "@/headless/column-data-type-feature"
+export {
+  columnTextWrapFeature,
+  type ColumnDef_ColumnTextWrap,
+  type Column_ColumnTextWrap,
+} from "@/headless/column-text-wrap-feature"
 export {
   builtInDataTypes,
   type BuiltInDataType,

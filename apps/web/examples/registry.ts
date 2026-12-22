@@ -17,4 +17,10 @@ export const examples: readonly Example[] = [
     description:
       "100,000 rows × 100 columns. Only the rows and columns on screen are drawn.",
   },
+  {
+    slug: "row-heights",
+    title: "Row heights",
+    description:
+      "Fixed, per-row and measured row heights. The Body column wraps its text.",
+  },
 ]

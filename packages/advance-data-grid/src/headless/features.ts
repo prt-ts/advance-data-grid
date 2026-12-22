@@ -15,10 +15,12 @@ import {
 } from "@tanstack/react-table"
 
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
+import { columnTextWrapFeature } from "@/headless/column-text-wrap-feature"
 
 export const dataGridFeatures = tableFeatures({
   columnSizingFeature,
   columnDataTypeFeature,
+  columnTextWrapFeature,
 })
 
 export type DataGridFeatures = typeof dataGridFeatures

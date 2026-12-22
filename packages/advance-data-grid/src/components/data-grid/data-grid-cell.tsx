@@ -22,6 +22,7 @@ export function DataGridCell<TData extends RowData = RowData>({
 }: DataGridCellProps<TData>) {
   const columnIndex = useColumnIndex("DataGridCell")
   const align = cell.column.getDataTypeDefinition().align
+  const wraps = cell.column.getWrapsText()
   return (
     <div
       role="gridcell"
@@ -30,9 +31,16 @@ export function DataGridCell<TData extends RowData = RowData>({
       className={cn(
         "flex items-center overflow-hidden px-3",
         align === "end" && "justify-end text-end tabular-nums",
+        wraps && "items-start py-2",
         className
       )}
-      style={{ flex: "none", width: cell.column.getSize(), ...style }}
+      style={{
+        flex: "none",
+        width: cell.column.getSize(),
+        whiteSpace: wraps ? "normal" : "nowrap",
+        overflowWrap: wraps ? "anywhere" : undefined,
+        ...style,
+      }}
       {...props}
     >
       {children ?? flexRender(cell.column.columnDef.cell, cell.getContext())}
