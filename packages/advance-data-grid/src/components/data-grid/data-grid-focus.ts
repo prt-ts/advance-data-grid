@@ -8,6 +8,7 @@ export class GridFocus {
   private active = false
   private parking = false
   private root: HTMLElement | null = null
+  private header: string | undefined = undefined
   private listeners = new Set<() => void>()
 
   subscribe = (listener: () => void) => {
@@ -27,6 +28,16 @@ export class GridFocus {
 
   setActive(active: boolean) {
     this.active = active
+  }
+
+  requestHeader(columnId: string) {
+    this.header = columnId
+  }
+
+  takeHeader() {
+    const header = this.header
+    this.header = undefined
+    return header
   }
 
   isParking() {

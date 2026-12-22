@@ -114,7 +114,8 @@ function positionAt(
 ): AnyPosition | undefined {
   const row = rows[rowIndex]
   const column = columns[columnIndex]
-  const cell = row && column ? row.getAllCellsByColumnId()[column.id] : undefined
+  const cell =
+    row && column ? row.getAllCellsByColumnId()[column.id] : undefined
   return cell ? { rowIndex, columnIndex, cell } : undefined
 }
 

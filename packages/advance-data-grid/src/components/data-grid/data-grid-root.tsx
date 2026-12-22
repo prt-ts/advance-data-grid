@@ -90,11 +90,9 @@ export function DataGridRoot<TData extends RowData>({
       layout.rows[target.rowIndex]?.id === rowId
         ? target.rowIndex
         : layout.rows.findIndex((row) => row.id === rowId)
-    const columnIndex = layout.columns.findIndex(
-      (column) => column.id === target.cell.column.id
-    )
+    const columnIndex = columnIndexOf(target.cell.column.id)
     if (rowIndex >= 0) layout.rowVirtualizer.scrollToIndex(rowIndex)
-    if (columnIndex >= 0) layout.columnVirtualizer.scrollToIndex(columnIndex)
+    if (columnIndex >= 0) layout.scrollToColumn(columnIndex)
   }
 
   const pageSize = () => {
@@ -105,18 +103,99 @@ export function DataGridRoot<TData extends RowData>({
     return Math.floor((element.clientHeight - header) / size)
   }
 
+  const columnIndexOf = (columnId: string) =>
+    layout.columns.findIndex((column) => column.id === columnId)
+
+  const focusHeader = (index: number) => {
+    const column = layout.columns[index]
+    if (!column) return
+    focus.setActive(false)
+    focus.requestHeader(column.id)
+    layout.scrollToColumn(index)
+    focusRequestedHeader()
+  }
+
+  const focusRequestedHeader = () => {
+    const columnId = focus.takeHeader()
+    if (!columnId) return
+    const index = columnIndexOf(columnId)
+    const header = scrollRef.current?.querySelector<HTMLElement>(
+      `[role="columnheader"][aria-colindex="${index + 1}"]`
+    )
+    if (!header) {
+      focus.requestHeader(columnId)
+      return
+    }
+    const control = header.querySelector<HTMLElement>(
+      "button, a[href], input, select, textarea, [tabindex]"
+    )
+    ;(control ?? header).focus({ preventScroll: true })
+  }
+
+  useLayoutEffect(focusRequestedHeader)
+
+  const handleHeaderKeyDown = (
+    event: KeyboardEvent<HTMLDivElement>,
+    header: Element
+  ) => {
+    const index = Number(header.getAttribute("aria-colindex")) - 1
+    const move = anyGrid.getFocusMoveForKey(event)
+    const last = layout.columns.length - 1
+    const target =
+      move === "left"
+        ? index - 1
+        : move === "right"
+          ? index + 1
+          : move === "rowStart" || move === "dataLeft"
+            ? 0
+            : move === "rowEnd" || move === "dataRight"
+              ? last
+              : undefined
+    if (target !== undefined) {
+      event.preventDefault()
+      focusHeader(Math.min(last, Math.max(0, target)))
+      return
+    }
+    if (move !== "down") return
+    event.preventDefault()
+    const row = layout.rows[0]
+    const column = layout.columns[index]
+    if (!row || !column) return
+    focus.setActive(true)
+    if (position?.cell.id !== row.getAllCellsByColumnId()[column.id]?.id) {
+      anyGrid.setFocusedCell(row.id, column.id)
+    }
+    layout.rowVirtualizer.scrollToIndex(0)
+    layout.scrollToColumn(index)
+    scrollRef.current
+      ?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')
+      ?.focus({ preventScroll: true })
+  }
+
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(event)
     if (event.defaultPrevented) return
     const target = event.target as HTMLElement
-    if (target !== scrollRef.current && target.getAttribute("role") !== "gridcell") {
+    const header = target.closest('[role="columnheader"]')
+    if (header && scrollRef.current?.contains(header)) {
+      handleHeaderKeyDown(event, header)
+      return
+    }
+    if (
+      target !== scrollRef.current &&
+      target.getAttribute("role") !== "gridcell"
+    ) {
       return
     }
     const move = anyGrid.getFocusMoveForKey(event)
     if (!move) return
+    if (move === "up" && position?.rowIndex === 0) {
+      event.preventDefault()
+      focusHeader(columnIndexOf(position.cell.column.id))
+      return
+    }
     const next = anyGrid.moveFocus(move, { pageSize: pageSize() }) as
-      | AnyPosition
-      | undefined
+      AnyPosition | undefined
     if (!next) {
       if (move !== "next" && move !== "previous") event.preventDefault()
       return
@@ -128,6 +207,10 @@ export function DataGridRoot<TData extends RowData>({
 
   const handleFocus = (event: FocusEvent<HTMLDivElement>) => {
     onFocus?.(event)
+    if (event.target.closest('[role="columnheader"]')) {
+      focus.setActive(false)
+      return
+    }
     if (event.target !== scrollRef.current) {
       focus.setActive(true)
       if (position && event.target.getAttribute("tabindex") === "0") {

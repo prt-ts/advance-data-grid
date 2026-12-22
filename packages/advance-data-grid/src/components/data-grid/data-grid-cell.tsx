@@ -15,6 +15,11 @@ import {
   useGridContext,
 } from "@/components/data-grid/data-grid-context"
 import { useIsTabStop } from "@/components/data-grid/data-grid-focus"
+import {
+  pinnedColumnEdge,
+  pinnedColumnStyle,
+  pinnedEdgeClass,
+} from "@/components/data-grid/column-window"
 import { cn } from "@/lib/utils"
 
 export interface DataGridCellProps<
@@ -36,7 +41,9 @@ export function DataGridCell<TData extends RowData = RowData>({
   const columnIndex = useColumnIndex("DataGridCell")
   const { focus, isTabStop } = useIsTabStop(cell.id)
   const element = useRef<HTMLDivElement | null>(null)
-  const align = cell.column.getDataTypeDefinition().align
+  const { column } = cell
+  const align = column.getDataTypeDefinition().align
+  const pinned = column.getIsPinned()
 
   const cellRef = useCallback(
     (node: HTMLDivElement | null) => {
@@ -66,7 +73,6 @@ export function DataGridCell<TData extends RowData = RowData>({
     onFocus?.(event)
     if (!isTabStop) grid.setFocusedCell(cell.row.id, cell.column.id)
   }
-
   return (
     <div
       ref={cellRef}
@@ -74,12 +80,22 @@ export function DataGridCell<TData extends RowData = RowData>({
       aria-colindex={columnIndex + 1}
       tabIndex={isTabStop ? 0 : -1}
       data-slot="data-grid-cell"
+      data-pinned={pinned || undefined}
+      data-pinned-edge={pinnedColumnEdge(column)}
       className={cn(
         "flex items-center overflow-hidden px-3 focus:outline-2 focus:-outline-offset-2 focus:outline-primary",
         align === "end" && "justify-end text-end tabular-nums",
+        pinned &&
+          "bg-background group-hover/row:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-background))]",
+        pinnedEdgeClass,
         className
       )}
-      style={{ flex: "none", width: cell.column.getSize(), ...style }}
+      style={{
+        flex: "none",
+        width: column.getSize(),
+        ...pinnedColumnStyle(column),
+        ...style,
+      }}
       onFocus={handleFocus}
       {...props}
     >

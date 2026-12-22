@@ -1,6 +1,7 @@
 "use client"
 
 import { flexRender, type RowData } from "@tanstack/react-table"
+import { ArrowDown, ArrowUp } from "lucide-react"
 import type { ComponentProps, ReactNode } from "react"
 
 import type { GridHeader } from "@/headless/features"
@@ -10,6 +11,13 @@ import {
   useGridContext,
   useLayoutContext,
 } from "@/components/data-grid/data-grid-context"
+import {
+  getColumnWindow,
+  pinnedColumnEdge,
+  pinnedColumnStyle,
+  pinnedEdgeClass,
+  renderColumnWindow,
+} from "@/components/data-grid/column-window"
 import { cn } from "@/lib/utils"
 
 export interface DataGridHeaderProps<
@@ -33,10 +41,10 @@ export function DataGridHeader<TData extends RowData = RowData>({
   ) => ReactNode
   const grid = useGridContext("DataGridHeader")
   const layout = useLayoutContext("DataGridHeader")
-  const leafHeaders = (grid.getHeaderGroups().at(-1)?.headers ??
-    []) as GridHeader<TData>[]
-  const first = layout.virtualColumns[0]
-  const last = layout.virtualColumns.at(-1)
+  const leafHeaders = grid.getHeaderGroups().at(-1)?.headers ?? []
+  const headersById = new Map(
+    leafHeaders.map((header) => [header.column.id, header])
+  )
 
   return (
     <div
@@ -59,16 +67,21 @@ export function DataGridHeader<TData extends RowData = RowData>({
         style={{
           display: "flex",
           height: layout.headerHeight,
-          paddingInlineStart: first?.start ?? 0,
         }}
       >
-        {first && last
-          ? leafHeaders.slice(first.index, last.index + 1).map((header, i) => (
-              <ColumnIndexContext key={header.id} value={first.index + i}>
-                {render(header)}
+        {renderColumnWindow(
+          getColumnWindow(layout),
+          layout.columns,
+          (column, index) => {
+            const header = headersById.get(column.id)
+            if (!header) return null
+            return (
+              <ColumnIndexContext key={header.id} value={index}>
+                {render(header as GridHeader<TData>)}
               </ColumnIndexContext>
-            ))
-          : null}
+            )
+          }
+        )}
       </div>
     </div>
   )
@@ -88,24 +101,86 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
   ...props
 }: DataGridHeaderCellProps<TData>) {
   const columnIndex = useColumnIndex("DataGridHeaderCell")
-  const align = header.column.getDataTypeDefinition().align
+  const grid = useGridContext("DataGridHeaderCell")
+  const { column } = header
+  const align = column.getDataTypeDefinition().align
+  const sorted = column.getIsSorted()
+  const sortCount = grid.atoms.sorting.get().length
+  const label = header.isPlaceholder
+    ? null
+    : flexRender(column.columnDef.header, header.getContext())
+  const pinned = column.getIsPinned()
   return (
     <div
       role="columnheader"
       aria-colindex={columnIndex + 1}
+      aria-sort={
+        sorted === "asc"
+          ? "ascending"
+          : sorted === "desc"
+            ? "descending"
+            : undefined
+      }
+      aria-description={
+        sorted && sortCount > 1
+          ? `Sort order ${column.getSortIndex() + 1} of ${sortCount}`
+          : undefined
+      }
+      tabIndex={-1}
       data-slot="data-grid-header-cell"
+      data-pinned={pinned || undefined}
+      data-pinned-edge={pinnedColumnEdge(column)}
       className={cn(
-        "flex items-center overflow-hidden px-3",
+        "flex items-center overflow-hidden px-3 focus:outline-2 focus:-outline-offset-2 focus:outline-primary",
         align === "end" && "justify-end text-end",
+        pinned && "bg-muted",
+        pinnedEdgeClass,
         className
       )}
-      style={{ flex: "none", width: header.getSize(), ...style }}
+      style={{
+        flex: "none",
+        width: header.getSize(),
+        ...pinnedColumnStyle(column),
+        ...style,
+      }}
       {...props}
     >
       {children ??
-        (header.isPlaceholder
-          ? null
-          : flexRender(header.column.columnDef.header, header.getContext()))}
+        (column.getCanSort() ? (
+          <button
+            type="button"
+            tabIndex={-1}
+            data-slot="data-grid-sort-button"
+            className={cn(
+              "flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-primary",
+              align === "end" && "flex-row-reverse"
+            )}
+            onClick={column.getToggleSortingHandler()}
+          >
+            <span className="truncate">{label}</span>
+            {sorted ? (
+              <span
+                aria-hidden
+                data-slot="data-grid-sort-indicator"
+                data-direction={sorted}
+                className="flex flex-none items-center text-muted-foreground"
+              >
+                {sorted === "asc" ? (
+                  <ArrowUp className="size-3.5" />
+                ) : (
+                  <ArrowDown className="size-3.5" />
+                )}
+                {sortCount > 1 ? (
+                  <span className="text-xs tabular-nums">
+                    {column.getSortIndex() + 1}
+                  </span>
+                ) : null}
+              </span>
+            ) : null}
+          </button>
+        ) : (
+          label
+        ))}
     </div>
   )
 }

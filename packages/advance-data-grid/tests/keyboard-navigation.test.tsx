@@ -57,14 +57,20 @@ async function expectInView(cell: Locator, grid: Locator) {
   await expect
     .poll(() => {
       const view = grid.element().getBoundingClientRect()
-      const header = grid.getByRole("row").first().element().getBoundingClientRect()
+      const header = grid
+        .getByRole("row")
+        .first()
+        .element()
+        .getBoundingClientRect()
       const rect = cell.element().getBoundingClientRect()
       const scroller = grid.element() as HTMLElement
       return (
         rect.top >= header.bottom - 0.5 &&
         rect.left >= view.left &&
-        rect.bottom <= view.top + scroller.clientTop + scroller.clientHeight + 0.5 &&
-        rect.right <= view.left + scroller.clientLeft + scroller.clientWidth + 0.5
+        rect.bottom <=
+          view.top + scroller.clientTop + scroller.clientHeight + 0.5 &&
+        rect.right <=
+          view.left + scroller.clientLeft + scroller.clientWidth + 0.5
       )
     })
     .toBe(true)
@@ -73,7 +79,9 @@ async function expectInView(cell: Locator, grid: Locator) {
 test("exactly one cell is in the tab order, and Tab enters the grid there", async () => {
   const screen = await renderProducts()
   const grid = screen.getByRole("grid", { name: "Products" })
-  await expect.element(grid.getByRole("gridcell", { name: "Lamp" })).toBeVisible()
+  await expect
+    .element(grid.getByRole("gridcell", { name: "Lamp" }))
+    .toBeVisible()
 
   expect(tabStops(grid.element())).toEqual([
     grid.getByRole("gridcell", { name: "Lamp" }).element(),
@@ -380,4 +388,61 @@ test("a layout built from the building blocks navigates the same way", async () 
   await grid.getByRole("gridcell", { name: "Lamp" }).click()
   await userEvent.keyboard("{Control>}{End}{/Control}")
   await expect.element(grid.getByRole("gridcell", { name: "5" })).toHaveFocus()
+})
+
+test("Arrow Up from the first row reaches the headers, where Enter sorts", async () => {
+  const screen = await renderProducts()
+  const grid = screen.getByRole("grid", { name: "Products" })
+  const cell = (name: string) => grid.getByRole("gridcell", { name })
+  await cell("Lamp").click()
+
+  await userEvent.keyboard("{ArrowUp}")
+  const nameSort = grid
+    .getByRole("columnheader", { name: "Name" })
+    .getByRole("button")
+  await expect.element(nameSort).toHaveFocus()
+  await userEvent.keyboard("{Enter}")
+  await expect
+    .element(grid.getByRole("columnheader", { name: "Name" }))
+    .toHaveAttribute("aria-sort", "ascending")
+
+  await userEvent.keyboard("{ArrowRight}")
+  await expect
+    .element(
+      grid.getByRole("columnheader", { name: "Colour" }).getByRole("button")
+    )
+    .toHaveFocus()
+  await userEvent.keyboard("{ArrowDown}")
+  await expect.element(cell("Blue")).toHaveFocus()
+  expect(tabStops(grid.element())).toEqual([cell("Blue").element()])
+})
+
+test("focus crosses between pinned and scrolling columns", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Pinned"
+      data={manyRows}
+      columns={manyColumns}
+      initialState={{ columnPinning: { start: ["c0"], end: [] } }}
+      style={{ height: 400, width: 800 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Pinned" })
+  const cell = (name: string) =>
+    grid.getByRole("gridcell", { name, exact: true })
+  await cell("R1C1").click()
+
+  await userEvent.keyboard("{End}")
+  await expect.element(cell("R1C100")).toHaveFocus()
+  await userEvent.keyboard("{Home}")
+  await expect.element(cell("R1C1")).toHaveFocus()
+  expect((grid.element() as HTMLElement).scrollLeft).toBeGreaterThan(0)
+
+  await userEvent.keyboard("{ArrowRight}")
+  await expect.element(cell("R1C2")).toHaveFocus()
+  await expectInView(cell("R1C2"), grid)
+  const pinned = cell("R1C1").element().getBoundingClientRect()
+  expect(cell("R1C2").element().getBoundingClientRect().left).toBeGreaterThanOrEqual(
+    pinned.right - 0.5
+  )
 })
