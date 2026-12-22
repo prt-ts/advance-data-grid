@@ -1,9 +1,18 @@
 import {
   columnFilteringFeature,
+  columnOrderingFeature,
+  columnPinningFeature,
   columnSizingFeature,
+  columnVisibilityFeature,
   createColumnHelper,
   createFilteredRowModel,
+  createSortedRowModel,
   globalFilteringFeature,
+  rowSortingFeature,
+  sortFn_alphanumeric,
+  sortFn_basic,
+  sortFn_datetime,
+  sortFn_text,
   tableFeatures,
   type Cell,
   type CellData,
@@ -18,12 +27,25 @@ import {
 } from "@tanstack/react-table"
 
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
+import { columnReorderingFeature } from "@/headless/column-reordering-feature"
 import { conditionFilterFeature } from "@/headless/condition-filter-feature"
 import { quickSearchFeature } from "@/headless/quick-search-feature"
 
 export const dataGridFeatures = tableFeatures({
   columnSizingFeature,
+  columnPinningFeature,
   columnDataTypeFeature,
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  sortFns: {
+    alphanumeric: sortFn_alphanumeric,
+    basic: sortFn_basic,
+    datetime: sortFn_datetime,
+    text: sortFn_text,
+  },
+  columnOrderingFeature,
+  columnVisibilityFeature,
+  columnReorderingFeature,
   columnFilteringFeature,
   globalFilteringFeature,
   filteredRowModel: createFilteredRowModel(),

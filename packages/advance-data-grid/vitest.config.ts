@@ -29,6 +29,8 @@ export default defineConfig({
       "react/jsx-dev-runtime",
       "@tanstack/react-table",
       "@tanstack/react-virtual",
+      "@dnd-kit/core",
+      "@dnd-kit/sortable",
       "vitest-browser-react",
       "@base-ui/react/button",
       "@base-ui/react/input",

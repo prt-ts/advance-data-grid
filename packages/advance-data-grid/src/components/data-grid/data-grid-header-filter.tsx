@@ -55,7 +55,12 @@ export function DataGridHeaderFilter<TData extends RowData = RowData>({
       >
         <Icon aria-hidden="true" className={cn(filtered && "fill-current")} />
       </PopoverTrigger>
-      <PopoverContent aria-label={label} align="start" className="w-64 p-3">
+      <PopoverContent
+        aria-label={label}
+        align="start"
+        className="w-64 p-3"
+        onPointerDown={(event) => event.stopPropagation()}
+      >
         {children ?? <DataGridConditionFilter column={column} />}
       </PopoverContent>
     </Popover>

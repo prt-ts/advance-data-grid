@@ -14,7 +14,7 @@ import {
 } from "@tanstack/react-table"
 import { useState } from "react"
 import { expect, test, vi } from "vitest"
-import { page } from "vitest/browser"
+import { page, userEvent } from "vitest/browser"
 import { render, renderHook } from "vitest-browser-react"
 
 interface Product {
@@ -385,4 +385,20 @@ test("the headless hook filters by a filter model that survives JSON", async () 
   ])
   expect(result.current.getColumn("addedOn")?.getFilterType()).toBe("date")
   expect(result.current.getColumn("addedOn")?.getIsFiltered()).toBe(true)
+})
+
+test("typing in a header's filter neither sorts nor moves the column", async () => {
+  const screen = await renderProducts()
+  const grid = screen.getByRole("grid", { name: "Products" })
+  const filter = await openFilter("Name")
+  await filter.getByLabelText("Value", { exact: true }).click()
+  await userEvent.keyboard("oak desk")
+
+  await expect.poll(visibleNames).toEqual(["Oak Desk"])
+  await expect
+    .element(grid.getByRole("columnheader").first())
+    .toHaveAccessibleName("Name")
+  await expect
+    .element(grid.getByRole("columnheader", { name: "Name" }))
+    .not.toHaveAttribute("aria-sort")
 })

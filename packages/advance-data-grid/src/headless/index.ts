@@ -26,6 +26,7 @@ export {
 } from "@/headless/column-data-type-feature"
 export {
   builtInDataTypes,
+  summarizeSparkline,
   type BuiltInDataType,
   type DataGridDataType,
   type DataTypeDefinition,
@@ -33,6 +34,23 @@ export {
   type DataTypeRegistry,
   type FormatOptions,
 } from "@/headless/data-types"
+export {
+  columnReorderingFeature,
+  type ColumnDef_ColumnReordering,
+  type Column_ColumnReordering,
+  type TableOptions_ColumnReordering,
+  type Table_ColumnReordering,
+} from "@/headless/column-reordering-feature"
+export {
+  functionalUpdate,
+  type ColumnFilter,
+  type ColumnFiltersState,
+  type ColumnOrderState,
+  type ColumnSort,
+  type ColumnVisibilityState,
+  type SortingState,
+  type Updater,
+} from "@tanstack/react-table"
 export {
   conditionFilterFeature,
   isColumnFilterActive,

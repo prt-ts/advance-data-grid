@@ -22,6 +22,14 @@ export {
   type DataGridCellProps,
 } from "@/components/data-grid/data-grid-cell"
 export {
+  Sparkline,
+  sparklineCell,
+  type SparklineCellOptions,
+  type SparklineProps,
+  type SparklineType,
+  type SparklineValue,
+} from "@/components/sparkline/sparkline"
+export {
   DataGridConditionFilter,
   type DataGridConditionFilterProps,
 } from "@/components/data-grid/data-grid-condition-filter"
