@@ -1,4 +1,10 @@
 export { useDataGrid } from "@/headless/use-data-grid"
+export { useCellFlash } from "@/headless/use-cell-flash"
+export {
+  cellFlashFeature,
+  defaultCellFlashDuration,
+  type ColumnDef_CellFlash,
+} from "@/headless/cell-flash-feature"
 export {
   useDataGridVirtualizer,
   type DataGridVirtualizer,
@@ -40,8 +46,17 @@ export {
   type FormatOptions,
 } from "@/headless/data-types"
 export {
+  columnReorderingFeature,
+  type ColumnDef_ColumnReordering,
+  type Column_ColumnReordering,
+  type TableOptions_ColumnReordering,
+  type Table_ColumnReordering,
+} from "@/headless/column-reordering-feature"
+export {
   functionalUpdate,
+  type ColumnOrderState,
   type ColumnSort,
+  type ColumnVisibilityState,
   type SortingState,
   type Updater,
 } from "@tanstack/react-table"

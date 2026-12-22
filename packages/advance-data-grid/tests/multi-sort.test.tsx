@@ -174,22 +174,28 @@ test.each(["Shift", "ControlOrMeta"])(
   }
 )
 
+// Text of every live status region on the page.
+function statusMessages() {
+  return [...document.querySelectorAll("[role=status]")].map(
+    (status) => status.textContent
+  )
+}
+
 test("sort changes are announced to assistive technology", async () => {
   const screen = await renderOrders()
   const grid = screen.getByRole("grid", { name: "Orders" })
-  const status = screen.getByRole("status")
 
-  await expect.element(status).toBeInTheDocument()
-  expect(status.element().textContent).toBe("")
+  await expect.element(sortButton(grid, "Region")).toBeVisible()
+  expect(statusMessages().filter(Boolean)).toEqual([])
 
   await sortButton(grid, "Region").click()
-  await expect.element(status).toHaveTextContent("Sorted by Region ascending")
+  await expect.poll(statusMessages).toContain("Sorted by Region ascending")
   await sortButton(grid, "Quantity").click({ modifiers: ["Shift"] })
   await sortButton(grid, "Quantity").click({ modifiers: ["Shift"] })
   await expect
-    .element(status)
-    .toHaveTextContent("Sorted by Region ascending, then Quantity descending")
+    .poll(statusMessages)
+    .toContain("Sorted by Region ascending, then Quantity descending")
   await sortButton(grid, "Region").click()
   await sortButton(grid, "Region").click()
-  await expect.element(status).toHaveTextContent("Sort removed")
+  await expect.poll(statusMessages).toContain("Sort removed")
 })

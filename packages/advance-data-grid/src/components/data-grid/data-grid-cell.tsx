@@ -1,9 +1,10 @@
 "use client"
 
 import { flexRender, type RowData } from "@tanstack/react-table"
-import type { ComponentProps } from "react"
+import { useImperativeHandle, useRef, type ComponentProps } from "react"
 
 import type { GridCell } from "@/headless/features"
+import { useCellFlash } from "@/headless/use-cell-flash"
 import { useColumnIndex } from "@/components/data-grid/data-grid-context"
 import {
   pinnedColumnEdge,
@@ -23,14 +24,19 @@ export function DataGridCell<TData extends RowData = RowData>({
   className,
   style,
   children,
+  ref,
   ...props
 }: DataGridCellProps<TData>) {
   const columnIndex = useColumnIndex("DataGridCell")
+  const element = useRef<HTMLDivElement>(null)
+  useImperativeHandle(ref, () => element.current!, [])
+  useCellFlash(cell, element)
   const { column } = cell
   const align = column.getDataTypeDefinition().align
   const pinned = column.getIsPinned()
   return (
     <div
+      ref={element}
       role="gridcell"
       aria-colindex={columnIndex + 1}
       data-slot="data-grid-cell"

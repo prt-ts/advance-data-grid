@@ -1,6 +1,8 @@
 import {
   columnPinningFeature,
+  columnOrderingFeature,
   columnSizingFeature,
+  columnVisibilityFeature,
   createColumnHelper,
   createSortedRowModel,
   rowSortingFeature,
@@ -21,7 +23,9 @@ import {
   type TableState,
 } from "@tanstack/react-table"
 
+import { cellFlashFeature } from "@/headless/cell-flash-feature"
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
+import { columnReorderingFeature } from "@/headless/column-reordering-feature"
 import { multiSortModifierFeature } from "@/headless/multi-sort-modifier-feature"
 
 export const dataGridFeatures = tableFeatures({
@@ -37,6 +41,10 @@ export const dataGridFeatures = tableFeatures({
     datetime: sortFn_datetime,
     text: sortFn_text,
   },
+  columnOrderingFeature,
+  columnVisibilityFeature,
+  columnReorderingFeature,
+  cellFlashFeature,
 })
 
 export type DataGridFeatures = typeof dataGridFeatures
