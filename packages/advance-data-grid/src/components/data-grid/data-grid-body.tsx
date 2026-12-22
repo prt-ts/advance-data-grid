@@ -53,6 +53,7 @@ export function DataGridBody<TData extends RowData = RowData>({
   const measureElement = layout.measureRows
     ? layout.rowVirtualizer.measureElement
     : undefined
+  const grouping = grid.atoms.grouping.get().join("\n")
   const headerBlockHeight = layout.headerHeight * layout.headerRowCount
   const topHeight = layout.topLayout.height
   const bottomHeight = layout.bottomLayout.height
@@ -71,6 +72,7 @@ export function DataGridBody<TData extends RowData = RowData>({
         row={row}
         expanded={row.getIsExpanded()}
         selected={row.getIsSelected()}
+        grouping={grouping}
         render={render}
         index={i}
         ariaRowIndex={firstAriaIndex + i + 1}
@@ -114,6 +116,8 @@ export function DataGridBody<TData extends RowData = RowData>({
             row={row}
             // re-renders the row when it expands or collapses
             expanded={row?.getIsExpanded() ?? false}
+            // rows keep their identity when grouping changes their cells
+            grouping={grouping}
             render={render}
             index={virtualRow.index}
             ariaRowIndex={centerStart + virtualRow.index + 1}
@@ -164,6 +168,7 @@ interface RowSlotProps extends RowPosition {
   /** null draws a Loading Skeleton row. */
   row: GridRow<RowData> | null
   expanded: boolean
+  grouping: string
   render: (row: GridRow<RowData>) => ReactNode
   // re-renders the row when a visible column is resized
   columnSizes: string
@@ -174,6 +179,7 @@ interface RowSlotProps extends RowPosition {
 const RowSlot = memo(function RowSlot({
   row,
   expanded: _expanded,
+  grouping: _grouping,
   render,
   index,
   ariaRowIndex,

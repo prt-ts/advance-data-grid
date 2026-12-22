@@ -83,4 +83,10 @@ export const examples: readonly Example[] = [
     description:
       "The Loading Skeleton copies the real columns while rows load. Clear messages show when there are no rows or none match the filters.",
   },
+  {
+    slug: "row-grouping",
+    title: "Row grouping",
+    description:
+      "Drag headers into the Group Panel to group 50,000 orders. Drag chips to reorder groups, expand or collapse them all. The grouping is held outside the Grid.",
+  },
 ]

@@ -39,7 +39,7 @@ export function DataGridRow<TData extends RowData = RowData>({
     cell: GridCell<TData>
   ) => ReactNode
   const position = useRowPosition("DataGridRow")
-  const treeData = row.table.getIsTreeData()
+  const leveled = row.table.getIsTreeData() || row.table.getIsRowGrouping()
   const cells = row.getAllCellsByColumnId()
   const measureElement = position.measureElement
   const rowRef = useMergedRef(ref, measureElement)
@@ -55,7 +55,7 @@ export function DataGridRow<TData extends RowData = RowData>({
           ref={rowRef}
           role="row"
           aria-rowindex={position.ariaRowIndex}
-          aria-level={treeData ? row.depth + 1 : undefined}
+          aria-level={leveled ? row.depth + 1 : undefined}
           aria-expanded={row.getCanExpand() ? row.getIsExpanded() : undefined}
           aria-selected={selectable ? selected : undefined}
           data-selected={selected ? "" : undefined}

@@ -91,9 +91,16 @@ export {
   type TableOptions_TreeData,
 } from "@/headless/tree-data-feature"
 export {
+  moveGroupingColumn,
+  rowGroupingFeature,
+  type Row_RowGrouping,
+  type Table_RowGrouping,
+} from "@/headless/row-grouping-feature"
+export {
   functionalUpdate,
   type ColumnFilter,
   type ColumnFiltersState,
+  type GroupingState,
   type RowPinningPosition,
   type RowPinningState,
   type ColumnOrderState,

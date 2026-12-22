@@ -9,6 +9,7 @@ import {
   DataGridBody,
   type DataGridBodyProps,
 } from "@/components/data-grid/data-grid-body"
+import { DataGridGroupPanel } from "@/components/data-grid/data-grid-group-panel"
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
 import {
   createRowSelectionColumn,
@@ -30,7 +31,10 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     | "estimatedRowHeight"
     | "headerHeight"
   > &
-  Pick<DataGridBodyProps<TData>, "emptyState">
+  Pick<DataGridBodyProps<TData>, "emptyState"> & {
+    /** Shows the Group Panel above the grid. */
+    groupPanel?: boolean
+  }
 
 export function DataGrid<TData extends RowData>({
   "aria-label": ariaLabel,
@@ -41,6 +45,7 @@ export function DataGrid<TData extends RowData>({
   estimatedRowHeight,
   headerHeight,
   emptyState,
+  groupPanel,
   ...options
 }: DataGridProps<TData>) {
   const { columns, enableRowSelection } = options
@@ -63,6 +68,7 @@ export function DataGrid<TData extends RowData>({
       rowHeight={rowHeight}
       estimatedRowHeight={estimatedRowHeight}
       headerHeight={headerHeight}
+      toolbar={groupPanel ? <DataGridGroupPanel /> : undefined}
     >
       <DataGridHeader />
       <DataGridBody<TData> emptyState={emptyState} />

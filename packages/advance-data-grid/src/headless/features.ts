@@ -1,5 +1,6 @@
 import {
   columnFilteringFeature,
+  columnGroupingFeature,
   columnPinningFeature,
   columnResizingFeature,
   columnOrderingFeature,
@@ -11,6 +12,7 @@ import {
   rowPinningFeature,
   createExpandedRowModel,
   createFilteredRowModel,
+  createGroupedRowModel,
   createSortedRowModel,
   rowExpandingFeature,
   rowSortingFeature,
@@ -36,6 +38,7 @@ import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
 import { loadingSkeletonFeature } from "@/headless/loading-skeleton-feature"
 import { densityFeature } from "@/headless/density-feature"
 import { columnReorderingFeature } from "@/headless/column-reordering-feature"
+import { rowGroupingFeature } from "@/headless/row-grouping-feature"
 import { rowSelectAllFeature } from "@/headless/row-select-all-feature"
 import {
   createTreeDataCoreRowModel,
@@ -75,6 +78,9 @@ export const dataGridFeatures = tableFeatures({
   expandedRowModel: createExpandedRowModel(),
   treeDataFeature,
   coreRowModel: createTreeDataCoreRowModel(),
+  columnGroupingFeature,
+  groupedRowModel: createGroupedRowModel(),
+  rowGroupingFeature,
 })
 
 export type DataGridFeatures = typeof dataGridFeatures
