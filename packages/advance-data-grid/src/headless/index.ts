@@ -35,6 +35,7 @@ export {
 export { defaultDataGridText, type DataGridText } from "@/headless/grid-text"
 export {
   builtInDataTypes,
+  summarizeSparkline,
   type BuiltInDataType,
   type DataGridDataType,
   type DataTypeDefinition,

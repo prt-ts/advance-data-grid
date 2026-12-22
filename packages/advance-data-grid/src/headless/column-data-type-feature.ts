@@ -127,6 +127,12 @@ export const columnDataTypeFeature: TableFeature = {
       },
     })
   },
+  initColumnInstanceData: (column) => {
+    const columnDef = column.columnDef as { enableSorting?: boolean }
+    columnDef.enableSorting ??= (
+      column as unknown as Column_ColumnDataType
+    ).getDataTypeDefinition().enableSorting
+  },
   assignColumnPrototype: (prototype, table) => {
     assignPrototypeAPIs("columnDataTypeFeature", prototype, table, {
       column_getDataType: {

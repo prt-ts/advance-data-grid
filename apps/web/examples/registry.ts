@@ -29,4 +29,10 @@ export const examples: readonly Example[] = [
     description:
       "Pin columns to the start or end. Pinned columns stay put while the middle scrolls sideways.",
   },
+  {
+    slug: "sparklines",
+    title: "Sparklines",
+    description:
+      "100,000 products with line, bar and area trend charts in cells. Each chart has a text summary for screen readers.",
+  },
 ]
