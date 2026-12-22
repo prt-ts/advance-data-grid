@@ -9,7 +9,7 @@ export default function RowModelBenchmarkPage() {
   return (
     <BenchmarkPage
       title="Row model benchmark"
-      description="Sort, filter and group 100,000 rows × 100 columns on the main thread."
+      description="Sort, filter and group 100,000 rows × 100 columns on the main thread with the Grid's features."
     >
       <MainThreadRowModelBenchmark />
     </BenchmarkPage>
