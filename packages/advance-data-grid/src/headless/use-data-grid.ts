@@ -11,5 +11,9 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
   options: DataGridOptions<TData>,
   selector?: (state: DataGridState) => TSelected
 ): DataGridInstance<TData, TSelected> {
-  return useTable({ ...options, features: dataGridFeatures }, selector)
+  return useTable(
+    // First click sorts ascending for every data type.
+    { sortDescFirst: false, ...options, features: dataGridFeatures },
+    selector
+  )
 }
