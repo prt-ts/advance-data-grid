@@ -18,6 +18,21 @@ npm run test
 npm run changeset  # record a release note
 ```
 
+## Release
+
+`.github/workflows/ci.yml` runs build, typecheck, lint and test on every pull request. The package tests pack the tarball and check that it holds only `dist`, that every entry point imports by name, and that `theme.css` resolves.
+
+On every push to `main`, after the checks pass, [Changesets](https://github.com/changesets/action) either opens or updates a "chore: release packages" pull request (when changesets are pending) or publishes `@prt-ts/advance-data-grid` publicly to npm (when that release pull request is merged).
+
+To release a change, run `npm run changeset` in your pull request, pick a bump and describe the change for users.
+
+### One-time setup
+
+1. npm: make sure the `@prt-ts` scope exists and your account can publish to it. Create a granular access token with read and write access to the `@prt-ts` scope (the package does not exist until its first publish). If the scope needs 2FA for publishing, allow the token to bypass it.
+2. GitHub, Settings > Secrets and variables > Actions: add a repository secret named `NPM_TOKEN` holding that token.
+3. GitHub, Settings > Actions > General: under Workflow permissions, tick "Allow GitHub Actions to create and approve pull requests".
+4. GitHub, Settings > Branches (or Rules): protect `main` and require the `check` status check (job `check` in the CI workflow), so failing pull requests cannot merge.
+
 ## Using the package
 
 Requires React 19, `@tanstack/react-table` v9 and Tailwind v4. In your CSS:
