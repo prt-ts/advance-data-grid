@@ -24,7 +24,8 @@
       "dependsOn": ["^build"]
     },
     "web#test": {
-      "dependsOn": ["build"]
+      "dependsOn": ["build"],
+      "passThroughEnv": ["CI"]
     },
     "@prt-ts/advance-data-grid#test": {
       "dependsOn": ["^build", "build"]
