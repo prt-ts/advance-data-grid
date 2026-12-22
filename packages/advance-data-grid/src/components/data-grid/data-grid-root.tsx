@@ -25,6 +25,7 @@ import {
   ColumnMenuControllerContext,
 } from "@/components/data-grid/data-grid-column-menu-controller"
 import { DataGridDndContext } from "@/components/data-grid/data-grid-dnd"
+import { emptyMessages } from "@/components/data-grid/data-grid-empty-state"
 import { DataGridSortAnnouncer } from "@/components/data-grid/data-grid-sort-announcer"
 import { cn } from "@/lib/utils"
 
@@ -58,54 +59,92 @@ export function DataGridRoot<TData extends RowData>({
     headerHeight,
   })
 
+  const emptyReason = grid.getEmptyReason()
+  const rowCount = layout.loading
+    ? -1
+    : layout.headerRowCount +
+      (emptyReason
+        ? 1
+        : layout.topRows.length + layout.rows.length + layout.bottomRows.length)
   const density = grid.getDensityMetrics()
 
   return (
     <GridContext value={grid as unknown as AnyDataGrid}>
       <LayoutContext value={layout as unknown as DataGridVirtualizer<RowData>}>
-        <ColumnMenuControllerContext value={columnMenu}>
-          <DataGridDndContext id={dndId} grid={grid as unknown as AnyDataGrid}>
+        <DataGridDndContext id={dndId} grid={grid as unknown as AnyDataGrid}>
+          <div
+            ref={scrollRef}
+            role={grid.getIsTreeData() ? "treegrid" : "grid"}
+            aria-rowcount={rowCount}
+            aria-busy={layout.loading || undefined}
+            aria-colcount={layout.columns.length}
+            aria-multiselectable={
+              grid.options.enableRowSelection &&
+              grid.options.enableMultiRowSelection !== false
+                ? true
+                : undefined
+            }
+            aria-describedby={
+              layout.columns.some((column) => column.getCanReorder())
+                ? dndId
+                : undefined
+            }
+            tabIndex={0}
+            data-slot="data-grid"
+            data-density={grid.getDensity()}
+            className={cn(
+              "isolate rounded-lg border border-border bg-background text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              className
+            )}
+            style={
+              {
+                position: "relative",
+                overflow: "auto",
+                "--data-grid-cell-padding-inline": `${density.cellPaddingInline}px`,
+                ...style,
+              } as CSSProperties
+            }
+            {...props}
+          >
             <div
-              ref={scrollRef}
-              role={grid.getIsTreeData() ? "treegrid" : "grid"}
-              aria-rowcount={layout.headerRowCount + layout.rows.length}
-              aria-colcount={layout.columns.length}
-              aria-describedby={
-                layout.columns.some((column) => column.getCanReorder())
-                  ? dndId
-                  : undefined
-              }
-              tabIndex={0}
-              data-slot="data-grid"
-              data-density={grid.getDensity()}
-              className={cn(
-                "isolate rounded-lg border border-border bg-background text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                className
-              )}
-              style={
-                {
-                  position: "relative",
-                  overflow: "auto",
-                  "--data-grid-cell-padding-inline": `${density.cellPaddingInline}px`,
-                  ...style,
-                } as CSSProperties
-              }
-              {...props}
+              style={{
+                position: "relative",
+                width: layout.totalWidth,
+                height: layout.totalHeight,
+              }}
             >
-              <div
-                style={{
-                  position: "relative",
-                  width: layout.totalWidth,
-                  height: layout.totalHeight,
-                }}
-              >
+              <ColumnMenuControllerContext value={columnMenu}>
                 {children}
-              </div>
+              </ColumnMenuControllerContext>
             </div>
-            <DataGridSortAnnouncer grid={grid as unknown as AnyDataGrid} />
-          </DataGridDndContext>
-        </ColumnMenuControllerContext>
+          </div>
+          <div
+            aria-live="polite"
+            aria-atomic
+            data-slot="data-grid-status"
+            style={visuallyHidden}
+          >
+            {layout.loading
+              ? "Loading rows"
+              : emptyReason
+                ? emptyMessages[emptyReason]
+                : ""}
+          </div>
+          <DataGridSortAnnouncer grid={grid as unknown as AnyDataGrid} />
+        </DataGridDndContext>
       </LayoutContext>
     </GridContext>
   )
+}
+
+const visuallyHidden: CSSProperties = {
+  position: "absolute",
+  width: 1,
+  height: 1,
+  margin: -1,
+  padding: 0,
+  overflow: "hidden",
+  clip: "rect(0 0 0 0)",
+  whiteSpace: "nowrap",
+  border: 0,
 }

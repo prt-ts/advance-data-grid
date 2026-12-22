@@ -59,7 +59,7 @@ test.each<[DataGridDensity | undefined, number, number, string]>([
     expect(paddingOf(header)).toBe(padding)
     await expect
       .element(screen.getByRole("row", { name: /Red Lamp/ }))
-      .toHaveStyle({ transform: `translateY(${headerHeight}px)` })
+      .toHaveStyle({ top: `${headerHeight}px` })
   }
 )
 
@@ -129,5 +129,5 @@ test("with measured row heights the density sets each row's minimum height", asy
   expect(heightOf(row)).toBe(48)
   await expect
     .element(screen.getByRole("row", { name: /Red Lamp/ }))
-    .toHaveStyle({ transform: "translateY(52px)" })
+    .toHaveStyle({ top: "52px" })
 })

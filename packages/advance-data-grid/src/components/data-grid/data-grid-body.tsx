@@ -1,15 +1,28 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import { memo, useMemo, type ComponentProps, type ReactNode } from "react"
+import {
+  memo,
+  useCallback,
+  useMemo,
+  type ComponentProps,
+  type ReactNode,
+} from "react"
 
-import type { GridColumn, GridRow } from "@/headless/features"
+import type { DataGridInstance, GridColumn, GridRow } from "@/headless/features"
+import type { PinnedRowsLayout } from "@/headless/use-data-grid-virtualizer"
 import {
   RowPositionContext,
+  useGridContext,
   useLayoutContext,
   type RowPosition,
 } from "@/components/data-grid/data-grid-context"
 import { DataGridRow } from "@/components/data-grid/data-grid-row"
+import { DataGridSkeletonRow } from "@/components/data-grid/data-grid-skeleton"
+import {
+  renderEmptyState,
+  type DataGridEmptyStateContext,
+} from "@/components/data-grid/data-grid-empty-state"
 import {
   getColumnWindow,
   type ColumnWindow,
@@ -19,48 +32,189 @@ export interface DataGridBodyProps<
   TData extends RowData = RowData,
 > extends Omit<ComponentProps<"div">, "children" | "role"> {
   children?: (row: GridRow<TData>) => ReactNode
+  /** Replaces the message shown when there are no rows or no rows match the filters. */
+  emptyState?: (context: DataGridEmptyStateContext<TData>) => ReactNode
 }
 
 const renderRow = (row: GridRow<RowData>) => <DataGridRow row={row} />
 
 export function DataGridBody<TData extends RowData = RowData>({
   children,
+  emptyState,
+  style,
   ...props
 }: DataGridBodyProps<TData>) {
+  const grid = useGridContext("DataGridBody") as unknown as DataGridInstance<
+    TData,
+    unknown
+  >
   const render = (children ?? renderRow) as RowSlotProps["render"]
   const layout = useLayoutContext("DataGridBody")
   const window = getColumnWindow(layout)
-  const columnSizes = renderedColumnSizes(window, layout.columns)
+  const columnWindow = {
+    columns: layout.columns,
+    ...window,
+    columnSizes: renderedColumnSizes(window, layout.columns),
+  }
   const measureElement = layout.measureRows
     ? layout.rowVirtualizer.measureElement
     : undefined
+  const headerBlockHeight = layout.headerHeight * layout.headerRowCount
+  const topHeight = layout.topLayout.height
+  const bottomHeight = layout.bottomLayout.height
+  const bodyHeight = layout.totalHeight - headerBlockHeight
+  const centerStart = layout.headerRowCount + layout.topRows.length
+  const bottomStart = centerStart + layout.rows.length
+  const firstRow = layout.virtualRows[0]?.index
+  const spanIndex =
+    grid.getCellSpanIndex() as unknown as RowPosition["spanIndex"]
+  // positions in the span index run top rows, then centre rows, then bottom rows
+  const centerSpanStart = layout.topRows.length
+  const bottomSpanStart = centerSpanStart + layout.rows.length
+  const { rowVirtualizer } = layout
+  const getRowsHeight = useCallback(
+    (index: number, count: number) => {
+      const measured = rowVirtualizer.measurementsCache
+      const top = measured[index]
+      const bottom = measured[index + count - 1]
+      return top && bottom ? bottom.end - top.start : 0
+    },
+    [rowVirtualizer]
+  )
+  const getTopRowsHeight = usePinnedRowsHeight(layout.topLayout)
+  const getBottomRowsHeight = usePinnedRowsHeight(layout.bottomLayout)
+  const spanLayout =
+    layout.measureRows && Object.keys(spanIndex.rowSpans).length > 0
+      ? layout.totalHeight
+      : 0
+
+  const pinnedRows = (
+    rows: GridRow<RowData>[],
+    pinned: PinnedRowsLayout,
+    firstAriaIndex: number,
+    firstSpanIndex: number,
+    getPinnedRowsHeight: RowPosition["getRowsHeight"]
+  ) =>
+    rows.map((row, i) => (
+      <RowSlot
+        key={row.id}
+        row={row}
+        expanded={row.getIsExpanded()}
+        selected={row.getIsSelected()}
+        render={render}
+        index={i}
+        ariaRowIndex={firstAriaIndex + i + 1}
+        start={pinned.starts[i] ?? 0}
+        size={pinned.sizes[i] ?? 0}
+        measureElement={pinned.measureElement}
+        minHeight={layout.estimatedRowHeight}
+        isFirstRendered={false}
+        spanIndex={spanIndex}
+        spanRowIndex={firstSpanIndex + i}
+        getRowsHeight={getPinnedRowsHeight}
+        stickyTop={headerBlockHeight}
+        spanLayout={spanLayout}
+        {...columnWindow}
+      />
+    ))
 
   return (
-    <div role="rowgroup" data-slot="data-grid-body" {...props}>
+    <div
+      role="rowgroup"
+      data-slot="data-grid-body"
+      style={{ height: bodyHeight, isolation: "isolate", ...style }}
+      {...props}
+    >
+      {layout.loading ? null : renderEmptyState(grid, emptyState)}
+      {layout.topRows.length > 0 ? (
+        <div
+          data-slot="data-grid-pinned-rows"
+          data-position="top"
+          className="bg-background shadow-sm"
+          style={{
+            position: "sticky",
+            top: headerBlockHeight,
+            // above the body's cell scale (merged 1, pinned 2, pinned merged 3)
+            zIndex: 4,
+            height: topHeight,
+          }}
+        >
+          {pinnedRows(
+            layout.topRows,
+            layout.topLayout,
+            layout.headerRowCount,
+            0,
+            getTopRowsHeight
+          )}
+        </div>
+      ) : null}
       {layout.virtualRows.map((virtualRow) => {
-        const row = layout.rows[virtualRow.index]
-        if (!row) return null
+        const row = layout.loading ? null : layout.rows[virtualRow.index]
+        if (row === undefined) return null
         return (
           <RowSlot
             key={virtualRow.key}
             row={row}
             // re-renders the row when it expands or collapses
-            expanded={row.getIsExpanded()}
+            expanded={row?.getIsExpanded() ?? false}
             render={render}
             index={virtualRow.index}
-            ariaRowIndex={layout.headerRowCount + virtualRow.index + 1}
+            ariaRowIndex={centerStart + virtualRow.index + 1}
             start={virtualRow.start}
             size={virtualRow.size}
             measureElement={measureElement}
             minHeight={layout.estimatedRowHeight}
-            columns={layout.columns}
-            {...window}
-            columnSizes={columnSizes}
+            selected={row?.getIsSelected() ?? false}
+            isFirstRendered={virtualRow.index === firstRow}
+            spanIndex={spanIndex}
+            spanRowIndex={centerSpanStart + virtualRow.index}
+            getRowsHeight={getRowsHeight}
+            stickyTop={headerBlockHeight + topHeight}
+            spanLayout={spanLayout}
+            {...columnWindow}
           />
         )
       })}
+      {layout.bottomRows.length > 0 ? (
+        <>
+          <div style={{ height: bodyHeight - topHeight - bottomHeight }} />
+          <div
+            data-slot="data-grid-pinned-rows"
+            data-position="bottom"
+            className="bg-background shadow-sm"
+            style={{
+              position: "sticky",
+              bottom: 0,
+              zIndex: 4,
+              height: bottomHeight,
+            }}
+          >
+            {pinnedRows(
+              layout.bottomRows,
+              layout.bottomLayout,
+              bottomStart,
+              bottomSpanStart,
+              getBottomRowsHeight
+            )}
+          </div>
+        </>
+      ) : null}
     </div>
   )
+}
+
+function usePinnedRowsHeight(
+  pinned: PinnedRowsLayout
+): RowPosition["getRowsHeight"] {
+  const sizes = pinned.sizes.join()
+  return useMemo(() => {
+    const heights = sizes ? sizes.split(",").map(Number) : []
+    return (index, count) => {
+      let total = 0
+      for (let i = index; i < index + count; i++) total += heights[i] ?? 0
+      return total
+    }
+  }, [sizes])
 }
 
 function renderedColumnSizes(
@@ -76,11 +230,16 @@ function renderedColumnSizes(
 }
 
 interface RowSlotProps extends RowPosition {
-  row: GridRow<RowData>
+  /** null draws a Loading Skeleton row. */
+  row: GridRow<RowData> | null
   expanded: boolean
   render: (row: GridRow<RowData>) => ReactNode
   // re-renders the row when a visible column is resized
   columnSizes: string
+  // Busts the memo only; row objects keep identity across selection changes.
+  selected: boolean
+  // re-renders rows drawing merged cells when measured row heights change
+  spanLayout: number
 }
 
 const RowSlot = memo(function RowSlot({
@@ -100,6 +259,12 @@ const RowSlot = memo(function RowSlot({
   lastCenter,
   leadingGap,
   trailingGap,
+  selected: _selected,
+  isFirstRendered,
+  spanIndex,
+  spanRowIndex,
+  getRowsHeight,
+  stickyTop,
 }: RowSlotProps) {
   const position = useMemo(
     () => ({
@@ -116,6 +281,11 @@ const RowSlot = memo(function RowSlot({
       lastCenter,
       leadingGap,
       trailingGap,
+      isFirstRendered,
+      spanIndex,
+      spanRowIndex,
+      getRowsHeight,
+      stickyTop,
     }),
     [
       index,
@@ -131,7 +301,16 @@ const RowSlot = memo(function RowSlot({
       lastCenter,
       leadingGap,
       trailingGap,
+      isFirstRendered,
+      spanIndex,
+      spanRowIndex,
+      getRowsHeight,
+      stickyTop,
     ]
   )
-  return <RowPositionContext value={position}>{render(row)}</RowPositionContext>
+  return (
+    <RowPositionContext value={position}>
+      {row ? render(row) : <DataGridSkeletonRow />}
+    </RowPositionContext>
+  )
 })

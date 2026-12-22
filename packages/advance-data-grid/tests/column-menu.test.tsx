@@ -592,3 +592,16 @@ test.each(["ltr", "rtl"] as const)(
     }
   }
 )
+
+test("the row selection column has no column menu", async () => {
+  const screen = await renderOrders({ enableRowSelection: true })
+  const grid = screen.getByRole("grid", { name: "Orders" })
+  const selectHeader = grid.getByRole("columnheader").first()
+  await expect
+    .element(selectHeader.getByRole("checkbox", { name: /select all/i }))
+    .toBeInTheDocument()
+  expect(
+    selectHeader.getByRole("button", { name: "Column menu" }).query()
+  ).toBeNull()
+  expect(rightClick(selectHeader).defaultPrevented).toBe(false)
+})

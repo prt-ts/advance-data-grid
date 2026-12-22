@@ -30,6 +30,12 @@ export const examples: readonly Example[] = [
       "Pin columns to the start or end. Pinned columns stay put while the middle scrolls sideways.",
   },
   {
+    slug: "row-pinning",
+    title: "Row pinning",
+    description:
+      "Pin rows to the top or bottom. Pinned rows stay visible while the rest scroll and keep their place when sorted.",
+  },
+  {
     slug: "sparklines",
     title: "Sparklines",
     description:
@@ -64,6 +70,24 @@ export const examples: readonly Example[] = [
     title: "Column sizing and density",
     description:
       "Drag a header edge to resize, double-click it to fit the content, and switch between compact, normal and comfortable density.",
+  },
+  {
+    slug: "row-selection",
+    title: "Row selection",
+    description:
+      "Tick rows, Shift-click a range, or select all rows or all rows matching the filter. Click a header to re-sort: the selection is kept.",
+  },
+  {
+    slug: "loading-and-empty-states",
+    title: "Loading and empty states",
+    description:
+      "The Loading Skeleton copies the real columns while rows load. Clear messages show when there are no rows or none match the filters.",
+  },
+  {
+    slug: "merged-cells",
+    title: "Merged cells",
+    description:
+      "Region, city and product merge down repeated values; subtotal rows span two columns. Scroll to see merges that start above the view.",
   },
   {
     slug: "column-menu",
