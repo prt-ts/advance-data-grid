@@ -53,4 +53,10 @@ export const examples: readonly Example[] = [
     description:
       "Rows with their own hierarchy, from sub-rows or a parent path. Expand, collapse and filter.",
   },
+  {
+    slug: "row-heights",
+    title: "Row heights",
+    description:
+      "Fixed, per-row and measured row heights. The Body column wraps its text.",
+  },
 ]
