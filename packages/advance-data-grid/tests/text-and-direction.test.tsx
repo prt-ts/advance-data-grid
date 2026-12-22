@@ -296,8 +296,12 @@ test("in a right-to-left grid the left arrow moves a header towards the end, ann
     )
     .toEqual(["Amount", "Region", "Paid"])
   await expect
-    .poll(() => document.querySelector("[role=status]")?.textContent)
-    .toBe("Spalte Region an Position 2 von 3 verschoben.")
+    .poll(() =>
+      [...document.querySelectorAll("[role=status]")].map(
+        (status) => status.textContent
+      )
+    )
+    .toContain("Spalte Region an Position 2 von 3 verschoben.")
   await expect
     .element(grid)
     .toHaveAccessibleDescription(
@@ -332,4 +336,36 @@ test("Tree Data expand and collapse buttons are named from the text table", asyn
   await expect
     .element(tree.getByRole("button", { name: "Zuklappen" }))
     .toBeVisible()
+})
+
+test("sort changes are announced from the text table", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      data={orders}
+      columns={columns}
+      text={{
+        sortAscending: ({ column }) => `${column} aufsteigend`,
+        sortDescending: ({ column }) => `${column} absteigend`,
+        sortedBy: ({ columns }) => `Sortiert nach ${columns.join(", dann ")}`,
+        sortRemoved: "Sortierung entfernt",
+      }}
+      style={{ height: 300, width: 600 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Orders" })
+  const announcement = () =>
+    document.querySelector("[data-slot=data-grid-sort-announcer]")?.textContent
+  const sortButton = (name: string) =>
+    grid.getByRole("columnheader", { name }).getByRole("button")
+
+  await sortButton("Region").click()
+  await sortButton("Amount").click({ modifiers: ["Shift"] })
+  await sortButton("Amount").click({ modifiers: ["Shift"] })
+  await expect
+    .poll(announcement)
+    .toBe("Sortiert nach Region aufsteigend, dann Amount absteigend")
+  await sortButton("Region").click()
+  await sortButton("Region").click()
+  await expect.poll(announcement).toBe("Sortierung entfernt")
 })

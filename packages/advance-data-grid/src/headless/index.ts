@@ -46,6 +46,12 @@ export {
 } from "@/headless/grid-direction-feature"
 export { defaultDataGridText, type DataGridText } from "@/headless/grid-text"
 export {
+  isMultiSortModifierEvent,
+  multiSortModifierFeature,
+  type MultiSortModifier,
+  type TableOptions_MultiSortModifier,
+} from "@/headless/multi-sort-modifier-feature"
+export {
   builtInDataTypes,
   summarizeSparkline,
   type BuiltInDataType,

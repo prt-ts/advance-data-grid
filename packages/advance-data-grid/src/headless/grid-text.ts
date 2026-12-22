@@ -37,6 +37,11 @@ export const defaultDataGridText = {
     `Column ${column} moved to position ${position} of ${count}.`,
   columnMoveCancelled: ({ column }: { column: string }) =>
     `Moving column ${column} was cancelled.`,
+  sortAscending: ({ column }: { column: string }) => `${column} ascending`,
+  sortDescending: ({ column }: { column: string }) => `${column} descending`,
+  sortedBy: ({ columns }: { columns: string[] }) =>
+    `Sorted by ${columns.join(", then ")}`,
+  sortRemoved: "Sort removed",
   expandRow: "Expand",
   collapseRow: "Collapse",
 }

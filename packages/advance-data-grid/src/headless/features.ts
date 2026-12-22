@@ -37,6 +37,7 @@ import {
 import { columnTextWrapFeature } from "@/headless/column-text-wrap-feature"
 import { gridDirectionFeature } from "@/headless/grid-direction-feature"
 import { gridTextFeature } from "@/headless/grid-text-feature"
+import { multiSortModifierFeature } from "@/headless/multi-sort-modifier-feature"
 
 export const dataGridFeatures = tableFeatures({
   columnSizingFeature,
@@ -46,6 +47,7 @@ export const dataGridFeatures = tableFeatures({
   gridTextFeature,
   gridDirectionFeature,
   rowSortingFeature,
+  multiSortModifierFeature,
   sortedRowModel: createSortedRowModel(),
   sortFns: {
     alphanumeric: sortFn_alphanumeric,

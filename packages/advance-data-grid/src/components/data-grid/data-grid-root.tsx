@@ -15,6 +15,7 @@ import {
   type AnyDataGrid,
 } from "@/components/data-grid/data-grid-context"
 import { DataGridDndContext } from "@/components/data-grid/data-grid-dnd"
+import { DataGridSortAnnouncer } from "@/components/data-grid/data-grid-sort-announcer"
 import { cn } from "@/lib/utils"
 
 export interface DataGridRootProps<TData extends RowData> extends Omit<
@@ -80,6 +81,7 @@ export function DataGridRoot<TData extends RowData>({
               {children}
             </div>
           </div>
+          <DataGridSortAnnouncer grid={grid as unknown as AnyDataGrid} />
         </DataGridDndContext>
       </LayoutContext>
     </GridContext>

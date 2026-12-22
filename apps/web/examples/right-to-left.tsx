@@ -31,6 +31,10 @@ const arabicText: Partial<DataGridText> = {
   sparklineSummary: ({ count, first, last, low, high }) =>
     `اتجاه من ${count} قيم من ${first} إلى ${last}، الأدنى ${low}، الأعلى ${high}`,
   sparklineEmpty: "لا توجد قيم",
+  sortAscending: ({ column }) => `${column} تصاعديًا`,
+  sortDescending: ({ column }) => `${column} تنازليًا`,
+  sortedBy: ({ columns }) => `مرتّب حسب ${columns.join("، ثم ")}`,
+  sortRemoved: "أُزيل الفرز",
   columnMoveInstructions:
     "لنقل عمود، ركّز على عنوانه واضغط مسافة. استخدم مفاتيح الأسهم لاختيار مكانه الجديد، ثم اضغط مسافة للإفلات أو Escape للإلغاء.",
   columnPickedUp: ({ column, position, count }) =>
