@@ -1,6 +1,13 @@
 import {
+  columnPinningFeature,
   columnSizingFeature,
   createColumnHelper,
+  createSortedRowModel,
+  rowSortingFeature,
+  sortFn_alphanumeric,
+  sortFn_basic,
+  sortFn_datetime,
+  sortFn_text,
   tableFeatures,
   type Cell,
   type CellData,
@@ -18,7 +25,16 @@ import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
 
 export const dataGridFeatures = tableFeatures({
   columnSizingFeature,
+  columnPinningFeature,
   columnDataTypeFeature,
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  sortFns: {
+    alphanumeric: sortFn_alphanumeric,
+    basic: sortFn_basic,
+    datetime: sortFn_datetime,
+    text: sortFn_text,
+  },
 })
 
 export type DataGridFeatures = typeof dataGridFeatures
