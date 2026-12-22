@@ -9,6 +9,7 @@ import {
   useRowPosition,
 } from "@/components/data-grid/data-grid-context"
 import { DataGridCell } from "@/components/data-grid/data-grid-cell"
+import { renderColumnWindow } from "@/components/data-grid/column-window"
 import { cn } from "@/lib/utils"
 
 export interface DataGridRowProps<TData extends RowData = RowData> extends Omit<
@@ -33,17 +34,16 @@ export function DataGridRow<TData extends RowData = RowData>({
   ) => ReactNode
   const position = useRowPosition("DataGridRow")
   const cells = row.getAllCellsByColumnId()
-  const visible = position.columns.slice(
-    position.firstColumn,
-    position.lastColumn + 1
-  )
 
   return (
     <div
       role="row"
       aria-rowindex={position.ariaRowIndex}
       data-slot="data-grid-row"
-      className={cn("border-b border-border hover:bg-muted/50", className)}
+      className={cn(
+        "group/row border-b border-border hover:bg-muted/50",
+        className
+      )}
       style={{
         display: "flex",
         position: "absolute",
@@ -52,16 +52,15 @@ export function DataGridRow<TData extends RowData = RowData>({
         minWidth: "100%",
         height: position.size,
         transform: `translateY(${position.start}px)`,
-        paddingInlineStart: position.columnOffset,
         ...style,
       }}
       {...props}
     >
-      {visible.map((column, i) => {
+      {renderColumnWindow(position, position.columns, (column, index) => {
         const cell = cells[column.id] as GridCell<TData> | undefined
         if (!cell) return null
         return (
-          <ColumnIndexContext key={cell.id} value={position.firstColumn + i}>
+          <ColumnIndexContext key={cell.id} value={index}>
             {render(cell)}
           </ColumnIndexContext>
         )

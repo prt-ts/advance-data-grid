@@ -36,5 +36,7 @@ export {
   functionalUpdate,
   type RowPinningPosition,
   type RowPinningState,
+  type ColumnSort,
+  type SortingState,
   type Updater,
 } from "@tanstack/react-table"

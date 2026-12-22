@@ -1,10 +1,13 @@
 import {
+  defaultRangeExtractor,
   useVirtualizer,
+  type Range,
+  type ScrollToOptions,
   type Virtualizer,
   type VirtualItem,
 } from "@tanstack/react-virtual"
 import type { RowData } from "@tanstack/react-table"
-import { useLayoutEffect } from "react"
+import { useCallback, useLayoutEffect, useMemo } from "react"
 
 import type { DataGridInstance, GridColumn, GridRow } from "@/headless/features"
 
@@ -29,6 +32,11 @@ export interface DataGridVirtualizer<TData extends RowData> {
   headerHeight: number
   totalHeight: number
   totalWidth: number
+  startColumnCount: number
+  endColumnCount: number
+  startWidth: number
+  endWidth: number
+  scrollToColumn: (index: number, options?: ScrollToOptions) => void
   rowVirtualizer: Virtualizer<HTMLElement, Element>
   columnVirtualizer: Virtualizer<HTMLElement, Element>
 }
@@ -46,7 +54,17 @@ export function useDataGridVirtualizer<TData extends RowData>(
   const rows = grid.getCenterRows()
   const topRows = grid.getTopRows()
   const bottomRows = grid.getBottomRows()
-  const columns = grid.getAllLeafColumns()
+  const startColumns = grid.getStartVisibleLeafColumns()
+  const centerColumns = grid.getCenterVisibleLeafColumns()
+  const endColumns = grid.getEndVisibleLeafColumns()
+  const columns = useMemo(
+    () => [...startColumns, ...centerColumns, ...endColumns],
+    [startColumns, centerColumns, endColumns]
+  )
+  const startColumnCount = startColumns.length
+  const endColumnCount = endColumns.length
+  const startWidth = grid.getStartTotalSize()
+  const endWidth = grid.getEndTotalSize()
   const headerRowCount = grid.getHeaderGroups().length
   const headerBlockHeight = headerHeight * headerRowCount
   const startPadding = headerBlockHeight + rowHeight * topRows.length
@@ -65,8 +83,25 @@ export function useDataGridVirtualizer<TData extends RowData>(
     scrollPaddingEnd: endPadding,
   })
 
+  const centerEnd = columns.length - endColumnCount
+  const columnRange = useCallback(
+    (range: Range) => {
+      const indexes: number[] = []
+      for (let i = 0; i < startColumnCount; i++) indexes.push(i)
+      for (const i of defaultRangeExtractor(range)) {
+        if (i >= startColumnCount && i < centerEnd) indexes.push(i)
+      }
+      for (let i = centerEnd; i < range.count; i++) indexes.push(i)
+      return indexes
+    },
+    [startColumnCount, centerEnd]
+  )
+
   const columnVirtualizer = useVirtualizer<HTMLElement, Element>({
     horizontal: true,
+    rangeExtractor: columnRange,
+    scrollPaddingStart: startWidth,
+    scrollPaddingEnd: endWidth,
     count: columns.length,
     getScrollElement,
     estimateSize: (index) => columns[index]?.getSize() ?? 0,
@@ -82,6 +117,14 @@ export function useDataGridVirtualizer<TData extends RowData>(
     rowVirtualizer.measure()
   }, [rowVirtualizer, rowHeight, startPadding, endPadding])
 
+  const scrollToColumn = useCallback(
+    (index: number, options?: ScrollToOptions) => {
+      if (index < startColumnCount || index >= centerEnd) return
+      columnVirtualizer.scrollToIndex(index, options)
+    },
+    [columnVirtualizer, startColumnCount, centerEnd]
+  )
+
   return {
     rows,
     topRows,
@@ -94,6 +137,11 @@ export function useDataGridVirtualizer<TData extends RowData>(
     headerHeight,
     totalHeight: rowVirtualizer.getTotalSize(),
     totalWidth,
+    startColumnCount,
+    endColumnCount,
+    startWidth,
+    endWidth,
+    scrollToColumn,
     rowVirtualizer,
     columnVirtualizer,
   }

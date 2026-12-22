@@ -17,4 +17,16 @@ export const examples: readonly Example[] = [
     description:
       "100,000 rows × 100 columns. Only the rows and columns on screen are drawn.",
   },
+  {
+    slug: "sorting",
+    title: "Sorting",
+    description:
+      "Click a header to sort, Shift-click to sort by several columns. The sort state is held outside the Grid.",
+  },
+  {
+    slug: "column-pinning",
+    title: "Column pinning",
+    description:
+      "Pin columns to the start or end. Pinned columns stay put while the middle scrolls sideways.",
+  },
 ]
