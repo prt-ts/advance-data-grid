@@ -1,6 +1,17 @@
+import { createHash } from "node:crypto"
+import { dirname } from "node:path"
+import { fileURLToPath } from "node:url"
 import { defineConfig, devices } from "@playwright/test"
 
-const port = 3100
+// Each checkout gets its own port so parallel worktrees never test each other's servers.
+function portFor(dir: string) {
+  const hash = createHash("sha1").update(dir).digest().readUInt32BE(0)
+  return 3200 + (hash % 6000)
+}
+
+const port = process.env.PLAYWRIGHT_PORT
+  ? Number(process.env.PLAYWRIGHT_PORT)
+  : portFor(dirname(fileURLToPath(import.meta.url)))
 
 export default defineConfig({
   testDir: "./e2e",
@@ -11,6 +22,6 @@ export default defineConfig({
   webServer: {
     command: `npx next start --port ${port}`,
     url: `http://localhost:${port}`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
   },
 })

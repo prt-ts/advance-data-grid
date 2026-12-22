@@ -76,6 +76,9 @@ test("a header can be moved from the keyboard and the grid redraws in the new or
   await expect
     .poll(() => document.querySelector("[role=status]")?.textContent)
     .toBe("Column Product moved to position 2 of 3.")
+  await expect
+    .element(grid)
+    .toHaveAccessibleDescription(/To move a column, focus its header/)
 })
 
 test("dragging a header with the pointer shows where it will drop and moves it there", async () => {
@@ -267,4 +270,26 @@ test("reordering can be turned off for the whole grid", async () => {
     "ArrowLeft"
   )
   expect(headerNames(grid)).toEqual(["Product", "Quantity", "Price"])
+})
+
+test("pinned columns move within their pinned area and other columns can't drop into it", async () => {
+  const { grid } = await renderOrders({
+    initialState: {
+      columnPinning: { start: ["product", "quantity"], end: [] },
+    },
+  })
+
+  await moveWithKeyboard(
+    grid.getByRole("columnheader", { name: "Price" }),
+    "ArrowLeft"
+  )
+  expect(headerNames(grid)).toEqual(["Product", "Quantity", "Price"])
+
+  await moveWithKeyboard(
+    grid.getByRole("columnheader", { name: "Quantity" }),
+    "ArrowLeft"
+  )
+  await expect
+    .poll(() => headerNames(grid))
+    .toEqual(["Quantity", "Product", "Price"])
 })

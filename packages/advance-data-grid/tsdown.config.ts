@@ -2,6 +2,8 @@ import { fileURLToPath } from "node:url"
 import { defineConfig } from "tsdown"
 
 export default defineConfig({
+  // dist is overwritten in place so a running playground never sees it vanish; CI builds from a clean checkout
+  clean: false,
   entry: {
     index: "src/index.ts",
     "headless/index": "src/headless/index.ts",

@@ -1,7 +1,7 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import { useRef, type ComponentProps } from "react"
+import { useId, useRef, type ComponentProps } from "react"
 
 import type { DataGridInstance } from "@/headless/features"
 import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
@@ -33,6 +33,7 @@ export function DataGridRoot<TData extends RowData>({
   ...props
 }: DataGridRootProps<TData>) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const dndId = useId()
   const layout = useDataGridVirtualizer(grid, {
     getScrollElement: () => scrollRef.current,
     rowHeight,
@@ -42,12 +43,17 @@ export function DataGridRoot<TData extends RowData>({
   return (
     <GridContext value={grid as unknown as AnyDataGrid}>
       <LayoutContext value={layout as unknown as DataGridVirtualizer<RowData>}>
-        <DataGridDndContext grid={grid as unknown as AnyDataGrid}>
+        <DataGridDndContext id={dndId} grid={grid as unknown as AnyDataGrid}>
           <div
             ref={scrollRef}
             role="grid"
             aria-rowcount={layout.headerRowCount + layout.rows.length}
             aria-colcount={layout.columns.length}
+            aria-describedby={
+              layout.columns.some((column) => column.getCanReorder())
+                ? dndId
+                : undefined
+            }
             tabIndex={0}
             data-slot="data-grid"
             className={cn(

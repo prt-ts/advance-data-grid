@@ -29,7 +29,7 @@
   },
   "scripts": {
     "build": "tsdown",
-    "dev": "tsdown --watch --no-clean",
+    "dev": "tsdown --watch",
     "lint": "eslint --max-warnings=0",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",

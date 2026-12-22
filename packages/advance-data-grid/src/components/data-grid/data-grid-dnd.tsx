@@ -15,7 +15,7 @@ import {
 } from "@dnd-kit/core"
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable"
 import { flexRender, type RowData } from "@tanstack/react-table"
-import { useId, useMemo, useState, type ReactNode } from "react"
+import { useMemo, useState, type ReactNode } from "react"
 
 import type { GridColumn } from "@/headless/features"
 import type { AnyDataGrid } from "@/components/data-grid/data-grid-context"
@@ -23,6 +23,7 @@ import type { AnyDataGrid } from "@/components/data-grid/data-grid-context"
 export interface ColumnDragData {
   type: "column"
   columnId: string
+  pinned: "start" | "end" | false
 }
 
 export function isColumnDrag(data: unknown): data is ColumnDragData {
@@ -41,13 +42,14 @@ const keyboardCodes = {
 }
 
 export function DataGridDndContext({
+  id,
   grid,
   children,
 }: {
+  id: string
   grid: AnyDataGrid
   children: ReactNode
 }) {
-  const id = useId()
   const [activeColumnId, setActiveColumnId] = useState<string | null>(null)
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -88,12 +90,23 @@ export function DataGridDndContext({
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     setActiveColumnId(null)
     if (!over || !isColumnDrag(active.data.current)) return
-    if (!isColumnDrag(over.data.current)) return
-    const target = over.data.current.columnId
+    const from = active.data.current
+    const to = over.data.current
+    if (!isColumnDrag(to) || to.pinned !== from.pinned) return
+    if (from.pinned) {
+      const region = from.pinned
+      grid.setColumnPinning((old) => {
+        const ids = [...old[region]]
+        ids.splice(ids.indexOf(from.columnId), 1)
+        ids.splice(old[region].indexOf(to.columnId), 0, from.columnId)
+        return { ...old, [region]: ids }
+      })
+      return
+    }
     const toIndex = grid
       .getAllLeafColumns()
-      .findIndex((column) => column.id === target)
-    grid.moveColumn(active.data.current.columnId, toIndex)
+      .findIndex((column) => column.id === to.columnId)
+    grid.moveColumn(from.columnId, toIndex)
   }
 
   const activeHeader = activeColumnId
@@ -112,7 +125,7 @@ export function DataGridDndContext({
         announcements,
         screenReaderInstructions: {
           draggable:
-            "To move a column, press space. Use the left and right arrow keys to choose its new place, then press space to drop it, or escape to cancel.",
+            "To move a column, focus its header and press space. Use the left and right arrow keys to choose its new place, then press space to drop it, or escape to cancel.",
         },
       }}
       onDragStart={onDragStart}
