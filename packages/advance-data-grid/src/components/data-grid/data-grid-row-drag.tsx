@@ -23,7 +23,14 @@ export interface DataGridRowDragHandleProps<
   row: GridRow<TData>
 }
 
-export function DataGridRowDragHandle<TData extends RowData = RowData>({
+/** Renders nothing for pinned rows, which keep their place. */
+export function DataGridRowDragHandle<TData extends RowData = RowData>(
+  props: DataGridRowDragHandleProps<TData>
+) {
+  return props.row.getIsPinned() ? null : <RowDragHandle {...props} />
+}
+
+function RowDragHandle<TData extends RowData = RowData>({
   row,
   className,
   style,

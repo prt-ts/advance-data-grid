@@ -10,7 +10,7 @@ import {
 } from "@prt-ts/advance-data-grid"
 import { useDataGrid } from "@prt-ts/advance-data-grid/headless"
 import { useState } from "react"
-import { expect, test } from "vitest"
+import { afterEach, expect, test } from "vitest"
 import { userEvent, type Locator } from "vitest/browser"
 import { render } from "vitest-browser-react"
 
@@ -82,6 +82,9 @@ function status() {
     .map((region) => region.textContent)
     .join(" ")
 }
+
+// dnd-kit swallows clicks for 50ms after a pointer drag; keep that out of the next test.
+afterEach(() => new Promise((resolve) => setTimeout(resolve, 60)))
 
 async function moveWithKeyboard(handle: Locator, ...arrows: string[]) {
   ;(handle.element() as HTMLElement).focus()
@@ -307,4 +310,27 @@ test("a header dropped on the Group Panel still groups when rows can be dragged,
   const handle = tree.getByRole("button", { name: "Move row Red Lamp" })
   await expect.element(handle).toBeDisabled()
   expect(moves).toEqual([])
+})
+
+test("pinned rows get no drag handle and the others still move among themselves", async () => {
+  const { grid, moves } = await renderHost({
+    initialState: { rowPinning: { top: ["a"], bottom: [] } },
+  })
+
+  await expect
+    .element(grid.getByRole("row", { name: /Red Lamp/ }))
+    .toBeVisible()
+  expect(
+    grid.getByRole("button", { name: "Move row Red Lamp" }).elements()
+  ).toHaveLength(0)
+
+  await moveWithKeyboard(
+    grid.getByRole("button", { name: "Move row Blue Desk" }),
+    "ArrowUp",
+    "ArrowUp"
+  )
+
+  await expect
+    .poll(() => moves)
+    .toEqual([{ rowId: "c", targetRowId: "b", fromIndex: 2, toIndex: 1 }])
 })
