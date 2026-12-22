@@ -1,4 +1,10 @@
 export { useDataGrid } from "@/headless/use-data-grid"
+export { useCellFlash } from "@/headless/use-cell-flash"
+export {
+  cellFlashFeature,
+  defaultCellFlashDuration,
+  type ColumnDef_CellFlash,
+} from "@/headless/cell-flash-feature"
 export {
   useDataGridVirtualizer,
   type DataGridVirtualizer,

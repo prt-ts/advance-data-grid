@@ -41,4 +41,10 @@ export const examples: readonly Example[] = [
     description:
       "Drag a header, or focus it and press space then the arrow keys, to move a column. The Order column is locked. Tick boxes to show and hide columns.",
   },
+  {
+    slug: "cell-flash",
+    title: "Cell flash",
+    description:
+      "Live prices tick every 400 ms. Changed cells flash, each column with its own timing.",
+  },
 ]
