@@ -6,6 +6,8 @@ import { defineConfig } from "vitest/config"
 const src = (path: string) =>
   fileURLToPath(new URL(`./src/${path}`, import.meta.url))
 
+const serverTests = "tests/formulas/**"
+
 export default defineConfig({
   plugins: [tailwindcss()],
   resolve: {
@@ -31,11 +33,38 @@ export default defineConfig({
     ],
   },
   test: {
-    browser: {
-      enabled: true,
-      headless: true,
-      provider: playwright(),
-      instances: [{ browser: "chromium" }],
-    },
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "browser",
+          include: ["tests/**/*.test.{ts,tsx}"],
+          exclude: ["tests/package/**", serverTests],
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            instances: [{ browser: "chromium" }],
+          },
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "server",
+          include: [`${serverTests}/*.test.ts`],
+          environment: "node",
+        },
+      },
+      {
+        test: {
+          name: "package",
+          include: ["tests/package/**/*.test.ts"],
+          environment: "node",
+          testTimeout: 60_000,
+          hookTimeout: 60_000,
+        },
+      },
+    ],
   },
 })
