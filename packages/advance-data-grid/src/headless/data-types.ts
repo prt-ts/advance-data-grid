@@ -7,6 +7,7 @@ export type BuiltInDataType =
   | "datetime"
   | "boolean"
   | "select"
+  | "sparkline"
 
 export type DataGridDataType = BuiltInDataType | (string & {})
 
@@ -26,6 +27,8 @@ export interface DataTypeDefinition {
   format: (value: unknown, context: DataTypeFormatContext) => string
   align?: "start" | "end"
   skeleton?: DataGridSkeletonKind
+  /** Default for the column's `enableSorting`; sortable when omitted. */
+  enableSorting?: boolean
 }
 
 export type DataTypeRegistry = Record<string, DataTypeDefinition>
@@ -87,6 +90,37 @@ function dateType(defaults: FormatOptions): DataTypeDefinition {
   }
 }
 
+const finiteValues = (values: unknown): number[] =>
+  Array.isArray(values)
+    ? values.filter(
+        (value): value is number =>
+          typeof value === "number" && Number.isFinite(value)
+      )
+    : []
+
+/** Text summary of a numeric series, e.g. "Trend of 3 values from 0 to 10, low 0, high 10". */
+export function summarizeSparkline(
+  values: unknown,
+  { locale, formatOptions }: Partial<DataTypeFormatContext> = {}
+): string {
+  const numbers = finiteValues(values)
+  const first = numbers[0]
+  const last = numbers[numbers.length - 1]
+  if (first === undefined || last === undefined) return "No trend values"
+  const options = formatOptions ?? {}
+  const format = (value: number) =>
+    cached(
+      "number",
+      locale,
+      options,
+      () => new Intl.NumberFormat(locale, options)
+    ).format(value)
+  const count = numbers.length === 1 ? "1 value" : `${numbers.length} values`
+  const low = numbers.reduce((a, b) => Math.min(a, b))
+  const high = numbers.reduce((a, b) => Math.max(a, b))
+  return `Trend of ${count} from ${format(first)} to ${format(last)}, low ${format(low)}, high ${format(high)}`
+}
+
 const asText = (value: unknown) => (isBlank(value) ? "" : String(value))
 
 export const builtInDataTypes: Record<BuiltInDataType, DataTypeDefinition> = {
@@ -101,4 +135,5 @@ export const builtInDataTypes: Record<BuiltInDataType, DataTypeDefinition> = {
     format: (value) => (isBlank(value) ? "" : value ? "Yes" : "No"),
   },
   select: { format: asText, skeleton: "badge" },
+  sparkline: { format: summarizeSparkline, enableSorting: false },
 }

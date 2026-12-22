@@ -1,16 +1,20 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import { useRef, type ComponentProps, type CSSProperties } from "react"
+import { useId, useRef, type ComponentProps, type CSSProperties } from "react"
 
 import type { DataGridInstance } from "@/headless/features"
-import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
+import type {
+  DataGridRowHeight,
+  DataGridVirtualizer,
+} from "@/headless/use-data-grid-virtualizer"
 import { useDataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import {
   GridContext,
   LayoutContext,
   type AnyDataGrid,
 } from "@/components/data-grid/data-grid-context"
+import { DataGridDndContext } from "@/components/data-grid/data-grid-dnd"
 import { emptyMessages } from "@/components/data-grid/data-grid-empty-state"
 import { cn } from "@/lib/utils"
 
@@ -19,13 +23,15 @@ export interface DataGridRootProps<TData extends RowData> extends Omit<
   "role"
 > {
   grid: DataGridInstance<TData, unknown>
-  rowHeight?: number
+  rowHeight?: DataGridRowHeight<TData>
+  estimatedRowHeight?: number
   headerHeight?: number
 }
 
 export function DataGridRoot<TData extends RowData>({
   grid,
   rowHeight,
+  estimatedRowHeight,
   headerHeight,
   className,
   style,
@@ -33,9 +39,11 @@ export function DataGridRoot<TData extends RowData>({
   ...props
 }: DataGridRootProps<TData>) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const dndId = useId()
   const layout = useDataGridVirtualizer(grid, {
     getScrollElement: () => scrollRef.current,
     rowHeight,
+    estimatedRowHeight,
     headerHeight,
   })
 
@@ -47,38 +55,50 @@ export function DataGridRoot<TData extends RowData>({
   return (
     <GridContext value={grid as unknown as AnyDataGrid}>
       <LayoutContext value={layout as unknown as DataGridVirtualizer<RowData>}>
-        <div
-          ref={scrollRef}
-          role="grid"
-          aria-rowcount={rowCount}
-          aria-busy={layout.loading || undefined}
-          aria-colcount={layout.columns.length}
-          tabIndex={0}
-          data-slot="data-grid"
-          className={cn(
-            "isolate rounded-lg border border-border bg-background text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-            className
-          )}
-          style={{ position: "relative", overflow: "auto", ...style }}
-          {...props}
-        >
+        <DataGridDndContext id={dndId} grid={grid as unknown as AnyDataGrid}>
           <div
-            style={{
-              position: "relative",
-              width: layout.totalWidth,
-              height: layout.totalHeight,
-            }}
+            ref={scrollRef}
+            role={grid.getIsTreeData() ? "treegrid" : "grid"}
+            aria-rowcount={rowCount}
+            aria-busy={layout.loading || undefined}
+            aria-colcount={layout.columns.length}
+            aria-describedby={
+              layout.columns.some((column) => column.getCanReorder())
+                ? dndId
+                : undefined
+            }
+            tabIndex={0}
+            data-slot="data-grid"
+            className={cn(
+              "isolate rounded-lg border border-border bg-background text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              className
+            )}
+            style={{ position: "relative", overflow: "auto", ...style }}
+            {...props}
           >
-            {children}
+            <div
+              style={{
+                position: "relative",
+                width: layout.totalWidth,
+                height: layout.totalHeight,
+              }}
+            >
+              {children}
+            </div>
           </div>
-        </div>
-        <div role="status" data-slot="data-grid-status" style={visuallyHidden}>
-          {layout.loading
-            ? "Loading rows"
-            : emptyReason
-              ? emptyMessages[emptyReason]
-              : ""}
-        </div>
+          <div
+            aria-live="polite"
+            aria-atomic
+            data-slot="data-grid-status"
+            style={visuallyHidden}
+          >
+            {layout.loading
+              ? "Loading rows"
+              : emptyReason
+                ? emptyMessages[emptyReason]
+                : ""}
+          </div>
+        </DataGridDndContext>
       </LayoutContext>
     </GridContext>
   )

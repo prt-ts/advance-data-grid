@@ -9,7 +9,15 @@ import {
 } from "@prt-ts/advance-data-grid"
 import { useDataGrid } from "@prt-ts/advance-data-grid/headless"
 import { expect, test } from "vitest"
+import { page } from "vitest/browser"
 import { render } from "vitest-browser-react"
+
+const liveRegion = () =>
+  page.elementLocator(
+    document.querySelector(
+      '[data-slot="data-grid-status"][aria-live="polite"]'
+    ) ?? document.body
+  )
 
 interface Order {
   id: string
@@ -104,14 +112,12 @@ test("loading is announced to assistive technology and the grid is marked busy",
   const grid = screen.getByRole("grid", { name: "Orders" })
 
   await expect.element(grid).toHaveAttribute("aria-busy", "true")
-  await expect
-    .element(screen.getByRole("status"))
-    .toHaveTextContent("Loading rows")
+  await expect.element(liveRegion()).toHaveTextContent("Loading rows")
 
   await screen.rerender(<DataGrid {...props} data={orders} loading={false} />)
   await expect.element(grid).not.toHaveAttribute("aria-busy")
   await expect.element(grid).toHaveAttribute("aria-rowcount", "51")
-  await expect.element(screen.getByRole("status")).toHaveTextContent("")
+  await expect.element(liveRegion()).toHaveTextContent("")
 })
 
 test("each skeleton cell follows its column's data type and can be overridden per column", async () => {

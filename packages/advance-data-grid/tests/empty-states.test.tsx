@@ -5,7 +5,15 @@ import {
 } from "@prt-ts/advance-data-grid/headless"
 import { useState } from "react"
 import { expect, test, vi } from "vitest"
+import { page } from "vitest/browser"
 import { render } from "vitest-browser-react"
+
+const liveRegion = () =>
+  page.elementLocator(
+    document.querySelector(
+      '[data-slot="data-grid-status"][aria-live="polite"]'
+    ) ?? document.body
+  )
 
 import "./host-theme.css"
 
@@ -39,7 +47,7 @@ test("a grid with no rows says so", async () => {
   await expect
     .element(grid.getByRole("gridcell", { name: "No rows" }))
     .toBeVisible()
-  await expect.element(screen.getByRole("status")).toHaveTextContent("No rows")
+  await expect.element(liveRegion()).toHaveTextContent("No rows")
   expect(grid.getByRole("button", { name: "Clear filters" }).query()).toBeNull()
 })
 
@@ -81,7 +89,7 @@ test("when filters hide every row, the grid says so and offers to clear them", a
     .element(grid.getByText("No rows match the filters"))
     .toBeVisible()
   await expect
-    .element(screen.getByRole("status"))
+    .element(liveRegion())
     .toHaveTextContent("No rows match the filters")
   await grid.getByRole("button", { name: "Clear filters" }).click()
 

@@ -1,11 +1,15 @@
 import {
   columnFilteringFeature,
-  createFilteredRowModel,
-  filterFns,
   columnPinningFeature,
+  columnOrderingFeature,
   columnSizingFeature,
+  columnVisibilityFeature,
   createColumnHelper,
+  createExpandedRowModel,
+  createFilteredRowModel,
   createSortedRowModel,
+  filterFns,
+  rowExpandingFeature,
   rowSortingFeature,
   sortFn_alphanumeric,
   sortFn_basic,
@@ -24,17 +28,22 @@ import {
   type TableState,
 } from "@tanstack/react-table"
 
+import { cellFlashFeature } from "@/headless/cell-flash-feature"
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
 import { loadingSkeletonFeature } from "@/headless/loading-skeleton-feature"
+import { columnReorderingFeature } from "@/headless/column-reordering-feature"
+import {
+  createTreeDataCoreRowModel,
+  treeDataFeature,
+} from "@/headless/tree-data-feature"
+import { columnTextWrapFeature } from "@/headless/column-text-wrap-feature"
 
 export const dataGridFeatures = tableFeatures({
-  columnFilteringFeature,
-  filteredRowModel: createFilteredRowModel(),
-  filterFns,
   columnSizingFeature,
   columnPinningFeature,
   columnDataTypeFeature,
   loadingSkeletonFeature,
+  columnTextWrapFeature,
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
   sortFns: {
@@ -43,6 +52,17 @@ export const dataGridFeatures = tableFeatures({
     datetime: sortFn_datetime,
     text: sortFn_text,
   },
+  columnOrderingFeature,
+  columnVisibilityFeature,
+  columnReorderingFeature,
+  cellFlashFeature,
+  columnFilteringFeature,
+  filteredRowModel: createFilteredRowModel(),
+  filterFns,
+  rowExpandingFeature,
+  expandedRowModel: createExpandedRowModel(),
+  treeDataFeature,
+  coreRowModel: createTreeDataCoreRowModel(),
 })
 
 export type DataGridFeatures = typeof dataGridFeatures
