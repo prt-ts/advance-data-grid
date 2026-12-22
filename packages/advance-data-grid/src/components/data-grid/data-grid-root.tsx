@@ -27,6 +27,7 @@ import {
 } from "@/components/data-grid/data-grid-context"
 import { DataGridDndContext } from "@/components/data-grid/data-grid-dnd"
 import { FocusContext, GridFocus } from "@/components/data-grid/data-grid-focus"
+import { DataGridSortAnnouncer } from "@/components/data-grid/data-grid-sort-announcer"
 import { cn } from "@/lib/utils"
 
 export interface DataGridRootProps<TData extends RowData> extends Omit<
@@ -151,18 +152,16 @@ export function DataGridRoot<TData extends RowData>({
     event: KeyboardEvent<HTMLDivElement>,
     header: Element
   ) => {
-    if (event.target !== header) return
-    if (event.key === "Enter" || event.key === " ") {
-      const sort = header.querySelector<HTMLElement>(
-        '[data-slot="data-grid-sort-button"]'
-      )
-      if (!sort) return
-      event.preventDefault()
-      sort.click()
-      return
-    }
     if (scrollRef.current?.querySelector("[data-dragging]")) return
     const index = Number(header.getAttribute("aria-colindex")) - 1
+    if (event.key === "Enter" || event.key === " ") {
+      // Sort with the key's modifiers (Shift/Ctrl/Cmd add columns).
+      const sort = layout.columns[index]?.getToggleSortingHandler()
+      if (event.target !== header || !sort) return
+      event.preventDefault()
+      sort(event)
+      return
+    }
     const move = anyGrid.getFocusMoveForKey(event)
     const last = layout.columns.length - 1
     const target =
@@ -307,6 +306,7 @@ export function DataGridRoot<TData extends RowData>({
                 {children}
               </div>
             </div>
+            <DataGridSortAnnouncer grid={anyGrid} />
           </DataGridDndContext>
         </FocusContext>
       </LayoutContext>

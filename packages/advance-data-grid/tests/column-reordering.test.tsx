@@ -74,8 +74,12 @@ test("a header can be moved from the keyboard and the grid redraws in the new or
     .element(grid.getByRole("row", { name: /Quiet Chair/ }))
     .toHaveTextContent("12Quiet Chair80")
   await expect
-    .poll(() => document.querySelector("[role=status]")?.textContent)
-    .toBe("Column Product moved to position 2 of 3.")
+    .poll(() =>
+      [...document.querySelectorAll("[role=status]")].map(
+        (status) => status.textContent
+      )
+    )
+    .toContain("Column Product moved to position 2 of 3.")
   await expect
     .element(grid)
     .toHaveAccessibleDescription(/To move a column, focus its header/)

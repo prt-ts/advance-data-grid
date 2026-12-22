@@ -36,6 +36,12 @@ export {
   type Column_ColumnTextWrap,
 } from "@/headless/column-text-wrap-feature"
 export {
+  isMultiSortModifierEvent,
+  multiSortModifierFeature,
+  type MultiSortModifier,
+  type TableOptions_MultiSortModifier,
+} from "@/headless/multi-sort-modifier-feature"
+export {
   builtInDataTypes,
   summarizeSparkline,
   type BuiltInDataType,

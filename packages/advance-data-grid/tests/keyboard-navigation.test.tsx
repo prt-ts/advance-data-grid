@@ -390,7 +390,7 @@ test("a layout built from the building blocks navigates the same way", async () 
   await expect.element(grid.getByRole("gridcell", { name: "5" })).toHaveFocus()
 })
 
-test("Arrow Up from the first row reaches the headers, where Enter sorts", async () => {
+test("Arrow Up from the first row reaches the headers, where Enter sorts and Ctrl/Cmd+Enter adds a sort", async () => {
   const screen = await renderProducts()
   const grid = screen.getByRole("grid", { name: "Products" })
   const cell = (name: string) => grid.getByRole("gridcell", { name })
@@ -404,6 +404,11 @@ test("Arrow Up from the first row reaches the headers, where Enter sorts", async
 
   await userEvent.keyboard("{ArrowRight}")
   await expect.element(header("Colour")).toHaveFocus()
+  await userEvent.keyboard("{ControlOrMeta>}{Enter}{/ControlOrMeta}")
+  await expect
+    .element(header("Colour"))
+    .toHaveAttribute("aria-sort", "ascending")
+  await expect.element(header("Name")).toHaveAttribute("aria-sort", "ascending")
   await userEvent.keyboard("{ArrowDown}")
   await expect.element(cell("Blue")).toHaveFocus()
   expect(tabStops(grid.element())).toEqual([cell("Blue").element()])
