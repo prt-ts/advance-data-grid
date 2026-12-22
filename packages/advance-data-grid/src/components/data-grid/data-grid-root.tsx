@@ -4,10 +4,12 @@ import type { RowData } from "@tanstack/react-table"
 import { useRef, type ComponentProps } from "react"
 
 import type { DataGridInstance } from "@/headless/features"
+import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import { useDataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import {
   GridContext,
   LayoutContext,
+  type AnyDataGrid,
 } from "@/components/data-grid/data-grid-context"
 import { cn } from "@/lib/utils"
 
@@ -15,7 +17,7 @@ export interface DataGridRootProps<TData extends RowData> extends Omit<
   ComponentProps<"div">,
   "role"
 > {
-  grid: DataGridInstance<TData, any>
+  grid: DataGridInstance<TData, unknown>
   rowHeight?: number
   headerHeight?: number
 }
@@ -37,8 +39,8 @@ export function DataGridRoot<TData extends RowData>({
   })
 
   return (
-    <GridContext value={grid as DataGridInstance<any, any>}>
-      <LayoutContext value={layout}>
+    <GridContext value={grid as unknown as AnyDataGrid}>
+      <LayoutContext value={layout as unknown as DataGridVirtualizer<RowData>}>
         <div
           ref={scrollRef}
           role="grid"

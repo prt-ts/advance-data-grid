@@ -44,6 +44,7 @@ export function useDataGridVirtualizer<TData extends RowData>(
   const headerRowCount = grid.getHeaderGroups().length
   const headerBlockHeight = headerHeight * headerRowCount
 
+  // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual returns mutable instances
   const rowVirtualizer = useVirtualizer<HTMLElement, Element>({
     count: rows.length,
     getScrollElement,

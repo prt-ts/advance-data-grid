@@ -37,6 +37,7 @@ export type DataGridInstance<
 
 export type DataGridColumnDef<
   TData extends RowData,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- columns mix value types
   TValue extends CellData = any,
 > = ColumnDef<DataGridFeatures, TData, TValue>
 

@@ -1,5 +1,6 @@
 "use client"
 
+import type { RowData } from "@tanstack/react-table"
 import type { ComponentProps, ReactNode } from "react"
 
 import type { GridCell, GridRow } from "@/headless/features"
@@ -10,23 +11,26 @@ import {
 import { DataGridCell } from "@/components/data-grid/data-grid-cell"
 import { cn } from "@/lib/utils"
 
-export interface DataGridRowProps extends Omit<
+export interface DataGridRowProps<TData extends RowData = RowData> extends Omit<
   ComponentProps<"div">,
   "children" | "role"
 > {
-  row: GridRow<any>
-  children?: (cell: GridCell<any>) => ReactNode
+  row: GridRow<TData>
+  children?: (cell: GridCell<TData>) => ReactNode
 }
 
-const renderCell = (cell: GridCell<any>) => <DataGridCell cell={cell} />
+const renderCell = (cell: GridCell<RowData>) => <DataGridCell cell={cell} />
 
-export function DataGridRow({
+export function DataGridRow<TData extends RowData = RowData>({
   row,
-  children = renderCell,
+  children,
   className,
   style,
   ...props
-}: DataGridRowProps) {
+}: DataGridRowProps<TData>) {
+  const render = (children ?? renderCell) as (
+    cell: GridCell<TData>
+  ) => ReactNode
   const position = useRowPosition("DataGridRow")
   const cells = row.getAllCellsByColumnId()
   const visible = position.columns.slice(
@@ -54,11 +58,11 @@ export function DataGridRow({
       {...props}
     >
       {visible.map((column, i) => {
-        const cell = cells[column.id]
+        const cell = cells[column.id] as GridCell<TData> | undefined
         if (!cell) return null
         return (
           <ColumnIndexContext key={cell.id} value={position.firstColumn + i}>
-            {children(cell)}
+            {render(cell)}
           </ColumnIndexContext>
         )
       })}

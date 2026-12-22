@@ -1,8 +1,9 @@
 "use client"
 
+import type { RowData } from "@tanstack/react-table"
 import { memo, useMemo, type ComponentProps, type ReactNode } from "react"
 
-import type { GridColumn, GridRow } from "@/headless/features"
+import type { GridRow } from "@/headless/features"
 import {
   RowPositionContext,
   useLayoutContext,
@@ -10,19 +11,19 @@ import {
 } from "@/components/data-grid/data-grid-context"
 import { DataGridRow } from "@/components/data-grid/data-grid-row"
 
-export interface DataGridBodyProps extends Omit<
-  ComponentProps<"div">,
-  "children" | "role"
-> {
-  children?: (row: GridRow<any>) => ReactNode
+export interface DataGridBodyProps<
+  TData extends RowData = RowData,
+> extends Omit<ComponentProps<"div">, "children" | "role"> {
+  children?: (row: GridRow<TData>) => ReactNode
 }
 
-const renderRow = (row: GridRow<any>) => <DataGridRow row={row} />
+const renderRow = (row: GridRow<RowData>) => <DataGridRow row={row} />
 
-export function DataGridBody({
-  children = renderRow,
+export function DataGridBody<TData extends RowData = RowData>({
+  children,
   ...props
-}: DataGridBodyProps) {
+}: DataGridBodyProps<TData>) {
+  const render = (children ?? renderRow) as RowSlotProps["render"]
   const layout = useLayoutContext("DataGridBody")
   const first = layout.virtualColumns[0]
   const last = layout.virtualColumns.at(-1)
@@ -36,7 +37,7 @@ export function DataGridBody({
           <RowSlot
             key={virtualRow.key}
             row={row}
-            render={children}
+            render={render}
             ariaRowIndex={layout.headerRowCount + virtualRow.index + 1}
             start={virtualRow.start}
             size={virtualRow.size}
@@ -52,8 +53,8 @@ export function DataGridBody({
 }
 
 interface RowSlotProps extends RowPosition {
-  row: GridRow<any>
-  render: (row: GridRow<any>) => ReactNode
+  row: GridRow<RowData>
+  render: (row: GridRow<RowData>) => ReactNode
 }
 
 const RowSlot = memo(function RowSlot({
@@ -72,7 +73,7 @@ const RowSlot = memo(function RowSlot({
       ariaRowIndex,
       start,
       size,
-      columns: columns as GridColumn<any>[],
+      columns,
       firstColumn,
       lastColumn,
       columnOffset,

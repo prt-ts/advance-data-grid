@@ -61,6 +61,7 @@ export interface Cell_ColumnDataType {
   getFormattedValue: () => string
 }
 
+/* eslint-disable @typescript-eslint/no-unused-vars -- merged interfaces repeat TanStack's type parameters */
 declare module "@tanstack/table-core" {
   interface Plugins {
     columnDataTypeFeature: TableFeature
@@ -94,13 +95,18 @@ declare module "@tanstack/table-core" {
     columnDataTypeFeature: Cell_ColumnDataType
   }
 }
+/* eslint-enable @typescript-eslint/no-unused-vars */
 
 type AnyDataTypeTable = {
   options: TableOptions_ColumnDataType
   getLocale: () => string | undefined
   getDataTypeDefinition: (name: DataGridDataType) => DataTypeDefinition
 }
-type AnyDataTypeColumnDef = ColumnDef_ColumnDataType<any, any, any>
+type AnyDataTypeColumnDef = ColumnDef_ColumnDataType<
+  TableFeatures,
+  RowData,
+  unknown
+>
 
 export const columnDataTypeFeature: TableFeature = {
   getDefaultColumnDef: () => ({

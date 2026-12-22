@@ -1,6 +1,6 @@
 "use client"
 
-import { flexRender } from "@tanstack/react-table"
+import { flexRender, type RowData } from "@tanstack/react-table"
 import type { ComponentProps, ReactNode } from "react"
 
 import type { GridHeader } from "@/headless/features"
@@ -12,26 +12,29 @@ import {
 } from "@/components/data-grid/data-grid-context"
 import { cn } from "@/lib/utils"
 
-export interface DataGridHeaderProps extends Omit<
-  ComponentProps<"div">,
-  "children" | "role"
-> {
-  children?: (header: GridHeader<any>) => ReactNode
+export interface DataGridHeaderProps<
+  TData extends RowData = RowData,
+> extends Omit<ComponentProps<"div">, "children" | "role"> {
+  children?: (header: GridHeader<TData>) => ReactNode
 }
 
-const renderHeaderCell = (header: GridHeader<any>) => (
+const renderHeaderCell = (header: GridHeader<RowData>) => (
   <DataGridHeaderCell header={header} />
 )
 
-export function DataGridHeader({
-  children = renderHeaderCell,
+export function DataGridHeader<TData extends RowData = RowData>({
+  children,
   className,
   style,
   ...props
-}: DataGridHeaderProps) {
+}: DataGridHeaderProps<TData>) {
+  const render = (children ?? renderHeaderCell) as (
+    header: GridHeader<TData>
+  ) => ReactNode
   const grid = useGridContext("DataGridHeader")
   const layout = useLayoutContext("DataGridHeader")
-  const leafHeaders = grid.getHeaderGroups().at(-1)?.headers ?? []
+  const leafHeaders = (grid.getHeaderGroups().at(-1)?.headers ??
+    []) as GridHeader<TData>[]
   const first = layout.virtualColumns[0]
   const last = layout.virtualColumns.at(-1)
 
@@ -62,7 +65,7 @@ export function DataGridHeader({
         {first && last
           ? leafHeaders.slice(first.index, last.index + 1).map((header, i) => (
               <ColumnIndexContext key={header.id} value={first.index + i}>
-                {children(header)}
+                {render(header)}
               </ColumnIndexContext>
             ))
           : null}
@@ -71,20 +74,19 @@ export function DataGridHeader({
   )
 }
 
-export interface DataGridHeaderCellProps extends Omit<
-  ComponentProps<"div">,
-  "role"
-> {
-  header: GridHeader<any>
+export interface DataGridHeaderCellProps<
+  TData extends RowData = RowData,
+> extends Omit<ComponentProps<"div">, "role"> {
+  header: GridHeader<TData>
 }
 
-export function DataGridHeaderCell({
+export function DataGridHeaderCell<TData extends RowData = RowData>({
   header,
   className,
   style,
   children,
   ...props
-}: DataGridHeaderCellProps) {
+}: DataGridHeaderCellProps<TData>) {
   const columnIndex = useColumnIndex("DataGridHeaderCell")
   const align = header.column.getDataTypeDefinition().align
   return (

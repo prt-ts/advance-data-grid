@@ -1,14 +1,15 @@
 "use client"
 
+import type { RowData } from "@tanstack/react-table"
 import { createContext, use } from "react"
 
 import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import type { DataGridInstance, GridColumn } from "@/headless/features"
 
-export const GridContext = createContext<DataGridInstance<any, any> | null>(
-  null
-)
-export const LayoutContext = createContext<DataGridVirtualizer<any> | null>(
+export type AnyDataGrid = DataGridInstance<RowData, unknown>
+
+export const GridContext = createContext<AnyDataGrid | null>(null)
+export const LayoutContext = createContext<DataGridVirtualizer<RowData> | null>(
   null
 )
 
@@ -16,7 +17,7 @@ export interface RowPosition {
   ariaRowIndex: number
   start: number
   size: number
-  columns: GridColumn<any>[]
+  columns: GridColumn<RowData>[]
   firstColumn: number
   lastColumn: number
   columnOffset: number
