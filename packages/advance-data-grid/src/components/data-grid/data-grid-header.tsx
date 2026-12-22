@@ -1,8 +1,14 @@
 "use client"
 
+import { useDndContext } from "@dnd-kit/core"
+import {
+  horizontalListSortingStrategy,
+  SortableContext,
+  useSortable,
+} from "@dnd-kit/sortable"
 import { flexRender, type RowData } from "@tanstack/react-table"
 import { ArrowDown, ArrowUp } from "lucide-react"
-import type { ComponentProps, ReactNode } from "react"
+import { useMemo, type ComponentProps, type ReactNode } from "react"
 
 import type { GridHeader } from "@/headless/features"
 import {
@@ -18,6 +24,10 @@ import {
   pinnedEdgeClass,
   renderColumnWindow,
 } from "@/components/data-grid/column-window"
+import {
+  isColumnDrag,
+  type ColumnDragData,
+} from "@/components/data-grid/data-grid-dnd"
 import { cn } from "@/lib/utils"
 
 export interface DataGridHeaderProps<
@@ -45,6 +55,10 @@ export function DataGridHeader<TData extends RowData = RowData>({
   const headersById = new Map(
     leafHeaders.map((header) => [header.column.id, header])
   )
+  const columnIds = useMemo(
+    () => layout.columns.map((column) => column.id),
+    [layout.columns]
+  )
 
   return (
     <div
@@ -69,19 +83,24 @@ export function DataGridHeader<TData extends RowData = RowData>({
           height: layout.headerHeight,
         }}
       >
-        {renderColumnWindow(
-          getColumnWindow(layout),
-          layout.columns,
-          (column, index) => {
-            const header = headersById.get(column.id)
-            if (!header) return null
-            return (
-              <ColumnIndexContext key={header.id} value={index}>
-                {render(header as GridHeader<TData>)}
-              </ColumnIndexContext>
-            )
-          }
-        )}
+        <SortableContext
+          items={columnIds}
+          strategy={horizontalListSortingStrategy}
+        >
+          {renderColumnWindow(
+            getColumnWindow(layout),
+            layout.columns,
+            (column, index) => {
+              const header = headersById.get(column.id)
+              if (!header) return null
+              return (
+                <ColumnIndexContext key={header.id} value={index}>
+                  {render(header as GridHeader<TData>)}
+                </ColumnIndexContext>
+              )
+            }
+          )}
+        </SortableContext>
       </div>
     </div>
   )
@@ -110,8 +129,39 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
     ? null
     : flexRender(column.columnDef.header, header.getContext())
   const pinned = column.getIsPinned()
+  const canReorder = column.getCanReorder()
+  const dragged = useDndContext().active?.data.current
+  const otherRegion = isColumnDrag(dragged) && dragged.pinned !== pinned
+  const {
+    setNodeRef,
+    setActivatorNodeRef,
+    listeners,
+    isDragging,
+    isOver,
+    activeIndex,
+    index,
+  } = useSortable({
+    id: column.id,
+    data: {
+      type: "column",
+      columnId: column.id,
+      pinned,
+    } satisfies ColumnDragData,
+    disabled: { draggable: !canReorder, droppable: !canReorder || otherRegion },
+  })
+  const dropPosition =
+    isOver && isColumnDrag(dragged) && activeIndex !== index
+      ? activeIndex < index
+        ? "after"
+        : "before"
+      : undefined
+
   return (
     <div
+      ref={(node) => {
+        setNodeRef(node)
+        setActivatorNodeRef(node)
+      }}
       role="columnheader"
       aria-colindex={columnIndex + 1}
       aria-sort={
@@ -126,22 +176,30 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
           ? `Sort order ${column.getSortIndex() + 1} of ${sortCount}`
           : undefined
       }
+      tabIndex={canReorder ? 0 : undefined}
       data-slot="data-grid-header-cell"
+      data-dragging={isDragging || undefined}
+      data-drop-position={dropPosition}
       data-pinned={pinned || undefined}
       data-pinned-edge={pinnedColumnEdge(column)}
       className={cn(
         "flex items-center overflow-hidden px-3",
         align === "end" && "justify-end text-end",
+        canReorder &&
+          "outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset",
+        isDragging && "opacity-50",
         pinned && "bg-muted",
         pinnedEdgeClass,
         className
       )}
       style={{
+        position: "relative",
         flex: "none",
         width: header.getSize(),
         ...pinnedColumnStyle(column),
         ...style,
       }}
+      {...(canReorder ? listeners : undefined)}
       {...props}
     >
       {children ??
@@ -179,6 +237,21 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
         ) : (
           label
         ))}
+      {dropPosition ? (
+        <span
+          aria-hidden
+          data-slot="data-grid-drop-indicator"
+          className="bg-primary"
+          style={{
+            position: "absolute",
+            top: 0,
+            bottom: 0,
+            width: 2,
+            [dropPosition === "after" ? "insetInlineEnd" : "insetInlineStart"]:
+              0,
+          }}
+        />
+      ) : null}
     </div>
   )
 }
