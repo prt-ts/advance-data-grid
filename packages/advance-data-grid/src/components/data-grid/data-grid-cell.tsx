@@ -13,6 +13,7 @@ import {
 import type { GridCell } from "@/headless/features"
 import { useCellFlash } from "@/headless/use-cell-flash"
 import {
+  cellPaddingInline,
   useColumnIndex,
   useGridContext,
 } from "@/components/data-grid/data-grid-context"
@@ -85,10 +86,11 @@ export function DataGridCell<TData extends RowData = RowData>({
       aria-colindex={columnIndex + 1}
       tabIndex={isTabStop ? 0 : -1}
       data-slot="data-grid-cell"
+      data-column-id={column.id}
       data-pinned={pinned || undefined}
       data-pinned-edge={pinnedColumnEdge(column)}
       className={cn(
-        "flex items-center overflow-hidden px-3 focus:outline-2 focus:-outline-offset-2 focus:outline-primary",
+        "flex items-center overflow-hidden focus:outline-2 focus:-outline-offset-2 focus:outline-primary",
         align === "end" && "justify-end text-end tabular-nums",
         wraps && "items-start py-2",
         pinned &&
@@ -99,6 +101,8 @@ export function DataGridCell<TData extends RowData = RowData>({
       style={{
         flex: "none",
         width: column.getSize(),
+        boxSizing: "border-box",
+        paddingInline: cellPaddingInline,
         whiteSpace: wraps ? "normal" : "nowrap",
         overflowWrap: wraps ? "anywhere" : undefined,
         ...pinnedColumnStyle(column),

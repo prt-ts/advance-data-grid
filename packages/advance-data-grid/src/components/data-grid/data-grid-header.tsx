@@ -12,11 +12,13 @@ import { useMemo, type ComponentProps, type ReactNode } from "react"
 
 import type { GridHeader } from "@/headless/features"
 import {
+  cellPaddingInline,
   ColumnIndexContext,
   useColumnIndex,
   useGridContext,
   useLayoutContext,
 } from "@/components/data-grid/data-grid-context"
+import { DataGridColumnResizeHandle } from "@/components/data-grid/data-grid-column-resize-handle"
 import {
   getColumnWindow,
   pinnedColumnEdge,
@@ -178,12 +180,13 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
       }
       tabIndex={-1}
       data-slot="data-grid-header-cell"
+      data-column-id={column.id}
       data-dragging={isDragging || undefined}
       data-drop-position={dropPosition}
       data-pinned={pinned || undefined}
       data-pinned-edge={pinnedColumnEdge(column)}
       className={cn(
-        "flex items-center overflow-hidden px-3 focus:outline-2 focus:-outline-offset-2 focus:outline-primary",
+        "flex items-center overflow-hidden focus:outline-2 focus:-outline-offset-2 focus:outline-primary",
         align === "end" && "justify-end text-end",
         isDragging && "opacity-50",
         pinned && "bg-muted",
@@ -194,6 +197,8 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
         position: "relative",
         flex: "none",
         width: header.getSize(),
+        boxSizing: "border-box",
+        paddingInline: cellPaddingInline,
         ...pinnedColumnStyle(column),
         ...style,
       }}
@@ -257,6 +262,7 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
           }}
         />
       ) : null}
+      <DataGridColumnResizeHandle header={header} />
     </div>
   )
 }

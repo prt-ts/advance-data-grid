@@ -8,6 +8,7 @@ import {
   useState,
   useSyncExternalStore,
   type ComponentProps,
+  type CSSProperties,
   type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
@@ -75,6 +76,7 @@ export function DataGridRoot<TData extends RowData>({
     headerHeight,
   })
 
+  const density = grid.getDensityMetrics()
   const anyGrid = grid as unknown as AnyDataGrid
   const selection = anyGrid.atoms.cellSelection
   useSyncExternalStore(
@@ -278,11 +280,19 @@ export function DataGridRoot<TData extends RowData>({
               }
               tabIndex={tabStopRendered ? -1 : 0}
               data-slot="data-grid"
+              data-density={anyGrid.getDensity()}
               className={cn(
                 "isolate rounded-lg border border-border bg-background text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                 className
               )}
-              style={{ position: "relative", overflow: "auto", ...style }}
+              style={
+                {
+                  position: "relative",
+                  overflow: "auto",
+                  "--data-grid-cell-padding-inline": `${density.cellPaddingInline}px`,
+                  ...style,
+                } as CSSProperties
+              }
               onKeyDown={handleKeyDown}
               onFocus={handleFocus}
               onBlur={handleBlur}
