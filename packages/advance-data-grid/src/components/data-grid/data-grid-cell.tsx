@@ -65,7 +65,8 @@ export function DataGridCell<TData extends RowData = RowData>({
       }}
       {...props}
     >
-      {children === undefined && cell.getIsTreeCell() ? (
+      {children === undefined &&
+      (cell.getIsTreeCell() || cell.getIsDetailToggleCell()) ? (
         <DataGridRowExpander row={cell.row}>{content}</DataGridRowExpander>
       ) : (
         content

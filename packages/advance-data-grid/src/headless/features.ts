@@ -35,6 +35,7 @@ import {
   treeDataFeature,
 } from "@/headless/tree-data-feature"
 import { columnTextWrapFeature } from "@/headless/column-text-wrap-feature"
+import { detailRowFeature } from "@/headless/detail-row-feature"
 
 export const dataGridFeatures = tableFeatures({
   columnSizingFeature,
@@ -57,6 +58,7 @@ export const dataGridFeatures = tableFeatures({
   filteredRowModel: createFilteredRowModel(),
   rowExpandingFeature,
   expandedRowModel: createExpandedRowModel(),
+  detailRowFeature,
   treeDataFeature,
   coreRowModel: createTreeDataCoreRowModel(),
 })

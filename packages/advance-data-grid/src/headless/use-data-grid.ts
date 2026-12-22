@@ -1,4 +1,5 @@
 import { useTable, type RowData } from "@tanstack/react-table"
+import { use, useEffect, useState } from "react"
 
 import {
   dataGridFeatures,
@@ -6,21 +7,34 @@ import {
   type DataGridOptions,
   type DataGridState,
 } from "@/headless/features"
+import { getDetailRowStateContext } from "@/headless/detail-row-state"
 
 export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
   options: DataGridOptions<TData>,
   selector?: (state: DataGridState) => TSelected
 ): DataGridInstance<TData, TSelected> {
   const treeData = Boolean(options.getSubRows ?? options.getDataPath)
-  return useTable(
+  // a Grid inside a Detail Row picks up the state it had when the row last closed
+  const detailRowState = use(getDetailRowStateContext())
+  const [slot] = useState(() => detailRowState?.claim())
+  const saved = slot === undefined ? undefined : detailRowState?.get(slot)
+  const grid = useTable(
     {
       // First click sorts ascending for every data type.
       sortDescFirst: false,
       // Tree Data filtering keeps the ancestors of matching rows.
       filterFromLeafRows: treeData,
       ...options,
+      initialState: saved
+        ? { ...options.initialState, ...saved }
+        : options.initialState,
       features: dataGridFeatures,
     },
     selector
   )
+  useEffect(() => {
+    if (!detailRowState || slot === undefined) return
+    return () => detailRowState.set(slot, grid.store.state)
+  }, [detailRowState, slot, grid])
+  return grid
 }

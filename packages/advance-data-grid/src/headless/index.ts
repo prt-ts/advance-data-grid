@@ -60,10 +60,19 @@ export {
   type TableOptions_TreeData,
 } from "@/headless/tree-data-feature"
 export {
+  detailRowFeature,
+  type Cell_DetailRow,
+  type DetailRowContext,
+  type Row_DetailRow,
+  type TableOptions_DetailRow,
+  type Table_DetailRow,
+} from "@/headless/detail-row-feature"
+export {
   functionalUpdate,
   type ColumnOrderState,
   type ColumnSort,
   type ColumnVisibilityState,
+  type ExpandedState,
   type SortingState,
   type Updater,
 } from "@tanstack/react-table"

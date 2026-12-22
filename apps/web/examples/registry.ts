@@ -59,4 +59,10 @@ export const examples: readonly Example[] = [
     description:
       "Fixed, per-row and measured row heights. The Body column wraps its text.",
   },
+  {
+    slug: "detail-rows",
+    title: "Detail Rows",
+    description:
+      "10,000 orders. Expand an order to see its lines in a nested Grid that keeps its own state.",
+  },
 ]

@@ -22,6 +22,10 @@ export {
   type DataGridCellProps,
 } from "@/components/data-grid/data-grid-cell"
 export {
+  DataGridDetailRow,
+  type DataGridDetailRowProps,
+} from "@/components/data-grid/data-grid-detail-row"
+export {
   DataGridRowExpander,
   type DataGridRowExpanderProps,
 } from "@/components/data-grid/data-grid-row-expander"
