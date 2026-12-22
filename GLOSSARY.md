@@ -70,6 +70,10 @@ _Avoid_: Sub-row, child grid, master-detail row
 
 ### Selection and editing
 
+**Focused Cell**:
+The one cell that takes keyboard input and is in the tab order. Keys move it, and a Cell Range starts from it.
+_Avoid_: Active cell, current cell, cursor
+
 **Cell Range**:
 A rectangular block of cells selected together. It is the unit for copying, pasting, filling and charting.
 _Avoid_: Selection, block, area

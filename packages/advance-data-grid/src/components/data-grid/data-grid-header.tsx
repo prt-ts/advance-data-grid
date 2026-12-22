@@ -181,7 +181,7 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
           ? `Sort order ${column.getSortIndex() + 1} of ${sortCount}`
           : undefined
       }
-      tabIndex={canReorder ? 0 : undefined}
+      tabIndex={-1}
       data-slot="data-grid-header-cell"
       data-column-id={column.id}
       data-dragging={isDragging || undefined}
@@ -191,10 +191,8 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
       data-filtered={column.getIsFiltered() || undefined}
       aria-labelledby={ownContent ? labelId : undefined}
       className={cn(
-        "flex items-center gap-1 overflow-hidden",
+        "flex items-center gap-1 overflow-hidden focus:outline-2 focus:-outline-offset-2 focus:outline-primary",
         align === "end" && "justify-end text-end",
-        canReorder &&
-          "outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset",
         isDragging && "opacity-50",
         pinned && "bg-muted",
         pinnedEdgeClass,
@@ -216,9 +214,10 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
         (column.getCanSort() ? (
           <button
             type="button"
+            tabIndex={-1}
             data-slot="data-grid-sort-button"
             className={cn(
-              "flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-primary",
               align === "end" && "flex-row-reverse"
             )}
             onClick={column.getToggleSortingHandler()}

@@ -2,7 +2,7 @@
 
 import type { RowData } from "@tanstack/react-table"
 import { FunnelIcon, ListFilterIcon } from "lucide-react"
-import type { ReactNode } from "react"
+import { useRef, type ReactNode } from "react"
 
 import type { GridColumn, GridHeader } from "@/headless/features"
 import { DataGridConditionFilter } from "@/components/data-grid/data-grid-condition-filter"
@@ -36,11 +36,15 @@ export function DataGridHeaderFilter<TData extends RowData = RowData>({
   const label = `Filter ${columnLabel(column)}`
   const filtered = column.getIsFiltered()
   const Icon = filtered ? FunnelIcon : ListFilterIcon
+  const trigger = useRef<HTMLButtonElement>(null)
   return (
     <Popover>
       <PopoverTrigger
         render={
           <Button
+            ref={trigger}
+            // Out of the tab order: Alt+ArrowDown on the focused header opens it.
+            tabIndex={-1}
             variant="ghost"
             size="icon-xs"
             aria-label={filtered ? `${label} (filtered)` : label}
@@ -59,6 +63,11 @@ export function DataGridHeaderFilter<TData extends RowData = RowData>({
         aria-label={label}
         align="start"
         className="w-64 p-3"
+        finalFocus={(closeType) =>
+          (closeType === "keyboard" &&
+            trigger.current?.closest<HTMLElement>('[role="columnheader"]')) ||
+          true
+        }
         onPointerDown={(event) => event.stopPropagation()}
       >
         {children ?? <DataGridConditionFilter column={column} />}

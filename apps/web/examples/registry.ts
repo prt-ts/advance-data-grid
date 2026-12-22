@@ -89,4 +89,10 @@ export const examples: readonly Example[] = [
     description:
       "Filter each column with conditions that suit its data type, join two with AND or OR, or search every column at once.",
   },
+  {
+    slug: "keyboard-navigation",
+    title: "Keyboard navigation",
+    description:
+      "Move through 100,000 orders with Excel's keys. One cell is in the tab order and focus follows it as it scrolls.",
+  },
 ]

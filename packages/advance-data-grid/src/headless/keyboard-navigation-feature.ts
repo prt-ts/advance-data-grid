@@ -1,0 +1,306 @@
+import {
+  assignTableAPIs,
+  type Cell,
+  type Column,
+  type Row,
+  type RowData,
+  type TableFeature,
+  type TableFeatures,
+} from "@tanstack/react-table"
+
+/** Where a key press moves the Focused Cell. `data*` moves jump like Excel's Ctrl+arrow. */
+export type FocusMove =
+  | "up"
+  | "down"
+  | "left"
+  | "right"
+  | "next"
+  | "previous"
+  | "rowStart"
+  | "rowEnd"
+  | "gridStart"
+  | "gridEnd"
+  | "pageUp"
+  | "pageDown"
+  | "dataUp"
+  | "dataDown"
+  | "dataLeft"
+  | "dataRight"
+
+export interface FocusKeyEvent {
+  key: string
+  shiftKey: boolean
+  ctrlKey: boolean
+  metaKey: boolean
+  altKey: boolean
+}
+
+export interface FocusPosition<
+  TFeatures extends TableFeatures,
+  TData extends RowData,
+> {
+  /** Index in the rows in display order: top pinned, centre, bottom pinned. */
+  rowIndex: number
+  /** Index in the visible leaf columns, in display order. */
+  columnIndex: number
+  cell: Cell<TFeatures, TData, unknown>
+}
+
+export interface FocusMoveOptions {
+  /** Rows moved by Page Up and Page Down; 10 when omitted. */
+  pageSize?: number
+}
+
+export interface Table_KeyboardNavigation<
+  TFeatures extends TableFeatures,
+  TData extends RowData,
+> {
+  /** The Focused Cell, or the first cell when none is focused or it is no longer shown. */
+  getFocusPosition: () => FocusPosition<TFeatures, TData> | undefined
+  /** Moves the Focused Cell; `undefined` when the move would leave the row (Tab at its end). */
+  moveFocus: (
+    move: FocusMove,
+    options?: FocusMoveOptions
+  ) => FocusPosition<TFeatures, TData> | undefined
+  /** The move a key press stands for, or `undefined` when the Grid ignores the key. */
+  getFocusMoveForKey: (event: FocusKeyEvent) => FocusMove | undefined
+}
+
+declare module "@tanstack/table-core" {
+  interface Plugins {
+    keyboardNavigationFeature: TableFeature
+  }
+  interface Table_FeatureMap<
+    TFeatures extends TableFeatures,
+    TData extends RowData,
+  > {
+    keyboardNavigationFeature: Table_KeyboardNavigation<TFeatures, TData>
+  }
+}
+
+type AnyCell = Cell<TableFeatures, RowData, unknown>
+type AnyRow = Row<TableFeatures, RowData>
+type AnyColumn = Column<TableFeatures, RowData, unknown>
+type AnyPosition = FocusPosition<TableFeatures, RowData>
+
+type NavigationTable = {
+  getRowModel: () => { rows: AnyRow[] }
+  getTopRows?: () => AnyRow[]
+  getCenterRows?: () => AnyRow[]
+  getBottomRows?: () => AnyRow[]
+  getAllLeafColumns: () => AnyColumn[]
+  getVisibleLeafColumns?: () => AnyColumn[]
+  getCellSelectionColumnIndexes: () => Record<string, number>
+  getFocusedCell: () => AnyCell | undefined
+  setFocusedCell: (rowId: string, columnId: string) => void
+}
+
+function getColumns(table: NavigationTable) {
+  const indexes = table.getCellSelectionColumnIndexes()
+  const columns = (
+    table.getVisibleLeafColumns?.() ?? table.getAllLeafColumns()
+  ).filter((column) => indexes[column.id] !== undefined)
+  return columns.sort((a, b) => indexes[a.id]! - indexes[b.id]!)
+}
+
+// Display order, as the Grid draws them: pinned top rows, centre rows, pinned bottom rows.
+const displayRows = new WeakMap<
+  NavigationTable,
+  { top: AnyRow[]; center: AnyRow[]; bottom: AnyRow[]; rows: AnyRow[] }
+>()
+
+function getRows(table: NavigationTable) {
+  const center = table.getCenterRows?.() ?? table.getRowModel().rows
+  const top = table.getTopRows?.() ?? []
+  const bottom = table.getBottomRows?.() ?? []
+  if (!top.length && !bottom.length) return center
+  const cached = displayRows.get(table)
+  if (
+    cached?.top === top &&
+    cached.center === center &&
+    cached.bottom === bottom
+  ) {
+    return cached.rows
+  }
+  const rows = [...top, ...center, ...bottom]
+  displayRows.set(table, { top, center, bottom, rows })
+  return rows
+}
+
+function rowIndexOf(rows: AnyRow[], row: AnyRow) {
+  const index = row.getDisplayIndex()
+  if (rows[index]?.id === row.id) return index
+  return rows.findIndex((candidate) => candidate.id === row.id)
+}
+
+function positionAt(
+  rows: AnyRow[],
+  columns: AnyColumn[],
+  rowIndex: number,
+  columnIndex: number
+): AnyPosition | undefined {
+  const row = rows[rowIndex]
+  const column = columns[columnIndex]
+  const cell =
+    row && column ? row.getAllCellsByColumnId()[column.id] : undefined
+  return cell ? { rowIndex, columnIndex, cell } : undefined
+}
+
+function getFocusPosition(table: NavigationTable): AnyPosition | undefined {
+  const rows = getRows(table)
+  const columns = getColumns(table)
+  const focused = table.getFocusedCell()
+  if (focused) {
+    const rowIndex = rowIndexOf(rows, focused.row)
+    const columnIndex = columns.findIndex(
+      (column) => column.id === focused.column.id
+    )
+    if (rowIndex >= 0 && columnIndex >= 0) {
+      return positionAt(rows, columns, rowIndex, columnIndex)
+    }
+  }
+  return positionAt(rows, columns, 0, 0)
+}
+
+const isEmpty = (value: unknown) =>
+  value === null || value === undefined || value === ""
+
+// Excel's Ctrl+arrow: to the end of a run of filled cells, else to the next filled cell, else to the edge.
+function dataJump(
+  from: number,
+  step: 1 | -1,
+  count: number,
+  emptyAt: (index: number) => boolean
+) {
+  const inRange = (index: number) => index >= 0 && index < count
+  let index = from + step
+  if (!inRange(index)) return from
+  if (!emptyAt(from) && !emptyAt(index)) {
+    while (inRange(index + step) && !emptyAt(index + step)) index += step
+    return index
+  }
+  while (inRange(index + step) && emptyAt(index)) index += step
+  return index
+}
+
+function moveFocus(
+  table: NavigationTable,
+  move: FocusMove,
+  options: FocusMoveOptions = {}
+): AnyPosition | undefined {
+  const current = getFocusPosition(table)
+  if (!current) return undefined
+  const rows = getRows(table)
+  const columns = getColumns(table)
+  const lastRow = rows.length - 1
+  const lastColumn = columns.length - 1
+  const pageSize = Math.max(1, options.pageSize ?? 10)
+  let { rowIndex, columnIndex } = current
+
+  const rowEmpty = (index: number) =>
+    isEmpty(rows[index]?.getValue(columns[columnIndex]!.id))
+  const columnEmpty = (index: number) =>
+    isEmpty(rows[rowIndex]!.getValue(columns[index]!.id))
+
+  switch (move) {
+    case "up":
+      rowIndex = Math.max(0, rowIndex - 1)
+      break
+    case "down":
+      rowIndex = Math.min(lastRow, rowIndex + 1)
+      break
+    case "left":
+      columnIndex = Math.max(0, columnIndex - 1)
+      break
+    case "right":
+      columnIndex = Math.min(lastColumn, columnIndex + 1)
+      break
+    case "next":
+      if (columnIndex === lastColumn) return undefined
+      columnIndex += 1
+      break
+    case "previous":
+      if (columnIndex === 0) return undefined
+      columnIndex -= 1
+      break
+    case "rowStart":
+      columnIndex = 0
+      break
+    case "rowEnd":
+      columnIndex = lastColumn
+      break
+    case "gridStart":
+      rowIndex = 0
+      columnIndex = 0
+      break
+    case "gridEnd":
+      rowIndex = lastRow
+      columnIndex = lastColumn
+      break
+    case "pageUp":
+      rowIndex = Math.max(0, rowIndex - pageSize)
+      break
+    case "pageDown":
+      rowIndex = Math.min(lastRow, rowIndex + pageSize)
+      break
+    case "dataUp":
+      rowIndex = dataJump(rowIndex, -1, rows.length, rowEmpty)
+      break
+    case "dataDown":
+      rowIndex = dataJump(rowIndex, 1, rows.length, rowEmpty)
+      break
+    case "dataLeft":
+      columnIndex = dataJump(columnIndex, -1, columns.length, columnEmpty)
+      break
+    case "dataRight":
+      columnIndex = dataJump(columnIndex, 1, columns.length, columnEmpty)
+      break
+  }
+
+  const next = positionAt(rows, columns, rowIndex, columnIndex)
+  if (!next) return undefined
+  table.setFocusedCell(next.cell.row.id, next.cell.column.id)
+  return next
+}
+
+const arrowMoves: Record<string, [FocusMove, FocusMove]> = {
+  ArrowUp: ["up", "dataUp"],
+  ArrowDown: ["down", "dataDown"],
+  ArrowLeft: ["left", "dataLeft"],
+  ArrowRight: ["right", "dataRight"],
+  Home: ["rowStart", "gridStart"],
+  End: ["rowEnd", "gridEnd"],
+}
+
+function getFocusMoveForKey(event: FocusKeyEvent): FocusMove | undefined {
+  const primary = event.ctrlKey || event.metaKey
+  if (event.altKey) return undefined
+  if (event.key === "Tab") {
+    if (primary) return undefined
+    return event.shiftKey ? "previous" : "next"
+  }
+  // Shift+keys extend Cell Ranges.
+  if (event.shiftKey) return undefined
+  const moves = arrowMoves[event.key]
+  if (moves) return moves[primary ? 1 : 0]
+  if (primary) return undefined
+  if (event.key === "PageUp") return "pageUp"
+  if (event.key === "PageDown") return "pageDown"
+  return undefined
+}
+
+export const keyboardNavigationFeature: TableFeature = {
+  constructTableAPIs: (table) => {
+    const navigation = table as unknown as NavigationTable
+    assignTableAPIs("keyboardNavigationFeature", table, {
+      table_getFocusPosition: { fn: () => getFocusPosition(navigation) },
+      table_moveFocus: {
+        fn: (move: FocusMove, options?: FocusMoveOptions) =>
+          moveFocus(navigation, move, options),
+      },
+      table_getFocusMoveForKey: {
+        fn: (event: FocusKeyEvent) => getFocusMoveForKey(event),
+      },
+    })
+  },
+}

@@ -45,6 +45,7 @@ export function DataGridRowExpander<TData extends RowData = RowData>({
         <Button
           variant="ghost"
           size="icon-xs"
+          tabIndex={-1}
           aria-label={expanded ? "Collapse" : "Expand"}
           data-expanded={expanded || undefined}
           onClick={row.getToggleExpandedHandler()}

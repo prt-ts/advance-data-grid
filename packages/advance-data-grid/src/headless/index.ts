@@ -130,3 +130,11 @@ export {
   quickSearchFeature,
   quickSearchFilterFn,
 } from "@/headless/quick-search-feature"
+export {
+  keyboardNavigationFeature,
+  type FocusKeyEvent,
+  type FocusMove,
+  type FocusMoveOptions,
+  type FocusPosition,
+  type Table_KeyboardNavigation,
+} from "@/headless/keyboard-navigation-feature"

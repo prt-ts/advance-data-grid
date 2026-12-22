@@ -248,7 +248,7 @@ test("a locked column can't be moved and keeps its place when others move", asyn
   const grid = screen.getByRole("grid", { name: "Orders" })
   const product = grid.getByRole("columnheader", { name: "Product" })
 
-  await expect.element(product).not.toHaveAttribute("tabindex")
+  await expect.element(product).not.toHaveAttribute("tabindex", "0")
   await moveWithKeyboard(
     grid.getByRole("columnheader", { name: "Quantity" }),
     "ArrowLeft"
@@ -267,7 +267,7 @@ test("reordering can be turned off for the whole grid", async () => {
   const { grid } = await renderOrders({ enableColumnReordering: false })
 
   for (const header of grid.getByRole("columnheader").elements()) {
-    expect(header.hasAttribute("tabindex")).toBe(false)
+    expect(header.getAttribute("tabindex")).not.toBe("0")
   }
   await moveWithKeyboard(
     grid.getByRole("columnheader", { name: "Price" }),
