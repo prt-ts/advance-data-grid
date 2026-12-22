@@ -10,7 +10,8 @@
     "typecheck": "turbo typecheck",
     "test": "turbo test",
     "changeset": "changeset",
-    "release": "turbo build --filter=@prt-ts/advance-data-grid && changeset publish"
+    "release": "turbo build --filter=@prt-ts/advance-data-grid && changeset publish",
+    "version-packages": "changeset version && npm install --package-lock-only"
   },
   "devDependencies": {
     "@changesets/cli": "^3.2.0",

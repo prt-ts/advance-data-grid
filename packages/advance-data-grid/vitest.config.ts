@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url"
 import { playwright } from "@vitest/browser-playwright"
-import { configDefaults, defineConfig } from "vitest/config"
+import { defineConfig } from "vitest/config"
 
 const src = (path: string) =>
   fileURLToPath(new URL(`./src/${path}`, import.meta.url))
@@ -24,7 +24,8 @@ export default defineConfig({
         extends: true,
         test: {
           name: "browser",
-          exclude: [...configDefaults.exclude, serverTests],
+          include: ["tests/**/*.test.{ts,tsx}"],
+          exclude: ["tests/package/**", serverTests],
           browser: {
             enabled: true,
             headless: true,
@@ -39,6 +40,15 @@ export default defineConfig({
           name: "server",
           include: [`${serverTests}/*.test.ts`],
           environment: "node",
+        },
+      },
+      {
+        test: {
+          name: "package",
+          include: ["tests/package/**/*.test.ts"],
+          environment: "node",
+          testTimeout: 60_000,
+          hookTimeout: 60_000,
         },
       },
     ],

@@ -1,0 +1,79 @@
+import { execFileSync } from "node:child_process"
+import { mkdirSync, readFileSync, renameSync, rmSync } from "node:fs"
+import { fileURLToPath } from "node:url"
+import { beforeAll, expect, test } from "vitest"
+
+const packageDir = fileURLToPath(new URL("../..", import.meta.url))
+const consumerDir = fileURLToPath(
+  new URL("../../node_modules/.cache/packed-package/", import.meta.url)
+)
+const installedDir = `${consumerDir}node_modules/@prt-ts/advance-data-grid`
+
+const entryPoints = ["", "/headless", "/excel", "/charts", "/formulas"]
+
+let packedFiles: string[] = []
+
+const importInConsumer = (script: string) =>
+  execFileSync("node", ["--input-type=module", "-e", script], {
+    cwd: consumerDir,
+    encoding: "utf8",
+  })
+
+beforeAll(() => {
+  rmSync(consumerDir, { recursive: true, force: true })
+  mkdirSync(`${consumerDir}node_modules/@prt-ts`, { recursive: true })
+  const [packed] = JSON.parse(
+    execFileSync("npm", ["pack", "--json", "--pack-destination", consumerDir], {
+      cwd: packageDir,
+      encoding: "utf8",
+    })
+  )
+  packedFiles = packed.files.map((file: { path: string }) => file.path)
+  execFileSync("tar", ["-xzf", packed.filename], { cwd: consumerDir })
+  renameSync(`${consumerDir}package`, installedDir)
+})
+
+test("the published package contains only the built output", () => {
+  const outsideDist = packedFiles.filter(
+    (path) =>
+      !path.startsWith("dist/") &&
+      !["package.json", "README.md", "LICENSE"].includes(path)
+  )
+
+  expect(outsideDist).toEqual([])
+  expect(packedFiles).toContain("dist/index.js")
+})
+
+test("every entry point imports by package name and ships its types", () => {
+  const exported = JSON.parse(
+    importInConsumer(`
+      const names = ${JSON.stringify(entryPoints)}
+      const modules = await Promise.all(
+        names.map((name) => import("@prt-ts/advance-data-grid" + name))
+      )
+      console.log(JSON.stringify(modules.map((m) => Object.keys(m))))
+    `)
+  )
+
+  expect(exported[0]).toContain("DataGrid")
+  for (const entry of [
+    "dist/index",
+    "dist/headless/index",
+    "dist/excel/index",
+    "dist/charts/index",
+    "dist/formulas/index",
+  ]) {
+    expect(packedFiles).toContain(`${entry}.d.ts`)
+  }
+})
+
+test("theme.css resolves by package name and defines the shadcn tokens", () => {
+  const themePath = importInConsumer(
+    `console.log(new URL(import.meta.resolve("@prt-ts/advance-data-grid/theme.css")).pathname)`
+  ).trim()
+
+  expect(themePath.startsWith(installedDir)).toBe(true)
+  const theme = readFileSync(themePath, "utf8")
+  expect(theme).toContain("--background:")
+  expect(theme).toContain("--primary:")
+})
