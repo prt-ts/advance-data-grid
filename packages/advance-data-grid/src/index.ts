@@ -18,6 +18,10 @@ export {
   type DataGridRowProps,
 } from "@/components/data-grid/data-grid-row"
 export {
+  DataGridColumnResizeHandle,
+  type DataGridColumnResizeHandleProps,
+} from "@/components/data-grid/data-grid-column-resize-handle"
+export {
   DataGridCell,
   type DataGridCellProps,
 } from "@/components/data-grid/data-grid-cell"

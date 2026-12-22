@@ -3,7 +3,7 @@
 import type { RowData } from "@tanstack/react-table"
 import { memo, useMemo, type ComponentProps, type ReactNode } from "react"
 
-import type { GridRow } from "@/headless/features"
+import type { GridColumn, GridRow } from "@/headless/features"
 import type { PinnedRowsLayout } from "@/headless/use-data-grid-virtualizer"
 import {
   RowPositionContext,
@@ -11,7 +11,10 @@ import {
   type RowPosition,
 } from "@/components/data-grid/data-grid-context"
 import { DataGridRow } from "@/components/data-grid/data-grid-row"
-import { getColumnWindow } from "@/components/data-grid/column-window"
+import {
+  getColumnWindow,
+  type ColumnWindow,
+} from "@/components/data-grid/column-window"
 
 export interface DataGridBodyProps<
   TData extends RowData = RowData,
@@ -28,9 +31,11 @@ export function DataGridBody<TData extends RowData = RowData>({
 }: DataGridBodyProps<TData>) {
   const render = (children ?? renderRow) as RowSlotProps["render"]
   const layout = useLayoutContext("DataGridBody")
+  const window = getColumnWindow(layout)
   const columnWindow = {
     columns: layout.columns,
-    ...getColumnWindow(layout),
+    ...window,
+    columnSizes: renderedColumnSizes(window, layout.columns),
   }
   const measureElement = layout.measureRows
     ? layout.rowVirtualizer.measureElement
@@ -127,10 +132,24 @@ export function DataGridBody<TData extends RowData = RowData>({
   )
 }
 
+function renderedColumnSizes(
+  window: ColumnWindow,
+  columns: GridColumn<RowData>[]
+) {
+  const sizes: number[] = []
+  const at = (index: number) => sizes.push(columns[index]?.getSize() ?? 0)
+  for (let i = 0; i < window.startCount; i++) at(i)
+  for (let i = window.firstCenter; i <= window.lastCenter; i++) at(i)
+  for (let i = columns.length - window.endCount; i < columns.length; i++) at(i)
+  return sizes.join()
+}
+
 interface RowSlotProps extends RowPosition {
   row: GridRow<RowData>
   expanded: boolean
   render: (row: GridRow<RowData>) => ReactNode
+  // re-renders the row when a visible column is resized
+  columnSizes: string
 }
 
 const RowSlot = memo(function RowSlot({
