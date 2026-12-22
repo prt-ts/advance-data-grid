@@ -357,7 +357,9 @@ test("sort changes are announced from the text table", async () => {
   const announcement = () =>
     document.querySelector("[data-slot=data-grid-sort-announcer]")?.textContent
   const sortButton = (name: string) =>
-    grid.getByRole("columnheader", { name }).getByRole("button")
+    grid
+      .getByRole("columnheader", { name })
+      .getByRole("button", { name, exact: true })
 
   await sortButton("Region").click()
   await sortButton("Amount").click({ modifiers: ["Shift"] })

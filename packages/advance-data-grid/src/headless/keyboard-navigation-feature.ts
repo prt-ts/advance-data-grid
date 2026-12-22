@@ -62,7 +62,7 @@ export interface Table_KeyboardNavigation<
     move: FocusMove,
     options?: FocusMoveOptions
   ) => FocusPosition<TFeatures, TData> | undefined
-  /** The move a key press stands for, or `undefined` when the Grid ignores the key. */
+  /** The move a key press stands for, or `undefined` when the Grid ignores the key. ArrowLeft/ArrowRight swap in RTL. */
   getFocusMoveForKey: (event: FocusKeyEvent) => FocusMove | undefined
 }
 
@@ -93,6 +93,16 @@ type NavigationTable = {
   getCellSelectionColumnIndexes: () => Record<string, number>
   getFocusedCell: () => AnyCell | undefined
   setFocusedCell: (rowId: string, columnId: string) => void
+  getCellSelectionMergeBounds?: () => MergeBounds[]
+  getDirection?: () => "ltr" | "rtl"
+}
+
+// Row indexes are display indexes (`row.getDisplayIndex()`); columns are cell selection column indexes.
+interface MergeBounds {
+  minRowIndex: number
+  maxRowIndex: number
+  minColumnIndex: number
+  maxColumnIndex: number
 }
 
 function getColumns(table: NavigationTable) {
@@ -197,6 +207,38 @@ function moveFocus(
   const pageSize = Math.max(1, options.pageSize ?? 10)
   let { rowIndex, columnIndex } = current
 
+  // A merged cell is one stop: leave it from its far edge, land on its top-left anchor.
+  const merges = table.getCellSelectionMergeBounds?.() ?? []
+  const displayIndexOf = (index: number) =>
+    rows[index]?.getDisplayIndex() ?? -1
+  const rowIndexAt = (displayIndex: number) =>
+    displayIndexOf(displayIndex) === displayIndex
+      ? displayIndex
+      : rows.findIndex((row) => row.getDisplayIndex() === displayIndex)
+  const mergeAt = (row: number, column: number) => {
+    const display = displayIndexOf(row)
+    return merges.find(
+      (merge) =>
+        display >= merge.minRowIndex &&
+        display <= merge.maxRowIndex &&
+        column >= merge.minColumnIndex &&
+        column <= merge.maxColumnIndex
+    )
+  }
+  const from = merges.length ? mergeAt(rowIndex, columnIndex) : undefined
+  if (from) {
+    if (move === "down" || move === "pageDown") {
+      rowIndex = Math.max(rowIndex, rowIndexAt(from.maxRowIndex))
+    } else if (move === "up" || move === "pageUp") {
+      const top = rowIndexAt(from.minRowIndex)
+      if (top >= 0) rowIndex = top
+    } else if (move === "right" || move === "next") {
+      columnIndex = from.maxColumnIndex
+    } else if (move === "left" || move === "previous") {
+      columnIndex = from.minColumnIndex
+    }
+  }
+
   const rowEmpty = (index: number) =>
     isEmpty(rows[index]?.getValue(columns[columnIndex]!.id))
   const columnEmpty = (index: number) =>
@@ -257,6 +299,13 @@ function moveFocus(
       break
   }
 
+  const to = merges.length ? mergeAt(rowIndex, columnIndex) : undefined
+  if (to) {
+    const anchorRow = rowIndexAt(to.minRowIndex)
+    if (anchorRow >= 0) rowIndex = anchorRow
+    columnIndex = to.minColumnIndex
+  }
+
   const next = positionAt(rows, columns, rowIndex, columnIndex)
   if (!next) return undefined
   table.setFocusedCell(next.cell.row.id, next.cell.column.id)
@@ -272,7 +321,15 @@ const arrowMoves: Record<string, [FocusMove, FocusMove]> = {
   End: ["rowEnd", "gridEnd"],
 }
 
-function getFocusMoveForKey(event: FocusKeyEvent): FocusMove | undefined {
+const rtlKeys: Record<string, string> = {
+  ArrowLeft: "ArrowRight",
+  ArrowRight: "ArrowLeft",
+}
+
+function getFocusMoveForKey(
+  table: NavigationTable,
+  event: FocusKeyEvent
+): FocusMove | undefined {
   const primary = event.ctrlKey || event.metaKey
   if (event.altKey) return undefined
   if (event.key === "Tab") {
@@ -281,7 +338,11 @@ function getFocusMoveForKey(event: FocusKeyEvent): FocusMove | undefined {
   }
   // Shift+keys extend Cell Ranges.
   if (event.shiftKey) return undefined
-  const moves = arrowMoves[event.key]
+  const key =
+    table.getDirection?.() === "rtl"
+      ? (rtlKeys[event.key] ?? event.key)
+      : event.key
+  const moves = arrowMoves[key]
   if (moves) return moves[primary ? 1 : 0]
   if (primary) return undefined
   if (event.key === "PageUp") return "pageUp"
@@ -299,7 +360,7 @@ export const keyboardNavigationFeature: TableFeature = {
           moveFocus(navigation, move, options),
       },
       table_getFocusMoveForKey: {
-        fn: (event: FocusKeyEvent) => getFocusMoveForKey(event),
+        fn: (event: FocusKeyEvent) => getFocusMoveForKey(navigation, event),
       },
     })
   },

@@ -46,11 +46,17 @@ export function FilteringExample() {
         onColumnFiltersChange={setColumnFilters}
         className="min-h-80 flex-1"
       />
-      <section aria-labelledby="filter-model" className="flex shrink-0 flex-col gap-2">
+      <section
+        aria-labelledby="filter-model"
+        className="flex shrink-0 flex-col gap-2"
+      >
         <h2 id="filter-model" className="text-sm font-medium">
           Filter state the consumer receives
         </h2>
-        <pre className="max-h-48 overflow-auto rounded-lg border border-border bg-muted p-3 text-xs">
+        <pre
+          tabIndex={0}
+          className="max-h-48 overflow-auto rounded-lg border border-border bg-muted p-3 text-xs"
+        >
           {JSON.stringify(columnFilters, null, 2)}
         </pre>
       </section>

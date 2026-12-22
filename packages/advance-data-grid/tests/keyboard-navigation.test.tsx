@@ -638,3 +638,176 @@ test("focus moves through top pinned, scrolling and bottom pinned rows in displa
   await userEvent.keyboard("{ControlOrMeta>}{Home}{/ControlOrMeta}")
   await expect.element(cell("R5C1")).toHaveFocus()
 })
+
+interface Sale {
+  id: string
+  region: string
+  rep: string
+  amount: number
+  isTotal?: boolean
+}
+
+const sales: Sale[] = [
+  { id: "1", region: "East", rep: "Ana", amount: 10 },
+  { id: "2", region: "East", rep: "Ben", amount: 20 },
+  { id: "3", region: "East", rep: "Cy", amount: 30 },
+  { id: "4", region: "West", rep: "Dee", amount: 40 },
+  { id: "5", region: "Total", rep: "-", amount: 100, isTotal: true },
+]
+
+const saleColumns: DataGridColumnDef<Sale>[] = [
+  {
+    accessorKey: "region",
+    header: "Region",
+    spanRows: true,
+    spanColumns: ({ row }) => (row.original.isTotal ? 2 : 1),
+  },
+  { accessorKey: "rep", header: "Rep" },
+  { accessorKey: "amount", header: "Amount", dataType: "number" },
+]
+
+test("a merged cell is one stop: arrows land on it and leave from its far edge", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Sales"
+      data={sales}
+      columns={saleColumns}
+      getRowId={(sale) => sale.id}
+      style={{ height: 400, width: 600 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Sales" })
+  const cell = (name: string) =>
+    grid.getByRole("gridcell", { name, exact: true })
+
+  await cell("Cy").click()
+  await userEvent.keyboard("{ArrowLeft}")
+  await expect.element(cell("East")).toHaveFocus()
+  await userEvent.keyboard("{ArrowDown}")
+  await expect.element(cell("West")).toHaveFocus()
+  await userEvent.keyboard("{ArrowUp}")
+  await expect.element(cell("East")).toHaveFocus()
+  await userEvent.keyboard("{ArrowRight}")
+  await expect.element(cell("Ana")).toHaveFocus()
+
+  // Region spans Rep in the total row: Right skips the covered Rep cell.
+  await cell("Dee").click()
+  await userEvent.keyboard("{ArrowDown}")
+  await expect.element(cell("Total")).toHaveFocus()
+  await userEvent.keyboard("{ArrowRight}")
+  await expect.element(cell("100")).toHaveFocus()
+  await userEvent.keyboard("{ArrowLeft}")
+  await expect.element(cell("Total")).toHaveFocus()
+})
+
+test("in a right-to-left grid ArrowLeft and ArrowRight follow the screen", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Products"
+      data={products}
+      columns={productColumns}
+      getRowId={(product) => product.id}
+      direction="rtl"
+      style={{ height: 300, width: 600 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Products" })
+  const cell = (name: string) => grid.getByRole("gridcell", { name })
+  await cell("Lamp").click()
+
+  // Name is the start column, drawn on the right; Colour is to its left.
+  expect(cell("Red").element().getBoundingClientRect().left).toBeLessThan(
+    cell("Lamp").element().getBoundingClientRect().left
+  )
+  await userEvent.keyboard("{ArrowLeft}")
+  await expect.element(cell("Red")).toHaveFocus()
+  await userEvent.keyboard("{ArrowLeft}")
+  await expect.element(cell("3")).toHaveFocus()
+  await userEvent.keyboard("{ArrowRight}")
+  await expect.element(cell("Red")).toHaveFocus()
+
+  await userEvent.keyboard("{ArrowUp}")
+  await expect
+    .element(grid.getByRole("columnheader", { name: "Colour" }))
+    .toHaveFocus()
+  await userEvent.keyboard("{ArrowRight}")
+  await expect
+    .element(grid.getByRole("columnheader", { name: "Name" }))
+    .toHaveFocus()
+})
+
+interface Order {
+  id: string
+  customer: string
+  lines: Product[]
+}
+
+const orders: Order[] = [
+  { id: "o1", customer: "Ada", lines: products },
+  { id: "o2", customer: "Grace", lines: products.slice(0, 1) },
+]
+
+const orderColumns: DataGridColumnDef<Order>[] = [
+  { accessorKey: "customer", header: "Customer", size: 200 },
+  {
+    id: "count",
+    accessorFn: (order) => order.lines.length,
+    header: "Lines",
+    dataType: "number",
+  },
+]
+
+test("navigation skips Detail Rows and leaves keys in a nested Grid to it", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      data={orders}
+      columns={orderColumns}
+      getRowId={(order) => order.id}
+      renderDetailRow={({ row }) => (
+        <DataGrid
+          aria-label={`Lines of ${row.original.customer}`}
+          data={row.original.lines}
+          columns={productColumns}
+          getRowId={(product) => product.id}
+          style={{ height: 200, width: 500 }}
+        />
+      )}
+      style={{ height: 500, width: 600 }}
+    />
+  )
+  const ordersGrid = screen.getByRole("grid", { name: "Orders" })
+  const nested = screen.getByRole("grid", { name: "Lines of Ada" })
+  const outerCell = (name: RegExp) =>
+    ordersGrid.getByRole("gridcell", { name }).first()
+
+  await outerCell(/Ada/).click()
+  await expect.element(outerCell(/Ada/)).toHaveFocus()
+  // Space on the expander cell opens its Detail Row.
+  await userEvent.keyboard(" ")
+  await expect.element(nested).toBeVisible()
+  await expect.element(outerCell(/Ada/)).toHaveFocus()
+
+  // Down goes straight to the next order, over the Detail Row.
+  await userEvent.keyboard("{ArrowDown}")
+  await expect.element(outerCell(/Grace/)).toHaveFocus()
+  await userEvent.keyboard("{ArrowUp}")
+  await expect.element(outerCell(/Ada/)).toHaveFocus()
+
+  // Inside the nested Grid its own focus moves; the outer Focused Cell stays.
+  const inner = (name: string) => nested.getByRole("gridcell", { name })
+  await inner("Lamp").click()
+  await expect.element(inner("Lamp")).toHaveFocus()
+  await userEvent.keyboard("{ArrowDown}{ArrowRight}")
+  await expect.element(inner("Blue")).toHaveFocus()
+  await userEvent.keyboard("{ArrowUp}{ArrowUp}")
+  await expect
+    .element(nested.getByRole("columnheader", { name: "Colour" }))
+    .toHaveFocus()
+  await expect.element(outerCell(/Ada/)).toHaveAttribute("tabindex", "0")
+
+  // Back in the outer grid, Left collapses the expander cell's row.
+  await outerCell(/Ada/).click()
+  await userEvent.keyboard("{ArrowLeft}")
+  await expect.element(nested).not.toBeInTheDocument()
+})

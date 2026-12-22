@@ -46,12 +46,21 @@ export interface DataGridRootProps<TData extends RowData> extends Omit<
 
 type AnyPosition = FocusPosition<DataGridFeatures, RowData>
 
+// Detail Rows (and any nested Grid in them) keep their own keys and focus.
+const inDetailRow = (root: Element | null, target: Element) => {
+  const detail = target.closest('[data-slot="data-grid-detail-row"]')
+  return !!detail && !!root?.contains(detail)
+}
+
 // The cell itself or a control in it; editable fields keep their own keys.
 function isCellKeyTarget(target: HTMLElement) {
   if (target.getAttribute("role") === "gridcell") return true
   if (!target.closest('[role="gridcell"]')) return false
   return !target.matches("input, textarea, select, [contenteditable]")
 }
+
+const isExpanderCell = (cell: AnyPosition["cell"]) =>
+  cell.getIsTreeCell() || cell.getIsDetailToggleCell()
 
 export function DataGridRoot<TData extends RowData>({
   grid,
@@ -293,6 +302,7 @@ export function DataGridRoot<TData extends RowData>({
     // Portalled popups (header filter) bubble here through the React tree.
     if (!scrollRef.current?.contains(event.target as Node)) return
     const target = event.target as HTMLElement
+    if (inDetailRow(scrollRef.current, target)) return
     const header = target.closest('[role="columnheader"]')
     if (header && scrollRef.current?.contains(header)) {
       handleHeaderKeyDown(event, header)
@@ -311,7 +321,7 @@ export function DataGridRoot<TData extends RowData>({
         }
         return
       }
-      if (position.cell.getIsTreeCell() && focusedRow.getCanExpand()) {
+      if (isExpanderCell(position.cell) && focusedRow.getCanExpand()) {
         event.preventDefault()
         focusedRow.toggleExpanded()
         return
@@ -320,7 +330,7 @@ export function DataGridRoot<TData extends RowData>({
     const move = anyGrid.getFocusMoveForKey(event)
     if (!move) return
     const row = position?.cell.row
-    if (row && position.cell.getIsTreeCell()) {
+    if (row && isExpanderCell(position.cell)) {
       const expand =
         move === "right" && row.getCanExpand() && !row.getIsExpanded()
       if (expand || (move === "left" && row.getIsExpanded())) {
@@ -348,6 +358,10 @@ export function DataGridRoot<TData extends RowData>({
   const handleFocus = (event: FocusEvent<HTMLDivElement>) => {
     onFocus?.(event)
     if (!scrollRef.current?.contains(event.target)) return
+    if (inDetailRow(scrollRef.current, event.target)) {
+      focus.setActive(false)
+      return
+    }
     if (event.target.closest('[role="columnheader"]')) {
       focus.setActive(false)
       return
