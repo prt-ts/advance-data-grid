@@ -1,9 +1,11 @@
 import { fileURLToPath } from "node:url"
 import { playwright } from "@vitest/browser-playwright"
-import { defineConfig } from "vitest/config"
+import { configDefaults, defineConfig } from "vitest/config"
 
 const src = (path: string) =>
   fileURLToPath(new URL(`./src/${path}`, import.meta.url))
+
+const serverTests = "tests/formulas/**"
 
 export default defineConfig({
   resolve: {
@@ -17,11 +19,28 @@ export default defineConfig({
     ],
   },
   test: {
-    browser: {
-      enabled: true,
-      headless: true,
-      provider: playwright(),
-      instances: [{ browser: "chromium" }],
-    },
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "browser",
+          exclude: [...configDefaults.exclude, serverTests],
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            instances: [{ browser: "chromium" }],
+          },
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "server",
+          include: [`${serverTests}/*.test.ts`],
+          environment: "node",
+        },
+      },
+    ],
   },
 })
