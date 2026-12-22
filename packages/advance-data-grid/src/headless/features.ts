@@ -1,4 +1,7 @@
 import {
+  columnFilteringFeature,
+  createFilteredRowModel,
+  filterFns,
   columnPinningFeature,
   columnSizingFeature,
   createColumnHelper,
@@ -22,11 +25,16 @@ import {
 } from "@tanstack/react-table"
 
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
+import { loadingSkeletonFeature } from "@/headless/loading-skeleton-feature"
 
 export const dataGridFeatures = tableFeatures({
+  columnFilteringFeature,
+  filteredRowModel: createFilteredRowModel(),
+  filterFns,
   columnSizingFeature,
   columnPinningFeature,
   columnDataTypeFeature,
+  loadingSkeletonFeature,
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
   sortFns: {

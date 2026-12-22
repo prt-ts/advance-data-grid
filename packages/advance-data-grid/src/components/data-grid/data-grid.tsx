@@ -4,7 +4,10 @@ import type { RowData } from "@tanstack/react-table"
 
 import type { DataGridOptions } from "@/headless/features"
 import { useDataGrid } from "@/headless/use-data-grid"
-import { DataGridBody } from "@/components/data-grid/data-grid-body"
+import {
+  DataGridBody,
+  type DataGridBodyProps,
+} from "@/components/data-grid/data-grid-body"
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
 import {
   DataGridRoot,
@@ -20,7 +23,8 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     | "style"
     | "rowHeight"
     | "headerHeight"
-  >
+  > &
+  Pick<DataGridBodyProps<TData>, "emptyState">
 
 export function DataGrid<TData extends RowData>({
   "aria-label": ariaLabel,
@@ -29,6 +33,7 @@ export function DataGrid<TData extends RowData>({
   style,
   rowHeight,
   headerHeight,
+  emptyState,
   ...options
 }: DataGridProps<TData>) {
   const grid = useDataGrid(options)
@@ -43,7 +48,7 @@ export function DataGrid<TData extends RowData>({
       headerHeight={headerHeight}
     >
       <DataGridHeader />
-      <DataGridBody />
+      <DataGridBody<TData> emptyState={emptyState} />
     </DataGridRoot>
   )
 }

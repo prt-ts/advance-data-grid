@@ -29,4 +29,10 @@ export const examples: readonly Example[] = [
     description:
       "Pin columns to the start or end. Pinned columns stay put while the middle scrolls sideways.",
   },
+  {
+    slug: "loading-and-empty-states",
+    title: "Loading and empty states",
+    description:
+      "The Loading Skeleton copies the real columns while rows load. Clear messages show when there are no rows or none match the filters.",
+  },
 ]

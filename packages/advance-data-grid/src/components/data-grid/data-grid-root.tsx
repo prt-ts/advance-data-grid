@@ -1,7 +1,7 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import { useRef, type ComponentProps } from "react"
+import { useRef, type ComponentProps, type CSSProperties } from "react"
 
 import type { DataGridInstance } from "@/headless/features"
 import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
@@ -11,6 +11,7 @@ import {
   LayoutContext,
   type AnyDataGrid,
 } from "@/components/data-grid/data-grid-context"
+import { emptyMessages } from "@/components/data-grid/data-grid-empty-state"
 import { cn } from "@/lib/utils"
 
 export interface DataGridRootProps<TData extends RowData> extends Omit<
@@ -38,13 +39,19 @@ export function DataGridRoot<TData extends RowData>({
     headerHeight,
   })
 
+  const emptyReason = grid.getEmptyReason()
+  const rowCount = layout.loading
+    ? -1
+    : layout.headerRowCount + (emptyReason ? 1 : layout.rows.length)
+
   return (
     <GridContext value={grid as unknown as AnyDataGrid}>
       <LayoutContext value={layout as unknown as DataGridVirtualizer<RowData>}>
         <div
           ref={scrollRef}
           role="grid"
-          aria-rowcount={layout.headerRowCount + layout.rows.length}
+          aria-rowcount={rowCount}
+          aria-busy={layout.loading || undefined}
           aria-colcount={layout.columns.length}
           tabIndex={0}
           data-slot="data-grid"
@@ -65,7 +72,26 @@ export function DataGridRoot<TData extends RowData>({
             {children}
           </div>
         </div>
+        <div role="status" data-slot="data-grid-status" style={visuallyHidden}>
+          {layout.loading
+            ? "Loading rows"
+            : emptyReason
+              ? emptyMessages[emptyReason]
+              : ""}
+        </div>
       </LayoutContext>
     </GridContext>
   )
+}
+
+const visuallyHidden: CSSProperties = {
+  position: "absolute",
+  width: 1,
+  height: 1,
+  margin: -1,
+  padding: 0,
+  overflow: "hidden",
+  clip: "rect(0 0 0 0)",
+  whiteSpace: "nowrap",
+  border: 0,
 }
