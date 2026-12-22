@@ -20,6 +20,7 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     | "className"
     | "style"
     | "rowHeight"
+    | "estimatedRowHeight"
     | "headerHeight"
   > & {
     /** Shows a quick search box above the grid. */
@@ -32,6 +33,7 @@ export function DataGrid<TData extends RowData>({
   className,
   style,
   rowHeight,
+  estimatedRowHeight,
   headerHeight,
   quickSearch,
   ...options
@@ -45,6 +47,7 @@ export function DataGrid<TData extends RowData>({
       className={className}
       style={style}
       rowHeight={rowHeight}
+      estimatedRowHeight={estimatedRowHeight}
       headerHeight={headerHeight}
     >
       <DataGridHeader />
