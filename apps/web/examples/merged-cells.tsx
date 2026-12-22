@@ -61,7 +61,7 @@ const columns: DataGridColumnDef<SalesLine>[] = [
   {
     accessorKey: "product",
     header: "Product",
-    spanRows: ({ row }) => !row.original.isSubtotal,
+    spanRows: true,
     spanColumns: ({ row }) => (row.original.isSubtotal ? 2 : 1),
     size: 140,
   },

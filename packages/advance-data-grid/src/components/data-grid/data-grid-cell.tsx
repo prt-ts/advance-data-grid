@@ -8,6 +8,11 @@ import {
   CellSpanContext,
   useColumnIndex,
 } from "@/components/data-grid/data-grid-context"
+import {
+  pinnedColumnEdge,
+  pinnedColumnStyle,
+  pinnedEdgeClass,
+} from "@/components/data-grid/column-window"
 import { cn } from "@/lib/utils"
 
 export interface DataGridCellProps<
@@ -25,10 +30,12 @@ export function DataGridCell<TData extends RowData = RowData>({
 }: DataGridCellProps<TData>) {
   const columnIndex = useColumnIndex("DataGridCell")
   const span = use(CellSpanContext)
-  const align = cell.column.getDataTypeDefinition().align
+  const { column } = cell
+  const align = column.getDataTypeDefinition().align
+  const pinned = column.getIsPinned()
+  const spansRows = !!span && span.rowSpan > 1
   const content =
     children ?? flexRender(cell.column.columnDef.cell, cell.getContext())
-  const spansRows = !!span && span.rowSpan > 1
   return (
     <div
       role="gridcell"
@@ -37,16 +44,29 @@ export function DataGridCell<TData extends RowData = RowData>({
       aria-colspan={span && span.colSpan > 1 ? span.colSpan : undefined}
       data-slot="data-grid-cell"
       data-merged={span ? "" : undefined}
+      data-pinned={pinned || undefined}
+      data-pinned-edge={pinnedColumnEdge(column)}
       className={cn(
         "flex items-center overflow-hidden px-3",
         align === "end" && "justify-end text-end tabular-nums",
+        pinned &&
+          "bg-background group-hover/row:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-background))]",
         spansRows && "items-start border-b border-border bg-background",
+        pinnedEdgeClass,
         className
       )}
       style={{
         flex: "none",
-        width: span?.width ?? cell.column.getSize(),
-        height: spansRows ? span.height : undefined,
+        width: span?.width ?? column.getSize(),
+        ...(spansRows && {
+          height: span.height,
+          // clip, not hidden: hidden would stop the label sticking under the header
+          overflow: "clip",
+          position: "relative",
+          zIndex: 1,
+        }),
+        ...pinnedColumnStyle(column),
+        ...(spansRows && pinned && { zIndex: 3 }),
         ...style,
       }}
       {...props}

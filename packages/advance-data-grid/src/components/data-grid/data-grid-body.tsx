@@ -17,6 +17,7 @@ import {
   type RowPosition,
 } from "@/components/data-grid/data-grid-context"
 import { DataGridRow } from "@/components/data-grid/data-grid-row"
+import { getColumnWindow } from "@/components/data-grid/column-window"
 
 export interface DataGridBodyProps<
   TData extends RowData = RowData,
@@ -34,8 +35,7 @@ export function DataGridBody<TData extends RowData = RowData>({
   const render = (children ?? renderRow) as RowSlotProps["render"]
   const grid = useGridContext("DataGridBody")
   const layout = useLayoutContext("DataGridBody")
-  const first = layout.virtualColumns[0]
-  const last = layout.virtualColumns.at(-1)
+  const window = getColumnWindow(layout)
   const firstRow = layout.virtualRows[0]?.index
   const spanIndex = grid.getCellSpanIndex()
   const { rowVirtualizer } = layout
@@ -68,15 +68,12 @@ export function DataGridBody<TData extends RowData = RowData>({
             start={virtualRow.start}
             size={virtualRow.size}
             columns={layout.columns}
-            firstColumn={first?.index ?? 0}
-            lastColumn={last?.index ?? -1}
-            columnOffset={first?.start ?? 0}
             rowIndex={virtualRow.index}
-            rowCount={layout.rows.length}
             isFirstRendered={virtualRow.index === firstRow}
             spanIndex={spanIndex}
             measureRows={measureRows}
             stickyTop={layout.headerHeight * layout.headerRowCount}
+            {...window}
           />
         )
       })}
@@ -96,11 +93,13 @@ const RowSlot = memo(function RowSlot({
   start,
   size,
   columns,
-  firstColumn,
-  lastColumn,
-  columnOffset,
+  startCount,
+  endCount,
+  firstCenter,
+  lastCenter,
+  leadingGap,
+  trailingGap,
   rowIndex,
-  rowCount,
   isFirstRendered,
   spanIndex,
   measureRows,
@@ -112,11 +111,13 @@ const RowSlot = memo(function RowSlot({
       start,
       size,
       columns,
-      firstColumn,
-      lastColumn,
-      columnOffset,
+      startCount,
+      endCount,
+      firstCenter,
+      lastCenter,
+      leadingGap,
+      trailingGap,
       rowIndex,
-      rowCount,
       isFirstRendered,
       spanIndex,
       measureRows,
@@ -127,11 +128,13 @@ const RowSlot = memo(function RowSlot({
       start,
       size,
       columns,
-      firstColumn,
-      lastColumn,
-      columnOffset,
+      startCount,
+      endCount,
+      firstCenter,
+      lastCenter,
+      leadingGap,
+      trailingGap,
       rowIndex,
-      rowCount,
       isFirstRendered,
       spanIndex,
       measureRows,

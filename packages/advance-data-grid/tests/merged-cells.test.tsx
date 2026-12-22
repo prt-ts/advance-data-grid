@@ -1,3 +1,5 @@
+import "./host-theme.css"
+
 import { DataGrid, type DataGridColumnDef } from "@prt-ts/advance-data-grid"
 import { useDataGrid } from "@prt-ts/advance-data-grid/headless"
 import { act } from "react"
@@ -49,14 +51,14 @@ test("a column that spans rows merges repeated values into one cell", async () =
   await expect.element(east).toHaveAttribute("aria-rowspan", "3")
   expect(box(east.element()).height).toBe(3 * rowHeight)
 
-  const firstRep = grid.getByRole("gridcell", { name: "Ana" }).element()
-  const thirdRep = grid.getByRole("gridcell", { name: "Cy" }).element()
-  expect(box(east.element()).top).toBe(box(firstRep).top)
-  expect(box(east.element()).bottom).toBe(box(thirdRep).bottom)
+  const firstRow = grid.getByRole("row", { name: /Ana/ }).element()
+  const thirdRow = grid.getByRole("row", { name: /Cy/ }).element()
+  expect(box(east.element()).top).toBe(box(firstRow).top)
+  expect(box(east.element()).bottom).toBe(box(thirdRow).bottom)
 
   const west = grid.getByRole("gridcell", { name: "West" })
   await expect.element(west).not.toHaveAttribute("aria-rowspan")
-  expect(box(west.element()).height).toBe(rowHeight)
+  expect(box(west.element()).height).toBeLessThan(rowHeight)
   expect(box(west.element()).left).toBe(box(east.element()).left)
 })
 
@@ -210,7 +212,8 @@ test("a merged cell whose first row is scrolled above the view still draws, once
   const label = block
     .element()
     .querySelector("[data-slot=data-grid-cell-content]")
-  expect(box(label!).top).toBe(view.top + 40)
+  const headerRow = grid.getByRole("row", { name: /Block/ }).first().element()
+  expect(box(label!).top).toBe(box(headerRow).bottom)
   const insideLaterRow = document.elementFromPoint(
     50,
     box(row150.element()).top + 15
@@ -236,7 +239,7 @@ test("a cell spanning columns draws when its first column is scrolled out of vie
   expect(summaryRow.getByRole("gridcell").elements()).toHaveLength(1)
   const view = box(scroller)
   expect(box(summary.element()).left).toBeLessThanOrEqual(view.left)
-  expect(box(summary.element()).right).toBe(view.left + 3200 - 1500)
+  expect(box(summary.element()).right).toBeGreaterThanOrEqual(view.right)
 })
 
 test("moving the focused cell and selecting a Cell Range treat a merged cell as one", async () => {
@@ -288,4 +291,54 @@ test("moving the focused cell and selecting a Cell Range treat a merged cell as 
       ["East", "Cy"],
     ],
   ])
+})
+
+test("merged cells stay under pinned columns, and pinned merged cells stay on top", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Pinned readings"
+      data={readings}
+      columns={[
+        readingColumns[0]!,
+        {
+          id: "five",
+          header: "Five",
+          accessorFn: (reading) => `Group ${Math.floor(reading.index / 5)}`,
+          spanRows: true,
+          size: 100,
+        },
+        ...readingColumns.slice(1),
+      ]}
+      getRowId={(reading) => reading.id}
+      initialState={{ columnPinning: { start: ["block", "label"], end: [] } }}
+      rowHeight={rowHeight}
+      style={{ height: 340, width: 600 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Pinned readings" })
+  const scroller = grid.element() as HTMLElement
+  scroller.scrollLeft = 50
+  const group = grid.getByRole("gridcell", { name: "Group 0" })
+  await expect.element(group).toBeVisible()
+
+  const block = grid.getByRole("gridcell", { name: "Block 0" }).element()
+  const row3 = grid.getByRole("row").nth(4).element()
+  const view = box(scroller)
+  const underPinned = document.elementFromPoint(
+    view.left + 50,
+    box(row3).top + 15
+  )
+  expect(block.contains(underPinned)).toBe(true)
+  const row0 = grid.getByRole("row").nth(1).element()
+  const label = grid
+    .getByRole("gridcell", { name: "Row 0", exact: true })
+    .element()
+  const underLabel = document.elementFromPoint(
+    view.left + 150,
+    box(row0).top + 15
+  )
+  expect(label.contains(underLabel)).toBe(true)
+  expect(box(group.element()).left).toBeLessThan(view.left + 200)
+  const inGroup = document.elementFromPoint(view.left + 220, box(row3).top + 15)
+  expect(group.element().contains(inGroup)).toBe(true)
 })

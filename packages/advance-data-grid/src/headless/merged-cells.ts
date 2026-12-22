@@ -30,6 +30,7 @@ export interface RowCellSlotsOptions<TData extends RowData> {
   row: GridRow<TData>
   rowIndex: number
   columns: GridColumn<TData>[]
+  /** First and last rendered column of one contiguous range (a pinned area or the centre window). */
   firstColumn: number
   lastColumn: number
   /** The first rendered row draws merges whose anchor row is scrolled away. */
@@ -80,8 +81,8 @@ export function getRowCellSlots<TData extends RowData>({
     const column = columns[c]
     if (!column) break
     const cell = cells[column.id] as GridCell<TData> | undefined
-    if (!hasSpans || spanIndex.columnIndexes[column.id] !== c) {
-      if (cell)
+    if (!hasSpans) {
+      if (cell) {
         slots.push({
           kind: "cell",
           cell,
@@ -89,14 +90,22 @@ export function getRowCellSlots<TData extends RowData>({
           rowSpan: 1,
           colSpan: 1,
         })
+      }
       c++
       continue
     }
 
+    // colSpans are in the span index's column order; only trust them where it matches ours
+    const ownColSpans =
+      colSpans && spanIndex.columnIndexes[column.id] === c
+        ? colSpans
+        : undefined
     let anchorColumn = c
-    if (colSpans)
-      while (anchorColumn > 0 && colSpans[anchorColumn] === 0) anchorColumn--
-    const colEnd = anchorColumn + Math.max(colSpans?.[anchorColumn] ?? 1, 1) - 1
+    if (ownColSpans) {
+      while (anchorColumn > 0 && ownColSpans[anchorColumn] === 0) anchorColumn--
+    }
+    const colEnd =
+      anchorColumn + Math.max(ownColSpans?.[anchorColumn] ?? 1, 1) - 1
 
     const anchorColumnId = columns[anchorColumn]?.id ?? column.id
     const rowSpans = spanIndex.rowSpans[anchorColumnId]
@@ -117,7 +126,7 @@ export function getRowCellSlots<TData extends RowData>({
     const anchor = spanIndex.rows[anchorRow]?.getAllCellsByColumnId()[
       anchorColumnId
     ] as GridCell<TData> | undefined
-    const colSpan = Math.min(colEnd, columns.length - 1) - c + 1
+    const colSpan = Math.min(colEnd, lastColumn) - c + 1
     if (anchor) {
       slots.push({
         kind: "cell",
