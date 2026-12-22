@@ -7,6 +7,7 @@ import {
 import { useState } from "react"
 import { expect, test } from "vitest"
 import { render } from "vitest-browser-react"
+import type { Locator } from "vitest/browser"
 
 interface Item {
   id: string
@@ -215,4 +216,42 @@ test("rows pinned from code reach the consumer's state and move to the pinned ar
   await expect
     .element(grid.getByRole("row", { name: rowNamed("Item 3") }))
     .not.toBeInTheDocument()
+})
+
+const firstCells = (grid: Locator) =>
+  grid
+    .getByRole("row")
+    .elements()
+    .filter((row) => row.querySelector('[role="gridcell"]'))
+    .sort(
+      (a, b) =>
+        Number(a.getAttribute("aria-rowindex")) -
+        Number(b.getAttribute("aria-rowindex"))
+    )
+    .map((row) => row.querySelector('[role="gridcell"]')?.textContent)
+
+test("sorting reorders only the scrolling rows; pinned rows keep their place and order", async () => {
+  const fruit = ["Cherry", "Apple", "Fig", "Banana", "Elder", "Date"].map(
+    (name, i) => ({ id: `f${i + 1}`, name, rank: i + 1 })
+  )
+  const screen = await render(
+    <DataGrid
+      aria-label="Fruit"
+      data={fruit}
+      columns={columns}
+      getRowId={(item) => item.id}
+      initialState={{ rowPinning: { top: ["f3", "f1"], bottom: ["f2"] } }}
+      style={{ height: 400, width: 400 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Fruit" })
+
+  await grid.getByRole("button", { name: "Name" }).click()
+  await expect
+    .poll(() => firstCells(grid))
+    .toEqual(["Fig", "Cherry", "Banana", "Date", "Elder", "Apple"])
+  await grid.getByRole("button", { name: "Name" }).click()
+  await expect
+    .poll(() => firstCells(grid))
+    .toEqual(["Fig", "Cherry", "Elder", "Date", "Banana", "Apple"])
 })
