@@ -89,4 +89,10 @@ export const examples: readonly Example[] = [
     description:
       "Drag headers into the Group Panel to group 50,000 orders. Drag chips to reorder groups, expand or collapse them all. The grouping is held outside the Grid.",
   },
+  {
+    slug: "row-dragging",
+    title: "Row dragging",
+    description:
+      "Drag rows by their handle, or move them from the keyboard. The host keeps the new order; dragging is off while sorted or grouped.",
+  },
 ]

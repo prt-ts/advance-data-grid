@@ -1,7 +1,8 @@
 "use client"
 
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import type { RowData } from "@tanstack/react-table"
-import { memo, useMemo, type ComponentProps, type ReactNode } from "react"
+import { memo, use, useMemo, type ComponentProps, type ReactNode } from "react"
 
 import type { DataGridInstance, GridColumn, GridRow } from "@/headless/features"
 import type { PinnedRowsLayout } from "@/headless/use-data-grid-virtualizer"
@@ -21,6 +22,7 @@ import {
   getColumnWindow,
   type ColumnWindow,
 } from "@/components/data-grid/column-window"
+import { rowDragId, RowDragContext } from "@/components/data-grid/data-grid-dnd"
 
 export interface DataGridBodyProps<
   TData extends RowData = RowData,
@@ -83,6 +85,11 @@ export function DataGridBody<TData extends RowData = RowData>({
         {...columnWindow}
       />
     ))
+  const canDragRows = use(RowDragContext).enabled
+  const rowIds = useMemo(
+    () => (canDragRows ? layout.rows.map((row) => rowDragId(row.id)) : []),
+    [canDragRows, layout.rows]
+  )
 
   return (
     <div
@@ -107,29 +114,31 @@ export function DataGridBody<TData extends RowData = RowData>({
           {pinnedRows(layout.topRows, layout.topLayout, layout.headerRowCount)}
         </div>
       ) : null}
-      {layout.virtualRows.map((virtualRow) => {
-        const row = layout.loading ? null : layout.rows[virtualRow.index]
-        if (row === undefined) return null
-        return (
-          <RowSlot
-            key={virtualRow.key}
-            row={row}
-            // re-renders the row when it expands or collapses
-            expanded={row?.getIsExpanded() ?? false}
-            // rows keep their identity when grouping changes their cells
-            grouping={grouping}
-            render={render}
-            index={virtualRow.index}
-            ariaRowIndex={centerStart + virtualRow.index + 1}
-            start={virtualRow.start}
-            size={virtualRow.size}
-            measureElement={measureElement}
-            minHeight={layout.estimatedRowHeight}
-            selected={row?.getIsSelected() ?? false}
-            {...columnWindow}
-          />
-        )
-      })}
+      <SortableContext items={rowIds} strategy={verticalListSortingStrategy}>
+        {layout.virtualRows.map((virtualRow) => {
+          const row = layout.loading ? null : layout.rows[virtualRow.index]
+          if (row === undefined) return null
+          return (
+            <RowSlot
+              key={virtualRow.key}
+              row={row}
+              // re-renders the row when it expands or collapses
+              expanded={row?.getIsExpanded() ?? false}
+              // rows keep their identity when grouping changes their cells
+              grouping={grouping}
+              render={render}
+              index={virtualRow.index}
+              ariaRowIndex={centerStart + virtualRow.index + 1}
+              start={virtualRow.start}
+              size={virtualRow.size}
+              measureElement={measureElement}
+              minHeight={layout.estimatedRowHeight}
+              selected={row?.getIsSelected() ?? false}
+              {...columnWindow}
+            />
+          )
+        })}
+      </SortableContext>
       {layout.bottomRows.length > 0 ? (
         <>
           <div style={{ height: bodyHeight - topHeight - bottomHeight }} />

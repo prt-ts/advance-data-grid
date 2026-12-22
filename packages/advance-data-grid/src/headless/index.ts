@@ -97,6 +97,14 @@ export {
   type Table_RowGrouping,
 } from "@/headless/row-grouping-feature"
 export {
+  applyRowMove,
+  rowDraggingFeature,
+  type DataGridRowMove,
+  type Row_RowDragging,
+  type TableOptions_RowDragging,
+  type Table_RowDragging,
+} from "@/headless/row-dragging-feature"
+export {
   functionalUpdate,
   type ColumnFilter,
   type ColumnFiltersState,

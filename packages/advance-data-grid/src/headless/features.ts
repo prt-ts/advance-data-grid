@@ -46,6 +46,7 @@ import {
 } from "@/headless/tree-data-feature"
 import { columnTextWrapFeature } from "@/headless/column-text-wrap-feature"
 import { multiSortModifierFeature } from "@/headless/multi-sort-modifier-feature"
+import { rowDraggingFeature } from "@/headless/row-dragging-feature"
 
 export const dataGridFeatures = tableFeatures({
   filterFns,
@@ -81,6 +82,7 @@ export const dataGridFeatures = tableFeatures({
   columnGroupingFeature,
   groupedRowModel: createGroupedRowModel(),
   rowGroupingFeature,
+  rowDraggingFeature,
 })
 
 export type DataGridFeatures = typeof dataGridFeatures

@@ -2,6 +2,7 @@
 
 import { Subscribe, type RowData } from "@tanstack/react-table"
 import {
+  use,
   useCallback,
   type ComponentProps,
   type ReactNode,
@@ -15,6 +16,7 @@ import {
 } from "@/components/data-grid/data-grid-context"
 import { DataGridCell } from "@/components/data-grid/data-grid-cell"
 import { renderColumnWindow } from "@/components/data-grid/column-window"
+import { RowDragContext } from "@/components/data-grid/data-grid-dnd"
 import { cn } from "@/lib/utils"
 
 export interface DataGridRowProps<TData extends RowData = RowData> extends Omit<
@@ -44,6 +46,9 @@ export function DataGridRow<TData extends RowData = RowData>({
   const measureElement = position.measureElement
   const rowRef = useMergedRef(ref, measureElement)
   const selectable = row.getCanSelect()
+  const rowDrag = use(RowDragContext)
+  const dropPosition =
+    rowDrag.overRowId === row.id ? rowDrag.position : undefined
 
   return (
     <Subscribe
@@ -61,8 +66,11 @@ export function DataGridRow<TData extends RowData = RowData>({
           data-selected={selected ? "" : undefined}
           data-index={measureElement ? position.index : undefined}
           data-slot="data-grid-row"
+          data-dragging={rowDrag.activeRowId === row.id || undefined}
+          data-drop-position={dropPosition}
           className={cn(
             "group/row border-b border-border hover:bg-muted/50 data-selected:bg-muted",
+            rowDrag.activeRowId === row.id && "opacity-50",
             className
           )}
           style={{
@@ -87,6 +95,21 @@ export function DataGridRow<TData extends RowData = RowData>({
               </ColumnIndexContext>
             )
           })}
+          {dropPosition ? (
+            <span
+              aria-hidden
+              data-slot="data-grid-drop-indicator"
+              className="bg-primary"
+              style={{
+                position: "absolute",
+                insetInline: 0,
+                height: 2,
+                zIndex: 2,
+                pointerEvents: "none",
+                [dropPosition === "after" ? "bottom" : "top"]: -1,
+              }}
+            />
+          ) : null}
         </div>
       )}
     </Subscribe>

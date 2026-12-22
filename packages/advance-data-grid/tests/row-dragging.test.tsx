@@ -1,0 +1,265 @@
+import {
+  applyRowMove,
+  createRowDragColumn,
+  DataGrid,
+  DataGridBody,
+  DataGridHeader,
+  DataGridRoot,
+  type DataGridColumnDef,
+  type DataGridRowMove,
+} from "@prt-ts/advance-data-grid"
+import { useDataGrid } from "@prt-ts/advance-data-grid/headless"
+import { useState } from "react"
+import { expect, test } from "vitest"
+import { userEvent, type Locator } from "vitest/browser"
+import { render } from "vitest-browser-react"
+
+interface Order {
+  id: string
+  product: string
+  quantity: number
+}
+
+const orders: Order[] = [
+  { id: "a", product: "Red Lamp", quantity: 3 },
+  { id: "b", product: "Quiet Chair", quantity: 12 },
+  { id: "c", product: "Blue Desk", quantity: 1 },
+]
+
+const columns: DataGridColumnDef<Order>[] = [
+  { accessorKey: "product", header: "Product" },
+  { accessorKey: "quantity", header: "Quantity", dataType: "number" },
+]
+
+function renderHost(
+  props: Partial<React.ComponentProps<typeof DataGrid<Order>>> = {},
+  data: Order[] = orders
+) {
+  const moves: DataGridRowMove[] = []
+  function Host() {
+    const [rows, setRows] = useState(data)
+    return (
+      <DataGrid
+        aria-label="Orders"
+        data={rows}
+        columns={columns}
+        getRowId={(order) => order.id}
+        enableRowDragging
+        onRowMove={(move) => {
+          moves.push(move)
+          setRows((old) => applyRowMove(old, move))
+        }}
+        style={{ height: 300, width: 500 }}
+        {...props}
+      />
+    )
+  }
+  return render(<Host />).then((screen) => ({
+    screen,
+    moves,
+    grid: screen.getByRole("grid", { name: "Orders" }),
+  }))
+}
+
+function products(grid: Locator) {
+  return grid
+    .getByRole("row")
+    .elements()
+    .slice(1)
+    .sort(
+      (a, b) =>
+        Number(a.getAttribute("aria-rowindex")) -
+        Number(b.getAttribute("aria-rowindex"))
+    )
+    .map(
+      (row) =>
+        row.querySelectorAll("[role=gridcell]")[1]?.textContent ?? undefined
+    )
+}
+
+function status() {
+  return [...document.querySelectorAll("[role=status]")]
+    .map((region) => region.textContent)
+    .join(" ")
+}
+
+async function moveWithKeyboard(handle: Locator, ...arrows: string[]) {
+  ;(handle.element() as HTMLElement).focus()
+  await userEvent.keyboard("{ }")
+  for (const arrow of arrows) await userEvent.keyboard(`{${arrow}}`)
+  await userEvent.keyboard("{ }")
+}
+
+test("a row can be moved from the keyboard with its drag handle and the host receives the move", async () => {
+  const { grid, moves } = await renderHost()
+
+  await moveWithKeyboard(
+    grid.getByRole("button", { name: "Move row Red Lamp" }),
+    "ArrowDown"
+  )
+
+  await expect
+    .poll(() => products(grid))
+    .toEqual(["Quiet Chair", "Red Lamp", "Blue Desk"])
+  expect(moves).toEqual([
+    { rowId: "a", targetRowId: "b", fromIndex: 0, toIndex: 1 },
+  ])
+  await expect.poll(status).toContain("Row Red Lamp moved to position 2 of 3.")
+})
+
+test("dragging a row's handle with the pointer shows where it will drop and moves it there", async () => {
+  const { grid, moves } = await renderHost()
+  const handle = grid.getByRole("button", { name: "Move row Blue Desk" })
+  const redLamp = grid.getByRole("row", { name: /Red Lamp/ })
+
+  await userEvent.pointer([{ target: handle, keys: "[MouseLeft>]" }])
+  await userEvent.pointer([
+    { target: grid.getByRole("button", { name: "Move row Quiet Chair" }) },
+  ])
+  await userEvent.pointer([
+    { target: grid.getByRole("button", { name: "Move row Red Lamp" }) },
+  ])
+
+  await expect.element(redLamp).toHaveAttribute("data-drop-position", "before")
+  await expect
+    .element(grid.getByRole("row", { name: /Blue Desk/ }))
+    .toHaveAttribute("data-dragging")
+
+  await userEvent.pointer([
+    {
+      target: grid.getByRole("button", { name: "Move row Red Lamp" }),
+      keys: "[/MouseLeft]",
+    },
+  ])
+
+  await expect
+    .poll(() => products(grid))
+    .toEqual(["Blue Desk", "Red Lamp", "Quiet Chair"])
+  expect(moves).toEqual([
+    { rowId: "c", targetRowId: "a", fromIndex: 2, toIndex: 0 },
+  ])
+  await expect.element(redLamp).not.toHaveAttribute("data-drop-position")
+})
+
+test("rows can't be moved while the grid is sorted", async () => {
+  const { grid, moves } = await renderHost({
+    columns: [{ ...columns[0]!, enableSorting: true }, columns[1]!],
+  })
+  const sortButton = grid.getByRole("button", { name: "Product" })
+
+  await sortButton.click()
+  await expect
+    .element(grid.getByRole("button", { name: "Move row Red Lamp" }))
+    .toBeDisabled()
+  await expect
+    .poll(() => products(grid))
+    .toEqual(["Blue Desk", "Quiet Chair", "Red Lamp"])
+  expect(moves).toEqual([])
+
+  await sortButton.click()
+  await sortButton.click()
+  await expect
+    .element(grid.getByRole("button", { name: "Move row Red Lamp" }))
+    .toBeEnabled()
+})
+
+test("a row dragged past the edge scrolls the grid and can drop on a row that wasn't on screen", async () => {
+  const many = Array.from({ length: 200 }, (_, index) => ({
+    id: `r${index}`,
+    product: `Product ${index}`,
+    quantity: index,
+  }))
+  const { grid, moves } = await renderHost({}, many)
+  const scroller = grid.element() as HTMLElement
+  const box = scroller.getBoundingClientRect()
+
+  await userEvent.pointer([
+    {
+      target: grid.getByRole("button", { name: "Move row Product 0" }),
+      keys: "[MouseLeft>]",
+    },
+  ])
+  await userEvent.pointer([
+    { target: grid, coords: { x: 20, y: box.height / 2 } },
+  ])
+  await userEvent.pointer([
+    { target: grid, coords: { x: 20, y: box.height - 4 } },
+  ])
+  await expect.poll(() => scroller.scrollTop).toBeGreaterThan(400)
+  await userEvent.pointer([
+    { target: grid, coords: { x: 20, y: box.height / 2 } },
+  ])
+  await userEvent.pointer([
+    {
+      target: grid,
+      coords: { x: 20, y: box.height / 2 },
+      keys: "[/MouseLeft]",
+    },
+  ])
+
+  await expect.poll(() => moves.length).toBe(1)
+  expect(moves[0]).toMatchObject({ rowId: "r0", fromIndex: 0 })
+  expect(moves[0]!.toIndex).toBeGreaterThan(10)
+})
+
+test("a row dragged up from the first row doesn't drop onto the headers", async () => {
+  const { grid, moves } = await renderHost()
+
+  await moveWithKeyboard(
+    grid.getByRole("button", { name: "Move row Red Lamp" }),
+    "ArrowUp"
+  )
+
+  await expect.poll(status).toContain("Row Red Lamp")
+  expect(moves).toEqual([])
+  expect(products(grid)).toEqual(["Red Lamp", "Quiet Chair", "Blue Desk"])
+  expect(
+    grid
+      .getByRole("columnheader")
+      .elements()
+      .map((header) => header.textContent)
+  ).toEqual(["Move row", "Product", "Quantity"])
+})
+
+test("a hand-built grid adds the drag handle column itself and describes how to move rows", async () => {
+  const moves: DataGridRowMove[] = []
+  function Blocks() {
+    const [rows, setRows] = useState(orders)
+    const grid = useDataGrid({
+      data: rows,
+      columns: [createRowDragColumn<Order>(), ...columns],
+      getRowId: (order) => order.id,
+      enableRowDragging: true,
+      getRowLabel: (order) => order.product.toUpperCase(),
+      onRowMove: (move) => {
+        moves.push(move)
+        setRows((old) => applyRowMove(old, move))
+      },
+    })
+    return (
+      <DataGridRoot
+        grid={grid}
+        aria-label="Orders"
+        style={{ height: 300, width: 500 }}
+      >
+        <DataGridHeader />
+        <DataGridBody />
+      </DataGridRoot>
+    )
+  }
+  const screen = await render(<Blocks />)
+  const grid = screen.getByRole("grid", { name: "Orders" })
+  const handle = grid.getByRole("button", { name: "Move row QUIET CHAIR" })
+
+  await expect
+    .element(handle)
+    .toHaveAccessibleDescription(/To move a row, focus its drag handle/)
+  await moveWithKeyboard(handle, "ArrowUp")
+
+  await expect
+    .poll(() => products(grid))
+    .toEqual(["Quiet Chair", "Red Lamp", "Blue Desk"])
+  expect(moves).toEqual([
+    { rowId: "b", targetRowId: "a", fromIndex: 1, toIndex: 0 },
+  ])
+})

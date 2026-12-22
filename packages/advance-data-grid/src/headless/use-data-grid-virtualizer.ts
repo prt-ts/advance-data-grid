@@ -29,6 +29,8 @@ export interface DataGridVirtualizerOptions<TData extends RowData = RowData> {
   headerHeight?: number
   rowOverscan?: number
   columnOverscan?: number
+  /** Keeps this row rendered when it scrolls out of view (e.g. while it is dragged). */
+  keepRowId?: string | null
 }
 
 /** Offsets and sizes of the rows in one pinned area, in its own coordinates. */
@@ -78,6 +80,7 @@ export function useDataGridVirtualizer<TData extends RowData>(
     headerHeight = grid.getDensityMetrics().headerHeight,
     rowOverscan = 6,
     columnOverscan = 2,
+    keepRowId,
   }: DataGridVirtualizerOptions<TData>
 ): DataGridVirtualizer<TData> {
   const loading = grid.getIsLoading()
@@ -108,6 +111,18 @@ export function useDataGridVirtualizer<TData extends RowData>(
   const startPadding = headerBlockHeight + topLayout.height
   const endPadding = bottomLayout.height
 
+  const keepRowIndex = keepRowId
+    ? rows.findIndex((row) => row.id === keepRowId)
+    : -1
+  const rowRange = useCallback(
+    (range: Range) => {
+      const indexes = defaultRangeExtractor(range)
+      if (keepRowIndex < 0 || indexes.includes(keepRowIndex)) return indexes
+      return [...indexes, keepRowIndex].sort((a, b) => a - b)
+    },
+    [keepRowIndex]
+  )
+
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual returns mutable instances
   const rowVirtualizer = useVirtualizer<HTMLElement, Element>({
     count: rowCount,
@@ -122,6 +137,7 @@ export function useDataGridVirtualizer<TData extends RowData>(
     getItemKey: (index) =>
       loading ? `skeleton-${index}` : (rows[index]?.id ?? index),
     overscan: rowOverscan,
+    rangeExtractor: rowRange,
     paddingStart: startPadding,
     paddingEnd: endPadding,
     scrollPaddingStart: startPadding,
