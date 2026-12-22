@@ -51,6 +51,7 @@ export function DataGridCell<TData extends RowData = RowData>({
   const pinned = column.getIsPinned()
   const content =
     children ?? flexRender(column.columnDef.cell, cell.getContext())
+  const wraps = column.getWrapsText()
 
   const cellRef = useCallback(
     (node: HTMLDivElement | null) => {
@@ -89,6 +90,7 @@ export function DataGridCell<TData extends RowData = RowData>({
       className={cn(
         "flex items-center overflow-hidden px-3 focus:outline-2 focus:-outline-offset-2 focus:outline-primary",
         align === "end" && "justify-end text-end tabular-nums",
+        wraps && "items-start py-2",
         pinned &&
           "bg-background group-hover/row:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-background))]",
         pinnedEdgeClass,
@@ -97,6 +99,8 @@ export function DataGridCell<TData extends RowData = RowData>({
       style={{
         flex: "none",
         width: column.getSize(),
+        whiteSpace: wraps ? "normal" : "nowrap",
+        overflowWrap: wraps ? "anywhere" : undefined,
         ...pinnedColumnStyle(column),
         ...style,
       }}

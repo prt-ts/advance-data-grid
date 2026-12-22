@@ -36,11 +36,13 @@ import {
   createTreeDataCoreRowModel,
   treeDataFeature,
 } from "@/headless/tree-data-feature"
+import { columnTextWrapFeature } from "@/headless/column-text-wrap-feature"
 
 export const dataGridFeatures = tableFeatures({
   columnSizingFeature,
   columnPinningFeature,
   columnDataTypeFeature,
+  columnTextWrapFeature,
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
   sortFns: {
