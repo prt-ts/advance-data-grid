@@ -21,7 +21,7 @@ export const examples: readonly Example[] = [
     slug: "sorting",
     title: "Sorting",
     description:
-      "Click a header to sort, Shift-click to sort by several columns. The sort state is held outside the Grid.",
+      "Click a header to sort, Shift- or Ctrl/Cmd-click to sort by several columns. Pick the modifier and a column limit. The sort state is held outside the Grid.",
   },
   {
     slug: "column-pinning",
@@ -52,6 +52,30 @@ export const examples: readonly Example[] = [
     title: "Tree Data",
     description:
       "Rows with their own hierarchy, from sub-rows or a parent path. Expand, collapse and filter.",
+  },
+  {
+    slug: "row-heights",
+    title: "Row heights",
+    description:
+      "Fixed, per-row and measured row heights. The Body column wraps its text.",
+  },
+  {
+    slug: "column-sizing",
+    title: "Column sizing and density",
+    description:
+      "Drag a header edge to resize, double-click it to fit the content, and switch between compact, normal and comfortable density.",
+  },
+  {
+    slug: "row-selection",
+    title: "Row selection",
+    description:
+      "Tick rows, Shift-click a range, or select all rows or all rows matching the filter. Click a header to re-sort: the selection is kept.",
+  },
+  {
+    slug: "loading-and-empty-states",
+    title: "Loading and empty states",
+    description:
+      "The Loading Skeleton copies the real columns while rows load. Clear messages show when there are no rows or none match the filters.",
   },
   {
     slug: "row-grouping",

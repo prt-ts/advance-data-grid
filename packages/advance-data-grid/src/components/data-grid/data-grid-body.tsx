@@ -3,7 +3,7 @@
 import type { RowData } from "@tanstack/react-table"
 import { memo, useMemo, type ComponentProps, type ReactNode } from "react"
 
-import type { GridRow } from "@/headless/features"
+import type { DataGridInstance, GridColumn, GridRow } from "@/headless/features"
 import {
   RowPositionContext,
   useGridContext,
@@ -11,46 +11,69 @@ import {
   type RowPosition,
 } from "@/components/data-grid/data-grid-context"
 import { DataGridRow } from "@/components/data-grid/data-grid-row"
-import { getColumnWindow } from "@/components/data-grid/column-window"
+import { DataGridSkeletonRow } from "@/components/data-grid/data-grid-skeleton"
+import {
+  renderEmptyState,
+  type DataGridEmptyStateContext,
+} from "@/components/data-grid/data-grid-empty-state"
+import {
+  getColumnWindow,
+  type ColumnWindow,
+} from "@/components/data-grid/column-window"
 
 export interface DataGridBodyProps<
   TData extends RowData = RowData,
 > extends Omit<ComponentProps<"div">, "children" | "role"> {
   children?: (row: GridRow<TData>) => ReactNode
+  /** Replaces the message shown when there are no rows or no rows match the filters. */
+  emptyState?: (context: DataGridEmptyStateContext<TData>) => ReactNode
 }
 
 const renderRow = (row: GridRow<RowData>) => <DataGridRow row={row} />
 
 export function DataGridBody<TData extends RowData = RowData>({
   children,
+  emptyState,
   ...props
 }: DataGridBodyProps<TData>) {
+  const grid = useGridContext("DataGridBody") as unknown as DataGridInstance<
+    TData,
+    unknown
+  >
   const render = (children ?? renderRow) as RowSlotProps["render"]
   const layout = useLayoutContext("DataGridBody")
   const window = getColumnWindow(layout)
-  const grouping = useGridContext("DataGridBody")
-    .atoms.grouping.get()
-    .join("\n")
+  const columnSizes = renderedColumnSizes(window, layout.columns)
+  const measureElement = layout.measureRows
+    ? layout.rowVirtualizer.measureElement
+    : undefined
+  const grouping = grid.atoms.grouping.get().join("\n")
 
   return (
     <div role="rowgroup" data-slot="data-grid-body" {...props}>
+      {layout.loading ? null : renderEmptyState(grid, emptyState)}
       {layout.virtualRows.map((virtualRow) => {
-        const row = layout.rows[virtualRow.index]
-        if (!row) return null
+        const row = layout.loading ? null : layout.rows[virtualRow.index]
+        if (row === undefined) return null
         return (
           <RowSlot
             key={virtualRow.key}
             row={row}
             // re-renders the row when it expands or collapses
-            expanded={row.getIsExpanded()}
+            expanded={row?.getIsExpanded() ?? false}
             // rows keep their identity when grouping changes their cells
             grouping={grouping}
             render={render}
+            index={virtualRow.index}
             ariaRowIndex={layout.headerRowCount + virtualRow.index + 1}
             start={virtualRow.start}
             size={virtualRow.size}
+            measureElement={measureElement}
+            minHeight={layout.estimatedRowHeight}
             columns={layout.columns}
+            selected={row?.getIsSelected() ?? false}
             {...window}
+            columnSizes={columnSizes}
           />
         )
       })}
@@ -58,11 +81,28 @@ export function DataGridBody<TData extends RowData = RowData>({
   )
 }
 
+function renderedColumnSizes(
+  window: ColumnWindow,
+  columns: GridColumn<RowData>[]
+) {
+  const sizes: number[] = []
+  const at = (index: number) => sizes.push(columns[index]?.getSize() ?? 0)
+  for (let i = 0; i < window.startCount; i++) at(i)
+  for (let i = window.firstCenter; i <= window.lastCenter; i++) at(i)
+  for (let i = columns.length - window.endCount; i < columns.length; i++) at(i)
+  return sizes.join()
+}
+
 interface RowSlotProps extends RowPosition {
-  row: GridRow<RowData>
+  /** null draws a Loading Skeleton row. */
+  row: GridRow<RowData> | null
   expanded: boolean
   grouping: string
   render: (row: GridRow<RowData>) => ReactNode
+  // re-renders the row when a visible column is resized
+  columnSizes: string
+  // Busts the memo only; row objects keep identity across selection changes.
+  selected: boolean
 }
 
 const RowSlot = memo(function RowSlot({
@@ -70,9 +110,12 @@ const RowSlot = memo(function RowSlot({
   expanded: _expanded,
   grouping: _grouping,
   render,
+  index,
   ariaRowIndex,
   start,
   size,
+  measureElement,
+  minHeight,
   columns,
   startCount,
   endCount,
@@ -80,12 +123,16 @@ const RowSlot = memo(function RowSlot({
   lastCenter,
   leadingGap,
   trailingGap,
+  selected: _selected,
 }: RowSlotProps) {
   const position = useMemo(
     () => ({
+      index,
       ariaRowIndex,
       start,
       size,
+      measureElement,
+      minHeight,
       columns,
       startCount,
       endCount,
@@ -95,9 +142,12 @@ const RowSlot = memo(function RowSlot({
       trailingGap,
     }),
     [
+      index,
       ariaRowIndex,
       start,
       size,
+      measureElement,
+      minHeight,
       columns,
       startCount,
       endCount,
@@ -107,5 +157,9 @@ const RowSlot = memo(function RowSlot({
       trailingGap,
     ]
   )
-  return <RowPositionContext value={position}>{render(row)}</RowPositionContext>
+  return (
+    <RowPositionContext value={position}>
+      {row ? render(row) : <DataGridSkeletonRow />}
+    </RowPositionContext>
+  )
 })

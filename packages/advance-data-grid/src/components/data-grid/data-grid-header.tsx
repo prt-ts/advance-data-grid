@@ -12,11 +12,13 @@ import { useMemo, type ComponentProps, type ReactNode } from "react"
 
 import type { GridHeader } from "@/headless/features"
 import {
+  cellPaddingInline,
   ColumnIndexContext,
   useColumnIndex,
   useGridContext,
   useLayoutContext,
 } from "@/components/data-grid/data-grid-context"
+import { DataGridColumnResizeHandle } from "@/components/data-grid/data-grid-column-resize-handle"
 import {
   getColumnWindow,
   pinnedColumnEdge,
@@ -181,12 +183,13 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
       }
       tabIndex={canDrag ? 0 : undefined}
       data-slot="data-grid-header-cell"
+      data-column-id={column.id}
       data-dragging={isDragging || undefined}
       data-drop-position={dropPosition}
       data-pinned={pinned || undefined}
       data-pinned-edge={pinnedColumnEdge(column)}
       className={cn(
-        "flex items-center overflow-hidden px-3",
+        "flex items-center overflow-hidden",
         align === "end" && "justify-end text-end",
         canDrag &&
           "outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset",
@@ -199,6 +202,8 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
         position: "relative",
         flex: "none",
         width: header.getSize(),
+        boxSizing: "border-box",
+        paddingInline: cellPaddingInline,
         ...pinnedColumnStyle(column),
         ...style,
       }}
@@ -215,6 +220,12 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
               align === "end" && "flex-row-reverse"
             )}
             onClick={column.getToggleSortingHandler()}
+            onKeyDown={(event) => {
+              // Native Enter drops Ctrl/Cmd, so sort here with the event's modifiers.
+              if (event.key !== "Enter") return
+              event.preventDefault()
+              column.getToggleSortingHandler()?.(event)
+            }}
           >
             <span className="truncate">{label}</span>
             {sorted ? (
@@ -255,6 +266,7 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
           }}
         />
       ) : null}
+      <DataGridColumnResizeHandle header={header} />
     </div>
   )
 }

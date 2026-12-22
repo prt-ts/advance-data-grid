@@ -1,7 +1,12 @@
 "use client"
 
-import type { RowData } from "@tanstack/react-table"
-import type { ComponentProps, ReactNode } from "react"
+import { Subscribe, type RowData } from "@tanstack/react-table"
+import {
+  useCallback,
+  type ComponentProps,
+  type ReactNode,
+  type Ref,
+} from "react"
 
 import type { GridCell, GridRow } from "@/headless/features"
 import {
@@ -27,6 +32,7 @@ export function DataGridRow<TData extends RowData = RowData>({
   children,
   className,
   style,
+  ref,
   ...props
 }: DataGridRowProps<TData>) {
   const render = (children ?? renderCell) as (
@@ -35,39 +41,80 @@ export function DataGridRow<TData extends RowData = RowData>({
   const position = useRowPosition("DataGridRow")
   const leveled = row.table.getIsTreeData() || row.table.getIsRowGrouping()
   const cells = row.getAllCellsByColumnId()
+  const measureElement = position.measureElement
+  const rowRef = useMergedRef(ref, measureElement)
+  const selectable = row.getCanSelect()
 
   return (
-    <div
-      role="row"
-      aria-rowindex={position.ariaRowIndex}
-      aria-level={leveled ? row.depth + 1 : undefined}
-      aria-expanded={row.getCanExpand() ? row.getIsExpanded() : undefined}
-      data-slot="data-grid-row"
-      className={cn(
-        "group/row border-b border-border hover:bg-muted/50",
-        className
-      )}
-      style={{
-        display: "flex",
-        position: "absolute",
-        top: 0,
-        insetInlineStart: 0,
-        minWidth: "100%",
-        height: position.size,
-        transform: `translateY(${position.start}px)`,
-        ...style,
-      }}
-      {...props}
+    <Subscribe
+      source={row.table.atoms.rowSelection}
+      selector={(selection) => selection[row.id] === true}
     >
-      {renderColumnWindow(position, position.columns, (column, index) => {
-        const cell = cells[column.id] as GridCell<TData> | undefined
-        if (!cell) return null
-        return (
-          <ColumnIndexContext key={cell.id} value={index}>
-            {render(cell)}
-          </ColumnIndexContext>
-        )
-      })}
-    </div>
+      {(selected) => (
+        <div
+          ref={rowRef}
+          role="row"
+          aria-rowindex={position.ariaRowIndex}
+          aria-level={leveled ? row.depth + 1 : undefined}
+          aria-expanded={row.getCanExpand() ? row.getIsExpanded() : undefined}
+          aria-selected={selectable ? selected : undefined}
+          data-selected={selected ? "" : undefined}
+          data-index={measureElement ? position.index : undefined}
+          data-slot="data-grid-row"
+          className={cn(
+            "group/row border-b border-border hover:bg-muted/50 data-selected:bg-muted",
+            className
+          )}
+          style={{
+            display: "flex",
+            position: "absolute",
+            top: 0,
+            insetInlineStart: 0,
+            minWidth: "100%",
+            height: measureElement ? undefined : position.size,
+            minHeight: measureElement ? position.minHeight : undefined,
+            transform: `translateY(${position.start}px)`,
+            ...style,
+          }}
+          {...props}
+        >
+          {renderColumnWindow(position, position.columns, (column, index) => {
+            const cell = cells[column.id] as GridCell<TData> | undefined
+            if (!cell) return null
+            return (
+              <ColumnIndexContext key={cell.id} value={index}>
+                {render(cell)}
+              </ColumnIndexContext>
+            )
+          })}
+        </div>
+      )}
+    </Subscribe>
   )
+}
+
+function useMergedRef(
+  ref: Ref<HTMLDivElement> | undefined,
+  measureElement: ((node: Element | null) => void) | undefined
+) {
+  return useCallback(
+    (node: HTMLDivElement | null) => {
+      measureElement?.(node)
+      const cleanup = setRef(ref, node)
+      return () => {
+        measureElement?.(null)
+        if (cleanup) cleanup()
+        else setRef(ref, null)
+      }
+    },
+    [ref, measureElement]
+  )
+}
+
+function setRef(
+  ref: Ref<HTMLDivElement> | undefined,
+  node: HTMLDivElement | null
+): (() => void) | undefined {
+  if (typeof ref === "function") return ref(node) || undefined
+  if (ref) ref.current = node
 }

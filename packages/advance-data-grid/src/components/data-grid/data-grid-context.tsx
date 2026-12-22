@@ -7,6 +7,8 @@ import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import type { DataGridInstance, GridColumn } from "@/headless/features"
 import type { ColumnWindow } from "@/components/data-grid/column-window"
 
+export const cellPaddingInline = "var(--data-grid-cell-padding-inline, 12px)"
+
 export type AnyDataGrid = DataGridInstance<RowData, unknown>
 
 export const GridContext = createContext<AnyDataGrid | null>(null)
@@ -15,9 +17,13 @@ export const LayoutContext = createContext<DataGridVirtualizer<RowData> | null>(
 )
 
 export interface RowPosition extends ColumnWindow {
+  index: number
   ariaRowIndex: number
   start: number
   size: number
+  /** Set when rows are measured from content; `size` is then the last measurement. */
+  measureElement: ((node: Element | null) => void) | undefined
+  minHeight: number
   columns: GridColumn<RowData>[]
 }
 export const RowPositionContext = createContext<RowPosition | null>(null)
