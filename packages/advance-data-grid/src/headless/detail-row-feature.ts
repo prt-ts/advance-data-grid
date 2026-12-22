@@ -35,6 +35,7 @@ export interface Table_DetailRow {
 }
 
 export interface Row_DetailRow {
+  /** False for pinned rows. */
   getHasDetailRow: () => boolean
   /** True when the row has a Detail Row and is expanded. */
   getIsDetailRowOpen: () => boolean
@@ -82,11 +83,15 @@ type DetailRowTable = Table<TableFeatures, RowData> & {
   getVisibleLeafColumns?: () => Column<TableFeatures, RowData>[]
 }
 type DetailRow = AnyRow & { getIsExpanded: () => boolean }
+type PinnableRow = AnyRow & { getIsPinned?: () => false | "top" | "bottom" }
 
+// pinned rows sit outside the scrolled rows, so they have no Detail Row
 const hasDetailRow = (row: AnyRow) => {
   const { options } = row.table as unknown as DetailRowTable
   return Boolean(
-    options.renderDetailRow && (options.getRowHasDetail?.(row) ?? true)
+    options.renderDetailRow &&
+    !(row as PinnableRow).getIsPinned?.() &&
+    (options.getRowHasDetail?.(row) ?? true)
   )
 }
 

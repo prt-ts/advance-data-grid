@@ -7,7 +7,13 @@ import {
   type VirtualItem,
 } from "@tanstack/react-virtual"
 import type { RowData } from "@tanstack/react-table"
-import { useCallback, useLayoutEffect, useMemo } from "react"
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from "react"
 
 import type { DataGridInstance, GridColumn, GridRow } from "@/headless/features"
 
@@ -27,9 +33,25 @@ export interface DataGridVirtualizerOptions<TData extends RowData = RowData> {
   columnOverscan?: number
 }
 
+/** Offsets and sizes of the rows in one pinned area, in its own coordinates. */
+export interface PinnedRowsLayout {
+  starts: number[]
+  sizes: number[]
+  height: number
+  /** Set when rows measure their own height (`rowHeight: "auto"`). */
+  measureElement?: (node: Element | null) => void
+}
+
 export interface DataGridVirtualizer<TData extends RowData> {
+  /** The scrolling (centre) rows, in the row virtualizer's index order. */
   rows: GridRow<TData>[]
+  topRows: GridRow<TData>[]
+  bottomRows: GridRow<TData>[]
+  topLayout: PinnedRowsLayout
+  bottomLayout: PinnedRowsLayout
   columns: GridColumn<TData>[]
+  /** While true, `virtualRows` index Loading Skeleton rows, not `rows`. */
+  loading: boolean
   virtualRows: VirtualItem[]
   virtualColumns: VirtualItem[]
   headerRowCount: number
@@ -54,19 +76,25 @@ export interface DataGridVirtualizer<TData extends RowData> {
   columnVirtualizer: Virtualizer<HTMLElement, Element>
 }
 
+const noPinnedRows: never[] = []
+
 export function useDataGridVirtualizer<TData extends RowData>(
   grid: DataGridInstance<TData, unknown>,
   {
     getScrollElement,
-    rowHeight = 36,
-    estimatedRowHeight = 36,
+    rowHeight = grid.getDensityMetrics().rowHeight,
+    estimatedRowHeight = grid.getDensityMetrics().rowHeight,
     estimatedDetailRowHeight = 200,
-    headerHeight = 40,
+    headerHeight = grid.getDensityMetrics().headerHeight,
     rowOverscan = 6,
     columnOverscan = 2,
   }: DataGridVirtualizerOptions<TData>
 ): DataGridVirtualizer<TData> {
-  const rows = grid.getRowModel().rows
+  const loading = grid.getIsLoading()
+  const rows = grid.getCenterRows()
+  const topRows = loading ? noPinnedRows : grid.getTopRows()
+  const bottomRows = loading ? noPinnedRows : grid.getBottomRows()
+  const rowCount = loading ? grid.getSkeletonRowCount() : rows.length
   const startColumns = grid.getStartVisibleLeafColumns()
   const centerColumns = grid.getCenterVisibleLeafColumns()
   const endColumns = grid.getEndVisibleLeafColumns()
@@ -83,14 +111,18 @@ export function useDataGridVirtualizer<TData extends RowData>(
   const measureRows = rowHeight === "auto"
   const fixedRowHeight =
     typeof rowHeight === "number" ? rowHeight : estimatedRowHeight
+  const heightOf = (row: GridRow<TData>) =>
+    typeof rowHeight === "function" ? rowHeight(row) : fixedRowHeight
+  const topLayout = usePinnedRowsLayout(topRows, heightOf, measureRows)
+  const bottomLayout = usePinnedRowsLayout(bottomRows, heightOf, measureRows)
+  const startPadding = headerBlockHeight + topLayout.height
+  const endPadding = bottomLayout.height
   const getRowHeight = (index: number) => {
     const row = rows[index]
-    return typeof rowHeight === "function" && row
-      ? rowHeight(row)
-      : fixedRowHeight
+    return row && !loading ? heightOf(row) : fixedRowHeight
   }
 
-  const hasDetailRows = grid.getHasDetailRows()
+  const hasDetailRows = grid.getHasDetailRows() && !loading
   const expanded = grid.atoms.expanded.get()
   const detailRowsBefore = useMemo(() => {
     if (!hasDetailRows || !expanded) return undefined
@@ -106,20 +138,23 @@ export function useDataGridVirtualizer<TData extends RowData>(
 
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual returns mutable instances
   const rowVirtualizer = useVirtualizer<HTMLElement, Element>({
-    count: rows.length,
+    count: rowCount,
     getScrollElement,
     estimateSize: (index) =>
       getRowHeight(index) +
       (isDetailRowOpen(index) ? estimatedDetailRowHeight : 0),
     // an open Detail Row gets its own key, so its measured height never sticks to the closed row
     getItemKey: (index) => {
+      if (loading) return `skeleton-${index}`
       const id = rows[index]?.id
       if (id === undefined) return index
       return isDetailRowOpen(index) ? `${id}\u0000detail` : id
     },
     overscan: rowOverscan,
-    paddingStart: headerBlockHeight,
-    scrollPaddingStart: headerBlockHeight,
+    paddingStart: startPadding,
+    paddingEnd: endPadding,
+    scrollPaddingStart: startPadding,
+    scrollPaddingEnd: endPadding,
   })
 
   const centerEnd = columns.length - endColumnCount
@@ -154,7 +189,7 @@ export function useDataGridVirtualizer<TData extends RowData>(
   }, [columnVirtualizer, columns, totalWidth])
   useLayoutEffect(() => {
     rowVirtualizer.measure()
-  }, [rowVirtualizer, rowHeight, fixedRowHeight, headerBlockHeight])
+  }, [rowVirtualizer, rowHeight, fixedRowHeight, startPadding, endPadding])
 
   const scrollToColumn = useCallback(
     (index: number, options?: ScrollToOptions) => {
@@ -166,7 +201,12 @@ export function useDataGridVirtualizer<TData extends RowData>(
 
   return {
     rows,
+    topRows,
+    bottomRows,
+    topLayout,
+    bottomLayout,
     columns,
+    loading,
     virtualRows: rowVirtualizer.getVirtualItems(),
     virtualColumns: columnVirtualizer.getVirtualItems(),
     headerRowCount,
@@ -186,5 +226,60 @@ export function useDataGridVirtualizer<TData extends RowData>(
     scrollToColumn,
     rowVirtualizer,
     columnVirtualizer,
+  }
+}
+
+function usePinnedRowsLayout<TData extends RowData>(
+  rows: GridRow<TData>[],
+  heightOf: (row: GridRow<TData>) => number,
+  measure: boolean
+): PinnedRowsLayout {
+  const [measured, setMeasured] = useState<Record<string, number>>({})
+  const [rowIds] = useState(() => new WeakMap<Element, string>())
+  const observer = useMemo(() => {
+    if (!measure || typeof ResizeObserver === "undefined") return undefined
+    const observer = new ResizeObserver((entries) => {
+      const sizes: Record<string, number> = {}
+      for (const { target } of entries) {
+        if (!target.isConnected) {
+          observer.unobserve(target)
+          continue
+        }
+        const id = rowIds.get(target)
+        if (id !== undefined) sizes[id] = (target as HTMLElement).offsetHeight
+      }
+      setMeasured((old) =>
+        Object.entries(sizes).every(([id, size]) => old[id] === size)
+          ? old
+          : { ...old, ...sizes }
+      )
+    })
+    return observer
+  }, [measure, rowIds])
+  useEffect(() => () => observer?.disconnect(), [observer])
+  const measureElement = useCallback(
+    (node: Element | null) => {
+      if (!node || !observer) return
+      const id = rows[Number((node as HTMLElement).dataset.index)]?.id
+      if (id !== undefined) rowIds.set(node, id)
+      observer.observe(node)
+    },
+    [observer, rows, rowIds]
+  )
+
+  const starts: number[] = []
+  const sizes: number[] = []
+  let height = 0
+  for (const row of rows) {
+    const size = (measure ? measured[row.id] : undefined) ?? heightOf(row)
+    starts.push(height)
+    sizes.push(size)
+    height += size
+  }
+  return {
+    starts,
+    sizes,
+    height,
+    measureElement: observer ? measureElement : undefined,
   }
 }

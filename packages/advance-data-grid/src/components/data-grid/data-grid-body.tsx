@@ -3,7 +3,8 @@
 import type { RowData } from "@tanstack/react-table"
 import { memo, useMemo, type ComponentProps, type ReactNode } from "react"
 
-import type { GridRow } from "@/headless/features"
+import type { DataGridInstance, GridColumn, GridRow } from "@/headless/features"
+import type { PinnedRowsLayout } from "@/headless/use-data-grid-virtualizer"
 import {
   RowPositionContext,
   useGridContext,
@@ -12,12 +13,22 @@ import {
 } from "@/components/data-grid/data-grid-context"
 import { DataGridRow } from "@/components/data-grid/data-grid-row"
 import { DataGridDetailRow } from "@/components/data-grid/data-grid-detail-row"
-import { getColumnWindow } from "@/components/data-grid/column-window"
+import { DataGridSkeletonRow } from "@/components/data-grid/data-grid-skeleton"
+import {
+  renderEmptyState,
+  type DataGridEmptyStateContext,
+} from "@/components/data-grid/data-grid-empty-state"
+import {
+  getColumnWindow,
+  type ColumnWindow,
+} from "@/components/data-grid/column-window"
 
 export interface DataGridBodyProps<
   TData extends RowData = RowData,
 > extends Omit<ComponentProps<"div">, "children" | "role"> {
   children?: (row: GridRow<TData>) => ReactNode
+  /** Replaces the message shown when there are no rows or no rows match the filters. */
+  emptyState?: (context: DataGridEmptyStateContext<TData>) => ReactNode
   /** Renders an open Detail Row; defaults to `<DataGridDetailRow row={row} />`. */
   detailRow?: (row: GridRow<TData>) => ReactNode
 }
@@ -29,35 +40,93 @@ const renderDetailRow = (row: GridRow<RowData>) => (
 
 export function DataGridBody<TData extends RowData = RowData>({
   children,
+  emptyState,
   detailRow,
+  style,
   ...props
 }: DataGridBodyProps<TData>) {
+  const grid = useGridContext("DataGridBody") as unknown as DataGridInstance<
+    TData,
+    unknown
+  >
   const render = (children ?? renderRow) as RowSlotProps["render"]
   const layout = useLayoutContext("DataGridBody")
   const window = getColumnWindow(layout)
+  const columnWindow = {
+    columns: layout.columns,
+    ...window,
+    columnSizes: renderedColumnSizes(window, layout.columns),
+  }
   const measureElement = layout.measureRows
     ? layout.rowVirtualizer.measureElement
     : undefined
-  const grid = useGridContext("DataGridBody")
   const renderDetail = grid.getHasDetailRows()
     ? ((detailRow ?? renderDetailRow) as RowSlotProps["render"])
     : undefined
+  const headerBlockHeight = layout.headerHeight * layout.headerRowCount
+  const topHeight = layout.topLayout.height
+  const bottomHeight = layout.bottomLayout.height
+  const bodyHeight = layout.totalHeight - headerBlockHeight
+  const centerStart = layout.headerRowCount + layout.topRows.length
+  const bottomStart = centerStart + layout.rows.length + layout.detailRowCount
+
+  const pinnedRows = (
+    rows: GridRow<RowData>[],
+    pinned: PinnedRowsLayout,
+    firstAriaIndex: number
+  ) =>
+    rows.map((row, i) => (
+      <RowSlot
+        key={row.id}
+        row={row}
+        expanded={row.getIsExpanded()}
+        selected={row.getIsSelected()}
+        render={render}
+        index={i}
+        ariaRowIndex={firstAriaIndex + i + 1}
+        start={pinned.starts[i] ?? 0}
+        size={pinned.sizes[i] ?? 0}
+        measureElement={pinned.measureElement}
+        minHeight={layout.estimatedRowHeight}
+        {...columnWindow}
+      />
+    ))
 
   return (
-    <div role="rowgroup" data-slot="data-grid-body" {...props}>
+    <div
+      role="rowgroup"
+      data-slot="data-grid-body"
+      style={{ height: bodyHeight, ...style }}
+      {...props}
+    >
+      {layout.loading ? null : renderEmptyState(grid, emptyState)}
+      {layout.topRows.length > 0 ? (
+        <div
+          data-slot="data-grid-pinned-rows"
+          data-position="top"
+          className="bg-background shadow-sm"
+          style={{
+            position: "sticky",
+            top: headerBlockHeight,
+            zIndex: 1,
+            height: topHeight,
+          }}
+        >
+          {pinnedRows(layout.topRows, layout.topLayout, layout.headerRowCount)}
+        </div>
+      ) : null}
       {layout.virtualRows.map((virtualRow) => {
-        const row = layout.rows[virtualRow.index]
-        if (!row) return null
-        const detailOpen =
-          renderDetail !== undefined && row.getIsDetailRowOpen()
+        const row = layout.loading ? null : layout.rows[virtualRow.index]
+        if (row === undefined) return null
+        const detailOpen = Boolean(renderDetail && row?.getIsDetailRowOpen())
         return (
           <RowSlot
-            key={row.id}
+            key={row?.id ?? virtualRow.key}
             row={row}
             // re-renders the row when it expands or collapses
-            expanded={row.getIsExpanded()}
+            expanded={row?.getIsExpanded() ?? false}
             render={render}
-            renderDetail={renderDetail}
+            renderDetail={row ? renderDetail : undefined}
             detailOpen={detailOpen}
             groupMeasureElement={layout.rowVirtualizer.measureElement}
             rowHeight={layout.getRowHeight(virtualRow.index)}
@@ -65,7 +134,7 @@ export function DataGridBody<TData extends RowData = RowData>({
             viewportWidth={detailOpen ? layout.viewportWidth : 0}
             index={virtualRow.index}
             ariaRowIndex={
-              layout.headerRowCount +
+              centerStart +
               virtualRow.index +
               layout.getDetailRowsBefore(virtualRow.index) +
               1
@@ -74,24 +143,60 @@ export function DataGridBody<TData extends RowData = RowData>({
             size={virtualRow.size}
             measureElement={measureElement}
             minHeight={layout.estimatedRowHeight}
-            columns={layout.columns}
-            {...window}
+            selected={row?.getIsSelected() ?? false}
+            {...columnWindow}
           />
         )
       })}
+      {layout.bottomRows.length > 0 ? (
+        <>
+          <div style={{ height: bodyHeight - topHeight - bottomHeight }} />
+          <div
+            data-slot="data-grid-pinned-rows"
+            data-position="bottom"
+            className="bg-background shadow-sm"
+            style={{
+              position: "sticky",
+              bottom: 0,
+              zIndex: 1,
+              height: bottomHeight,
+            }}
+          >
+            {pinnedRows(layout.bottomRows, layout.bottomLayout, bottomStart)}
+          </div>
+        </>
+      ) : null}
     </div>
   )
 }
 
+function renderedColumnSizes(
+  window: ColumnWindow,
+  columns: GridColumn<RowData>[]
+) {
+  const sizes: number[] = []
+  const at = (index: number) => sizes.push(columns[index]?.getSize() ?? 0)
+  for (let i = 0; i < window.startCount; i++) at(i)
+  for (let i = window.firstCenter; i <= window.lastCenter; i++) at(i)
+  for (let i = columns.length - window.endCount; i < columns.length; i++) at(i)
+  return sizes.join()
+}
+
 interface RowSlotProps extends RowPosition {
-  row: GridRow<RowData>
+  /** null draws a Loading Skeleton row. */
+  row: GridRow<RowData> | null
   expanded: boolean
   render: (row: GridRow<RowData>) => ReactNode
-  renderDetail: ((row: GridRow<RowData>) => ReactNode) | undefined
-  detailOpen: boolean
-  groupMeasureElement: (node: Element | null) => void
-  rowHeight: number
-  autoHeight: boolean
+  // re-renders the row when a visible column is resized
+  columnSizes: string
+  // Busts the memo only; row objects keep identity across selection changes.
+  selected: boolean
+  /** Set in grids with Detail Rows: the row and its open Detail Row are positioned and measured as a group. */
+  renderDetail?: (row: GridRow<RowData>) => ReactNode
+  detailOpen?: boolean
+  groupMeasureElement?: (node: Element | null) => void
+  rowHeight?: number
+  autoHeight?: boolean
 }
 
 const RowSlot = memo(function RowSlot({
@@ -103,6 +208,7 @@ const RowSlot = memo(function RowSlot({
   groupMeasureElement,
   rowHeight,
   autoHeight,
+  viewportWidth,
   index,
   ariaRowIndex,
   start,
@@ -110,13 +216,13 @@ const RowSlot = memo(function RowSlot({
   measureElement,
   minHeight,
   columns,
-  viewportWidth,
   startCount,
   endCount,
   firstCenter,
   lastCenter,
   leadingGap,
   trailingGap,
+  selected: _selected,
 }: RowSlotProps) {
   const position = useMemo(
     () => ({
@@ -154,20 +260,21 @@ const RowSlot = memo(function RowSlot({
     () => ({
       ...position,
       start: 0,
-      size: rowHeight,
+      size: rowHeight ?? size,
       measureElement: undefined,
       inDetailGroup: true,
       autoHeight,
       viewportWidth,
     }),
-    [position, rowHeight, autoHeight, viewportWidth]
+    [position, rowHeight, size, autoHeight, viewportWidth]
   )
-  if (!renderDetail) {
+  if (!row || !renderDetail) {
     return (
-      <RowPositionContext value={position}>{render(row)}</RowPositionContext>
+      <RowPositionContext value={position}>
+        {row ? render(row) : <DataGridSkeletonRow />}
+      </RowPositionContext>
     )
   }
-  // grids with Detail Rows position and measure a group: the row, then its open Detail Row
   return (
     <div
       ref={groupMeasureElement}

@@ -446,3 +446,28 @@ test("the headless grid says which rows have a Detail Row and which are open", a
   expect(grid.getRowModel().rows[0]!.getIsDetailRowOpen()).toBe(true)
   expect(grid.getRowModel().rows).toHaveLength(3)
 })
+
+test("pinned rows have no Detail Row", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      data={orders}
+      columns={orderColumns}
+      getRowId={(order) => order.id}
+      renderDetailRow={() => "Lines"}
+      initialState={{ rowPinning: { top: ["o1"], bottom: [] } }}
+      style={box}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Orders" })
+  const grace = grid.getByRole("row", { name: /Grace.*12/ })
+  await expect
+    .element(grace.getByRole("button", { name: "Expand" }))
+    .toBeVisible()
+  expect(
+    grid
+      .getByRole("row", { name: /Ada.*30/ })
+      .getByRole("button")
+      .query()
+  ).toBeNull()
+})

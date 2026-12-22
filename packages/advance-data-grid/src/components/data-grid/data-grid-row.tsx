@@ -1,6 +1,6 @@
 "use client"
 
-import type { RowData } from "@tanstack/react-table"
+import { Subscribe, type RowData } from "@tanstack/react-table"
 import {
   useCallback,
   type ComponentProps,
@@ -46,46 +46,56 @@ export function DataGridRow<TData extends RowData = RowData>({
   const inGroup = position.inDetailGroup === true
   const autoHeight =
     measureElement !== undefined || position.autoHeight === true
+  const selectable = row.getCanSelect()
 
   return (
-    <div
-      ref={rowRef}
-      role="row"
-      aria-rowindex={position.ariaRowIndex}
-      aria-level={treeData ? row.depth + 1 : undefined}
-      // only treegrid rows may carry aria-expanded; Detail Rows in a grid rely on the button's name
-      aria-expanded={
-        treeData && row.getCanExpand() ? row.getIsExpanded() : undefined
-      }
-      data-index={measureElement ? position.index : undefined}
-      data-slot="data-grid-row"
-      className={cn(
-        "group/row border-b border-border hover:bg-muted/50",
-        className
-      )}
-      style={{
-        display: "flex",
-        position: inGroup ? "relative" : "absolute",
-        top: inGroup ? undefined : 0,
-        insetInlineStart: inGroup ? undefined : 0,
-        minWidth: "100%",
-        height: autoHeight ? undefined : position.size,
-        minHeight: autoHeight ? position.minHeight : undefined,
-        transform: inGroup ? undefined : `translateY(${position.start}px)`,
-        ...style,
-      }}
-      {...props}
+    <Subscribe
+      source={row.table.atoms.rowSelection}
+      selector={(selection) => selection[row.id] === true}
     >
-      {renderColumnWindow(position, position.columns, (column, index) => {
-        const cell = cells[column.id] as GridCell<TData> | undefined
-        if (!cell) return null
-        return (
-          <ColumnIndexContext key={cell.id} value={index}>
-            {render(cell)}
-          </ColumnIndexContext>
-        )
-      })}
-    </div>
+      {(selected) => (
+        <div
+          ref={rowRef}
+          role="row"
+          aria-rowindex={position.ariaRowIndex}
+          aria-level={treeData ? row.depth + 1 : undefined}
+          // only treegrid rows may carry aria-expanded; Detail Rows in a grid rely on the button's name
+          aria-expanded={
+            treeData && row.getCanExpand() ? row.getIsExpanded() : undefined
+          }
+          aria-selected={selectable ? selected : undefined}
+          data-selected={selected ? "" : undefined}
+          data-index={measureElement ? position.index : undefined}
+          data-slot="data-grid-row"
+          className={cn(
+            "group/row border-b border-border hover:bg-muted/50 data-selected:bg-muted",
+            className
+          )}
+          style={{
+            display: "flex",
+            position: inGroup ? "relative" : "absolute",
+            top: inGroup ? undefined : 0,
+            insetInlineStart: inGroup ? undefined : 0,
+            minWidth: "100%",
+            height: autoHeight ? undefined : position.size,
+            minHeight: autoHeight ? position.minHeight : undefined,
+            transform: inGroup ? undefined : `translateY(${position.start}px)`,
+            ...style,
+          }}
+          {...props}
+        >
+          {renderColumnWindow(position, position.columns, (column, index) => {
+            const cell = cells[column.id] as GridCell<TData> | undefined
+            if (!cell) return null
+            return (
+              <ColumnIndexContext key={cell.id} value={index}>
+                {render(cell)}
+              </ColumnIndexContext>
+            )
+          })}
+        </div>
+      )}
+    </Subscribe>
   )
 }
 
