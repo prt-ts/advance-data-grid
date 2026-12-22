@@ -42,6 +42,18 @@ export const examples: readonly Example[] = [
       "Drag a header, or focus it and press space then the arrow keys, to move a column. The Order column is locked. Tick boxes to show and hide columns.",
   },
   {
+    slug: "cell-flash",
+    title: "Cell flash",
+    description:
+      "Live prices tick every 400 ms. Changed cells flash, each column with its own timing.",
+  },
+  {
+    slug: "tree-data",
+    title: "Tree Data",
+    description:
+      "Rows with their own hierarchy, from sub-rows or a parent path. Expand, collapse and filter.",
+  },
+  {
     slug: "row-selection",
     title: "Row selection",
     description:

@@ -33,6 +33,7 @@ export function DataGridRow<TData extends RowData = RowData>({
     cell: GridCell<TData>
   ) => ReactNode
   const position = useRowPosition("DataGridRow")
+  const treeData = row.table.getIsTreeData()
   const cells = row.getAllCellsByColumnId()
 
   const selectable = row.getCanSelect()
@@ -46,6 +47,8 @@ export function DataGridRow<TData extends RowData = RowData>({
         <div
           role="row"
           aria-rowindex={position.ariaRowIndex}
+          aria-level={treeData ? row.depth + 1 : undefined}
+          aria-expanded={row.getCanExpand() ? row.getIsExpanded() : undefined}
           aria-selected={selectable ? selected : undefined}
           data-selected={selected ? "" : undefined}
           data-slot="data-grid-row"

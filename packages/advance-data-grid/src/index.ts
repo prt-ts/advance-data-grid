@@ -30,6 +30,10 @@ export {
   type DataGridSelectAllCheckboxProps,
 } from "@/components/data-grid/data-grid-row-selection"
 export {
+  DataGridRowExpander,
+  type DataGridRowExpanderProps,
+} from "@/components/data-grid/data-grid-row-expander"
+export {
   Sparkline,
   sparklineCell,
   type SparklineCellOptions,
