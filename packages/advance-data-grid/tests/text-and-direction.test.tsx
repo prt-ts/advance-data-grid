@@ -315,15 +315,15 @@ interface Folder {
   children?: Folder[]
 }
 
+const folders: Folder[] = [
+  { id: "a", name: "Dokumente", children: [{ id: "b", name: "Plan" }] },
+]
+
 test("Tree Data expand and collapse buttons are named from the text table", async () => {
   const screen = await render(
     <DataGrid
       aria-label="Ordner"
-      data={
-        [
-          { id: "a", name: "Dokumente", children: [{ id: "b", name: "Plan" }] },
-        ] satisfies Folder[]
-      }
+      data={folders}
       columns={[{ accessorKey: "name", header: "Name" }]}
       getRowId={(folder) => folder.id}
       getSubRows={(folder) => folder.children}
