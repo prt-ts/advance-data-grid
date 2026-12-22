@@ -34,7 +34,6 @@ export function RowSelectionExample() {
   const rows = useMemo(() => makeSampleRows(10_000), [])
   const [search, setSearch] = useState("")
   const [scope, setScope] = useState<RowSelectAllScope>("filtered")
-  const [sortByPrice, setSortByPrice] = useState(false)
 
   const grid = useDataGrid({
     data: rows,
@@ -44,7 +43,6 @@ export function RowSelectionExample() {
     rowSelectAllScope: scope,
     state: {
       columnFilters: search ? [{ id: "product", value: search }] : [],
-      sorting: sortByPrice ? [{ id: "price", desc: true }] : [],
     },
   })
   const model = grid.getRowSelectionModel()
@@ -74,14 +72,6 @@ export function RowSelectionExample() {
             <option value="filtered">All rows matching the filter</option>
             <option value="all">All rows</option>
           </select>
-        </label>
-        <label className="flex h-8 items-center gap-2">
-          <input
-            type="checkbox"
-            checked={sortByPrice}
-            onChange={(event) => setSortByPrice(event.target.checked)}
-          />
-          Sort by price
         </label>
         <button
           type="button"

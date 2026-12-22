@@ -42,4 +42,10 @@ export {
   type TableState_RowSelectAll,
   type Table_RowSelectAll,
 } from "@/headless/row-select-all-feature"
-export type { RowSelectionState } from "@tanstack/react-table"
+export {
+  functionalUpdate,
+  type ColumnSort,
+  type RowSelectionState,
+  type SortingState,
+  type Updater,
+} from "@tanstack/react-table"

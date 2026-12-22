@@ -1,4 +1,5 @@
 import {
+  columnPinningFeature,
   columnFilteringFeature,
   createFilteredRowModel,
   filterFns,
@@ -34,6 +35,7 @@ export const dataGridFeatures = tableFeatures({
   rowSelectionFeature,
   rowSelectAllFeature,
   columnSizingFeature,
+  columnPinningFeature,
   columnDataTypeFeature,
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
