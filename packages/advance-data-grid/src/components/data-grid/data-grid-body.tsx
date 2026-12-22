@@ -10,6 +10,7 @@ import {
   type RowPosition,
 } from "@/components/data-grid/data-grid-context"
 import { DataGridRow } from "@/components/data-grid/data-grid-row"
+import { getColumnWindow } from "@/components/data-grid/column-window"
 
 export interface DataGridBodyProps<
   TData extends RowData = RowData,
@@ -25,8 +26,7 @@ export function DataGridBody<TData extends RowData = RowData>({
 }: DataGridBodyProps<TData>) {
   const render = (children ?? renderRow) as RowSlotProps["render"]
   const layout = useLayoutContext("DataGridBody")
-  const first = layout.virtualColumns[0]
-  const last = layout.virtualColumns.at(-1)
+  const window = getColumnWindow(layout)
 
   return (
     <div role="rowgroup" data-slot="data-grid-body" {...props}>
@@ -37,14 +37,14 @@ export function DataGridBody<TData extends RowData = RowData>({
           <RowSlot
             key={virtualRow.key}
             row={row}
+            // re-renders the row when it expands or collapses
+            expanded={row.getIsExpanded()}
             render={render}
             ariaRowIndex={layout.headerRowCount + virtualRow.index + 1}
             start={virtualRow.start}
             size={virtualRow.size}
             columns={layout.columns}
-            firstColumn={first?.index ?? 0}
-            lastColumn={last?.index ?? -1}
-            columnOffset={first?.start ?? 0}
+            {...window}
           />
         )
       })}
@@ -54,19 +54,24 @@ export function DataGridBody<TData extends RowData = RowData>({
 
 interface RowSlotProps extends RowPosition {
   row: GridRow<RowData>
+  expanded: boolean
   render: (row: GridRow<RowData>) => ReactNode
 }
 
 const RowSlot = memo(function RowSlot({
   row,
+  expanded: _expanded,
   render,
   ariaRowIndex,
   start,
   size,
   columns,
-  firstColumn,
-  lastColumn,
-  columnOffset,
+  startCount,
+  endCount,
+  firstCenter,
+  lastCenter,
+  leadingGap,
+  trailingGap,
 }: RowSlotProps) {
   const position = useMemo(
     () => ({
@@ -74,11 +79,25 @@ const RowSlot = memo(function RowSlot({
       start,
       size,
       columns,
-      firstColumn,
-      lastColumn,
-      columnOffset,
+      startCount,
+      endCount,
+      firstCenter,
+      lastCenter,
+      leadingGap,
+      trailingGap,
     }),
-    [ariaRowIndex, start, size, columns, firstColumn, lastColumn, columnOffset]
+    [
+      ariaRowIndex,
+      start,
+      size,
+      columns,
+      startCount,
+      endCount,
+      firstCenter,
+      lastCenter,
+      leadingGap,
+      trailingGap,
+    ]
   )
   return <RowPositionContext value={position}>{render(row)}</RowPositionContext>
 })

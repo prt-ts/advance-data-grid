@@ -29,7 +29,12 @@ export default defineConfig({
       "react/jsx-dev-runtime",
       "@tanstack/react-table",
       "@tanstack/react-virtual",
+      "@dnd-kit/core",
+      "@dnd-kit/sortable",
       "vitest-browser-react",
+      "lucide-react",
+      "@base-ui/react/button",
+      "class-variance-authority",
     ],
   },
   test: {

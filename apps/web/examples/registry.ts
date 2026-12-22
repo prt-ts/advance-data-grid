@@ -17,4 +17,40 @@ export const examples: readonly Example[] = [
     description:
       "100,000 rows × 100 columns. Only the rows and columns on screen are drawn.",
   },
+  {
+    slug: "sorting",
+    title: "Sorting",
+    description:
+      "Click a header to sort, Shift-click to sort by several columns. The sort state is held outside the Grid.",
+  },
+  {
+    slug: "column-pinning",
+    title: "Column pinning",
+    description:
+      "Pin columns to the start or end. Pinned columns stay put while the middle scrolls sideways.",
+  },
+  {
+    slug: "sparklines",
+    title: "Sparklines",
+    description:
+      "100,000 products with line, bar and area trend charts in cells. Each chart has a text summary for screen readers.",
+  },
+  {
+    slug: "column-reordering",
+    title: "Column reordering and hiding",
+    description:
+      "Drag a header, or focus it and press space then the arrow keys, to move a column. The Order column is locked. Tick boxes to show and hide columns.",
+  },
+  {
+    slug: "cell-flash",
+    title: "Cell flash",
+    description:
+      "Live prices tick every 400 ms. Changed cells flash, each column with its own timing.",
+  },
+  {
+    slug: "tree-data",
+    title: "Tree Data",
+    description:
+      "Rows with their own hierarchy, from sub-rows or a parent path. Expand, collapse and filter.",
+  },
 ]

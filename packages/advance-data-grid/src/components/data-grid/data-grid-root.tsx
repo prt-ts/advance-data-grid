@@ -1,7 +1,7 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import { useRef, type ComponentProps } from "react"
+import { useId, useRef, type ComponentProps } from "react"
 
 import type { DataGridInstance } from "@/headless/features"
 import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
@@ -11,6 +11,7 @@ import {
   LayoutContext,
   type AnyDataGrid,
 } from "@/components/data-grid/data-grid-context"
+import { DataGridDndContext } from "@/components/data-grid/data-grid-dnd"
 import { cn } from "@/lib/utils"
 
 export interface DataGridRootProps<TData extends RowData> extends Omit<
@@ -32,6 +33,7 @@ export function DataGridRoot<TData extends RowData>({
   ...props
 }: DataGridRootProps<TData>) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const dndId = useId()
   const layout = useDataGridVirtualizer(grid, {
     getScrollElement: () => scrollRef.current,
     rowHeight,
@@ -41,30 +43,37 @@ export function DataGridRoot<TData extends RowData>({
   return (
     <GridContext value={grid as unknown as AnyDataGrid}>
       <LayoutContext value={layout as unknown as DataGridVirtualizer<RowData>}>
-        <div
-          ref={scrollRef}
-          role="grid"
-          aria-rowcount={layout.headerRowCount + layout.rows.length}
-          aria-colcount={layout.columns.length}
-          tabIndex={0}
-          data-slot="data-grid"
-          className={cn(
-            "isolate rounded-lg border border-border bg-background text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-            className
-          )}
-          style={{ position: "relative", overflow: "auto", ...style }}
-          {...props}
-        >
+        <DataGridDndContext id={dndId} grid={grid as unknown as AnyDataGrid}>
           <div
-            style={{
-              position: "relative",
-              width: layout.totalWidth,
-              height: layout.totalHeight,
-            }}
+            ref={scrollRef}
+            role={grid.getIsTreeData() ? "treegrid" : "grid"}
+            aria-rowcount={layout.headerRowCount + layout.rows.length}
+            aria-colcount={layout.columns.length}
+            aria-describedby={
+              layout.columns.some((column) => column.getCanReorder())
+                ? dndId
+                : undefined
+            }
+            tabIndex={0}
+            data-slot="data-grid"
+            className={cn(
+              "isolate rounded-lg border border-border bg-background text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              className
+            )}
+            style={{ position: "relative", overflow: "auto", ...style }}
+            {...props}
           >
-            {children}
+            <div
+              style={{
+                position: "relative",
+                width: layout.totalWidth,
+                height: layout.totalHeight,
+              }}
+            >
+              {children}
+            </div>
           </div>
-        </div>
+        </DataGridDndContext>
       </LayoutContext>
     </GridContext>
   )
