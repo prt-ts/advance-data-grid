@@ -91,6 +91,7 @@ export function createRowSelectionColumn<
   return {
     id: rowSelectionColumnId,
     size: 44,
+    skeleton: "checkbox",
     enableSorting: false,
     enableColumnFilter: false,
     enableHiding: false,

@@ -15,6 +15,7 @@ import {
   type AnyDataGrid,
 } from "@/components/data-grid/data-grid-context"
 import { DataGridDndContext } from "@/components/data-grid/data-grid-dnd"
+import { emptyMessages } from "@/components/data-grid/data-grid-empty-state"
 import { DataGridSortAnnouncer } from "@/components/data-grid/data-grid-sort-announcer"
 import { cn } from "@/lib/utils"
 
@@ -47,6 +48,10 @@ export function DataGridRoot<TData extends RowData>({
     headerHeight,
   })
 
+  const emptyReason = grid.getEmptyReason()
+  const rowCount = layout.loading
+    ? -1
+    : layout.headerRowCount + (emptyReason ? 1 : layout.rows.length)
   const density = grid.getDensityMetrics()
 
   return (
@@ -56,7 +61,8 @@ export function DataGridRoot<TData extends RowData>({
           <div
             ref={scrollRef}
             role={grid.getIsTreeData() ? "treegrid" : "grid"}
-            aria-rowcount={layout.headerRowCount + layout.rows.length}
+            aria-rowcount={rowCount}
+            aria-busy={layout.loading || undefined}
             aria-colcount={layout.columns.length}
             aria-multiselectable={
               grid.options.enableRowSelection &&
@@ -96,9 +102,33 @@ export function DataGridRoot<TData extends RowData>({
               {children}
             </div>
           </div>
+          <div
+            aria-live="polite"
+            aria-atomic
+            data-slot="data-grid-status"
+            style={visuallyHidden}
+          >
+            {layout.loading
+              ? "Loading rows"
+              : emptyReason
+                ? emptyMessages[emptyReason]
+                : ""}
+          </div>
           <DataGridSortAnnouncer grid={grid as unknown as AnyDataGrid} />
         </DataGridDndContext>
       </LayoutContext>
     </GridContext>
   )
+}
+
+const visuallyHidden: CSSProperties = {
+  position: "absolute",
+  width: 1,
+  height: 1,
+  margin: -1,
+  padding: 0,
+  overflow: "hidden",
+  clip: "rect(0 0 0 0)",
+  whiteSpace: "nowrap",
+  border: 0,
 }

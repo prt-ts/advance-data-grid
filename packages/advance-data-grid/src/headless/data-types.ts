@@ -11,6 +11,10 @@ export type BuiltInDataType =
 
 export type DataGridDataType = BuiltInDataType | (string & {})
 
+/** The kind of content a Loading Skeleton cell imitates. */
+export type DataGridSkeletonKind =
+  "text" | "number" | "badge" | "checkbox" | "avatar"
+
 export type FormatOptions = Intl.NumberFormatOptions &
   Intl.DateTimeFormatOptions
 
@@ -24,6 +28,7 @@ export interface DataTypeDefinition {
   align?: "start" | "end"
   /** The Condition Filter type for this data type; `"text"` when omitted. */
   filterType?: string
+  skeleton?: DataGridSkeletonKind
   /** Default for the column's `enableSorting`; sortable when omitted. */
   enableSorting?: boolean
 }
@@ -54,6 +59,7 @@ function numberType(defaults: FormatOptions): DataTypeDefinition {
   return {
     align: "end",
     filterType: "number",
+    skeleton: "number",
     format: (value, { locale, formatOptions }) => {
       if (isBlank(value)) return ""
       const number = Number(value)
@@ -133,8 +139,9 @@ export const builtInDataTypes: Record<BuiltInDataType, DataTypeDefinition> = {
   datetime: dateType({ dateStyle: "medium", timeStyle: "short" }, "datetime"),
   boolean: {
     filterType: "boolean",
+    skeleton: "checkbox",
     format: (value) => (isBlank(value) ? "" : value ? "Yes" : "No"),
   },
-  select: { format: asText },
+  select: { format: asText, skeleton: "badge" },
   sparkline: { format: summarizeSparkline, enableSorting: false },
 }

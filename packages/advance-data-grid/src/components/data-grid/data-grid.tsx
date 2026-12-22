@@ -5,7 +5,10 @@ import { useMemo } from "react"
 
 import type { DataGridOptions } from "@/headless/features"
 import { useDataGrid } from "@/headless/use-data-grid"
-import { DataGridBody } from "@/components/data-grid/data-grid-body"
+import {
+  DataGridBody,
+  type DataGridBodyProps,
+} from "@/components/data-grid/data-grid-body"
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
 import { DataGridQuickSearch } from "@/components/data-grid/data-grid-quick-search"
 import {
@@ -27,7 +30,8 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     | "rowHeight"
     | "estimatedRowHeight"
     | "headerHeight"
-  > & {
+  > &
+  Pick<DataGridBodyProps<TData>, "emptyState"> & {
     /** Shows a quick search box above the grid. */
     quickSearch?: boolean
   }
@@ -40,6 +44,7 @@ export function DataGrid<TData extends RowData>({
   rowHeight,
   estimatedRowHeight,
   headerHeight,
+  emptyState,
   quickSearch,
   ...options
 }: DataGridProps<TData>) {
@@ -65,7 +70,7 @@ export function DataGrid<TData extends RowData>({
       headerHeight={headerHeight}
     >
       <DataGridHeader />
-      <DataGridBody />
+      <DataGridBody<TData> emptyState={emptyState} />
     </DataGridRoot>
   )
   if (!quickSearch) return root

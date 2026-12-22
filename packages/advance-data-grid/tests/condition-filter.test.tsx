@@ -87,7 +87,7 @@ test("a text Condition Filter keeps the rows that contain the text and marks the
 function visibleNames() {
   const grid = page.getByRole("grid", { name: "Products" }).element()
   return Array.from(
-    grid.querySelectorAll('[role="gridcell"][aria-colindex="1"]'),
+    grid.querySelectorAll('[data-slot="data-grid-cell"][aria-colindex="1"]'),
     (cell) => cell.textContent
   )
 }

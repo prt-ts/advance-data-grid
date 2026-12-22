@@ -32,6 +32,13 @@ export {
   type TableOptions_ColumnDataType,
 } from "@/headless/column-data-type-feature"
 export {
+  loadingSkeletonFeature,
+  type ColumnDef_LoadingSkeleton,
+  type DataGridEmptyReason,
+  type SkeletonCellContext,
+  type TableOptions_LoadingSkeleton,
+} from "@/headless/loading-skeleton-feature"
+export {
   densityFeature,
   densityMetrics,
   type DataGridDensity,
@@ -54,6 +61,7 @@ export {
   summarizeSparkline,
   type BuiltInDataType,
   type DataGridDataType,
+  type DataGridSkeletonKind,
   type DataTypeDefinition,
   type DataTypeFormatContext,
   type DataTypeRegistry,

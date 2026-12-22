@@ -72,6 +72,12 @@ export const examples: readonly Example[] = [
       "Tick rows, Shift-click a range, or select all rows or all rows matching the filter. Click a header to re-sort: the selection is kept.",
   },
   {
+    slug: "loading-and-empty-states",
+    title: "Loading and empty states",
+    description:
+      "The Loading Skeleton copies the real columns while rows load. Clear messages show when there are no rows or none match the filters.",
+  },
+  {
     slug: "filtering",
     title: "Condition Filter and quick search",
     description:
