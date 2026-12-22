@@ -12,6 +12,7 @@ import {
   createExpandedRowModel,
   createFilteredRowModel,
   createSortedRowModel,
+  globalFilteringFeature,
   rowExpandingFeature,
   rowSortingFeature,
   sortFn_alphanumeric,
@@ -36,6 +37,8 @@ import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
 import { loadingSkeletonFeature } from "@/headless/loading-skeleton-feature"
 import { densityFeature } from "@/headless/density-feature"
 import { columnReorderingFeature } from "@/headless/column-reordering-feature"
+import { conditionFilterFeature } from "@/headless/condition-filter-feature"
+import { quickSearchFeature } from "@/headless/quick-search-feature"
 import { rowSelectAllFeature } from "@/headless/row-select-all-feature"
 import {
   createTreeDataCoreRowModel,
@@ -70,7 +73,10 @@ export const dataGridFeatures = tableFeatures({
   columnReorderingFeature,
   cellFlashFeature,
   columnFilteringFeature,
+  globalFilteringFeature,
   filteredRowModel: createFilteredRowModel(),
+  conditionFilterFeature,
+  quickSearchFeature,
   rowExpandingFeature,
   expandedRowModel: createExpandedRowModel(),
   treeDataFeature,

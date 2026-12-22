@@ -98,13 +98,15 @@ test("shift-click adds columns to the sort, and headers show direction and order
   const region = grid.getByRole("columnheader", { name: "Region" })
   const quantity = grid.getByRole("columnheader", { name: "Quantity" })
 
-  await region.getByRole("button").click()
+  await region.getByRole("button", { name: "Region", exact: true }).click()
   await expect.element(region).toHaveAttribute("aria-sort", "ascending")
   expect(region.element().textContent).toBe("Region")
   expect(sortIndicator(region)).toBe("asc")
   await expect.element(quantity).not.toHaveAttribute("aria-sort")
 
-  await quantity.getByRole("button").click({ modifiers: ["Shift"] })
+  await quantity
+    .getByRole("button", { name: "Quantity", exact: true })
+    .click({ modifiers: ["Shift"] })
   expect(firstColumn(grid)).toEqual(["Lamp", "Desk", "Bench", "Chair"])
   await expect.element(region).toHaveTextContent("Region1")
   await expect.element(quantity).toHaveTextContent("Quantity2")
@@ -114,12 +116,14 @@ test("shift-click adds columns to the sort, and headers show direction and order
     .element(quantity)
     .toHaveAccessibleDescription("Sort order 2 of 2")
 
-  await quantity.getByRole("button").click({ modifiers: ["Shift"] })
+  await quantity
+    .getByRole("button", { name: "Quantity", exact: true })
+    .click({ modifiers: ["Shift"] })
   await expect.element(quantity).toHaveAttribute("aria-sort", "descending")
   expect(sortIndicator(quantity)).toBe("desc")
   expect(firstColumn(grid)).toEqual(["Desk", "Lamp", "Chair", "Bench"])
 
-  await region.getByRole("button").click()
+  await region.getByRole("button", { name: "Region", exact: true }).click()
   await expect.element(region).toHaveAttribute("aria-sort", "descending")
   await expect.element(region).not.toHaveAccessibleDescription()
   await expect.element(quantity).not.toHaveAttribute("aria-sort")
@@ -229,6 +233,8 @@ test("sorting can be turned off for one column or for the whole grid", async () 
   expect(firstColumn(columnOff)).toEqual(["Lamp", "Chair", "Desk", "Bench"])
 
   await gridOff.getByRole("columnheader", { name: "Product" }).click()
-  expect(gridOff.getByRole("button").query()).toBeNull()
+  expect(
+    gridOff.getByRole("button", { name: "Product", exact: true }).query()
+  ).toBeNull()
   expect(firstColumn(gridOff)).toEqual(["Lamp", "Chair", "Desk", "Bench"])
 })

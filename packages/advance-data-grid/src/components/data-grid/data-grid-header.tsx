@@ -8,7 +8,7 @@ import {
 } from "@dnd-kit/sortable"
 import { flexRender, type RowData } from "@tanstack/react-table"
 import { ArrowDown, ArrowUp } from "lucide-react"
-import { useMemo, type ComponentProps, type ReactNode } from "react"
+import { useId, useMemo, type ComponentProps, type ReactNode } from "react"
 
 import type { GridHeader } from "@/headless/features"
 import {
@@ -30,6 +30,7 @@ import {
   isColumnDrag,
   type ColumnDragData,
 } from "@/components/data-grid/data-grid-dnd"
+import { DataGridHeaderFilter } from "@/components/data-grid/data-grid-header-filter"
 import { cn } from "@/lib/utils"
 
 export interface DataGridHeaderProps<
@@ -158,6 +159,8 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
         : "before"
       : undefined
 
+  const labelId = useId()
+  const ownContent = children === undefined && !header.isPlaceholder
   return (
     <div
       ref={(node) => {
@@ -185,8 +188,10 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
       data-drop-position={dropPosition}
       data-pinned={pinned || undefined}
       data-pinned-edge={pinnedColumnEdge(column)}
+      data-filtered={column.getIsFiltered() || undefined}
+      aria-labelledby={ownContent ? labelId : undefined}
       className={cn(
-        "flex items-center overflow-hidden",
+        "flex items-center gap-1 overflow-hidden",
         align === "end" && "justify-end text-end",
         canReorder &&
           "outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset",
@@ -224,7 +229,9 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
               column.getToggleSortingHandler()?.(event)
             }}
           >
-            <span className="truncate">{label}</span>
+            <span id={labelId} className="truncate">
+              {label}
+            </span>
             {sorted ? (
               <span
                 aria-hidden
@@ -246,8 +253,13 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
             ) : null}
           </button>
         ) : (
-          label
+          <span id={labelId} className="min-w-0 flex-1 truncate">
+            {label}
+          </span>
         ))}
+      {ownContent && column.getCanConditionFilter() ? (
+        <DataGridHeaderFilter header={header} />
+      ) : null}
       {dropPosition ? (
         <span
           aria-hidden

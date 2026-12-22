@@ -83,4 +83,10 @@ export const examples: readonly Example[] = [
     description:
       "The Loading Skeleton copies the real columns while rows load. Clear messages show when there are no rows or none match the filters.",
   },
+  {
+    slug: "filtering",
+    title: "Condition Filter and quick search",
+    description:
+      "Filter each column with conditions that suit its data type, join two with AND or OR, or search every column at once.",
+  },
 ]

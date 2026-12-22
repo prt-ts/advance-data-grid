@@ -111,3 +111,7 @@ _Avoid_: Floating filter, inline filter
 **Advanced Filter**:
 A filter that combines conditions across many columns with nested AND and OR groups.
 _Avoid_: Query builder, filter builder
+
+**Quick Search**:
+A search box that keeps the rows where any searchable column shows the typed text.
+_Avoid_: Global filter (TanStack's name for the mechanism), find (that is Find, which steps through matches)

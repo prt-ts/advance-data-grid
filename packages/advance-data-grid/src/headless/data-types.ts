@@ -26,6 +26,8 @@ export interface DataTypeFormatContext {
 export interface DataTypeDefinition {
   format: (value: unknown, context: DataTypeFormatContext) => string
   align?: "start" | "end"
+  /** The Condition Filter type for this data type; `"text"` when omitted. */
+  filterType?: string
   skeleton?: DataGridSkeletonKind
   /** Default for the column's `enableSorting`; sortable when omitted. */
   enableSorting?: boolean
@@ -56,6 +58,7 @@ const isBlank = (value: unknown) =>
 function numberType(defaults: FormatOptions): DataTypeDefinition {
   return {
     align: "end",
+    filterType: "number",
     skeleton: "number",
     format: (value, { locale, formatOptions }) => {
       if (isBlank(value)) return ""
@@ -72,8 +75,12 @@ function numberType(defaults: FormatOptions): DataTypeDefinition {
   }
 }
 
-function dateType(defaults: FormatOptions): DataTypeDefinition {
+function dateType(
+  defaults: FormatOptions,
+  filterType: string
+): DataTypeDefinition {
   return {
+    filterType,
     format: (value, { locale, formatOptions }) => {
       if (isBlank(value)) return ""
       const date =
@@ -128,9 +135,10 @@ export const builtInDataTypes: Record<BuiltInDataType, DataTypeDefinition> = {
   number: numberType({}),
   currency: numberType({ style: "currency", currency: "USD" }),
   percent: numberType({ style: "percent", maximumFractionDigits: 2 }),
-  date: dateType({ dateStyle: "medium" }),
-  datetime: dateType({ dateStyle: "medium", timeStyle: "short" }),
+  date: dateType({ dateStyle: "medium" }, "date"),
+  datetime: dateType({ dateStyle: "medium", timeStyle: "short" }, "datetime"),
   boolean: {
+    filterType: "boolean",
     skeleton: "checkbox",
     format: (value) => (isBlank(value) ? "" : value ? "Yes" : "No"),
   },

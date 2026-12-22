@@ -2,6 +2,7 @@ import {
   assignPrototypeAPIs,
   assignTableAPIs,
   type CellData,
+  type Column,
   type Row,
   type RowData,
   type TableFeature,
@@ -108,6 +109,21 @@ type AnyDataTypeColumnDef = ColumnDef_ColumnDataType<
   unknown
 >
 
+/** The text a column shows for a value, as `cell.getFormattedValue()` gives it. */
+export function formatColumnValue(
+  column: Column<TableFeatures, RowData>,
+  row: Row<TableFeatures, RowData>,
+  value: unknown
+): string {
+  const grid = column.table as unknown as AnyDataTypeTable
+  const columnDef = column.columnDef as AnyDataTypeColumnDef
+  const locale = grid.getLocale()
+  if (columnDef.format) return columnDef.format(value, { row, locale })
+  return grid
+    .getDataTypeDefinition(columnDef.dataType ?? "text")
+    .format(value, { locale, formatOptions: columnDef.formatOptions })
+}
+
 export const columnDataTypeFeature: TableFeature = {
   getDefaultColumnDef: () => ({
     cell: ({ cell }: { cell: unknown }) =>
@@ -148,18 +164,7 @@ export const columnDataTypeFeature: TableFeature = {
   assignCellPrototype: (prototype, table) => {
     assignPrototypeAPIs("columnDataTypeFeature", prototype, table, {
       cell_getFormattedValue: {
-        fn: (cell) => {
-          const grid = cell.table as unknown as AnyDataTypeTable
-          const columnDef = cell.column.columnDef as AnyDataTypeColumnDef
-          const locale = grid.getLocale()
-          const value = cell.getValue()
-          if (columnDef.format) {
-            return columnDef.format(value, { row: cell.row, locale })
-          }
-          return grid
-            .getDataTypeDefinition(columnDef.dataType ?? "text")
-            .format(value, { locale, formatOptions: columnDef.formatOptions })
-        },
+        fn: (cell) => formatColumnValue(cell.column, cell.row, cell.getValue()),
       },
     })
   },

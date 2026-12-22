@@ -10,6 +10,7 @@ import {
   type DataGridBodyProps,
 } from "@/components/data-grid/data-grid-body"
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
+import { DataGridQuickSearch } from "@/components/data-grid/data-grid-quick-search"
 import {
   createRowSelectionColumn,
   rowSelectionColumnId,
@@ -30,7 +31,10 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     | "estimatedRowHeight"
     | "headerHeight"
   > &
-  Pick<DataGridBodyProps<TData>, "emptyState">
+  Pick<DataGridBodyProps<TData>, "emptyState"> & {
+    /** Shows a quick search box above the grid. */
+    quickSearch?: boolean
+  }
 
 export function DataGrid<TData extends RowData>({
   "aria-label": ariaLabel,
@@ -41,6 +45,7 @@ export function DataGrid<TData extends RowData>({
   estimatedRowHeight,
   headerHeight,
   emptyState,
+  quickSearch,
   ...options
 }: DataGridProps<TData>) {
   const { columns, enableRowSelection } = options
@@ -53,7 +58,7 @@ export function DataGrid<TData extends RowData>({
     [columns, enableRowSelection]
   )
   const grid = useDataGrid({ ...options, columns: withSelection })
-  return (
+  const root = (
     <DataGridRoot
       grid={grid}
       aria-label={ariaLabel}
@@ -67,5 +72,12 @@ export function DataGrid<TData extends RowData>({
       <DataGridHeader />
       <DataGridBody<TData> emptyState={emptyState} />
     </DataGridRoot>
+  )
+  if (!quickSearch) return root
+  return (
+    <>
+      <DataGridQuickSearch grid={grid} className="mb-2" />
+      {root}
+    </>
   )
 }

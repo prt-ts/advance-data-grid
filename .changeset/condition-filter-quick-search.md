@@ -1,0 +1,5 @@
+---
+"@prt-ts/advance-data-grid": minor
+---
+
+Add the Condition Filter and quick search. Each column header has a filter button that opens a Condition Filter with conditions for the column's data type (text: contains, doesn't contain, equals, doesn't equal, starts with, ends with, empty, not empty; number and date: equals, doesn't equal, less than, less than or equal, greater than, greater than or equal, between, empty, not empty). Two conditions can be joined with AND or OR, and a filtered column's button is marked. The filter is a plain JSON `ConditionFilterModel` in TanStack's `columnFilters` state, so it can be controlled from outside or sent to a server. `quickSearch` on `DataGrid` (or the `DataGridQuickSearch` block) filters rows by the text every searchable column shows; `enableGlobalFilter: false` leaves a column out. Register filter types and conditions with the `filterTypes` option, and point a data type or column at one with `filterType`. New blocks: `DataGridConditionFilter`, `DataGridHeaderFilter`, `DataGridQuickSearch`.
