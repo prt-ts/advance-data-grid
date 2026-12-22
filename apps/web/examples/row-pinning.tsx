@@ -20,7 +20,7 @@ const columns: DataGridColumnDef<SampleRow>[] = [
   {
     id: "pin",
     header: "Pin",
-    size: 150,
+    size: 200,
     enableSorting: false,
     cell: ({ row }) => {
       const pinned = row.getIsPinned()

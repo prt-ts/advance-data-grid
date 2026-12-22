@@ -78,10 +78,18 @@ test("row positions for assistive technology run top rows, then scrolling rows, 
     grid.getByRole("row", { name: rowNamed(name) })
 
   await expect.element(grid).toHaveAttribute("aria-rowcount", "1001")
-  await expect.element(ariaRowIndex("Item 5")).toHaveAttribute("aria-rowindex", "2")
-  await expect.element(ariaRowIndex("Item 2")).toHaveAttribute("aria-rowindex", "3")
-  await expect.element(ariaRowIndex("Item 1")).toHaveAttribute("aria-rowindex", "4")
-  await expect.element(ariaRowIndex("Item 3")).toHaveAttribute("aria-rowindex", "5")
+  await expect
+    .element(ariaRowIndex("Item 5"))
+    .toHaveAttribute("aria-rowindex", "2")
+  await expect
+    .element(ariaRowIndex("Item 2"))
+    .toHaveAttribute("aria-rowindex", "3")
+  await expect
+    .element(ariaRowIndex("Item 1"))
+    .toHaveAttribute("aria-rowindex", "4")
+  await expect
+    .element(ariaRowIndex("Item 3"))
+    .toHaveAttribute("aria-rowindex", "5")
   await expect
     .element(ariaRowIndex("Item 900"))
     .toHaveAttribute("aria-rowindex", "1001")
@@ -153,11 +161,15 @@ const pinColumns: DataGridColumnDef<Item>[] = [
     header: "Pin",
     cell: ({ row }) => (
       <>
-        <button onClick={() => row.pin("top")}>Pin {row.original.name} top</button>
+        <button onClick={() => row.pin("top")}>
+          Pin {row.original.name} top
+        </button>
         <button onClick={() => row.pin("bottom")}>
           Pin {row.original.name} bottom
         </button>
-        <button onClick={() => row.pin(false)}>Unpin {row.original.name}</button>
+        <button onClick={() => row.pin(false)}>
+          Unpin {row.original.name}
+        </button>
       </>
     ),
   },

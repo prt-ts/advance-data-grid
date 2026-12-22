@@ -90,22 +90,20 @@ export function DataGridBody<TData extends RowData = RowData>({
       })}
       {layout.bottomRows.length > 0 ? (
         <>
+          <div style={{ height: bodyHeight - topHeight - bottomHeight }} />
           <div
-            style={{ height: bodyHeight - topHeight - bottomHeight }}
-          />
-        <div
-          data-slot="data-grid-pinned-rows"
-          data-position="bottom"
-          className="bg-background shadow-sm"
-          style={{
-            position: "sticky",
-            bottom: 0,
-            zIndex: 1,
-            height: bottomHeight,
-          }}
-        >
-          {pinnedRows(layout.bottomRows, bottomStart)}
-        </div>
+            data-slot="data-grid-pinned-rows"
+            data-position="bottom"
+            className="bg-background shadow-sm"
+            style={{
+              position: "sticky",
+              bottom: 0,
+              zIndex: 1,
+              height: bottomHeight,
+            }}
+          >
+            {pinnedRows(layout.bottomRows, bottomStart)}
+          </div>
         </>
       ) : null}
     </div>
