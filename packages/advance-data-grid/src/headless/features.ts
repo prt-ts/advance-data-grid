@@ -1,4 +1,5 @@
 import {
+  columnPinningFeature,
   columnSizingFeature,
   createColumnHelper,
   tableFeatures,
@@ -18,6 +19,7 @@ import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
 
 export const dataGridFeatures = tableFeatures({
   columnSizingFeature,
+  columnPinningFeature,
   columnDataTypeFeature,
 })
 
