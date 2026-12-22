@@ -3,13 +3,17 @@
 import type { RowData } from "@tanstack/react-table"
 import { memo, useMemo, type ComponentProps, type ReactNode } from "react"
 
-import type { GridRow } from "@/headless/features"
+import type { GridColumn, GridRow } from "@/headless/features"
 import {
   RowPositionContext,
   useLayoutContext,
   type RowPosition,
 } from "@/components/data-grid/data-grid-context"
 import { DataGridRow } from "@/components/data-grid/data-grid-row"
+import {
+  getColumnWindow,
+  type ColumnWindow,
+} from "@/components/data-grid/column-window"
 
 export interface DataGridBodyProps<
   TData extends RowData = RowData,
@@ -25,12 +29,8 @@ export function DataGridBody<TData extends RowData = RowData>({
 }: DataGridBodyProps<TData>) {
   const render = (children ?? renderRow) as RowSlotProps["render"]
   const layout = useLayoutContext("DataGridBody")
-  const first = layout.virtualColumns[0]
-  const last = layout.virtualColumns.at(-1)
-  const columnSizes = layout.columns
-    .slice(first?.index ?? 0, (last?.index ?? -1) + 1)
-    .map((column) => column.getSize())
-    .join()
+  const window = getColumnWindow(layout)
+  const columnSizes = renderedColumnSizes(window, layout.columns)
 
   return (
     <div role="rowgroup" data-slot="data-grid-body" {...props}>
@@ -46,15 +46,25 @@ export function DataGridBody<TData extends RowData = RowData>({
             start={virtualRow.start}
             size={virtualRow.size}
             columns={layout.columns}
-            firstColumn={first?.index ?? 0}
-            lastColumn={last?.index ?? -1}
-            columnOffset={first?.start ?? 0}
+            {...window}
             columnSizes={columnSizes}
           />
         )
       })}
     </div>
   )
+}
+
+function renderedColumnSizes(
+  window: ColumnWindow,
+  columns: GridColumn<RowData>[]
+) {
+  const sizes: number[] = []
+  const at = (index: number) => sizes.push(columns[index]?.getSize() ?? 0)
+  for (let i = 0; i < window.startCount; i++) at(i)
+  for (let i = window.firstCenter; i <= window.lastCenter; i++) at(i)
+  for (let i = columns.length - window.endCount; i < columns.length; i++) at(i)
+  return sizes.join()
 }
 
 interface RowSlotProps extends RowPosition {
@@ -71,9 +81,12 @@ const RowSlot = memo(function RowSlot({
   start,
   size,
   columns,
-  firstColumn,
-  lastColumn,
-  columnOffset,
+  startCount,
+  endCount,
+  firstCenter,
+  lastCenter,
+  leadingGap,
+  trailingGap,
 }: RowSlotProps) {
   const position = useMemo(
     () => ({
@@ -81,11 +94,25 @@ const RowSlot = memo(function RowSlot({
       start,
       size,
       columns,
-      firstColumn,
-      lastColumn,
-      columnOffset,
+      startCount,
+      endCount,
+      firstCenter,
+      lastCenter,
+      leadingGap,
+      trailingGap,
     }),
-    [ariaRowIndex, start, size, columns, firstColumn, lastColumn, columnOffset]
+    [
+      ariaRowIndex,
+      start,
+      size,
+      columns,
+      startCount,
+      endCount,
+      firstCenter,
+      lastCenter,
+      leadingGap,
+      trailingGap,
+    ]
   )
   return <RowPositionContext value={position}>{render(row)}</RowPositionContext>
 })

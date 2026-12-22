@@ -12,7 +12,13 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
   selector?: (state: DataGridState) => TSelected
 ): DataGridInstance<TData, TSelected> {
   return useTable(
-    { columnResizeMode: "onChange", ...options, features: dataGridFeatures },
+    {
+      // First click sorts ascending for every data type.
+      sortDescFirst: false,
+      columnResizeMode: "onChange",
+      ...options,
+      features: dataGridFeatures,
+    },
     selector
   )
 }

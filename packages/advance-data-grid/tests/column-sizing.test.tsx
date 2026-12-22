@@ -94,7 +94,7 @@ const textWidthOf = (element: Element) => {
 }
 
 const notes = [
-  { id: "a", note: "Short", code: "X1" },
+  { id: "a", note: "Short", code: "AB-1234-CD-5678" },
   { id: "b", note: "A rather long note that does not fit", code: "X2" },
 ]
 
@@ -114,6 +114,7 @@ test("double-clicking a header edge fits the column to its on-screen content", a
   const note = screen.getByRole("columnheader", { name: "Note" })
   const code = screen.getByRole("columnheader", { name: "Code" })
   const longNote = screen.getByRole("gridcell", { name: /rather long/ })
+  const longCode = screen.getByRole("gridcell", { name: "AB-1234-CD-5678" })
   await expect.element(note).toBeVisible()
 
   await userEvent.dblClick(page.elementLocator(resizeHandleOf(note)))
@@ -126,7 +127,7 @@ test("double-clicking a header edge fits the column to its on-screen content", a
   await userEvent.dblClick(page.elementLocator(resizeHandleOf(code)))
   await expect
     .poll(() => widthOf(code))
-    .toBeCloseTo(Math.ceil(textWidthOf(code.element())) + padding, 0)
+    .toBeCloseTo(Math.ceil(textWidthOf(longCode.element())) + padding, 0)
   expect(widthOf(code)).toBeLessThan(240)
 })
 

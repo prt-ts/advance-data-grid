@@ -18,6 +18,7 @@ export function DataGridColumnResizeHandle<TData extends RowData = RowData>({
   className,
   style,
   onDoubleClick,
+  onPointerDown,
   ...props
 }: DataGridColumnResizeHandleProps<TData>) {
   if (!header.column.getCanResize()) return null
@@ -41,6 +42,11 @@ export function DataGridColumnResizeHandle<TData extends RowData = RowData>({
         touchAction: "none",
         userSelect: "none",
         ...style,
+      }}
+      onPointerDown={(event) => {
+        // keeps a resize from starting a column drag
+        event.stopPropagation()
+        onPointerDown?.(event)
       }}
       onMouseDown={resize}
       onTouchStart={resize}
