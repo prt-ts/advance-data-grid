@@ -1,10 +1,15 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
+import type { ReactNode } from "react"
 
 import type { DataGridOptions } from "@/headless/features"
 import { useDataGrid } from "@/headless/use-data-grid"
 import { DataGridBody } from "@/components/data-grid/data-grid-body"
+import {
+  DataGridColumnMenu,
+  type DataGridColumnMenuContext,
+} from "@/components/data-grid/data-grid-column-menu"
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
 import {
   DataGridRoot,
@@ -21,7 +26,10 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     | "rowHeight"
     | "estimatedRowHeight"
     | "headerHeight"
-  >
+  > & {
+    /** Replaces the column menu's content. */
+    columnMenu?: (context: DataGridColumnMenuContext<TData>) => ReactNode
+  }
 
 export function DataGrid<TData extends RowData>({
   "aria-label": ariaLabel,
@@ -31,6 +39,7 @@ export function DataGrid<TData extends RowData>({
   rowHeight,
   estimatedRowHeight,
   headerHeight,
+  columnMenu,
   ...options
 }: DataGridProps<TData>) {
   const grid = useDataGrid(options)
@@ -45,7 +54,13 @@ export function DataGrid<TData extends RowData>({
       estimatedRowHeight={estimatedRowHeight}
       headerHeight={headerHeight}
     >
-      <DataGridHeader />
+      <DataGridHeader
+        columnMenu={
+          columnMenu ? (
+            <DataGridColumnMenu<TData>>{columnMenu}</DataGridColumnMenu>
+          ) : undefined
+        }
+      />
       <DataGridBody />
     </DataGridRoot>
   )

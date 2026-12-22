@@ -38,6 +38,7 @@ import {
 } from "@/headless/tree-data-feature"
 import { columnTextWrapFeature } from "@/headless/column-text-wrap-feature"
 import { multiSortModifierFeature } from "@/headless/multi-sort-modifier-feature"
+import { columnMenuFeature } from "@/headless/column-menu-feature"
 
 export const dataGridFeatures = tableFeatures({
   columnSizingFeature,
@@ -58,6 +59,7 @@ export const dataGridFeatures = tableFeatures({
   columnOrderingFeature,
   columnVisibilityFeature,
   columnReorderingFeature,
+  columnMenuFeature,
   cellFlashFeature,
   columnFilteringFeature,
   filteredRowModel: createFilteredRowModel(),

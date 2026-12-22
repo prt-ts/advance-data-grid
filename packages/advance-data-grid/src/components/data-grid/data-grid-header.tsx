@@ -8,7 +8,13 @@ import {
 } from "@dnd-kit/sortable"
 import { flexRender, type RowData } from "@tanstack/react-table"
 import { ArrowDown, ArrowUp } from "lucide-react"
-import { useMemo, type ComponentProps, type ReactNode } from "react"
+import {
+  useId,
+  useMemo,
+  type ComponentProps,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react"
 
 import type { GridHeader } from "@/headless/features"
 import {
@@ -30,12 +36,19 @@ import {
   isColumnDrag,
   type ColumnDragData,
 } from "@/components/data-grid/data-grid-dnd"
+import {
+  DataGridColumnMenu,
+  DataGridColumnMenuButton,
+} from "@/components/data-grid/data-grid-column-menu"
+import { useColumnMenuController } from "@/components/data-grid/data-grid-column-menu-controller"
 import { cn } from "@/lib/utils"
 
 export interface DataGridHeaderProps<
   TData extends RowData = RowData,
 > extends Omit<ComponentProps<"div">, "children" | "role"> {
   children?: (header: GridHeader<TData>) => ReactNode
+  /** The column menu; default `<DataGridColumnMenu />`, `null` for none. */
+  columnMenu?: ReactNode
 }
 
 const renderHeaderCell = (header: GridHeader<RowData>) => (
@@ -44,6 +57,7 @@ const renderHeaderCell = (header: GridHeader<RowData>) => (
 
 export function DataGridHeader<TData extends RowData = RowData>({
   children,
+  columnMenu = <DataGridColumnMenu />,
   className,
   style,
   ...props
@@ -104,6 +118,7 @@ export function DataGridHeader<TData extends RowData = RowData>({
           )}
         </SortableContext>
       </div>
+      {columnMenu}
     </div>
   )
 }
@@ -119,8 +134,15 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
   className,
   style,
   children,
+  onKeyDown,
+  onContextMenu,
   ...props
 }: DataGridHeaderCellProps<TData>) {
+  const labelId = useId()
+  const columnMenu = useColumnMenuController("DataGridHeaderCell")
+  const menuTrigger = header.isPlaceholder
+    ? "none"
+    : header.column.getColumnMenuTrigger()
   const columnIndex = useColumnIndex("DataGridHeaderCell")
   const grid = useGridContext("DataGridHeaderCell")
   const { column } = header
@@ -166,6 +188,7 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
       }}
       role="columnheader"
       aria-colindex={columnIndex + 1}
+      aria-labelledby={labelId}
       aria-sort={
         sorted === "asc"
           ? "ascending"
@@ -186,7 +209,7 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
       data-pinned={pinned || undefined}
       data-pinned-edge={pinnedColumnEdge(column)}
       className={cn(
-        "flex items-center overflow-hidden",
+        "group/header flex items-center gap-1 overflow-hidden",
         align === "end" && "justify-end text-end",
         canReorder &&
           "outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset",
@@ -197,6 +220,8 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
       )}
       style={{
         position: "relative",
+        display: "flex",
+        alignItems: "center",
         flex: "none",
         width: header.getSize(),
         boxSizing: "border-box",
@@ -205,49 +230,74 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
         ...style,
       }}
       {...(canReorder ? listeners : undefined)}
+      onKeyDown={(event) => {
+        onKeyDown?.(event)
+        if (menuTrigger === "none" || !isColumnMenuKey(event)) {
+          if (canReorder) listeners?.onKeyDown?.(event)
+          return
+        }
+        event.preventDefault()
+        event.stopPropagation()
+        columnMenu.open(column.id, { keyboard: true })
+      }}
+      onContextMenu={(event) => {
+        onContextMenu?.(event)
+        if (columnMenu.isOpenFor(column.id)) event.preventDefault()
+        if (event.defaultPrevented) return
+        if (menuTrigger !== "both" && menuTrigger !== "contextmenu") return
+        event.preventDefault()
+        event.stopPropagation()
+        const { left } = event.currentTarget.getBoundingClientRect()
+        columnMenu.open(column.id, { offsetX: event.clientX - left })
+      }}
       {...props}
     >
-      {children ??
-        (column.getCanSort() ? (
-          <button
-            type="button"
-            data-slot="data-grid-sort-button"
-            className={cn(
-              "flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              align === "end" && "flex-row-reverse"
-            )}
-            onClick={column.getToggleSortingHandler()}
-            onKeyDown={(event) => {
-              // Native Enter drops Ctrl/Cmd, so sort here with the event's modifiers.
-              if (event.key !== "Enter") return
-              event.preventDefault()
-              column.getToggleSortingHandler()?.(event)
-            }}
-          >
-            <span className="truncate">{label}</span>
-            {sorted ? (
-              <span
-                aria-hidden
-                data-slot="data-grid-sort-indicator"
-                data-direction={sorted}
-                className="flex flex-none items-center text-muted-foreground"
-              >
-                {sorted === "asc" ? (
-                  <ArrowUp className="size-3.5" />
-                ) : (
-                  <ArrowDown className="size-3.5" />
-                )}
-                {sortCount > 1 ? (
-                  <span className="text-xs tabular-nums">
-                    {column.getSortIndex() + 1}
-                  </span>
-                ) : null}
-              </span>
-            ) : null}
-          </button>
-        ) : (
-          label
-        ))}
+      <span id={labelId} style={{ display: "contents" }}>
+        {children ??
+          (column.getCanSort() ? (
+            <button
+              type="button"
+              data-slot="data-grid-sort-button"
+              className={cn(
+                "flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                align === "end" && "flex-row-reverse"
+              )}
+              onClick={column.getToggleSortingHandler()}
+              onKeyDown={(event) => {
+                // Native Enter drops Ctrl/Cmd, so sort here with the event's modifiers.
+                if (event.key !== "Enter") return
+                event.preventDefault()
+                column.getToggleSortingHandler()?.(event)
+              }}
+            >
+              <span className="truncate">{label}</span>
+              {sorted ? (
+                <span
+                  aria-hidden
+                  data-slot="data-grid-sort-indicator"
+                  data-direction={sorted}
+                  className="flex flex-none items-center text-muted-foreground"
+                >
+                  {sorted === "asc" ? (
+                    <ArrowUp className="size-3.5" />
+                  ) : (
+                    <ArrowDown className="size-3.5" />
+                  )}
+                  {sortCount > 1 ? (
+                    <span className="text-xs tabular-nums">
+                      {column.getSortIndex() + 1}
+                    </span>
+                  ) : null}
+                </span>
+              ) : null}
+            </button>
+          ) : (
+            <span className="min-w-0 flex-1 truncate">{label}</span>
+          ))}
+      </span>
+      {menuTrigger === "both" || menuTrigger === "button" ? (
+        <DataGridColumnMenuButton header={header} />
+      ) : null}
       {dropPosition ? (
         <span
           aria-hidden
@@ -265,5 +315,13 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
       ) : null}
       <DataGridColumnResizeHandle header={header} />
     </div>
+  )
+}
+
+function isColumnMenuKey(event: KeyboardEvent) {
+  return (
+    (event.shiftKey && event.key === "F10") ||
+    event.key === "ContextMenu" ||
+    (event.altKey && event.key === "ArrowDown")
   )
 }

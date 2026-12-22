@@ -65,4 +65,10 @@ export const examples: readonly Example[] = [
     description:
       "Drag a header edge to resize, double-click it to fit the content, and switch between compact, normal and comfortable density.",
   },
+  {
+    slug: "column-menu",
+    title: "Column menu",
+    description:
+      "Every column's actions from its header: a ⋮ button, right-click or Shift+F10 opens a menu to sort, pin, auto-size and hide. Choose where it opens from.",
+  },
 ]

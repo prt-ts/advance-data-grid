@@ -1,7 +1,13 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import { useId, useRef, type ComponentProps, type CSSProperties } from "react"
+import {
+  useId,
+  useRef,
+  useState,
+  type ComponentProps,
+  type CSSProperties,
+} from "react"
 
 import type { DataGridInstance } from "@/headless/features"
 import type {
@@ -14,6 +20,10 @@ import {
   LayoutContext,
   type AnyDataGrid,
 } from "@/components/data-grid/data-grid-context"
+import {
+  ColumnMenuController,
+  ColumnMenuControllerContext,
+} from "@/components/data-grid/data-grid-column-menu-controller"
 import { DataGridDndContext } from "@/components/data-grid/data-grid-dnd"
 import { DataGridSortAnnouncer } from "@/components/data-grid/data-grid-sort-announcer"
 import { cn } from "@/lib/utils"
@@ -40,6 +50,7 @@ export function DataGridRoot<TData extends RowData>({
 }: DataGridRootProps<TData>) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const dndId = useId()
+  const [columnMenu] = useState(() => new ColumnMenuController(scrollRef))
   const layout = useDataGridVirtualizer(grid, {
     getScrollElement: () => scrollRef.current,
     rowHeight,
@@ -52,46 +63,48 @@ export function DataGridRoot<TData extends RowData>({
   return (
     <GridContext value={grid as unknown as AnyDataGrid}>
       <LayoutContext value={layout as unknown as DataGridVirtualizer<RowData>}>
-        <DataGridDndContext id={dndId} grid={grid as unknown as AnyDataGrid}>
-          <div
-            ref={scrollRef}
-            role={grid.getIsTreeData() ? "treegrid" : "grid"}
-            aria-rowcount={layout.headerRowCount + layout.rows.length}
-            aria-colcount={layout.columns.length}
-            aria-describedby={
-              layout.columns.some((column) => column.getCanReorder())
-                ? dndId
-                : undefined
-            }
-            tabIndex={0}
-            data-slot="data-grid"
-            data-density={grid.getDensity()}
-            className={cn(
-              "isolate rounded-lg border border-border bg-background text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-              className
-            )}
-            style={
-              {
-                position: "relative",
-                overflow: "auto",
-                "--data-grid-cell-padding-inline": `${density.cellPaddingInline}px`,
-                ...style,
-              } as CSSProperties
-            }
-            {...props}
-          >
+        <ColumnMenuControllerContext value={columnMenu}>
+          <DataGridDndContext id={dndId} grid={grid as unknown as AnyDataGrid}>
             <div
-              style={{
-                position: "relative",
-                width: layout.totalWidth,
-                height: layout.totalHeight,
-              }}
+              ref={scrollRef}
+              role={grid.getIsTreeData() ? "treegrid" : "grid"}
+              aria-rowcount={layout.headerRowCount + layout.rows.length}
+              aria-colcount={layout.columns.length}
+              aria-describedby={
+                layout.columns.some((column) => column.getCanReorder())
+                  ? dndId
+                  : undefined
+              }
+              tabIndex={0}
+              data-slot="data-grid"
+              data-density={grid.getDensity()}
+              className={cn(
+                "isolate rounded-lg border border-border bg-background text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                className
+              )}
+              style={
+                {
+                  position: "relative",
+                  overflow: "auto",
+                  "--data-grid-cell-padding-inline": `${density.cellPaddingInline}px`,
+                  ...style,
+                } as CSSProperties
+              }
+              {...props}
             >
-              {children}
+              <div
+                style={{
+                  position: "relative",
+                  width: layout.totalWidth,
+                  height: layout.totalHeight,
+                }}
+              >
+                {children}
+              </div>
             </div>
-          </div>
-          <DataGridSortAnnouncer grid={grid as unknown as AnyDataGrid} />
-        </DataGridDndContext>
+            <DataGridSortAnnouncer grid={grid as unknown as AnyDataGrid} />
+          </DataGridDndContext>
+        </ColumnMenuControllerContext>
       </LayoutContext>
     </GridContext>
   )
