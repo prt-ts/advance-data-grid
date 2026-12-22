@@ -43,6 +43,7 @@ export function DataGridBody<TData extends RowData = RowData>({
       <RowSlot
         key={row.id}
         row={row}
+        expanded={row.getIsExpanded()}
         render={render}
         ariaRowIndex={firstAriaIndex + i + 1}
         start={i * layout.rowHeight}
@@ -80,6 +81,8 @@ export function DataGridBody<TData extends RowData = RowData>({
           <RowSlot
             key={virtualRow.key}
             row={row}
+            // re-renders the row when it expands or collapses
+            expanded={row.getIsExpanded()}
             render={render}
             ariaRowIndex={centerStart + virtualRow.index + 1}
             start={virtualRow.start}
@@ -112,11 +115,13 @@ export function DataGridBody<TData extends RowData = RowData>({
 
 interface RowSlotProps extends RowPosition {
   row: GridRow<RowData>
+  expanded: boolean
   render: (row: GridRow<RowData>) => ReactNode
 }
 
 const RowSlot = memo(function RowSlot({
   row,
+  expanded: _expanded,
   render,
   ariaRowIndex,
   start,
