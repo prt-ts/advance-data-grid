@@ -21,7 +21,7 @@ export const examples: readonly Example[] = [
     slug: "sorting",
     title: "Sorting",
     description:
-      "Click a header to sort, Shift-click to sort by several columns. The sort state is held outside the Grid.",
+      "Click a header to sort, Shift- or Ctrl/Cmd-click to sort by several columns. Pick the modifier and a column limit. The sort state is held outside the Grid.",
   },
   {
     slug: "column-pinning",
@@ -52,5 +52,11 @@ export const examples: readonly Example[] = [
     title: "Tree Data",
     description:
       "Rows with their own hierarchy, from sub-rows or a parent path. Expand, collapse and filter.",
+  },
+  {
+    slug: "row-heights",
+    title: "Row heights",
+    description:
+      "Fixed, per-row and measured row heights. The Body column wraps its text.",
   },
 ]
