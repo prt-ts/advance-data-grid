@@ -212,6 +212,12 @@ export function DataGridHeaderCell<TData extends RowData = RowData>({
               align === "end" && "flex-row-reverse"
             )}
             onClick={column.getToggleSortingHandler()}
+            onKeyDown={(event) => {
+              // Native Enter drops Ctrl/Cmd, so sort here with the event's modifiers.
+              if (event.key !== "Enter") return
+              event.preventDefault()
+              column.getToggleSortingHandler()?.(event)
+            }}
           >
             <span className="truncate">{label}</span>
             {sorted ? (
