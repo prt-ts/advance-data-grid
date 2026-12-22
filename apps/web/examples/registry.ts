@@ -17,4 +17,10 @@ export const examples: readonly Example[] = [
     description:
       "100,000 rows × 100 columns. Only the rows and columns on screen are drawn.",
   },
+  {
+    slug: "sparklines",
+    title: "Sparklines",
+    description:
+      "100,000 products with line, bar and area trend charts in cells. Each chart has a text summary for screen readers.",
+  },
 ]
