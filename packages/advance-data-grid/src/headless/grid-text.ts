@@ -45,6 +45,10 @@ export const defaultDataGridText = {
   selectRow: "Select row",
   selectAllRows: "Select all rows",
   selectAllMatchingRows: "Select all matching rows",
+  loadingRows: "Loading rows",
+  noRows: "No rows",
+  noMatchingRows: "No rows match the filters",
+  clearFilters: "Clear filters",
   expandRow: "Expand",
   collapseRow: "Collapse",
 }

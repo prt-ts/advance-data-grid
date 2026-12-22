@@ -38,6 +38,10 @@ const arabicText: Partial<DataGridText> = {
   selectRow: "تحديد الصف",
   selectAllRows: "تحديد كل الصفوف",
   selectAllMatchingRows: "تحديد كل الصفوف المطابقة",
+  loadingRows: "جارٍ تحميل الصفوف",
+  noRows: "لا توجد صفوف",
+  noMatchingRows: "لا توجد صفوف مطابقة للمرشحات",
+  clearFilters: "مسح المرشحات",
   columnMoveInstructions:
     "لنقل عمود، ركّز على عنوانه واضغط مسافة. استخدم مفاتيح الأسهم لاختيار مكانه الجديد، ثم اضغط مسافة للإفلات أو Escape للإلغاء.",
   columnPickedUp: ({ column, position, count }) =>

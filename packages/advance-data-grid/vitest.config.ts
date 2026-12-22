@@ -34,6 +34,7 @@ export default defineConfig({
       "vitest-browser-react",
       "lucide-react",
       "@base-ui/react/button",
+      "@base-ui/react/checkbox",
       "class-variance-authority",
     ],
   },

@@ -425,3 +425,63 @@ test("row selection checkboxes are named from the text table", async () => {
     grid.getByRole("checkbox", { name: "Zeile auswählen" }).elements()
   ).toHaveLength(3)
 })
+
+const statusText = () =>
+  document.querySelector('[data-slot="data-grid-status"]')?.textContent
+
+const emptyText: Partial<DataGridText> = {
+  loadingRows: "Zeilen werden geladen",
+  noRows: "Keine Zeilen",
+  noMatchingRows: "Keine Zeilen passen zu den Filtern",
+  clearFilters: "Filter löschen",
+}
+
+test("loading and empty states speak the grid's language", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      data={[]}
+      columns={columns}
+      loading
+      text={emptyText}
+      style={{ height: 300, width: 600 }}
+    />
+  )
+  await expect.poll(statusText).toBe("Zeilen werden geladen")
+  await screen.rerender(
+    <DataGrid
+      aria-label="Orders"
+      data={[]}
+      columns={columns}
+      loading={false}
+      text={emptyText}
+      style={{ height: 300, width: 600 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Orders" })
+  await expect
+    .element(grid.getByRole("gridcell", { name: "Keine Zeilen" }))
+    .toBeVisible()
+  expect(statusText()).toBe("Keine Zeilen")
+})
+
+test("the no-matches state and its clear button are translated", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      data={orders}
+      columns={columns}
+      initialState={{ columnFilters: [{ id: "region", value: "West" }] }}
+      text={emptyText}
+      style={{ height: 300, width: 600 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Orders" })
+  await expect
+    .element(grid.getByText("Keine Zeilen passen zu den Filtern"))
+    .toBeVisible()
+  await grid.getByRole("button", { name: "Filter löschen" }).click()
+  await expect
+    .element(grid.getByRole("gridcell", { name: "South" }))
+    .toBeVisible()
+})
