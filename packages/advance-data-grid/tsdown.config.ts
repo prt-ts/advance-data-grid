@@ -15,6 +15,5 @@ export default defineConfig({
   unbundle: true,
   fixedExtension: false,
   alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
-  banner: { js: '"use client";' },
   copy: [{ from: "src/styles/theme.css", to: "dist" }],
 })

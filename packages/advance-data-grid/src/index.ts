@@ -1,1 +1,1 @@
-export { cn } from "@/lib/utils"
+export { DataGrid } from "@/components/data-grid/data-grid"
