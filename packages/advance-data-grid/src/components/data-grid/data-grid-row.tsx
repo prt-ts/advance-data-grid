@@ -33,12 +33,15 @@ export function DataGridRow<TData extends RowData = RowData>({
     cell: GridCell<TData>
   ) => ReactNode
   const position = useRowPosition("DataGridRow")
+  const treeData = row.table.getIsTreeData()
   const cells = row.getAllCellsByColumnId()
 
   return (
     <div
       role="row"
       aria-rowindex={position.ariaRowIndex}
+      aria-level={treeData ? row.depth + 1 : undefined}
+      aria-expanded={row.getCanExpand() ? row.getIsExpanded() : undefined}
       data-slot="data-grid-row"
       className={cn(
         "group/row border-b border-border hover:bg-muted/50",

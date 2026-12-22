@@ -455,3 +455,58 @@ test("focus crosses between pinned and scrolling columns", async () => {
     cell("R1C2").element().getBoundingClientRect().left
   ).toBeGreaterThanOrEqual(pinned.right - 0.5)
 })
+
+interface FileNode {
+  id: string
+  name: string
+  size: number
+  children?: FileNode[]
+}
+
+const files: FileNode[] = [
+  {
+    id: "docs",
+    name: "Documents",
+    size: 30,
+    children: [{ id: "notes", name: "notes.md", size: 10 }],
+  },
+  { id: "readme", name: "README", size: 1 },
+]
+
+test("in Tree Data, Right expands and Left collapses the focused row", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Files"
+      data={files}
+      columns={[
+        { accessorKey: "name", header: "Name" },
+        { accessorKey: "size", header: "Size", dataType: "number" },
+      ]}
+      getRowId={(file) => file.id}
+      getSubRows={(file) => file.children}
+      style={{ height: 300, width: 600 }}
+    />
+  )
+  const tree = screen.getByRole("treegrid", { name: "Files" })
+  const documents = tree.getByRole("row", { name: /Documents/ })
+  const name = tree.getByRole("gridcell", { name: /Documents/ })
+  await expect.element(name).toHaveAttribute("tabindex", "0")
+  expect(tabStops(tree.element())).toEqual([name.element()])
+
+  name.element().focus()
+  await userEvent.keyboard("{ArrowRight}")
+  await expect.element(documents).toHaveAttribute("aria-expanded", "true")
+  await expect.element(name).toHaveFocus()
+  await userEvent.keyboard("{ArrowRight}")
+  await expect.element(tree.getByRole("gridcell", { name: "30" })).toHaveFocus()
+  await userEvent.keyboard("{ArrowLeft}{ArrowLeft}")
+  await expect.element(documents).toHaveAttribute("aria-expanded", "false")
+  await expect.element(name).toHaveFocus()
+
+  await documents.getByRole("button", { name: "Expand" }).click()
+  await expect.element(documents).toHaveAttribute("aria-expanded", "true")
+  await userEvent.keyboard("{ArrowDown}")
+  await expect
+    .element(tree.getByRole("gridcell", { name: /notes\.md/ }))
+    .toHaveFocus()
+})

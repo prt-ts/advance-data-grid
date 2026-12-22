@@ -3,6 +3,7 @@
 import { flexRender, type RowData } from "@tanstack/react-table"
 import {
   useCallback,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   type ComponentProps,
@@ -10,6 +11,7 @@ import {
 } from "react"
 
 import type { GridCell } from "@/headless/features"
+import { useCellFlash } from "@/headless/use-cell-flash"
 import {
   useColumnIndex,
   useGridContext,
@@ -20,6 +22,7 @@ import {
   pinnedColumnStyle,
   pinnedEdgeClass,
 } from "@/components/data-grid/column-window"
+import { DataGridRowExpander } from "@/components/data-grid/data-grid-row-expander"
 import { cn } from "@/lib/utils"
 
 export interface DataGridCellProps<
@@ -40,25 +43,25 @@ export function DataGridCell<TData extends RowData = RowData>({
   const grid = useGridContext("DataGridCell")
   const columnIndex = useColumnIndex("DataGridCell")
   const { focus, isTabStop } = useIsTabStop(cell.id)
-  const element = useRef<HTMLDivElement | null>(null)
+  const element = useRef<HTMLDivElement>(null)
+  useImperativeHandle(ref, () => element.current!, [])
+  useCellFlash(cell, element)
   const { column } = cell
   const align = column.getDataTypeDefinition().align
   const pinned = column.getIsPinned()
+  const content =
+    children ?? flexRender(column.columnDef.cell, cell.getContext())
 
   const cellRef = useCallback(
     (node: HTMLDivElement | null) => {
       element.current = node
-      if (typeof ref === "function") ref(node)
-      else if (ref) ref.current = node
       if (!node) return
       return () => {
         element.current = null
-        if (typeof ref === "function") ref(null)
-        else if (ref) ref.current = null
         if (node.contains(document.activeElement)) focus.park()
       }
     },
-    [focus, ref]
+    [focus]
   )
 
   useLayoutEffect(() => {
@@ -73,6 +76,7 @@ export function DataGridCell<TData extends RowData = RowData>({
     onFocus?.(event)
     if (!isTabStop) grid.setFocusedCell(cell.row.id, cell.column.id)
   }
+
   return (
     <div
       ref={cellRef}
@@ -99,7 +103,11 @@ export function DataGridCell<TData extends RowData = RowData>({
       onFocus={handleFocus}
       {...props}
     >
-      {children ?? flexRender(cell.column.columnDef.cell, cell.getContext())}
+      {children === undefined && cell.getIsTreeCell() ? (
+        <DataGridRowExpander row={cell.row}>{content}</DataGridRowExpander>
+      ) : (
+        content
+      )}
     </div>
   )
 }

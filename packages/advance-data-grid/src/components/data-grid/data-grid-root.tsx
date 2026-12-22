@@ -37,6 +37,13 @@ export interface DataGridRootProps<TData extends RowData> extends Omit<
 
 type AnyPosition = FocusPosition<DataGridFeatures, RowData>
 
+// The cell itself or a control in it; editable fields keep their own keys.
+function isCellKeyTarget(target: HTMLElement) {
+  if (target.getAttribute("role") === "gridcell") return true
+  if (!target.closest('[role="gridcell"]')) return false
+  return !target.matches("input, textarea, select, [contenteditable]")
+}
+
 export function DataGridRoot<TData extends RowData>({
   grid,
   rowHeight,
@@ -192,14 +199,19 @@ export function DataGridRoot<TData extends RowData>({
       handleHeaderKeyDown(event, header)
       return
     }
-    if (
-      target !== scrollRef.current &&
-      target.getAttribute("role") !== "gridcell"
-    ) {
-      return
-    }
+    if (target !== scrollRef.current && !isCellKeyTarget(target)) return
     const move = anyGrid.getFocusMoveForKey(event)
     if (!move) return
+    const row = position?.cell.row
+    if (row && position.cell.getIsTreeCell()) {
+      const expand =
+        move === "right" && row.getCanExpand() && !row.getIsExpanded()
+      if (expand || (move === "left" && row.getIsExpanded())) {
+        event.preventDefault()
+        row.toggleExpanded(expand)
+        return
+      }
+    }
     if (move === "up" && position?.rowIndex === 0) {
       event.preventDefault()
       focusHeader(columnIndexOf(position.cell.column.id))
@@ -251,7 +263,7 @@ export function DataGridRoot<TData extends RowData>({
           <DataGridDndContext id={dndId} grid={anyGrid}>
             <div
               ref={scrollRef}
-              role="grid"
+              role={anyGrid.getIsTreeData() ? "treegrid" : "grid"}
               aria-rowcount={layout.headerRowCount + layout.rows.length}
               aria-colcount={layout.columns.length}
               aria-describedby={
