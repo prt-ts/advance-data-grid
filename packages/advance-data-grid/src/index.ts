@@ -29,4 +29,12 @@ export {
   type DataGridRowCheckboxProps,
   type DataGridSelectAllCheckboxProps,
 } from "@/components/data-grid/data-grid-row-selection"
+export {
+  Sparkline,
+  sparklineCell,
+  type SparklineCellOptions,
+  type SparklineProps,
+  type SparklineType,
+  type SparklineValue,
+} from "@/components/sparkline/sparkline"
 export * from "@/headless/index"

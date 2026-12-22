@@ -25,6 +25,7 @@ export {
 } from "@/headless/column-data-type-feature"
 export {
   builtInDataTypes,
+  summarizeSparkline,
   type BuiltInDataType,
   type DataGridDataType,
   type DataTypeDefinition,
