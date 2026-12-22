@@ -28,6 +28,7 @@ import {
 } from "@/components/data-grid/data-grid-context"
 import { DataGridDndContext } from "@/components/data-grid/data-grid-dnd"
 import { FocusContext, GridFocus } from "@/components/data-grid/data-grid-focus"
+import { rowSelectionColumnId } from "@/components/data-grid/data-grid-row-selection"
 import { DataGridSortAnnouncer } from "@/components/data-grid/data-grid-sort-announcer"
 import { cn } from "@/lib/utils"
 
@@ -157,11 +158,19 @@ export function DataGridRoot<TData extends RowData>({
     if (scrollRef.current?.querySelector("[data-dragging]")) return
     const index = Number(header.getAttribute("aria-colindex")) - 1
     if (event.key === "Enter" || event.key === " ") {
+      if (event.target !== header) return
       // Sort with the key's modifiers (Shift/Ctrl/Cmd add columns).
-      const sort = layout.columns[index]?.getToggleSortingHandler()
-      if (event.target !== header || !sort) return
-      event.preventDefault()
-      sort(event)
+      const column = layout.columns[index]
+      const sort = column?.getCanSort()
+        ? column.getToggleSortingHandler()
+        : undefined
+      if (sort) {
+        event.preventDefault()
+        sort(event)
+      } else if (column?.id === rowSelectionColumnId) {
+        event.preventDefault()
+        anyGrid.toggleRowSelectAll()
+      }
       return
     }
     const move = anyGrid.getFocusMoveForKey(event)
@@ -197,6 +206,9 @@ export function DataGridRoot<TData extends RowData>({
       ?.focus({ preventScroll: true })
   }
 
+  const focusCellElement = () =>
+    scrollRef.current?.querySelector('[role="gridcell"][tabindex="0"]')
+
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(event)
     if (event.defaultPrevented) return
@@ -207,6 +219,24 @@ export function DataGridRoot<TData extends RowData>({
       return
     }
     if (target !== scrollRef.current && !isCellKeyTarget(target)) return
+    const focusedRow = position?.cell.row
+    if (event.key === " " && focusedRow && target === focusCellElement()) {
+      if (position.cell.column.id === rowSelectionColumnId) {
+        event.preventDefault()
+        if (focusedRow.getCanSelect()) {
+          focusedRow.getToggleSelectedHandler()({
+            target: { checked: !focusedRow.getIsSelected() },
+            shiftKey: event.shiftKey,
+          })
+        }
+        return
+      }
+      if (position.cell.getIsTreeCell() && focusedRow.getCanExpand()) {
+        event.preventDefault()
+        focusedRow.toggleExpanded()
+        return
+      }
+    }
     const move = anyGrid.getFocusMoveForKey(event)
     if (!move) return
     const row = position?.cell.row
@@ -273,6 +303,12 @@ export function DataGridRoot<TData extends RowData>({
               role={anyGrid.getIsTreeData() ? "treegrid" : "grid"}
               aria-rowcount={layout.headerRowCount + layout.rows.length}
               aria-colcount={layout.columns.length}
+              aria-multiselectable={
+                anyGrid.options.enableRowSelection &&
+                anyGrid.options.enableMultiRowSelection !== false
+                  ? true
+                  : undefined
+              }
               aria-describedby={
                 layout.columns.some((column) => column.getCanReorder())
                   ? dndId

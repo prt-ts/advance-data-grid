@@ -515,3 +515,36 @@ test("in Tree Data, Right expands and Left collapses the focused row", async () 
     .element(tree.getByRole("gridcell", { name: /notes\.md/ }))
     .toHaveFocus()
 })
+
+test("Space on a focused selection cell or header ticks its checkbox", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Products"
+      data={products}
+      columns={productColumns}
+      getRowId={(product) => product.id}
+      enableRowSelection
+      style={{ height: 300, width: 600 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Products" })
+  const lamp = grid.getByRole("row", { name: /Lamp/ })
+  await grid.getByRole("gridcell", { name: "Lamp" }).click()
+  expect(tabStops(grid.element())).toHaveLength(1)
+
+  await userEvent.keyboard("{ArrowLeft}")
+  await expect.element(lamp.getByRole("gridcell").first()).toHaveFocus()
+  await userEvent.keyboard("{ }")
+  await expect.element(lamp).toHaveAttribute("aria-selected", "true")
+  await expect
+    .element(lamp.getByRole("checkbox", { name: "Select row" }))
+    .toBeChecked()
+
+  await userEvent.keyboard("{ArrowUp}{ }")
+  await expect
+    .element(grid.getByRole("checkbox", { name: "Select all rows" }))
+    .toBeChecked()
+  await expect
+    .element(grid.getByRole("row", { name: /Desk/ }))
+    .toHaveAttribute("aria-selected", "true")
+})

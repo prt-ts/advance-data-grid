@@ -94,7 +94,7 @@ export function DataGridCell<TData extends RowData = RowData>({
         align === "end" && "justify-end text-end tabular-nums",
         wraps && "items-start py-2",
         pinned &&
-          "bg-background group-hover/row:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-background))]",
+          "bg-background group-hover/row:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-background))] group-data-selected/row:bg-muted",
         pinnedEdgeClass,
         className
       )}
