@@ -394,27 +394,36 @@ test("Arrow Up from the first row reaches the headers, where Enter sorts", async
   const screen = await renderProducts()
   const grid = screen.getByRole("grid", { name: "Products" })
   const cell = (name: string) => grid.getByRole("gridcell", { name })
+  const header = (name: string) => grid.getByRole("columnheader", { name })
   await cell("Lamp").click()
 
   await userEvent.keyboard("{ArrowUp}")
-  const nameSort = grid
-    .getByRole("columnheader", { name: "Name" })
-    .getByRole("button")
-  await expect.element(nameSort).toHaveFocus()
+  await expect.element(header("Name")).toHaveFocus()
   await userEvent.keyboard("{Enter}")
-  await expect
-    .element(grid.getByRole("columnheader", { name: "Name" }))
-    .toHaveAttribute("aria-sort", "ascending")
+  await expect.element(header("Name")).toHaveAttribute("aria-sort", "ascending")
 
   await userEvent.keyboard("{ArrowRight}")
-  await expect
-    .element(
-      grid.getByRole("columnheader", { name: "Colour" }).getByRole("button")
-    )
-    .toHaveFocus()
+  await expect.element(header("Colour")).toHaveFocus()
   await userEvent.keyboard("{ArrowDown}")
   await expect.element(cell("Blue")).toHaveFocus()
   expect(tabStops(grid.element())).toEqual([cell("Blue").element()])
+})
+
+test("a focused header picks up its column with Space to move it", async () => {
+  const screen = await renderProducts()
+  const grid = screen.getByRole("grid", { name: "Products" })
+  await grid.getByRole("gridcell", { name: "Lamp" }).click()
+
+  await userEvent.keyboard("{ArrowUp}")
+  await userEvent.keyboard("{ }")
+  await userEvent.keyboard("{ArrowRight}")
+  await userEvent.keyboard("{ }")
+  await expect
+    .element(grid.getByRole("columnheader").first())
+    .toHaveTextContent("Colour")
+  await expect
+    .element(grid.getByRole("columnheader", { name: "Name" }))
+    .toHaveFocus()
 })
 
 test("focus crosses between pinned and scrolling columns", async () => {
@@ -442,7 +451,7 @@ test("focus crosses between pinned and scrolling columns", async () => {
   await expect.element(cell("R1C2")).toHaveFocus()
   await expectInView(cell("R1C2"), grid)
   const pinned = cell("R1C1").element().getBoundingClientRect()
-  expect(cell("R1C2").element().getBoundingClientRect().left).toBeGreaterThanOrEqual(
-    pinned.right - 0.5
-  )
+  expect(
+    cell("R1C2").element().getBoundingClientRect().left
+  ).toBeGreaterThanOrEqual(pinned.right - 0.5)
 })

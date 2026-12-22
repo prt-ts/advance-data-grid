@@ -22,6 +22,8 @@ export interface DataTypeFormatContext {
 export interface DataTypeDefinition {
   format: (value: unknown, context: DataTypeFormatContext) => string
   align?: "start" | "end"
+  /** Default for the column's `enableSorting`; sortable when omitted. */
+  enableSorting?: boolean
 }
 
 export type DataTypeRegistry = Record<string, DataTypeDefinition>
@@ -126,5 +128,5 @@ export const builtInDataTypes: Record<BuiltInDataType, DataTypeDefinition> = {
     format: (value) => (isBlank(value) ? "" : value ? "Yes" : "No"),
   },
   select: { format: asText },
-  sparkline: { format: summarizeSparkline },
+  sparkline: { format: summarizeSparkline, enableSorting: false },
 }

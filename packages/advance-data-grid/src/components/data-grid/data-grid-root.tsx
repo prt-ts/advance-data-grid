@@ -2,6 +2,7 @@
 
 import type { RowData } from "@tanstack/react-table"
 import {
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -21,6 +22,7 @@ import {
   LayoutContext,
   type AnyDataGrid,
 } from "@/components/data-grid/data-grid-context"
+import { DataGridDndContext } from "@/components/data-grid/data-grid-dnd"
 import { FocusContext, GridFocus } from "@/components/data-grid/data-grid-focus"
 import { cn } from "@/lib/utils"
 
@@ -52,6 +54,7 @@ export function DataGridRoot<TData extends RowData>({
   const scrollRef = useRef<HTMLDivElement>(null)
   const pointerDown = useRef(false)
   const [focus] = useState(() => new GridFocus())
+  const dndId = useId()
   const layout = useDataGridVirtualizer(grid, {
     getScrollElement: () => scrollRef.current,
     rowHeight,
@@ -126,10 +129,7 @@ export function DataGridRoot<TData extends RowData>({
       focus.requestHeader(columnId)
       return
     }
-    const control = header.querySelector<HTMLElement>(
-      "button, a[href], input, select, textarea, [tabindex]"
-    )
-    ;(control ?? header).focus({ preventScroll: true })
+    header.focus({ preventScroll: true })
   }
 
   useLayoutEffect(focusRequestedHeader)
@@ -138,6 +138,17 @@ export function DataGridRoot<TData extends RowData>({
     event: KeyboardEvent<HTMLDivElement>,
     header: Element
   ) => {
+    if (event.target !== header) return
+    if (event.key === "Enter" || event.key === " ") {
+      const sort = header.querySelector<HTMLElement>(
+        '[data-slot="data-grid-sort-button"]'
+      )
+      if (!sort) return
+      event.preventDefault()
+      sort.click()
+      return
+    }
+    if (scrollRef.current?.querySelector("[data-dragging]")) return
     const index = Number(header.getAttribute("aria-colindex")) - 1
     const move = anyGrid.getFocusMoveForKey(event)
     const last = layout.columns.length - 1
@@ -237,41 +248,48 @@ export function DataGridRoot<TData extends RowData>({
     <GridContext value={anyGrid}>
       <LayoutContext value={layout as unknown as DataGridVirtualizer<RowData>}>
         <FocusContext value={focus}>
-          <div
-            ref={scrollRef}
-            role="grid"
-            aria-rowcount={layout.headerRowCount + layout.rows.length}
-            aria-colcount={layout.columns.length}
-            tabIndex={tabStopRendered ? -1 : 0}
-            data-slot="data-grid"
-            className={cn(
-              "isolate rounded-lg border border-border bg-background text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-              className
-            )}
-            style={{ position: "relative", overflow: "auto", ...style }}
-            onKeyDown={handleKeyDown}
-            onFocus={handleFocus}
-            onBlur={handleBlur}
-            onMouseDown={(event: MouseEvent<HTMLDivElement>) => {
-              pointerDown.current = true
-              onMouseDown?.(event)
-            }}
-            onMouseUp={(event: MouseEvent<HTMLDivElement>) => {
-              pointerDown.current = false
-              onMouseUp?.(event)
-            }}
-            {...props}
-          >
+          <DataGridDndContext id={dndId} grid={anyGrid}>
             <div
-              style={{
-                position: "relative",
-                width: layout.totalWidth,
-                height: layout.totalHeight,
+              ref={scrollRef}
+              role="grid"
+              aria-rowcount={layout.headerRowCount + layout.rows.length}
+              aria-colcount={layout.columns.length}
+              aria-describedby={
+                layout.columns.some((column) => column.getCanReorder())
+                  ? dndId
+                  : undefined
+              }
+              tabIndex={tabStopRendered ? -1 : 0}
+              data-slot="data-grid"
+              className={cn(
+                "isolate rounded-lg border border-border bg-background text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                className
+              )}
+              style={{ position: "relative", overflow: "auto", ...style }}
+              onKeyDown={handleKeyDown}
+              onFocus={handleFocus}
+              onBlur={handleBlur}
+              onMouseDown={(event: MouseEvent<HTMLDivElement>) => {
+                pointerDown.current = true
+                onMouseDown?.(event)
               }}
+              onMouseUp={(event: MouseEvent<HTMLDivElement>) => {
+                pointerDown.current = false
+                onMouseUp?.(event)
+              }}
+              {...props}
             >
-              {children}
+              <div
+                style={{
+                  position: "relative",
+                  width: layout.totalWidth,
+                  height: layout.totalHeight,
+                }}
+              >
+                {children}
+              </div>
             </div>
-          </div>
+          </DataGridDndContext>
         </FocusContext>
       </LayoutContext>
     </GridContext>

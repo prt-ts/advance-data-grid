@@ -1,7 +1,9 @@
 import {
   cellSelectionFeature,
   columnPinningFeature,
+  columnOrderingFeature,
   columnSizingFeature,
+  columnVisibilityFeature,
   createColumnHelper,
   createSortedRowModel,
   rowSortingFeature,
@@ -24,6 +26,7 @@ import {
 
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
 import { keyboardNavigationFeature } from "@/headless/keyboard-navigation-feature"
+import { columnReorderingFeature } from "@/headless/column-reordering-feature"
 
 export const dataGridFeatures = tableFeatures({
   columnSizingFeature,
@@ -39,6 +42,9 @@ export const dataGridFeatures = tableFeatures({
   },
   cellSelectionFeature,
   keyboardNavigationFeature,
+  columnOrderingFeature,
+  columnVisibilityFeature,
+  columnReorderingFeature,
 })
 
 export type DataGridFeatures = typeof dataGridFeatures

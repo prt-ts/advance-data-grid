@@ -195,3 +195,38 @@ test("sparklines in 100k rows draw only the on-screen rows and keep up with scro
   expect(grid.getByRole("img").elements().length).toBeLessThan(30)
   expect(perFrame).toBeLessThan(50)
 })
+
+test("a sparkline column is not sortable unless the column opts in", async () => {
+  const trend = {
+    accessorKey: "prices",
+    dataType: "sparkline",
+    cell: sparklineCell({ type: "line" }),
+  } satisfies DataGridColumnDef<Stock>
+  const screen = await render(
+    <DataGrid
+      aria-label="Stocks"
+      data={stocks}
+      columns={[
+        { accessorKey: "symbol", header: "Symbol" },
+        { ...trend, header: "Trend" },
+        { ...trend, id: "sortable", header: "Sortable", enableSorting: true },
+      ]}
+      getRowId={(stock) => stock.id}
+      locale="en-US"
+      style={{ height: 300, width: 800 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Stocks" })
+
+  await expect
+    .element(grid.getByRole("button", { name: "Symbol" }))
+    .toBeVisible()
+  await expect
+    .element(grid.getByRole("button", { name: "Sortable" }))
+    .toBeVisible()
+  await grid.getByRole("columnheader", { name: "Trend" }).click()
+  expect(grid.getByRole("button", { name: "Trend" }).query()).toBeNull()
+  await expect
+    .element(grid.getByRole("columnheader", { name: "Trend" }))
+    .not.toHaveAttribute("aria-sort")
+})
