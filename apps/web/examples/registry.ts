@@ -35,4 +35,10 @@ export const examples: readonly Example[] = [
     description:
       "100,000 products with line, bar and area trend charts in cells. Each chart has a text summary for screen readers.",
   },
+  {
+    slug: "right-to-left",
+    title: "Right to left and translation",
+    description:
+      "An Arabic Grid laid out right to left, with its built-in text replaced through the text table.",
+  },
 ]

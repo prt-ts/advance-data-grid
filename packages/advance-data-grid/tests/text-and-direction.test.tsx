@@ -1,4 +1,9 @@
-import { DataGrid, type DataGridColumnDef } from "@prt-ts/advance-data-grid"
+import {
+  DataGrid,
+  Sparkline,
+  sparklineCell,
+  type DataGridColumnDef,
+} from "@prt-ts/advance-data-grid"
 import {
   defaultDataGridText,
   useDataGrid,
@@ -148,7 +153,10 @@ test("a right-to-left grid lays columns out from the right and scrolls them left
   const inner = innerEdges(scroller)
   await expect.element(grid).toHaveAttribute("dir", "rtl")
 
-  const first = grid.getByRole("columnheader", { name: "Column 1", exact: true })
+  const first = grid.getByRole("columnheader", {
+    name: "Column 1",
+    exact: true,
+  })
   const second = grid.getByRole("columnheader", {
     name: "Column 2",
     exact: true,
@@ -215,4 +223,43 @@ test("the headless grid reports its direction to the consumer", async () => {
     useDataGrid({ data: orders, columns })
   )
   expect(ltr.current.getDirection()).toBe("ltr")
+})
+
+const germanTrend: Partial<DataGridText> = {
+  sparklineSummary: ({ count, first, last, low, high }) =>
+    `Verlauf aus ${count} Werten von ${first} bis ${last}, Tief ${low}, Hoch ${high}`,
+  sparklineEmpty: "Keine Werte",
+}
+
+test("sparkline summaries come from the text table", async () => {
+  const screen = await render(
+    <>
+      <DataGrid
+        aria-label="Trends"
+        locale="de-DE"
+        text={germanTrend}
+        data={[{ id: 1, trend: [1.5, 4, 2] }]}
+        columns={[
+          {
+            accessorKey: "trend",
+            header: "Trend",
+            dataType: "sparkline",
+            cell: sparklineCell(),
+          },
+        ]}
+        style={{ height: 200, width: 400 }}
+      />
+      <Sparkline values={[]} text={germanTrend} />
+    </>
+  )
+  await expect
+    .element(
+      screen.getByRole("img", {
+        name: "Verlauf aus 3 Werten von 1,5 bis 2, Tief 1,5, Hoch 4",
+      })
+    )
+    .toBeVisible()
+  await expect
+    .element(screen.getByRole("img", { name: "Keine Werte" }))
+    .toBeInTheDocument()
 })
