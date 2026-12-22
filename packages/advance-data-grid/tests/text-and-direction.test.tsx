@@ -10,7 +10,7 @@ import {
   type DataGridText,
 } from "@prt-ts/advance-data-grid/headless"
 import { expect, test } from "vitest"
-import { userEvent } from "vitest/browser"
+import { page, userEvent } from "vitest/browser"
 import { render, renderHook } from "vitest-browser-react"
 
 import "./host-theme.css"
@@ -368,4 +368,40 @@ test("sort changes are announced from the text table", async () => {
   await sortButton("Region").click()
   await sortButton("Region").click()
   await expect.poll(announcement).toBe("Sortierung entfernt")
+})
+
+test("in a right-to-left grid, dragging a header's left edge to the left widens the column", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      direction="rtl"
+      data={orders}
+      columns={columns.map((column) => ({ ...column, size: 100 }))}
+      style={{ height: 300, width: 360 }}
+    />
+  )
+  const header = screen.getByRole("columnheader", { name: "Region" })
+  await expect.element(header).toBeVisible()
+  const handle = header
+    .element()
+    .querySelector("[data-slot=data-grid-column-resize-handle]") as HTMLElement
+  const grid = screen.getByRole("grid", { name: "Orders" }).element()
+  const from = handle.getBoundingClientRect()
+  const box = grid.getBoundingClientRect()
+  expect(Math.round(from.left)).toBe(
+    Math.round(header.element().getBoundingClientRect().left)
+  )
+  await userEvent.dragAndDrop(
+    page.elementLocator(handle),
+    page.elementLocator(grid),
+    {
+      targetPosition: {
+        x: from.left + from.width / 2 - box.left - 40,
+        y: from.top + from.height / 2 - box.top,
+      },
+    }
+  )
+  await expect
+    .poll(() => header.element().getBoundingClientRect().width)
+    .toBeCloseTo(140, -1)
 })
