@@ -6,11 +6,12 @@ import {
   DataGridBody,
   DataGridHeader,
   DataGridRoot,
+  DataGridRow,
   type DataGridColumnDef,
   type DataGridProps,
   type RowSelectionState,
 } from "@prt-ts/advance-data-grid"
-import { useDataGrid } from "@prt-ts/advance-data-grid/headless"
+import { useDataGrid, type GridRow } from "@prt-ts/advance-data-grid/headless"
 import { useState } from "react"
 import { expect, test } from "vitest"
 import { render } from "vitest-browser-react"
@@ -243,14 +244,16 @@ function HeadlessGrid() {
         <DataGridHeader />
         <DataGridBody />
       </DataGridRoot>
-      <output>{JSON.stringify(grid.getRowSelectionModel())}</output>
+      <output aria-label="Selection model">
+        {JSON.stringify(grid.getRowSelectionModel())}
+      </output>
     </>
   )
 }
 
 test("the selection model reads as all matching the filter minus exclusions", async () => {
   const screen = await render(<HeadlessGrid />)
-  const model = screen.getByRole("status")
+  const model = screen.getByRole("status", { name: "Selection model" })
 
   await screen
     .getByRole("checkbox", { name: "Select all matching rows" })
@@ -276,6 +279,34 @@ test("picking rows one by one gives a model of row ids", async () => {
   const screen = await render(<HeadlessGrid />)
   await rowCheckbox(screen, /Green Lamp/).click()
   await expect
-    .element(screen.getByRole("status"))
+    .element(screen.getByRole("status", { name: "Selection model" }))
     .toHaveTextContent('{"kind":"rows","rowIds":["p5"]}')
+})
+
+const renderPickedRow = (row: GridRow<Product>) => (
+  <DataGridRow row={row} data-state={row.getIsSelected() ? "picked" : "idle"} />
+)
+
+test("a custom row slot re-renders when its row's selection changes", async () => {
+  function SlotGrid() {
+    const grid = useDataGrid({
+      data: products,
+      columns: [createRowSelectionColumn<Product>(), ...columns],
+      getRowId: (product) => product.id,
+      enableRowSelection: true,
+    })
+    return (
+      <DataGridRoot grid={grid} aria-label="Products" style={{ height: 400 }}>
+        <DataGridHeader />
+        <DataGridBody<Product>>{renderPickedRow}</DataGridBody>
+      </DataGridRoot>
+    )
+  }
+  const screen = await render(<SlotGrid />)
+
+  await rowCheckbox(screen, /Oak Desk/).click()
+
+  await expect
+    .element(screen.getByRole("row", { name: /Oak Desk/ }))
+    .toHaveAttribute("data-state", "picked")
 })

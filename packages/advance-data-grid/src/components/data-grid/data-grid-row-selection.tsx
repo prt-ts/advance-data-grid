@@ -93,6 +93,8 @@ export function createRowSelectionColumn<
     size: 44,
     enableSorting: false,
     enableColumnFilter: false,
+    enableHiding: false,
+    enableReordering: false,
     header: ({ table }) => (
       <DataGridSelectAllCheckbox
         grid={table as unknown as DataGridInstance<TData, unknown>}

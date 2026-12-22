@@ -44,8 +44,17 @@ export {
   type Table_RowSelectAll,
 } from "@/headless/row-select-all-feature"
 export {
+  columnReorderingFeature,
+  type ColumnDef_ColumnReordering,
+  type Column_ColumnReordering,
+  type TableOptions_ColumnReordering,
+  type Table_ColumnReordering,
+} from "@/headless/column-reordering-feature"
+export {
   functionalUpdate,
+  type ColumnOrderState,
   type ColumnSort,
+  type ColumnVisibilityState,
   type RowSelectionState,
   type SortingState,
   type Updater,
