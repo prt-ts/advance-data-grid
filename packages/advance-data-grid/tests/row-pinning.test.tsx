@@ -267,3 +267,65 @@ test("sorting reorders only the scrolling rows; pinned rows keep their place and
     .poll(() => firstCells(grid))
     .toEqual(["Fig", "Cherry", "Elder", "Date", "Banana", "Apple"])
 })
+
+const box = (locator: Locator) => locator.element().getBoundingClientRect()
+
+test("pinned rows take their height from rowHeight and the scrolling rows start below them", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Items"
+      data={items}
+      columns={columns}
+      getRowId={(item) => item.id}
+      rowHeight={(row) => (row.id === "r5" ? 80 : 30)}
+      initialState={{ rowPinning: { top: ["r5"], bottom: ["r900"] } }}
+      style={{ height: 300, width: 400 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Items" })
+  const top = grid.getByRole("row", { name: rowNamed("Item 5") })
+  const first = grid.getByRole("row", { name: rowNamed("Item 1") })
+  const bottom = grid.getByRole("row", { name: rowNamed("Item 900") })
+  await expect.element(first).toBeInViewport()
+
+  expect(box(top).height).toBe(80)
+  expect(box(bottom).height).toBe(30)
+  expect(box(first).top).toBe(box(top).bottom)
+  const scroller = grid.element() as HTMLElement
+  expect(box(bottom).bottom).toBe(
+    scroller.getBoundingClientRect().top + scroller.clientHeight
+  )
+})
+
+test("measured pinned rows grow to fit wrapping text and the scrolling rows follow", async () => {
+  const notes = [
+    { id: "n1", name: "Short", rank: 1 },
+    {
+      id: "n2",
+      name: "This note is long enough to wrap over several lines in a narrow column",
+      rank: 2,
+    },
+    { id: "n3", name: "Last", rank: 3 },
+  ]
+  const screen = await render(
+    <DataGrid
+      aria-label="Notes"
+      data={notes}
+      columns={[
+        { accessorKey: "name", header: "Name", size: 160, wrapText: true },
+        { accessorKey: "rank", header: "Rank", dataType: "number" },
+      ]}
+      getRowId={(note) => note.id}
+      rowHeight="auto"
+      initialState={{ rowPinning: { top: ["n2"], bottom: [] } }}
+      style={{ height: 300, width: 400 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Notes" })
+  const pinned = grid.getByRole("row", { name: /^This note is long/ })
+  const first = grid.getByRole("row", { name: rowNamed("Short") })
+  await expect.element(first).toBeVisible()
+
+  await expect.poll(() => box(pinned).height).toBeGreaterThan(40)
+  await expect.poll(() => box(first).top).toBe(box(pinned).bottom)
+})

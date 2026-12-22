@@ -4,6 +4,7 @@ import type { RowData } from "@tanstack/react-table"
 import { memo, useMemo, type ComponentProps, type ReactNode } from "react"
 
 import type { GridRow } from "@/headless/features"
+import type { PinnedRowsLayout } from "@/headless/use-data-grid-virtualizer"
 import {
   RowPositionContext,
   useLayoutContext,
@@ -31,23 +32,33 @@ export function DataGridBody<TData extends RowData = RowData>({
     columns: layout.columns,
     ...getColumnWindow(layout),
   }
+  const measureElement = layout.measureRows
+    ? layout.rowVirtualizer.measureElement
+    : undefined
   const headerBlockHeight = layout.headerHeight * layout.headerRowCount
-  const topHeight = layout.rowHeight * layout.topRows.length
-  const bottomHeight = layout.rowHeight * layout.bottomRows.length
+  const topHeight = layout.topLayout.height
+  const bottomHeight = layout.bottomLayout.height
   const bodyHeight = layout.totalHeight - headerBlockHeight
   const centerStart = layout.headerRowCount + layout.topRows.length
   const bottomStart = centerStart + layout.rows.length
 
-  const pinnedRows = (rows: GridRow<RowData>[], firstAriaIndex: number) =>
+  const pinnedRows = (
+    rows: GridRow<RowData>[],
+    pinned: PinnedRowsLayout,
+    firstAriaIndex: number
+  ) =>
     rows.map((row, i) => (
       <RowSlot
         key={row.id}
         row={row}
         expanded={row.getIsExpanded()}
         render={render}
+        index={i}
         ariaRowIndex={firstAriaIndex + i + 1}
-        start={i * layout.rowHeight}
-        size={layout.rowHeight}
+        start={pinned.starts[i] ?? 0}
+        size={pinned.sizes[i] ?? 0}
+        measureElement={pinned.measureElement}
+        minHeight={layout.estimatedRowHeight}
         {...columnWindow}
       />
     ))
@@ -71,7 +82,7 @@ export function DataGridBody<TData extends RowData = RowData>({
             height: topHeight,
           }}
         >
-          {pinnedRows(layout.topRows, layout.headerRowCount)}
+          {pinnedRows(layout.topRows, layout.topLayout, layout.headerRowCount)}
         </div>
       ) : null}
       {layout.virtualRows.map((virtualRow) => {
@@ -84,9 +95,12 @@ export function DataGridBody<TData extends RowData = RowData>({
             // re-renders the row when it expands or collapses
             expanded={row.getIsExpanded()}
             render={render}
+            index={virtualRow.index}
             ariaRowIndex={centerStart + virtualRow.index + 1}
             start={virtualRow.start}
             size={virtualRow.size}
+            measureElement={measureElement}
+            minHeight={layout.estimatedRowHeight}
             {...columnWindow}
           />
         )
@@ -105,7 +119,7 @@ export function DataGridBody<TData extends RowData = RowData>({
               height: bottomHeight,
             }}
           >
-            {pinnedRows(layout.bottomRows, bottomStart)}
+            {pinnedRows(layout.bottomRows, layout.bottomLayout, bottomStart)}
           </div>
         </>
       ) : null}
@@ -123,9 +137,12 @@ const RowSlot = memo(function RowSlot({
   row,
   expanded: _expanded,
   render,
+  index,
   ariaRowIndex,
   start,
   size,
+  measureElement,
+  minHeight,
   columns,
   startCount,
   endCount,
@@ -136,9 +153,12 @@ const RowSlot = memo(function RowSlot({
 }: RowSlotProps) {
   const position = useMemo(
     () => ({
+      index,
       ariaRowIndex,
       start,
       size,
+      measureElement,
+      minHeight,
       columns,
       startCount,
       endCount,
@@ -148,9 +168,12 @@ const RowSlot = memo(function RowSlot({
       trailingGap,
     }),
     [
+      index,
       ariaRowIndex,
       start,
       size,
+      measureElement,
+      minHeight,
       columns,
       startCount,
       endCount,
