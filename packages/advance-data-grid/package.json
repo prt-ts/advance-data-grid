@@ -1,0 +1,83 @@
+{
+  "name": "@prt-ts/advance-data-grid",
+  "version": "0.0.0",
+  "description": "Enterprise data grid for React, built on TanStack Table and shadcn/ui.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/prt-ts/advance-data-grid.git",
+    "directory": "packages/advance-data-grid"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": "./dist/index.js",
+    "./headless": "./dist/headless/index.js",
+    "./excel": "./dist/excel/index.js",
+    "./charts": "./dist/charts/index.js",
+    "./formulas": "./dist/formulas/index.js",
+    "./theme.css": "./dist/theme.css",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "lint": "eslint",
+    "format": "prettier --write \"**/*.{ts,tsx}\"",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "test:watch": "vitest"
+  },
+  "peerDependencies": {
+    "@tanstack/react-table": "^9.3.6",
+    "exceljs": "^4.4.0",
+    "react": ">=19",
+    "react-dom": ">=19",
+    "recharts": ">=3"
+  },
+  "peerDependenciesMeta": {
+    "exceljs": {
+      "optional": true
+    },
+    "recharts": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.10.0",
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@tanstack/react-virtual": "^3.15.4",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "lucide-react": "^1.95.0"
+  },
+  "devDependencies": {
+    "@tanstack/react-table": "^9.3.6",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@workspace/eslint-config": "*",
+    "@workspace/typescript-config": "*",
+    "eslint": "^10",
+    "exceljs": "^4.4.0",
+    "jsdom": "^29.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
+    "tsdown": "^0.21.10",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}

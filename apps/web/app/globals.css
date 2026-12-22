@@ -1,0 +1,18 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@prt-ts/advance-data-grid/theme.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Same line a consuming app adds: scan the grid's built output for classes. */
+@source "../../../node_modules/@prt-ts/advance-data-grid/dist";
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
