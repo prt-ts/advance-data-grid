@@ -17,4 +17,10 @@ export const examples: readonly Example[] = [
     description:
       "100,000 rows × 100 columns. Only the rows and columns on screen are drawn.",
   },
+  {
+    slug: "merged-cells",
+    title: "Merged cells",
+    description:
+      "Region, city and product merge down repeated values; subtotal rows span two columns. Scroll to see merges that start above the view.",
+  },
 ]

@@ -1,4 +1,6 @@
 import {
+  cellSelectionFeature,
+  cellSpanningFeature,
   columnSizingFeature,
   createColumnHelper,
   tableFeatures,
@@ -19,6 +21,8 @@ import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
 export const dataGridFeatures = tableFeatures({
   columnSizingFeature,
   columnDataTypeFeature,
+  cellSelectionFeature,
+  cellSpanningFeature,
 })
 
 export type DataGridFeatures = typeof dataGridFeatures

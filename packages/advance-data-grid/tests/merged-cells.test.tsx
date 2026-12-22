@@ -1,0 +1,291 @@
+import { DataGrid, type DataGridColumnDef } from "@prt-ts/advance-data-grid"
+import { useDataGrid } from "@prt-ts/advance-data-grid/headless"
+import { act } from "react"
+import { expect, test } from "vitest"
+import { render, renderHook } from "vitest-browser-react"
+
+interface Sale {
+  id: string
+  region: string
+  rep: string
+  amount: number
+}
+
+const sales: Sale[] = [
+  { id: "1", region: "East", rep: "Ana", amount: 10 },
+  { id: "2", region: "East", rep: "Ben", amount: 20 },
+  { id: "3", region: "East", rep: "Cy", amount: 30 },
+  { id: "4", region: "West", rep: "Dee", amount: 40 },
+]
+
+const saleColumns: DataGridColumnDef<Sale>[] = [
+  { accessorKey: "region", header: "Region", spanRows: true },
+  { accessorKey: "rep", header: "Rep" },
+  { accessorKey: "amount", header: "Amount", dataType: "number" },
+]
+
+const rowHeight = 30
+
+function box(element: Element) {
+  return element.getBoundingClientRect()
+}
+
+test("a column that spans rows merges repeated values into one cell", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Sales"
+      data={sales}
+      columns={saleColumns}
+      getRowId={(sale) => sale.id}
+      rowHeight={rowHeight}
+      style={{ height: 400, width: 600 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Sales" })
+
+  const east = grid.getByRole("gridcell", { name: "East" })
+  await expect.element(east).toBeVisible()
+  expect(east.elements()).toHaveLength(1)
+  await expect.element(east).toHaveAttribute("aria-rowspan", "3")
+  expect(box(east.element()).height).toBe(3 * rowHeight)
+
+  const firstRep = grid.getByRole("gridcell", { name: "Ana" }).element()
+  const thirdRep = grid.getByRole("gridcell", { name: "Cy" }).element()
+  expect(box(east.element()).top).toBe(box(firstRep).top)
+  expect(box(east.element()).bottom).toBe(box(thirdRep).bottom)
+
+  const west = grid.getByRole("gridcell", { name: "West" })
+  await expect.element(west).not.toHaveAttribute("aria-rowspan")
+  expect(box(west.element()).height).toBe(rowHeight)
+  expect(box(west.element()).left).toBe(box(east.element()).left)
+})
+
+interface Line {
+  id: string
+  quarter: string
+  label: string
+  note: string
+  amount: number
+  isTotal?: boolean
+}
+
+const lines: Line[] = [
+  { id: "1", quarter: "Q1", label: "Jan", note: "-", amount: 1 },
+  { id: "2", quarter: "q1", label: "Feb", note: "-", amount: 2 },
+  { id: "3", quarter: "Q2", label: "Apr", note: "-", amount: 3 },
+  {
+    id: "4",
+    quarter: "All",
+    label: "Grand total",
+    note: "",
+    amount: 6,
+    isTotal: true,
+  },
+]
+
+const lineColumns: DataGridColumnDef<Line>[] = [
+  {
+    accessorKey: "quarter",
+    header: "Quarter",
+    spanRows: ({ anchorValue, value }) =>
+      String(anchorValue).toLowerCase() === String(value).toLowerCase(),
+  },
+  {
+    accessorKey: "label",
+    header: "Label",
+    size: 120,
+    spanColumns: ({ row }) => (row.original.isTotal ? 2 : 1),
+  },
+  { accessorKey: "note", header: "Note", size: 80 },
+  { accessorKey: "amount", header: "Amount", dataType: "number" },
+]
+
+test("columns span rows by a rule and span columns by a rule", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Lines"
+      data={lines}
+      columns={lineColumns}
+      getRowId={(line) => line.id}
+      rowHeight={rowHeight}
+      style={{ height: 400, width: 800 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Lines" })
+
+  const q1 = grid.getByRole("gridcell", { name: "Q1" })
+  await expect.element(q1).toHaveAttribute("aria-rowspan", "2")
+  expect(
+    grid.getByRole("gridcell", { name: "q1", exact: true }).query()
+  ).toBeNull()
+  expect(box(q1.element()).height).toBe(2 * rowHeight)
+
+  const total = grid.getByRole("gridcell", { name: "Grand total" })
+  await expect.element(total).toHaveAttribute("aria-colspan", "2")
+  expect(box(total.element()).width).toBe(200)
+  const totalRow = grid.getByRole("row", { name: /Grand total/ })
+  expect(totalRow.getByRole("gridcell").elements()).toHaveLength(3)
+  const totalAmount = totalRow.getByRole("gridcell", { name: "6" }).element()
+  expect(box(totalAmount).left).toBe(box(total.element()).right)
+  await expect
+    .element(totalRow.getByRole("gridcell", { name: "6" }))
+    .toHaveAttribute("aria-colindex", "4")
+})
+
+interface Reading {
+  id: string
+  block: string
+  index: number
+  values: number[]
+}
+
+const readings: Reading[] = Array.from({ length: 1000 }, (_, i) => ({
+  id: String(i),
+  block: `Block ${Math.floor(i / 200)}`,
+  index: i,
+  values: Array.from({ length: 30 }, (_, c) => c),
+}))
+
+const readingColumns: DataGridColumnDef<Reading>[] = [
+  { accessorKey: "block", header: "Block", spanRows: true, size: 100 },
+  {
+    id: "label",
+    header: "Label",
+    accessorFn: (reading) =>
+      reading.index % 100 === 99
+        ? `Summary ${reading.index}`
+        : `Row ${reading.index}`,
+    spanColumns: ({ row }) => (row.original.index % 100 === 99 ? Infinity : 1),
+    size: 100,
+  },
+  ...Array.from({ length: 30 }, (_, c): DataGridColumnDef<Reading> => ({
+    id: `v${c}`,
+    header: `V${c}`,
+    accessorFn: (reading) => reading.values[c],
+    size: 100,
+  })),
+]
+
+async function renderReadings() {
+  const screen = await render(
+    <DataGrid
+      aria-label="Readings"
+      data={readings}
+      columns={readingColumns}
+      getRowId={(reading) => reading.id}
+      rowHeight={rowHeight}
+      headerHeight={40}
+      style={{ height: 340, width: 600 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Readings" })
+  await expect
+    .element(grid.getByRole("gridcell", { name: "Block 0" }))
+    .toBeVisible()
+  return { grid, scroller: grid.element() as HTMLElement }
+}
+
+test("a merged cell whose first row is scrolled above the view still draws, once", async () => {
+  const { grid, scroller } = await renderReadings()
+
+  scroller.scrollTop = 150 * rowHeight
+  await expect
+    .element(grid.getByRole("gridcell", { name: "Row 150", exact: true }))
+    .toBeVisible()
+
+  const block = grid.getByRole("gridcell", { name: "Block 0" })
+  expect(block.elements()).toHaveLength(1)
+  await expect.element(block).toBeVisible()
+  const view = box(scroller)
+  const blockBox = box(block.element())
+  expect(blockBox.top).toBeLessThanOrEqual(view.top + 40)
+  const row150 = grid.getByRole("gridcell", { name: "Row 150", exact: true })
+  expect(blockBox.bottom - box(row150.element()).top).toBe(50 * rowHeight)
+  const rowSpan = Number(block.element().getAttribute("aria-rowspan"))
+  const firstRendered = Number(
+    block.element().closest("[role=row]")?.getAttribute("aria-rowindex")
+  )
+  expect(firstRendered + rowSpan - 1).toBe(1 + 200)
+
+  const label = block
+    .element()
+    .querySelector("[data-slot=data-grid-cell-content]")
+  expect(box(label!).top).toBe(view.top + 40)
+  const insideLaterRow = document.elementFromPoint(
+    50,
+    box(row150.element()).top + 15
+  )
+  expect(block.element().contains(insideLaterRow)).toBe(true)
+
+  scroller.scrollTop = 450 * rowHeight
+  await expect
+    .element(grid.getByRole("gridcell", { name: "Block 2" }))
+    .toBeVisible()
+  expect(grid.getByRole("gridcell", { name: "Block 0" }).query()).toBeNull()
+})
+
+test("a cell spanning columns draws when its first column is scrolled out of view", async () => {
+  const { grid, scroller } = await renderReadings()
+
+  scroller.scrollTop = 90 * rowHeight
+  scroller.scrollLeft = 1500
+  const summary = grid.getByRole("gridcell", { name: "Summary 99" })
+  await expect.element(summary).toBeVisible()
+  expect(summary.elements()).toHaveLength(1)
+  const summaryRow = grid.getByRole("row", { name: /Summary 99/ })
+  expect(summaryRow.getByRole("gridcell").elements()).toHaveLength(1)
+  const view = box(scroller)
+  expect(box(summary.element()).left).toBeLessThanOrEqual(view.left)
+  expect(box(summary.element()).right).toBe(view.left + 3200 - 1500)
+})
+
+test("moving the focused cell and selecting a Cell Range treat a merged cell as one", async () => {
+  const { result } = await renderHook(() =>
+    useDataGrid({
+      data: sales,
+      columns: saleColumns,
+      getRowId: (sale) => sale.id,
+    })
+  )
+  const focused = () => {
+    const cell = result.current.getFocusedCell()
+    return cell && `${cell.row.id}:${cell.column.id}`
+  }
+
+  act(() => result.current.setFocusedCell("1", "region"))
+  act(() => result.current.moveCellSelection("down"))
+  expect(focused()).toBe("4:region")
+  act(() => result.current.moveCellSelection("up"))
+  expect(focused()).toBe("1:region")
+  act(() => result.current.setFocusedCell("3", "rep"))
+  act(() => result.current.moveCellSelection("left"))
+  expect(focused()).toBe("1:region")
+
+  act(() =>
+    result.current.selectCellRange({
+      anchorRowId: "2",
+      anchorColumnId: "region",
+      focusRowId: "2",
+      focusColumnId: "region",
+    })
+  )
+  expect(result.current.getSelectedCellCount()).toBe(1)
+  expect(result.current.getCellSelectionRowIds()).toEqual(["1", "2", "3"])
+
+  act(() =>
+    result.current.selectCellRange({
+      anchorRowId: "2",
+      anchorColumnId: "rep",
+      focusRowId: "2",
+      focusColumnId: "region",
+    })
+  )
+  expect(result.current.getSelectedCellCount()).toBe(4)
+  expect(result.current.getSelectedCellRangesData()).toEqual([
+    [
+      ["East", "Ana"],
+      ["East", "Ben"],
+      ["East", "Cy"],
+    ],
+  ])
+})
