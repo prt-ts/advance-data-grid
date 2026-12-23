@@ -2,6 +2,7 @@ import "./host-theme.css"
 import {
   DataGrid,
   type DataGridColumnDef,
+  type DataGridLayout,
   type SetFilterModel,
 } from "@prt-ts/advance-data-grid"
 import { useDataGrid } from "@prt-ts/advance-data-grid/headless"
@@ -33,7 +34,12 @@ const products: Product[] = [
 const productColumns: DataGridColumnDef<Product>[] = [
   { accessorKey: "name", header: "Name" },
   { accessorKey: "category", header: "Category", filter: "set" },
-  { accessorKey: "price", header: "Price", dataType: "currency", filter: "set" },
+  {
+    accessorKey: "price",
+    header: "Price",
+    dataType: "currency",
+    filter: "set",
+  },
 ]
 
 function ControlledProducts({
@@ -110,15 +116,16 @@ test("the Set Filter lists each distinct value with its count, and unticking one
     .poll(visibleNames)
     .toEqual(["Quiet Chair", "Mystery Box", "Oak Desk", "Spare Part"])
   expect(onChange).toHaveBeenLastCalledWith([
-    { id: "category", value: { kind: "set", values: ["Chairs", "Desks", null] } },
+    {
+      id: "category",
+      value: { kind: "set", values: ["Chairs", "Desks", null] },
+    },
   ])
   await expect
     .element(filter.getByRole("checkbox", { name: "(Select all)" }))
     .toHaveAttribute("aria-checked", "mixed")
   await expect
-    .element(
-      page.getByRole("button", { name: "Filter Category (filtered)" })
-    )
+    .element(page.getByRole("button", { name: "Filter Category (filtered)" }))
     .toBeVisible()
 })
 
@@ -178,6 +185,51 @@ test("empty values share one (Blanks) entry that filters like any other value", 
     .toEqual(["(Select all)", "(Blanks)"])
   await filter.getByRole("checkbox", { name: "(Blanks)" }).click()
   await expect.poll(visibleNames).toHaveLength(6)
+})
+
+test("a saved layout brings back a Set Filter", async () => {
+  const layouts: DataGridLayout[] = []
+  const screen = await render(
+    <DataGrid
+      aria-label="Products"
+      data={products}
+      columns={productColumns}
+      getRowId={(product) => product.id}
+      style={{ height: 400, width: 700 }}
+      onLayoutChange={(layout) => layouts.push(layout)}
+    />
+  )
+  const filter = await openFilter("Category")
+  await filter.getByRole("checkbox", { name: "Lamps" }).click()
+  await filter.getByRole("checkbox", { name: "(Blanks)" }).click()
+  await expect.poll(visibleNames).toEqual(["Quiet Chair", "Oak Desk"])
+  await expect
+    .poll(() => layouts.at(-1)?.columnFilters)
+    .toEqual([
+      { id: "category", value: { kind: "set", values: ["Chairs", "Desks"] } },
+    ])
+  const saved = JSON.parse(JSON.stringify(layouts.at(-1))) as DataGridLayout
+  await screen.unmount()
+
+  await render(
+    <DataGrid
+      aria-label="Products"
+      data={products}
+      columns={productColumns}
+      getRowId={(product) => product.id}
+      style={{ height: 400, width: 700 }}
+      initialLayout={saved}
+    />
+  )
+  await expect.poll(visibleNames).toEqual(["Quiet Chair", "Oak Desk"])
+  await page.getByRole("button", { name: "Filter Category (filtered)" }).click()
+  const restored = page.getByRole("dialog", { name: "Filter Category" })
+  await expect
+    .element(restored.getByRole("checkbox", { name: "Lamps" }))
+    .not.toBeChecked()
+  await expect
+    .element(restored.getByRole("checkbox", { name: "Chairs" }))
+    .toBeChecked()
 })
 
 interface Sku {

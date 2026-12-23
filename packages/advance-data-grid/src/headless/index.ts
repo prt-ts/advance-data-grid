@@ -217,6 +217,7 @@ export {
   type TableOptions_Find,
   type Table_Find,
 } from "@/headless/find-feature"
+export {
   setFilterFeature,
   type ColumnDef_SetFilter,
   type Column_SetFilter,
