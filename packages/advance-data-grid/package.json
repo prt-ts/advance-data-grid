@@ -1,6 +1,6 @@
 {
   "name": "@prt-ts/advance-data-grid",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Enterprise data grid for React, built on TanStack Table and shadcn/ui.",
   "license": "MIT",
   "type": "module",

@@ -1,5 +1,11 @@
 # @prt-ts/advance-data-grid
 
+## 0.1.2
+
+### Patch Changes
+
+- 87155db: The package now includes its MIT license file.
+
 ## 0.1.1
 
 ### Patch Changes
