@@ -126,6 +126,10 @@ export {
   type DataGridStatusBarProps,
 } from "@/components/data-grid/data-grid-status-bar"
 export {
+  DataGridDraftActions,
+  type DataGridDraftActionsProps,
+} from "@/components/data-grid/data-grid-draft-actions"
+export {
   DataGridFilterRow,
   DataGridFilterRowCell,
   type DataGridFilterRowCellProps,

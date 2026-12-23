@@ -297,6 +297,18 @@ export {
   type Table_CellEditing,
 } from "@/headless/cell-editing-feature"
 export {
+  applyEditDraftToRows,
+  editDraftFeature,
+  emptyEditDraft,
+  type Cell_EditDraft,
+  type CommitMode,
+  type EditDraftState,
+  type EditOwnership,
+  type TableOptions_EditDraft,
+  type TableState_EditDraft,
+  type Table_EditDraft,
+} from "@/headless/edit-draft-feature"
+export {
   aggregationFeature,
   builtInAggregationFns,
   createAggregatedGroupedRowModel,

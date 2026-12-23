@@ -128,6 +128,12 @@ export const defaultDataGridText = {
   setFilterValues: "Values",
   setFilterNoMatches: "No matching values",
   editCell: ({ column }: { column: string }) => `Edit ${column}`,
+  dirtyCell: "Unsaved change",
+  draftActions: "Unsaved changes",
+  draftChangeCount: ({ count }: { count: number }) =>
+    count === 1 ? "1 unsaved change" : `${count} unsaved changes`,
+  saveDraft: "Save",
+  discardDraft: "Discard",
   statusBarLabel: "Selection summary",
   statusBarCount: "Count",
   statusBarSum: "Sum",

@@ -13,6 +13,7 @@ import {
 import type { ComponentType } from "react"
 
 import type { DataGridFeatures } from "@/headless/features"
+import { commitEditTransaction } from "@/headless/edit-draft-feature"
 
 /** What made an Edit Transaction. */
 export type EditSource = "edit" | "paste" | "fill" | "cut" | "undo" | "redo"
@@ -89,7 +90,7 @@ export interface TableState_CellEditing {
 
 export interface TableOptions_CellEditing {
   onEditingCellChange?: OnChangeFn<EditingCellState | null>
-  /** Receives each Edit Transaction; the host applies it to its rows (controlled ownership). */
+  /** Receives each Edit Transaction when it is saved; with controlled ownership the host applies it to its rows. */
   onEditTransaction?: (transaction: EditTransaction) => void
 }
 
@@ -286,7 +287,7 @@ export const cellEditingFeature: TableFeature = {
       table_cancelEdit: { fn: close },
       table_applyEditTransaction: {
         fn: (transaction: EditTransaction) =>
-          table.options.onEditTransaction?.(transaction),
+          commitEditTransaction(table, transaction),
       },
     })
   },

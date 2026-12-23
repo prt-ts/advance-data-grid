@@ -22,6 +22,7 @@ import { DataGridGroupPanel } from "@/components/data-grid/data-grid-group-panel
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
 import { DataGridQuickSearch } from "@/components/data-grid/data-grid-quick-search"
 import { DataGridStatusBar } from "@/components/data-grid/data-grid-status-bar"
+import { DataGridDraftActions } from "@/components/data-grid/data-grid-draft-actions"
 import {
   createRowDragColumn,
   rowDragColumnId,
@@ -121,12 +122,15 @@ export function DataGrid<TData extends RowData>({
       <DataGridBody<TData> emptyState={emptyState} />
     </DataGridRoot>
   )
-  if (!csvExport && !excelExport && !quickSearch && !statusBar) return root
+  const draftActions = options.commitMode === "batch"
+  if (!csvExport && !excelExport && !quickSearch && !statusBar && !draftActions)
+    return root
   return (
     <>
-      {csvExport || excelExport || quickSearch ? (
+      {csvExport || excelExport || quickSearch || draftActions ? (
         <div className="mb-2 flex flex-wrap items-center gap-2">
           {quickSearch ? <DataGridQuickSearch grid={grid} /> : null}
+          {draftActions ? <DataGridDraftActions grid={grid} /> : null}
           {csvExport || excelExport ? (
             <DataGridExportMenu
               grid={grid}

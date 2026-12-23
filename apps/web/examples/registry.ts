@@ -247,6 +247,13 @@ export const examples: readonly Example[] = [
     description:
       "Edit cells like Excel with text and number Cell Editors. Some cells are read-only; each edit reaches the host as one Edit Transaction.",
   },
+  {
+    slug: "draft-saving",
+    group: "Editing",
+    title: "Draft and batch saving",
+    description:
+      "Choose who owns the rows and when edits are saved. In batch Commit Mode the Grid keeps a Draft, marks Dirty Cells and offers Save and Discard.",
+  },
 ]
 
 export function examplesByGroup() {
