@@ -184,6 +184,7 @@ export const defaultDataGridText = {
   editTagsHint: "Enter adds a tag, Backspace removes one",
   editRemoveTag: ({ tag }: { tag: string }) => `Remove ${tag}`,
   dirtyCell: "Unsaved change",
+  cellSaveFailed: ({ error }: { error: string }) => `Not saved: ${error}`,
   draftActions: "Unsaved changes",
   draftChangeCount: ({ count }: { count: number }) =>
     count === 1 ? "1 unsaved change" : `${count} unsaved changes`,

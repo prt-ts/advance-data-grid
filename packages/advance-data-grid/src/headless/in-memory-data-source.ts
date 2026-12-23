@@ -1,4 +1,5 @@
 import { compileAdvancedFilter } from "@/headless/advanced-filter"
+import type { CellChange } from "@/headless/cell-editing-feature"
 import {
   builtInFilterTypes,
   isConditionFilterModel,
@@ -9,6 +10,7 @@ import {
 import type {
   DataGridDataSource,
   DataGridRowsRequest,
+  DataGridSaveFailure,
 } from "@/headless/server-row-model-feature"
 import {
   isSetFilterModel,
@@ -30,6 +32,12 @@ export interface InMemoryDataSourceOptions<TData> {
   filterTypes?: Record<string, BuiltInFilterType>
   /** Aggregations by name for Group Rows, over a column's values; merged over the built-in ones. */
   aggregations?: Record<string, (values: unknown[]) => unknown>
+  /** Finds rows for `save`; the row's position as a string when omitted. */
+  getRowId?: (row: TData, index: number) => string
+  /** Returns an error message to refuse a change on `save`. */
+  checkSave?: (change: CellChange, row: TData) => string | undefined
+  /** Milliseconds each save takes. */
+  saveDelay?: number
 }
 
 const numbers = (values: unknown[]) =>
@@ -75,9 +83,13 @@ export function createInMemoryDataSource<TData>(
       (row as Record<string, unknown> | null)?.[columnId],
     filterTypes = {},
     aggregations = {},
+    getRowId = (_, index) => String(index),
+    checkSave,
+    saveDelay = 0,
   }: InMemoryDataSourceOptions<TData> = {}
 ): DataGridDataSource<TData> {
   const aggregationFns = { ...builtInAggregations, ...aggregations }
+  rows = [...rows]
   let last: { key: string; rows: TData[] } | undefined
   const filterTypeOf = (columnId: string): BuiltInFilterType => {
     const given = filterTypes[columnId]
@@ -192,6 +204,30 @@ export function createInMemoryDataSource<TData>(
     return result
   }
   return {
+    save: async ({ transactions }) => {
+      if (saveDelay > 0) await sleep(saveDelay)
+      const failures: DataGridSaveFailure[] = []
+      const indexes = new Map(rows.map((row, i) => [getRowId(row, i), i]))
+      const next = [...rows]
+      for (const change of transactions.flatMap((t) => t.changes)) {
+        const index = indexes.get(change.rowId)
+        if (index === undefined) {
+          failures.push({ ...ids(change), error: "Row not found" })
+          continue
+        }
+        const error = checkSave?.(change, next[index]!)
+        if (error) failures.push({ ...ids(change), error })
+        else {
+          next[index] = {
+            ...(next[index] as object),
+            [change.columnId]: change.newValue,
+          } as TData
+        }
+      }
+      rows = next
+      last = undefined
+      return { failures }
+    },
     getRows: async (request) => {
       const wait = typeof delay === "function" ? delay(request) : delay
       if (wait > 0) await sleep(wait, request.signal)
@@ -241,6 +277,7 @@ const sameValue = (a: unknown, b: unknown) =>
   a instanceof Date && b instanceof Date
     ? a.getTime() === b.getTime()
     : Object.is(a, b)
+const ids = ({ rowId, columnId }: CellChange) => ({ rowId, columnId })
 
 const collator = new Intl.Collator(undefined, { numeric: true })
 
@@ -256,14 +293,14 @@ function compare(a: unknown, b: unknown): number {
   return collator.compare(String(a), String(b))
 }
 
-function sleep(ms: number, signal: AbortSignal) {
+function sleep(ms: number, signal?: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     const timer = setTimeout(resolve, ms)
-    signal.addEventListener(
+    signal?.addEventListener(
       "abort",
       () => {
         clearTimeout(timer)
-        reject(signal.reason)
+        reject(signal?.reason)
       },
       { once: true }
     )

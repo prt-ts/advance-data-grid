@@ -15,6 +15,11 @@ import {
 } from "@tanstack/react-table"
 
 import type { AdvancedFilterModel } from "@/headless/advanced-filter"
+import type {
+  CellChange,
+  EditTransaction,
+} from "@/headless/cell-editing-feature"
+import type { EditDraftState } from "@/headless/edit-draft-feature"
 import type { DataGridEmptyReason } from "@/headless/loading-skeleton-feature"
 import { detailRowFeature } from "@/headless/detail-row-feature"
 import type {
@@ -57,6 +62,23 @@ export interface DataGridRowsResult<TData> {
   childCounts?: number[]
 }
 
+export interface DataGridSaveRequest {
+  /** In immediate Commit Mode one Edit Transaction; in batch the Draft's, in order. */
+  transactions: EditTransaction[]
+}
+
+/** A cell the Data Source did not save, with the message to show on it. */
+export interface DataGridSaveFailure {
+  rowId: string
+  columnId: string
+  error: string
+}
+
+export interface DataGridSaveResult {
+  /** Cells that were not saved; every other cell in the request was. */
+  failures?: DataGridSaveFailure[]
+}
+
 /** Supplies rows for a Server Row Model. Keep it stable (module scope or `useMemo`): a new one clears the cache. */
 export interface DataGridDataSource<TData> {
   getRows: (request: DataGridRowsRequest) => Promise<DataGridRowsResult<TData>>
@@ -64,6 +86,8 @@ export interface DataGridDataSource<TData> {
   getSetFilterValues?: (
     request: DataGridSetFilterValuesRequest
   ) => Promise<DataGridSetFilterValue[]>
+  /** Saves Edit Transactions; a rejected promise fails every cell in them. */
+  save?: (request: DataGridSaveRequest) => Promise<DataGridSaveResult>
 }
 
 /** Where a row of a Server Row Model is: loaded, on its way, or in a block that failed. */
@@ -170,6 +194,7 @@ interface Layout {
   generation: number
   version: number
   expanded: unknown
+  draft: DraftCells
   rows: AnyRow[]
   segments: Segment[]
   size: number
@@ -383,12 +408,14 @@ function childStore(cache: ServerCache, row: AnyRow, parent: Store) {
 // Lays the levels out in display order: each open Group Row is followed by its children.
 function layoutOf(table: ServerTable, cache: ServerCache): Layout {
   const expanded = table.atoms.expanded?.get()
+  const draft = draftCellsOf(table)
   const last = cache.layout
   if (
     last &&
     last.generation === cache.generation &&
     last.version === cache.version &&
-    last.expanded === expanded
+    last.expanded === expanded &&
+    last.draft === draft
   ) {
     return last
   }
@@ -409,7 +436,7 @@ function layoutOf(table: ServerTable, cache: ServerCache): Layout {
       segments.push({ start: position, store, from, to })
       while (next < loaded.length && loaded[next]!.index < to) {
         const row = loaded[next++]!
-        rows[position + row.index - from] = row
+        rows[position + row.index - from] = withDraft(table, row, draft)
       }
       position += to - from
       from = to
@@ -430,6 +457,7 @@ function layoutOf(table: ServerTable, cache: ServerCache): Layout {
     generation: cache.generation,
     version: cache.version,
     expanded,
+    draft,
     rows,
     segments,
     size,
@@ -534,6 +562,62 @@ function loadBlock(
         notify(cache)
       }
     )
+}
+
+/** Writes saved changes into the cached rows, by column id, without refetching. */
+export function updateServerRows(anyTable: unknown, changes: CellChange[]) {
+  if (!changes.length) return
+  const table = anyTable as ServerTable
+  const cache = cacheOf(table)
+  const values = new Map<string, Record<string, unknown>>()
+  for (const { rowId, columnId, newValue } of changes) {
+    values.set(rowId, { ...values.get(rowId), [columnId]: newValue })
+  }
+  for (const store of storesOf(cache)) {
+    for (const block of store.blocks.values()) {
+      block.rows = block.rows.map((row) => {
+        const next = values.get(row.id)
+        return next ? withValues(table, row, next) : row
+      })
+    }
+  }
+  cache.layout = undefined
+  notify(cache)
+}
+
+const withValues = (
+  table: AnyTable,
+  row: AnyRow,
+  values: Record<string, unknown>
+) =>
+  constructRow(
+    table,
+    row.id,
+    { ...(row.original as object), ...values },
+    row.index,
+    row.depth,
+    undefined,
+    row.parentId
+  ) as AnyRow
+
+type DraftCells = EditDraftState["cells"] | undefined
+const drafted = new WeakMap<AnyRow, { changes: unknown; row: AnyRow }>()
+
+// the Draft shows over the cached row until it is saved
+function withDraft(table: AnyTable, loaded: AnyRow, draft: DraftCells) {
+  const changes = draft?.[loaded.id]
+  if (!changes) return loaded
+  const last = drafted.get(loaded)
+  if (last?.changes === changes) return last.row
+  const row = withValues(
+    table,
+    loaded,
+    Object.fromEntries(
+      Object.values(changes).map((c) => [c.columnId, c.newValue])
+    )
+  )
+  drafted.set(loaded, { changes, row })
+  return row
 }
 
 export const serverRowModelFeature: TableFeature = {
@@ -684,6 +768,9 @@ export const serverRowModelFeature: TableFeature = {
   },
 }
 
+const draftCellsOf = (table: ServerTable) =>
+  (table.atoms.editDraft?.get() as EditDraftState | undefined)?.cells
+
 /** Core row model that builds the loaded rows of a Server Row Model, or defers to `clientRowModel`. */
 export function createServerCoreRowModel(
   clientRowModel: <TFeatures extends TableFeatures, TData extends RowData>(
@@ -701,7 +788,7 @@ export function createServerCoreRowModel(
       fnName: "table.getCoreRowModel",
       memoDeps: () => {
         const cache = syncCache(grid)
-        return [cache.generation, cache.version]
+        return [cache.generation, cache.version, draftCellsOf(grid)]
       },
       fn: () => {
         const cache = syncCache(grid)
@@ -710,9 +797,11 @@ export function createServerCoreRowModel(
           flatRows: [],
           rowsById: makeObjectMap(),
         }
+        const draft = draftCellsOf(grid)
         // Group Rows hold their loaded children as sub-rows
         const add = (store: Store, into: AnyRow[]) => {
-          for (const row of loadedRows(store)) {
+          for (const loaded of loadedRows(store)) {
+            const row = withDraft(grid, loaded, draft)
             into.push(row)
             model.flatRows.push(row)
             model.rowsById[row.id] = row

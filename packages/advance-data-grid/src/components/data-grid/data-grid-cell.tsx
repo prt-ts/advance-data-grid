@@ -120,6 +120,14 @@ export function DataGridCell<TData extends RowData = RowData>({
     () => cell.getIsDirty(),
     () => cell.getIsDirty()
   )
+  const saveError = useSyncExternalStore(
+    (listener) => {
+      const subscription = draft.subscribe(() => listener())
+      return () => subscription.unsubscribe()
+    },
+    () => cell.getSaveError(),
+    () => cell.getSaveError()
+  )
   const span = use(CellSpanContext)
   const spansRows = !!span && span.rowSpan > 1
   const element = useRef<HTMLDivElement>(null)
@@ -231,9 +239,17 @@ export function DataGridCell<TData extends RowData = RowData>({
       data-find-match={findMatch}
       data-editing={editing || undefined}
       data-formula-error={formulaError?.code}
-      title={formulaError?.message}
       data-dirty={dirty || undefined}
-      aria-description={dirty ? grid.getText().dirtyCell : undefined}
+      data-save-error={saveError !== undefined || undefined}
+      aria-invalid={saveError !== undefined || undefined}
+      aria-description={
+        saveError !== undefined
+          ? grid.getText().cellSaveFailed({ error: saveError })
+          : dirty
+            ? grid.getText().dirtyCell
+            : undefined
+      }
+      title={saveError ?? formulaError?.message}
       data-column-id={column.id}
       data-row-id={cell.row.id}
       data-dragging={dragged || undefined}
@@ -243,6 +259,9 @@ export function DataGridCell<TData extends RowData = RowData>({
         "flex items-center overflow-hidden focus:outline-2 focus:-outline-offset-2 focus:outline-primary",
         editing && "outline-2 -outline-offset-2 outline-primary",
         formulaError && "text-destructive",
+        saveError !== undefined &&
+          !editing &&
+          "outline-1 -outline-offset-1 outline-destructive",
         align === "end" && "justify-end text-end tabular-nums",
         wraps && "items-start py-2",
         pinned &&
