@@ -1,4 +1,10 @@
 import { defaultDataGridText, type DataGridText } from "@/headless/grid-text"
+import {
+  parseLocaleDate,
+  parseLocaleDateTime,
+  parseLocaleTime,
+  toTimeOfDay,
+} from "@/headless/locale-dates"
 
 export type BuiltInDataType =
   | "text"
@@ -7,6 +13,7 @@ export type BuiltInDataType =
   | "percent"
   | "date"
   | "datetime"
+  | "time"
   | "boolean"
   | "select"
   | "sparkline"
@@ -192,10 +199,13 @@ function numberType(
 
 function dateType(
   defaults: FormatOptions,
-  filterType: string
+  filterType: string,
+  parse: (text: string, locale: string | undefined) => unknown
 ): DataTypeDefinition {
   return {
     filterType,
+    cellEditor: filterType,
+    parse: (text, { locale }) => parse(text, locale),
     exportAs: "date",
     intlOptions: defaults,
     aggregations: ["count", "min", "max", "first", "last"],
@@ -267,8 +277,28 @@ export const builtInDataTypes: Record<BuiltInDataType, DataTypeDefinition> = {
     { style: "percent", maximumFractionDigits: 2 },
     "percent"
   ),
-  date: dateType({ dateStyle: "medium" }, "date"),
-  datetime: dateType({ dateStyle: "medium", timeStyle: "short" }, "datetime"),
+  date: dateType({ dateStyle: "medium" }, "date", parseLocaleDate),
+  datetime: dateType(
+    { dateStyle: "medium", timeStyle: "short" },
+    "datetime",
+    parseLocaleDateTime
+  ),
+  time: {
+    cellEditor: "time",
+    parse: (text, { locale }) => parseLocaleTime(text, locale),
+    format: (value, { locale, formatOptions }) => {
+      if (isBlank(value)) return ""
+      const time = toTimeOfDay(value)
+      if (!time) return String(value)
+      const options = { timeStyle: "short" as const, ...formatOptions }
+      return cached(
+        "date",
+        locale,
+        options,
+        () => new Intl.DateTimeFormat(locale, options)
+      ).format(new Date(2000, 0, 1, time.hours, time.minutes, time.seconds))
+    },
+  },
   boolean: {
     cellEditor: "checkbox",
     filterType: "boolean",

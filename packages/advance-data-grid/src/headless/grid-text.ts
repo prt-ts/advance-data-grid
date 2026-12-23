@@ -173,6 +173,10 @@ export const defaultDataGridText = {
   ratingValue: ({ value, max }: { value: number; max: number }) =>
     `${value} of ${max}`,
   pickColour: "Pick a colour",
+  editNewLineHint: "Alt+Enter adds a line",
+  editPreviousMonth: "Previous month",
+  editNextMonth: "Next month",
+  editTimeOptions: "Times",
   statusBarLabel: "Selection summary",
   statusBarCount: "Count",
   statusBarSum: "Sum",

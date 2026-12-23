@@ -25,6 +25,12 @@ import {
   type FormatOptions,
 } from "@/headless/data-types"
 import { StarIcon } from "lucide-react"
+import {
+  dateCellEditor,
+  dateTimeCellEditor,
+  longTextCellEditor,
+  timeCellEditor,
+} from "@/components/data-grid/data-grid-popup-editors"
 import { cn } from "@/lib/utils"
 
 type AnyEditorProps = GridCellEditorProps<RowData, CellData>
@@ -438,6 +444,10 @@ export const builtInCellEditors: Record<string, BuiltInCellEditor> = {
   rating: ratingCellEditor,
   colour: colourCellEditor,
   color: colourCellEditor,
+  longText: longTextCellEditor,
+  date: dateCellEditor,
+  datetime: dateTimeCellEditor,
+  time: timeCellEditor,
 }
 
 export function resolveCellEditor<TData extends RowData>(

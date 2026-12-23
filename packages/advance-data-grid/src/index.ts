@@ -52,6 +52,12 @@ export {
   type RatingCellEditorOptions,
 } from "@/components/data-grid/data-grid-cell-editors"
 export {
+  dateCellEditor,
+  dateTimeCellEditor,
+  longTextCellEditor,
+  timeCellEditor,
+} from "@/components/data-grid/data-grid-popup-editors"
+export {
   DataGridDetailRow,
   type DataGridDetailRowProps,
 } from "@/components/data-grid/data-grid-detail-row"

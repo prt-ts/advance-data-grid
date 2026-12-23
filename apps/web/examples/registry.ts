@@ -310,6 +310,13 @@ export const examples: readonly Example[] = [
     description:
       "Currency, percent, checkbox, switch, rating and colour Cell Editors, and a custom editor registered by name.",
   },
+  {
+    slug: "popup-editors",
+    group: "Editing",
+    title: "Popup editors",
+    description:
+      "Long-text, date, date-time and time Cell Editors open in a popup next to the cell. Dates and times are typed and shown in the chosen locale; Enter, Tab and Escape work as in the cell.",
+  },
 ]
 
 export function examplesByGroup() {

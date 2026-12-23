@@ -72,6 +72,8 @@ export interface CellEditor<
   component: ComponentType<CellEditorProps<TFeatures, TData, TValue>>
   /** For editors that change the value in place (checkbox, switch): the cell always shows `component`, Space saves `toggle(value)`. */
   toggle?: (value: TValue) => unknown
+  /** `"popup"` opens the editor next to the cell, for editors that need room; inside the cell when omitted. */
+  placement?: "cell" | "popup"
 }
 
 export interface ColumnDef_CellEditing<
