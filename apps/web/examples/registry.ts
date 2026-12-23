@@ -254,6 +254,13 @@ export const examples: readonly Example[] = [
     description:
       "Choose who owns the rows and when edits are saved. In batch Commit Mode the Grid keeps a Draft, marks Dirty Cells and offers Save and Discard.",
   },
+  {
+    slug: "validation",
+    group: "Editing",
+    title: "Validation",
+    description:
+      "Columns check edited values, instantly or with an async check. Invalid cells show their error, stay in the Draft and are left out of saves.",
+  },
 ]
 
 export function examplesByGroup() {

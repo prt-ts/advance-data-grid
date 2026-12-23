@@ -1,5 +1,6 @@
 import {
   assignPrototypeAPIs,
+  type CellData,
   assignTableAPIs,
   makeStateUpdater,
   type OnChangeFn,
@@ -29,12 +30,55 @@ export interface EditDraftState {
   transactions: EditTransaction[]
   /** Uncontrolled ownership: values the Grid saved over `data`, by row id, then column id. */
   saved: CellValues<unknown>
+  /** Validation errors of Draft cells, by row id, then column id. */
+  errors?: CellValues<string>
+  /** Draft cells whose async validation hasn't finished. */
+  pending?: CellValues<true>
 }
 
 export const emptyEditDraft: EditDraftState = {
   cells: {},
   transactions: [],
   saved: {},
+  errors: {},
+  pending: {},
+}
+
+/** An error message, or nothing when the value is valid. */
+export type CellValidationResult = string | null | undefined | void
+
+export interface CellValidationContext<TData extends RowData = RowData> {
+  /** The row before this change. */
+  row: TData
+  rowId: string
+  columnId: string
+  /** Aborted when a newer edit of the cell replaces this check. */
+  signal: AbortSignal
+}
+
+/** Checks a cell's new value; return a Promise for an async check. */
+export type CellValidator<
+  TData extends RowData = RowData,
+  TValue extends CellData = CellData,
+> = (
+  value: TValue,
+  context: CellValidationContext<TData>
+) => CellValidationResult | Promise<CellValidationResult>
+
+export interface ColumnDef_EditDraft<
+  TData extends RowData,
+  TValue extends CellData,
+> {
+  /** Runs on each edit; an invalid or pending value stays in the Draft and isn't saved. */
+  validate?: CellValidator<TData, TValue>
+}
+
+/** A Draft cell that can't be saved yet. */
+export interface CellValidationIssue {
+  rowId: string
+  columnId: string
+  /** Undefined while an async check is pending. */
+  error?: string
 }
 
 export interface TableState_EditDraft {
@@ -55,14 +99,23 @@ export interface Table_EditDraft {
   setEditDraft: (updater: Updater<EditDraftState>) => void
   /** The Draft's changes: each Dirty Cell with its saved and its Draft value. */
   getDraftChanges: () => CellChange[]
-  /** Saves the Draft: its Edit Transactions go to `onEditTransaction`, its changes to `onSaveDraft`. */
-  saveDraft: () => void
+  /**
+   * Saves the Draft: its Edit Transactions go to `onEditTransaction`, its changes to `onSaveDraft`.
+   * Invalid and pending cells stay in the Draft; returns them.
+   */
+  saveDraft: () => CellValidationIssue[]
   discardDraft: () => void
+  /** Draft cells that are invalid or still being checked. */
+  getValidationIssues: () => CellValidationIssue[]
 }
 
 export interface Cell_EditDraft {
   /** Whether the cell's Draft value differs from its saved value. */
   getIsDirty: () => boolean
+  /** The cell's validation error, if its Draft value is invalid. */
+  getValidationError: () => string | undefined
+  /** Whether an async check of the cell's Draft value is running. */
+  getIsValidating: () => boolean
 }
 
 /* eslint-disable @typescript-eslint/no-unused-vars -- merged interfaces repeat TanStack's type parameters */
@@ -88,6 +141,13 @@ declare module "@tanstack/table-core" {
   interface Cell_FeatureMap {
     editDraftFeature: Cell_EditDraft
   }
+  interface ColumnDef_FeatureMap<
+    TFeatures extends TableFeatures,
+    TData extends RowData,
+    TValue extends CellData,
+  > {
+    editDraftFeature: ColumnDef_EditDraft<TData, TValue>
+  }
 }
 /* eslint-enable @typescript-eslint/no-unused-vars */
 
@@ -96,6 +156,10 @@ interface DraftTable extends Table_EditDraft {
     onEditTransaction?: (transaction: EditTransaction) => void
   }
   atoms: { editDraft?: { get: () => EditDraftState } }
+  getColumn: (
+    id: string
+  ) => { columnDef: { validate?: CellValidator } } | undefined
+  getRow: (id: string, searchAll?: boolean) => { original: RowData }
 }
 
 const draftOf = (table: DraftTable) =>
@@ -141,6 +205,143 @@ function addToSaved(
 
 const flatten = (cells: CellValues<CellChange>) =>
   Object.values(cells).flatMap((row) => Object.values(row))
+
+const has = <T>(values: CellValues<T> | undefined, change: CellChange) =>
+  values?.[change.rowId]?.[change.columnId] !== undefined
+
+function setValue<T>(
+  values: CellValues<T> | undefined,
+  { rowId, columnId }: { rowId: string; columnId: string },
+  value: T | undefined
+): CellValues<T> {
+  const row = { ...values?.[rowId] }
+  if (value === undefined) delete row[columnId]
+  else row[columnId] = value
+  const next = { ...values }
+  if (Object.keys(row).length) next[rowId] = row
+  else delete next[rowId]
+  return next
+}
+
+/** Splits Edit Transactions by cell, keeping their order; empty ones are dropped. */
+function splitTransactions(
+  transactions: EditTransaction[],
+  keep: (change: CellChange) => boolean
+) {
+  const kept: EditTransaction[] = []
+  const rest: EditTransaction[] = []
+  for (const transaction of transactions) {
+    const inKept = transaction.changes.filter(keep)
+    const inRest = transaction.changes.filter((change) => !keep(change))
+    if (inKept.length) kept.push({ ...transaction, changes: inKept })
+    if (inRest.length) rest.push({ ...transaction, changes: inRest })
+  }
+  return [kept, rest] as const
+}
+
+/** Keeps only the Draft's cells (and their validation state) that `keep` accepts. */
+function filterDraft(
+  draft: EditDraftState,
+  keep: (change: CellChange) => boolean
+): EditDraftState {
+  let { cells, errors, pending } = draft
+  for (const change of flatten(cells)) {
+    if (keep(change)) continue
+    cells = setValue(cells, change, undefined)
+    errors = setValue(errors, change, undefined)
+    pending = setValue(pending, change, undefined)
+  }
+  return {
+    ...draft,
+    cells,
+    errors,
+    pending,
+    transactions: splitTransactions(draft.transactions, keep)[0],
+  }
+}
+
+const issuesOf = (draft: EditDraftState): CellValidationIssue[] =>
+  flatten(draft.cells).flatMap(({ rowId, columnId }) => {
+    const error = draft.errors?.[rowId]?.[columnId]
+    if (error !== undefined) return [{ rowId, columnId, error }]
+    return draft.pending?.[rowId]?.[columnId] ? [{ rowId, columnId }] : []
+  })
+
+const blocks = (draft: EditDraftState) => (change: CellChange) =>
+  has(draft.errors, change) || has(draft.pending, change)
+
+const cellKey = ({ rowId, columnId }: CellChange) =>
+  JSON.stringify([rowId, columnId])
+
+// one AbortController per cell with a running async check
+const checks = new WeakMap<object, Map<string, AbortController>>()
+
+function checksOf(table: object) {
+  let map = checks.get(table)
+  if (!map) checks.set(table, (map = new Map()))
+  return map
+}
+
+function abortCheck(table: object, change: CellChange) {
+  const map = checksOf(table)
+  map.get(cellKey(change))?.abort()
+  map.delete(cellKey(change))
+}
+
+const errorText = (error: unknown) =>
+  error instanceof Error ? error.message : String(error)
+
+type Check =
+  | { kind: "valid" }
+  | { kind: "invalid"; error: string }
+  | {
+      kind: "pending"
+      result: Promise<CellValidationResult>
+      signal: AbortSignal
+    }
+
+function runValidator(table: DraftTable, change: CellChange): Check {
+  abortCheck(table, change)
+  const validate = table.getColumn(change.columnId)?.columnDef.validate
+  if (!validate) return { kind: "valid" }
+  const controller = new AbortController()
+  let result: ReturnType<CellValidator>
+  try {
+    let row: RowData = {}
+    try {
+      row = table.getRow(change.rowId, true).original
+    } catch {
+      // row not in the model (e.g. not loaded yet)
+    }
+    result = validate(change.newValue as CellData, {
+      row,
+      rowId: change.rowId,
+      columnId: change.columnId,
+      signal: controller.signal,
+    })
+  } catch (error) {
+    return { kind: "invalid", error: errorText(error) }
+  }
+  if (result instanceof Promise) {
+    checksOf(table).set(cellKey(change), controller)
+    return { kind: "pending", result, signal: controller.signal }
+  }
+  return result ? { kind: "invalid", error: result } : { kind: "valid" }
+}
+
+/** Saves an Edit Transaction right away (immediate Commit Mode). */
+function saveNow(table: DraftTable, transaction: EditTransaction) {
+  const { changes } = transaction
+  if (table.options.editOwnership === "uncontrolled") {
+    table.setEditDraft((prev) => ({
+      ...prev,
+      saved: addToSaved(prev.saved, changes),
+    }))
+  }
+  if (changes.length) {
+    table.options.onEditTransaction?.({ ...transaction, changes })
+  }
+}
 
 /** Writes the saved values and the Draft over `data`, by column id (fits `accessorKey` columns). */
 export function applyEditDraftToRows<TData extends RowData>(
@@ -188,27 +389,39 @@ export const editDraftFeature: TableFeature = {
       table_saveDraft: {
         fn: () => {
           const draft = draftOf(table)
-          const changes = flatten(draft.cells)
-          if (!draft.transactions.length) return
+          const blocked = blocks(draft)
+          const issues = issuesOf(draft)
+          const changes = flatten(draft.cells).filter((c) => !blocked(c))
+          const [, saved] = splitTransactions(draft.transactions, blocked)
+          if (!saved.length) return issues
           table.setEditDraft((prev) => ({
-            cells: {},
-            transactions: [],
+            ...filterDraft(prev, blocks(prev)),
             saved: uncontrolled()
-              ? addToSaved(prev.saved, flatten(prev.cells))
+              ? addToSaved(
+                  prev.saved,
+                  flatten(prev.cells).filter((c) => !blocks(prev)(c))
+                )
               : prev.saved,
           }))
-          save(draft.transactions)
+          save(saved)
           if (changes.length) table.options.onSaveDraft?.(changes)
+          return issues
         },
       },
       table_discardDraft: {
-        fn: () =>
+        fn: () => {
+          checksOf(table).forEach((controller) => controller.abort())
+          checks.delete(table)
           table.setEditDraft((prev) => ({
             ...prev,
             cells: {},
             transactions: [],
-          })),
+            errors: {},
+            pending: {},
+          }))
+        },
       },
+      table_getValidationIssues: { fn: () => issuesOf(draftOf(table)) },
     })
   },
   assignCellPrototype: (prototype, table) => {
@@ -219,25 +432,118 @@ export const editDraftFeature: TableFeature = {
             cell.column.id
           ],
       },
+      cell_getValidationError: {
+        fn: (cell) =>
+          draftOf(cell.table as unknown as DraftTable).errors?.[cell.row.id]?.[
+            cell.column.id
+          ],
+      },
+      cell_getIsValidating: {
+        fn: (cell) =>
+          !!draftOf(cell.table as unknown as DraftTable).pending?.[
+            cell.row.id
+          ]?.[cell.column.id],
+      },
     })
   },
 }
 
-/** Routes an Edit Transaction by Commit Mode and ownership; `applyEditTransaction` calls it. */
+/** Validates an Edit Transaction, then routes it by Commit Mode and ownership; `applyEditTransaction` calls it. */
 export function commitEditTransaction(
   anyTable: unknown,
   transaction: EditTransaction
 ) {
   const table = anyTable as DraftTable
-  if (table.options.commitMode === "batch") {
-    table.setEditDraft((prev) => addToDraft(prev, transaction))
-    return
+  const batch = table.options.commitMode === "batch"
+  const draft = draftOf(table)
+  const results = transaction.changes.map((change) => {
+    const savedValue = draft.cells[change.rowId]?.[change.columnId]?.oldValue
+    // a cell edited back to its saved value leaves the Draft unchecked
+    if (has(draft.cells, change) && sameValue(savedValue, change.newValue)) {
+      abortCheck(table, change)
+      return { change, check: { kind: "valid" } as Check }
+    }
+    return { change, check: runValidator(table, change) }
+  })
+  const stays = (change: CellChange) =>
+    batch ||
+    results.some((r) => r.change === change && r.check.kind !== "valid")
+  const [toDraft, toSave] = splitTransactions([transaction], stays)
+
+  // valid edits of cells already in the Draft (immediate) save against the saved value
+  const leaving = toSave[0]?.changes.filter((c) => has(draft.cells, c)) ?? []
+  const saveNowTransaction = toSave[0] && {
+    ...toSave[0],
+    changes: toSave[0].changes
+      .map((change) =>
+        has(draft.cells, change)
+          ? {
+              ...change,
+              oldValue: draft.cells[change.rowId]?.[change.columnId]?.oldValue,
+            }
+          : change
+      )
+      .filter(
+        (change) =>
+          !has(draft.cells, change) ||
+          !sameValue(change.oldValue, change.newValue)
+      ),
   }
-  if (table.options.editOwnership === "uncontrolled") {
-    table.setEditDraft((prev) => ({
-      ...prev,
-      saved: addToSaved(prev.saved, transaction.changes),
-    }))
+  const touchesDraft =
+    !!toDraft[0] ||
+    leaving.length > 0 ||
+    results.some(
+      ({ change }) => has(draft.errors, change) || has(draft.pending, change)
+    )
+
+  if (touchesDraft)
+    table.setEditDraft((prev) => {
+      let next = toDraft[0] ? addToDraft(prev, toDraft[0]) : prev
+      if (leaving.length) {
+        const gone = new Set(leaving.map(cellKey))
+        next = filterDraft(next, (change) => !gone.has(cellKey(change)))
+      }
+      let { errors, pending } = next
+      for (const { change, check } of results) {
+        errors = setValue(
+          errors,
+          change,
+          check.kind === "invalid" ? check.error : undefined
+        )
+        pending = setValue(
+          pending,
+          change,
+          check.kind === "pending" ? (true as const) : undefined
+        )
+      }
+      // cells that left the Draft keep no validation state
+      return filterDraft({ ...next, errors, pending }, (change) =>
+        has(next.cells, change)
+      )
+    })
+  if (saveNowTransaction) saveNow(table, saveNowTransaction)
+
+  for (const { change, check } of results) {
+    if (check.kind !== "pending") continue
+    const finish = (result: CellValidationResult) => {
+      if (check.signal.aborted) return
+      checksOf(table).delete(cellKey(change))
+      const error = result || undefined
+      const current = draftOf(table)
+      const entry = current.cells[change.rowId]?.[change.columnId]
+      if (!error && !batch && entry) {
+        table.setEditDraft((prev) =>
+          filterDraft(prev, (c) => cellKey(c) !== cellKey(change))
+        )
+        saveNow(table, { ...transaction, changes: [entry] })
+        return
+      }
+      table.setEditDraft((prev) => ({
+        ...prev,
+        pending: setValue(prev.pending, change, undefined),
+        errors: setValue(prev.errors, change, error),
+      }))
+    }
+    check.result.then(finish, (error: unknown) => finish(errorText(error)))
   }
-  table.options.onEditTransaction?.(transaction)
 }

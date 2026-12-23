@@ -39,6 +39,7 @@ import { startCellRangeAutoScroll } from "@/components/data-grid/data-grid-cell-
 import { rowSelectionColumnId } from "@/components/data-grid/data-grid-row-selection"
 import { rowDragColumnId } from "@/components/data-grid/data-grid-row-drag"
 import { DataGridSortAnnouncer } from "@/components/data-grid/data-grid-sort-announcer"
+import { DataGridValidationAnnouncer } from "@/components/data-grid/data-grid-validation-announcer"
 import { cn } from "@/lib/utils"
 
 export interface DataGridRootProps<TData extends RowData> extends Omit<
@@ -594,6 +595,7 @@ export function DataGridRoot<TData extends RowData>({
                   : ""}
             </div>
             <DataGridSortAnnouncer grid={anyGrid} />
+            <DataGridValidationAnnouncer grid={anyGrid} />
           </DataGridDndContext>
         </FocusContext>
       </LayoutContext>

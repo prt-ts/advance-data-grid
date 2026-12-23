@@ -1,7 +1,7 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import { use, useSyncExternalStore, type ComponentProps } from "react"
+import { use, useState, useSyncExternalStore, type ComponentProps } from "react"
 
 import type { DataGridInstance } from "@/headless/features"
 import {
@@ -42,6 +42,11 @@ export function DataGridDraftActions<TData extends RowData = RowData>({
   )
   const count = grid.getDraftChanges().length
   const text = grid.getText()
+  // cells a save left behind; shown until they are fixed or gone
+  const [notSaved, setNotSaved] = useState(0)
+  const issues = grid.getValidationIssues().length
+  if (notSaved > issues) setNotSaved(issues)
+  const blocked = notSaved
   return (
     <div
       role="group"
@@ -57,14 +62,28 @@ export function DataGridDraftActions<TData extends RowData = RowData>({
       >
         {text.draftChangeCount({ count })}
       </span>
-      <Button size="sm" disabled={!count} onClick={() => grid.saveDraft()}>
+      <span
+        aria-live="polite"
+        className="text-destructive"
+        data-slot="data-grid-draft-not-saved"
+      >
+        {blocked ? text.draftNotSaved({ count: blocked }) : ""}
+      </span>
+      <Button
+        size="sm"
+        disabled={!count}
+        onClick={() => setNotSaved(grid.saveDraft().length)}
+      >
         {text.saveDraft}
       </Button>
       <Button
         size="sm"
         variant="outline"
         disabled={!count}
-        onClick={() => grid.discardDraft()}
+        onClick={() => {
+          setNotSaved(0)
+          grid.discardDraft()
+        }}
       >
         {text.discardDraft}
       </Button>

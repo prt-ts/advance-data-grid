@@ -73,14 +73,29 @@ export function DataGridCell<TData extends RowData = RowData>({
     () => cell.getIsEditing()
   )
   const draft = grid.atoms.editDraft
-  const dirty = useSyncExternalStore(
+  const draftStatus = () =>
+    cell.getIsValidating()
+      ? "validating"
+      : (cell.getValidationError() ?? (cell.getIsDirty() ? "dirty" : ""))
+  const status = useSyncExternalStore(
     (listener) => {
       const subscription = draft.subscribe(() => listener())
       return () => subscription.unsubscribe()
     },
-    () => cell.getIsDirty(),
-    () => cell.getIsDirty()
+    draftStatus,
+    draftStatus
   )
+  const dirty = status !== ""
+  const validating = status === "validating"
+  const error = cell.getValidationError()
+  const text = grid.getText()
+  const description = [
+    error,
+    validating && text.validatingCell,
+    dirty && text.dirtyCell,
+  ]
+    .filter(Boolean)
+    .join(", ")
   const span = use(CellSpanContext)
   const spansRows = !!span && span.rowSpan > 1
   const element = useRef<HTMLDivElement>(null)
@@ -206,13 +221,20 @@ export function DataGridCell<TData extends RowData = RowData>({
       data-find-match={findMatch}
       data-editing={editing || undefined}
       data-dirty={dirty || undefined}
-      aria-description={dirty ? grid.getText().dirtyCell : undefined}
+      data-invalid={error !== undefined || undefined}
+      data-validating={validating || undefined}
+      aria-invalid={error !== undefined || undefined}
+      aria-busy={validating || undefined}
+      aria-description={description || undefined}
+      title={error}
       data-column-id={column.id}
       data-row-id={cell.row.id}
       data-pinned={pinned || undefined}
       data-pinned-edge={pinnedColumnEdge(column)}
       className={cn(
         "flex items-center overflow-hidden focus:outline-2 focus:-outline-offset-2 focus:outline-primary",
+        error !== undefined &&
+          "outline-2 -outline-offset-2 outline-destructive focus:outline-destructive",
         editing && "outline-2 -outline-offset-2 outline-primary",
         align === "end" && "justify-end text-end tabular-nums",
         wraps && "items-start py-2",
@@ -258,6 +280,18 @@ export function DataGridCell<TData extends RowData = RowData>({
           aria-hidden
           data-slot="data-grid-dirty-mark"
           className="pointer-events-none absolute start-0 top-0 size-2 bg-(--data-grid-dirty) [clip-path:polygon(0_0,100%_0,0_100%)] rtl:[clip-path:polygon(0_0,100%_0,100%_100%)]"
+        />
+      ) : null}
+      {error !== undefined || validating ? (
+        <span
+          aria-hidden
+          data-slot="data-grid-validation-mark"
+          className={cn(
+            "pointer-events-none absolute end-0 top-0 size-2",
+            validating
+              ? "m-0.5 animate-spin rounded-full border border-muted-foreground border-t-transparent"
+              : "bg-destructive [clip-path:polygon(0_0,100%_0,100%_100%)] rtl:[clip-path:polygon(0_0,100%_0,0_100%)]"
+          )}
         />
       ) : null}
       {range ? (
