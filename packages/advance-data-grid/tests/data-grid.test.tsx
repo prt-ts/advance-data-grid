@@ -10,6 +10,7 @@ import {
 } from "@prt-ts/advance-data-grid"
 import {
   createDataGridColumnHelper,
+  dataGridFeatures,
   useDataGrid,
 } from "@prt-ts/advance-data-grid/headless"
 import { expect, test } from "vitest"
@@ -437,4 +438,33 @@ test("the column helper carries the row and value types into formatters and rend
   await expect
     .element(screen.getByRole("gridcell", { name: "RED LAMP #a" }))
     .toBeVisible()
+})
+
+test("a consumer can leave capabilities out of the headless hook", async () => {
+  const {
+    rowSortingFeature: _sorting,
+    sortedRowModel: _sortedRowModel,
+    ...features
+  } = dataGridFeatures
+  const { result } = await renderHook(() =>
+    useDataGrid({
+      data: orders,
+      columns: orderColumns,
+      getRowId: (row) => row.id,
+      features,
+    })
+  )
+
+  expect(result.current.setSorting).toBeUndefined()
+  expect(result.current.getColumn("quantity")?.getCanSort).toBeUndefined()
+  expect(result.current.getRowModel().rows.map((row) => row.id)).toEqual([
+    "a",
+    "b",
+  ])
+  expect(
+    result.current
+      .getCoreRowModel()
+      .rows[0]?.getAllCells()[1]
+      ?.getFormattedValue()
+  ).toBe("3")
 })

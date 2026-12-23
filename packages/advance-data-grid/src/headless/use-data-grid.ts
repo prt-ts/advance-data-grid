@@ -2,7 +2,7 @@ import { useTable, type RowData } from "@tanstack/react-table"
 import { use, useEffect, useMemo, useState, useSyncExternalStore } from "react"
 
 import {
-  dataGridFeatures,
+  resolveDataGridFeatures,
   type DataGridInstance,
   type DataGridOptions,
   type DataGridState,
@@ -20,6 +20,8 @@ import {
 } from "@/headless/grid-layout-feature"
 
 const noRows: never[] = []
+const noSubscription = () => () => {}
+const noVersion = () => 0
 
 export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
   options: DataGridOptions<TData>,
@@ -31,9 +33,9 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
   const detailRowState = use(getDetailRowStateContext())
   const [slot] = useState(() => detailRowState?.claim())
   const saved = slot === undefined ? undefined : detailRowState?.get(slot)
-  const [layoutState] = useState(() =>
-    getInitialLayoutState(dataGridFeatures, options)
-  )
+  // the feature set is fixed when the table is built
+  const [features] = useState(() => resolveDataGridFeatures(options.features))
+  const [layoutState] = useState(() => getInitialLayoutState(features, options))
   // the hook owns the Draft (unless the host controls it) so `data` can show it
   const [ownDraft, setOwnDraft] = useState<EditDraftState>(
     () => saved?.editDraft ?? options.initialState?.editDraft ?? emptyEditDraft
@@ -94,18 +96,19 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
         ...layoutState,
         ...saved,
       },
-      features: dataGridFeatures,
+      features,
     },
     selector
   )
+  // optional calls: a consumer's `features` may leave a capability out
   useSyncExternalStore(
-    grid.subscribeServerRows,
-    grid.getServerRowsVersion,
-    grid.getServerRowsVersion
+    grid.subscribeServerRows ?? noSubscription,
+    grid.getServerRowsVersion ?? noVersion,
+    grid.getServerRowsVersion ?? noVersion
   )
   useEffect(() => {
     // after a new sort or filter, `pagination` follows the page shown
-    if (!grid.getIsServerPaging()) return
+    if (!grid.getIsServerPaging?.()) return
     const pageIndex = grid.getServerPageIndex()
     if (grid.atoms.pagination.get().pageIndex !== pageIndex) {
       grid.setPageIndex(pageIndex)
