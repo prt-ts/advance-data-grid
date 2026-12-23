@@ -1,3 +1,5 @@
 # Grid capabilities are TanStack Table v9 add-ons
 
 TanStack Table v9 builds the table only from the add-ons ("features") you pick. Each grid capability that TanStack doesn't provide is written as one of these add-ons. That covers editing, Edit Transactions and undo, clipboard, the Fill Handle, the Server Row Model, Pivot Mode and formulas. They are not a separate state layer wrapped around the table. Where a stock v9 add-on exists, we use it and extend it instead of rebuilding it. Examples: cell selection for Cell Ranges, cell spanning for merged cells, and row aggregation for Aggregations. This keeps all grid state in one TanStack store that can be controlled from outside, and lets a consumer leave out any capability they don't use.
+
+Caches that aren't grid state live outside the store, in a `WeakMap` keyed by the table: the Server Row Model's loaded blocks, Data Source Set Filter values, and the saved state of Grids inside closed Detail Rows (`detail-row-state.ts`). The last holds snapshots of other tables' stores; keeping them in the parent's store would turn every nested Grid change into a parent state change. Nothing a consumer controls is kept there.
