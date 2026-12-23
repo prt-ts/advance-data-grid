@@ -35,7 +35,20 @@ function formatFigure(grid: AnyDataGrid, summary: CellRangeSummary) {
   return (value: number) => number.format(value)
 }
 
-/** Count, sum, average, min and max of the cells in the Cell Ranges. */
+// Rows after and before filtering; undefined when a server hasn't said.
+function rowCounts(grid: AnyDataGrid) {
+  if (grid.getIsServerRowModel()) {
+    if (grid.getIsServerPaging() || grid.getIsRowGrouping()) return undefined
+    const total = grid.getServerTotalRowCount()
+    return total === undefined ? undefined : { shown: total, total }
+  }
+  return {
+    shown: grid.getFilteredRowModel().flatRows.length,
+    total: grid.getCoreRowModel().flatRows.length,
+  }
+}
+
+/** The number of rows, and count, sum, average, min and max of the cells in the Cell Ranges. */
 export function DataGridStatusBar<TData extends RowData = RowData>({
   grid: gridProp,
   className,
@@ -57,7 +70,14 @@ export function DataGridStatusBar<TData extends RowData = RowData>({
     () => selection.get(),
     () => selection.get()
   )
+  useSyncExternalStore(
+    grid.subscribeServerRows,
+    grid.getServerRowsVersion,
+    grid.getServerRowsVersion
+  )
   const summary = grid.getCellRangeSummary()
+  const counts = rowCounts(grid)
+  const number = new Intl.NumberFormat(grid.getLocale())
   const text = grid.getText()
   const items: [string, string][] = []
   if (summary) {
@@ -81,11 +101,24 @@ export function DataGridStatusBar<TData extends RowData = RowData>({
       aria-label={text.statusBarLabel}
       data-slot="data-grid-status-bar"
       className={cn(
-        "flex min-h-8 flex-wrap items-center justify-end gap-x-4 px-3 py-1 text-xs text-muted-foreground",
+        "flex min-h-9 flex-none flex-wrap items-center justify-end gap-x-4 px-3 py-1 text-xs text-muted-foreground",
         className
       )}
       {...props}
     >
+      {counts ? (
+        <span data-slot="data-grid-status-bar-rows" className="me-auto">
+          {text.statusBarRows}:{" "}
+          <span className="font-medium text-foreground tabular-nums">
+            {counts.shown === counts.total
+              ? number.format(counts.total)
+              : text.statusBarFilteredRows({
+                  shown: number.format(counts.shown),
+                  total: number.format(counts.total),
+                })}
+          </span>
+        </span>
+      ) : null}
       {items.map(([label, value]) => (
         <span key={label} data-slot="data-grid-status-bar-item">
           {label}:{" "}

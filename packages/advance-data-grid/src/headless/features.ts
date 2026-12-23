@@ -44,6 +44,7 @@ import { cellFlashFeature } from "@/headless/cell-flash-feature"
 import { columnGroupFeature } from "@/headless/column-group-feature"
 import { columnDataTypeFeature } from "@/headless/column-data-type-feature"
 import { loadingSkeletonFeature } from "@/headless/loading-skeleton-feature"
+import { columnFillFeature } from "@/headless/column-fill-feature"
 import { densityFeature } from "@/headless/density-feature"
 import { keyboardNavigationFeature } from "@/headless/keyboard-navigation-feature"
 import { cellEditingFeature } from "@/headless/cell-editing-feature"
@@ -176,6 +177,8 @@ export const dataGridFeatures = tableFeatures({
   aggregationFns,
   rowDraggingFeature,
   gridLayoutFeature,
+  // after the sizing, pinning and visibility features: it replaces their size calculations
+  columnFillFeature,
   // last: it patches columns that earlier features built while the table was constructed
   aggregationFeature,
 })

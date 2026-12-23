@@ -7,8 +7,8 @@ import {
 } from "@prt-ts/advance-data-grid"
 import { useDataGrid } from "@prt-ts/advance-data-grid/headless"
 import { useState } from "react"
-import { expect, test } from "vitest"
-import { userEvent, type Locator } from "vitest/browser"
+import { beforeEach, expect, test } from "vitest"
+import { page, userEvent, type Locator } from "vitest/browser"
 import { render } from "vitest-browser-react"
 
 interface Order {
@@ -28,6 +28,11 @@ const columns: DataGridColumnDef<Order>[] = [
   { accessorKey: "quantity", header: "Quantity", dataType: "number" },
   { accessorKey: "price", header: "Price", dataType: "number" },
 ]
+
+// a target outside the window makes a keyboard drag scroll the page first
+beforeEach(async () => {
+  await page.viewport(1000, 700)
+})
 
 async function renderOrders(
   props: Partial<React.ComponentProps<typeof DataGrid<Order>>> = {}

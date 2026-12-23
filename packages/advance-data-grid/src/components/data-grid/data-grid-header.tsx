@@ -125,6 +125,7 @@ export function DataGridHeader<TData extends RowData = RowData>({
         top: 0,
         zIndex: 1,
         width: layout.totalWidth,
+        minWidth: "100%",
         ...style,
       }}
       {...props}

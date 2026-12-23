@@ -95,7 +95,7 @@ function Sales({ received }: { received: Received }) {
         setColumnAggregation(next)
       }}
       sidePanel={{ panels: ["pivot"], defaultOpenPanel: "pivot" }}
-      style={{ height: 400 }}
+      style={{ height: 650 }}
     />
   )
 }
@@ -161,7 +161,7 @@ test("row groups reorder from the keyboard", async () => {
   await panel.getByRole("button", { name: "Group rows by Product" }).click()
   expect(areaNames("Row groups")).toEqual(["region", "product"])
 
-  panel.getByRole("button", { name: "Move Product" }).element().focus()
+  panel.getByRole("button", { name: "Move Product in Row groups" }).element().focus()
   await userEvent.keyboard("{ }")
   await userEvent.keyboard("{ArrowUp}")
   await userEvent.keyboard("{ }")
@@ -215,7 +215,7 @@ test("columns are dragged into the row groups, column labels and values areas, a
 
   // A chip moves from one area to another.
   await drag(
-    panel.getByRole("button", { name: "Move Product" }),
+    panel.getByRole("button", { name: "Move Product in Row groups" }),
     panel.getByRole("list", { name: "Column labels" })
   )
   await expect.poll(() => areaNames("Column labels")).toEqual(["product"])

@@ -24,6 +24,13 @@ export interface Example {
 
 export const examples: readonly Example[] = [
   {
+    slug: "full-layout",
+    group: "Basics",
+    title: "Full layout",
+    description:
+      "Everything in one frame: Group Panel and quick search on top, side tabs for columns and filters, a Filter Row and a status bar. Columns widen to fill the space.",
+  },
+  {
     slug: "basic-grid",
     group: "Basics",
     title: "Basic grid",

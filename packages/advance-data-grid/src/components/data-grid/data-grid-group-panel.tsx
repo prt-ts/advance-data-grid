@@ -6,7 +6,12 @@ import {
   SortableContext,
   useSortable,
 } from "@dnd-kit/sortable"
-import { ChevronsDownUpIcon, ChevronsUpDownIcon, XIcon } from "lucide-react"
+import {
+  ChevronsDownUpIcon,
+  ChevronsUpDownIcon,
+  Rows3Icon,
+  XIcon,
+} from "lucide-react"
 import { CSS } from "@dnd-kit/utilities"
 import { use, useEffect, type ComponentProps } from "react"
 
@@ -74,6 +79,10 @@ export function DataGridGroupPanel({
       )}
       {...props}
     >
+      <Rows3Icon
+        aria-hidden
+        className="size-4 flex-none text-muted-foreground"
+      />
       {grouping.length ? (
         <SortableContext
           items={grouping.map(groupChipDragId)}

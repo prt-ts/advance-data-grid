@@ -110,6 +110,7 @@ test("columns span rows by a rule and span columns by a rule", async () => {
       columns={lineColumns}
       getRowId={(line) => line.id}
       rowHeight={rowHeight}
+      fillWidth={false}
       style={{ height: 400, width: 800 }}
     />
   )

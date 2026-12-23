@@ -59,6 +59,7 @@ test("dragging a header previews the whole column at its width and row heights a
       columns={columns}
       getRowId={(order) => order.id}
       rowHeight={rowHeight}
+      fillWidth={false}
       style={{ height: 300, width: 400 }}
     />
   )
@@ -103,6 +104,7 @@ test("the preview draws only the rendered rows, clipped to what is in view", asy
       columns={columns}
       getRowId={(order) => order.id}
       rowHeight={rowHeight}
+      fillWidth={false}
       style={{ height: 300, width: 400 }}
     />
   )
@@ -183,6 +185,7 @@ test("dragging a Column Group header previews all its columns and dims them; Esc
       getRowId={(row) => row.id}
       rowHeight={rowHeight}
       defaultColumn={{ size: 70 }}
+      fillWidth={false}
       style={{ height: 300, width: 400 }}
     />
   )

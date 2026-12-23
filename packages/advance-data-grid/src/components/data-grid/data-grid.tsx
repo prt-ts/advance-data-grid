@@ -32,6 +32,10 @@ import {
   DataGridCellMenu,
   type DataGridCellMenuContext,
 } from "@/components/data-grid/data-grid-cell-menu"
+import {
+  DataGridFrame,
+  framedGridClass,
+} from "@/components/data-grid/data-grid-frame"
 import { DataGridGroupPanel } from "@/components/data-grid/data-grid-group-panel"
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
 import { DataGridQuickSearch } from "@/components/data-grid/data-grid-quick-search"
@@ -58,6 +62,7 @@ import {
   type DataGridRootProps,
 } from "@/components/data-grid/data-grid-root"
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 
 /** A chart of Cell Ranges, e.g. `DataGridChart` from the `/charts` entry. */
 export type DataGridChartComponent<TData extends RowData> = ComponentType<{
@@ -99,7 +104,7 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     cellMenu?: (context: DataGridCellMenuContext<TData>) => ReactNode
     /** Shows the Group Panel above the grid. */
     groupPanel?: boolean
-    /** Shows count, sum, average, min and max of the selected cells below the grid. */
+    /** Shows the number of rows, and count, sum, average, min and max of the selected cells, below the grid. */
     statusBar?: boolean
     /** Shows the side panel beside the grid; an object sets its panels and open state. */
     sidePanel?: boolean | Omit<DataGridSidePanelProps<TData>, "grid">
@@ -179,19 +184,63 @@ export function DataGrid<TData extends RowData>({
     columns: gridColumns,
     cellMenuItems: cellMenuWithAddOns,
   })
-  const gridRoot = (
+  const paging = grid.getIsServerPaging()
+  const draftActions = options.commitMode === "batch"
+  const rowEditActions = options.editMode === "row"
+  const controls = Boolean(
+    csvExport ||
+    excelExport ||
+    quickSearch ||
+    advancedFilter ||
+    draftActions ||
+    rowEditActions
+  )
+  const chartOpen = Chart !== undefined && chartSelection !== null
+  const framed =
+    controls || groupPanel || sidePanel || statusBar || paging || chartOpen
+  const toolbar =
+    controls || groupPanel ? (
+      <DataGridToolbar>
+        {groupPanel ? (
+          <DataGridGroupPanel className="-my-1 min-h-9 flex-1 border-transparent px-0" />
+        ) : null}
+        {advancedFilter ? <DataGridAdvancedFilterButton grid={grid} /> : null}
+        {rowEditActions ? <DataGridRowEditActions grid={grid} /> : null}
+        {draftActions ? <DataGridDraftActions grid={grid} /> : null}
+        {csvExport || excelExport ? (
+          <DataGridExportMenu
+            grid={grid}
+            {...(typeof csvExport === "object" ? csvExport : {})}
+            csv={!!csvExport}
+            excel={excelExport}
+          />
+        ) : null}
+        {quickSearch ? (
+          <DataGridQuickSearch grid={grid} className="ms-auto w-56" />
+        ) : null}
+      </DataGridToolbar>
+    ) : undefined
+  const root = (
     <DataGridRoot
       grid={grid}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
-      className={className}
-      style={style}
+      className={framed ? framedGridClass : className}
+      style={framed ? undefined : style}
       rowHeight={rowHeight}
       estimatedRowHeight={estimatedRowHeight}
       estimatedDetailRowHeight={estimatedDetailRowHeight}
       headerHeight={headerHeight}
       animate={animate}
-      toolbar={groupPanel ? <DataGridGroupPanel /> : undefined}
+      toolbar={toolbar}
+      aside={
+        sidePanel ? (
+          <DataGridSidePanel<TData>
+            grid={grid}
+            {...(sidePanel === true ? {} : sidePanel)}
+          />
+        ) : undefined
+      }
     >
       <DataGridHeader
         columnMenu={
@@ -210,82 +259,43 @@ export function DataGrid<TData extends RowData>({
       />
     </DataGridRoot>
   )
-  const root = sidePanel ? (
-    <div
-      data-slot="data-grid-layout"
-      className="flex min-h-0 flex-1 gap-2"
-      dir={grid.getDirection()}
-    >
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">{gridRoot}</div>
-      <DataGridSidePanel<TData>
-        grid={grid}
-        {...(sidePanel === true ? {} : sidePanel)}
-      />
-    </div>
-  ) : (
-    gridRoot
-  )
-  const paging = grid.getIsServerPaging()
-  const draftActions = options.commitMode === "batch"
-  const rowEditActions = options.editMode === "row"
-  const toolbar = draftActions || rowEditActions
-  const chartPanel =
-    Chart && chartSelection ? (
-      <div
-        data-slot="data-grid-chart-panel"
-        className="mt-2 flex flex-col gap-1"
-      >
-        <Button
-          variant="ghost"
-          size="sm"
-          className="self-end"
-          onClick={() => setChartSelection(null)}
-        >
-          {grid.getText().chartClose}
-        </Button>
-        <Chart
-          grid={grid as DataGridInstance<TData, unknown>}
-          cellSelection={chartSelection}
-          style={{ height: 280 }}
-        />
-      </div>
-    ) : null
-  if (
-    !csvExport &&
-    !excelExport &&
-    !quickSearch &&
-    !advancedFilter &&
-    !statusBar &&
-    !paging &&
-    !toolbar &&
-    !chartPanel
-  ) {
-    return root
-  }
   return (
-    <>
-      {csvExport || excelExport || quickSearch || advancedFilter || toolbar ? (
-        <DataGridToolbar>
-          {quickSearch ? <DataGridQuickSearch grid={grid} /> : null}
-          {advancedFilter ? <DataGridAdvancedFilterButton grid={grid} /> : null}
-          {rowEditActions ? <DataGridRowEditActions grid={grid} /> : null}
-          {draftActions ? <DataGridDraftActions grid={grid} /> : null}
-          {csvExport || excelExport ? (
-            <DataGridExportMenu
-              grid={grid}
-              {...(typeof csvExport === "object" ? csvExport : {})}
-              csv={!!csvExport}
-              excel={excelExport}
-            />
-          ) : null}
-        </DataGridToolbar>
-      ) : null}
+    <DataGridFrame
+      dir={grid.getDirection()}
+      className={cn(!framed && "contents", framed && className)}
+      style={framed ? style : undefined}
+    >
       {root}
-      {chartPanel}
-      {statusBar ? <DataGridStatusBar grid={grid} /> : null}
-      {paging ? (
-        <DataGridPagination grid={grid} pageSizeOptions={pageSizeOptions} />
+      {chartOpen ? (
+        <div
+          data-slot="data-grid-chart-panel"
+          className="flex flex-none flex-col gap-1 border-t border-border p-2"
+        >
+          <Button
+            variant="ghost"
+            size="sm"
+            className="self-end"
+            onClick={() => setChartSelection(null)}
+          >
+            {grid.getText().chartClose}
+          </Button>
+          <Chart
+            grid={grid as DataGridInstance<TData, unknown>}
+            cellSelection={chartSelection}
+            style={{ height: 280 }}
+          />
+        </div>
       ) : null}
-    </>
+      {statusBar ? (
+        <DataGridStatusBar grid={grid} className="border-t border-border" />
+      ) : null}
+      {paging ? (
+        <DataGridPagination
+          grid={grid}
+          pageSizeOptions={pageSizeOptions}
+          className="flex-none border-t border-border"
+        />
+      ) : null}
+    </DataGridFrame>
   )
 }

@@ -1,7 +1,7 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import { Columns3Icon, ListFilterIcon, Table2Icon, XIcon } from "lucide-react"
+import { Columns3Icon, ListFilterIcon, Table2Icon } from "lucide-react"
 import {
   use,
   useId,
@@ -16,7 +16,6 @@ import { DataGridColumnsPanel } from "@/components/data-grid/data-grid-columns-p
 import { GridContext } from "@/components/data-grid/data-grid-context"
 import { DataGridFiltersPanel } from "@/components/data-grid/data-grid-filters-panel"
 import { DataGridPivotPanel } from "@/components/data-grid/data-grid-pivot-panel"
-import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 export interface DataGridSidePanelContext<TData extends RowData = RowData> {
@@ -52,6 +51,7 @@ const defaultPanels = ["columns", "filters"] as const
 
 function resolvePanel<TData extends RowData>(
   item: DataGridSidePanelItem<TData>,
+  hasPivotPanel: boolean,
   grid: DataGridInstance<TData, unknown>
 ): DataGridSidePanelDefinition<TData> {
   if (typeof item !== "string") return item
@@ -69,7 +69,7 @@ function resolvePanel<TData extends RowData>(
         id: "columns",
         label: text.sidePanelColumns,
         icon: <Columns3Icon />,
-        content: <DataGridColumnsPanel grid={grid} />,
+        content: <DataGridColumnsPanel grid={grid} grouping={!hasPivotPanel} />,
       }
     : {
         id: "filters",
@@ -105,7 +105,9 @@ export function DataGridSidePanel<TData extends RowData = RowData>({
   const buttonId = (panelId: string) => `${id}-${panelId}-button`
   const [uncontrolled, setUncontrolled] = useState(defaultOpenPanel)
   const open = openPanel === undefined ? uncontrolled : openPanel
-  const definitions = panels.map((item) => resolvePanel(item, grid))
+  const definitions = panels.map((item) =>
+    resolvePanel(item, panels.includes("pivot"), grid)
+  )
   const active = definitions.find((panel) => panel.id === open)
 
   const setOpen = (next: string | null) => {
@@ -122,7 +124,10 @@ export function DataGridSidePanel<TData extends RowData = RowData>({
     <div
       data-slot="data-grid-side-panel"
       dir={grid.getDirection()}
-      className={cn("flex flex-row-reverse gap-2 text-sm", className)}
+      className={cn(
+        "flex flex-none flex-row-reverse border-s border-border bg-background text-sm text-foreground",
+        className
+      )}
       onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
         onKeyDown?.(event)
         if (event.key !== "Escape" || event.defaultPrevented || !active) return
@@ -135,50 +140,36 @@ export function DataGridSidePanel<TData extends RowData = RowData>({
         role="toolbar"
         aria-label={text.sidePanel}
         aria-orientation="vertical"
-        className="flex flex-col gap-1"
+        className="flex w-9 flex-none flex-col bg-muted/50"
       >
         {definitions.map((panel) => (
-          <Button
+          <button
             key={panel.id}
             id={buttonId(panel.id)}
-            variant="ghost"
-            size="icon"
-            aria-label={panel.label}
+            type="button"
             aria-expanded={panel === active}
             aria-controls={panel === active ? `${id}-panel` : undefined}
             data-slot="data-grid-side-panel-button"
+            className="flex cursor-pointer items-center gap-2 border-b border-border px-2 py-4 text-muted-foreground outline-none [writing-mode:vertical-rl] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-expanded:bg-background aria-expanded:text-foreground [&_svg]:size-4"
             onClick={() => setOpen(panel === active ? null : panel.id)}
           >
-            {panel.icon ?? panel.label.slice(0, 1)}
-          </Button>
+            {panel.icon}
+            {panel.label}
+          </button>
         ))}
       </div>
       {active ? (
         <section
           id={`${id}-panel`}
-          aria-labelledby={`${id}-title`}
+          aria-labelledby={buttonId(active.id)}
           data-slot="data-grid-side-panel-content"
           data-panel={active.id}
-          className="flex min-h-0 w-64 flex-col rounded-lg border border-border bg-background text-foreground"
+          // takes the Grid's height instead of adding to it
+          className="flex h-0 min-h-full w-64 flex-col overflow-y-auto border-e border-border"
         >
-          <div className="flex items-center gap-2 border-b border-border px-3 py-2">
-            <h2 id={`${id}-title`} className="flex-1 font-medium">
-              {active.label}
-            </h2>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label={text.closeSidePanel}
-              onClick={close}
-            >
-              <XIcon />
-            </Button>
-          </div>
-          <div className="flex min-h-0 flex-1 flex-col overflow-auto">
-            {typeof active.content === "function"
-              ? active.content({ grid, close })
-              : active.content}
-          </div>
+          {typeof active.content === "function"
+            ? active.content({ grid, close })
+            : active.content}
         </section>
       ) : null}
     </div>

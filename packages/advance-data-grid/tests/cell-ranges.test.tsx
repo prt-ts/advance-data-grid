@@ -252,7 +252,7 @@ const statusItems = (bar: Locator) =>
 test("the status bar sums up the selected cells", async () => {
   const screen = await render(<SalesGrid statusBar />)
   const grid = screen.getByRole("grid", { name: "Sales" })
-  const bar = screen.getByRole("group", { name: "Selection summary" })
+  const bar = screen.getByRole("group", { name: "Status bar" })
   await grid.getByRole("gridcell", { name: "South" }).click()
   expect(statusItems(bar)).toEqual([])
 
@@ -299,7 +299,7 @@ test("figures from one column use its format, and Cell Ranges can be set from ou
     />
   )
   const grid = screen.getByRole("grid", { name: "Sales" })
-  const bar = screen.getByRole("group", { name: "Selection summary" })
+  const bar = screen.getByRole("group", { name: "Status bar" })
   await expect
     .poll(() => selectedNames(grid))
     .toEqual(["€10.00", "€20.00", "€40.00"])
@@ -406,7 +406,7 @@ test("the grand-total row stays out of Cell Ranges, the status bar and Find", as
     />
   )
   const grid = screen.getByRole("grid", { name: "Sales" })
-  const bar = screen.getByRole("group", { name: "Selection summary" })
+  const bar = screen.getByRole("group", { name: "Status bar" })
   const total = grid
     .element()
     .querySelector('[data-slot="data-grid-grand-total-row"]')!

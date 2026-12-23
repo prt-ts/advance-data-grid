@@ -277,6 +277,7 @@ test("in a right-to-left grid the left arrow moves a header towards the end, ann
           `Spalte ${column} an Position ${position} von ${count} verschoben.`,
         columnMoveInstructions: "Leertaste drücken, um eine Spalte zu bewegen.",
       }}
+      fillWidth={false}
       style={{ height: 300, width: 360 }}
     />
   )
@@ -379,6 +380,7 @@ test("in a right-to-left grid, dragging a header's left edge to the left widens 
       direction="rtl"
       data={orders}
       columns={columns.map((column) => ({ ...column, size: 100 }))}
+      fillWidth={false}
       style={{ height: 300, width: 360 }}
     />
   )

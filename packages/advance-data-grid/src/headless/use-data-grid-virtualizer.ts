@@ -13,6 +13,7 @@ import {
   useLayoutEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
 } from "react"
 
 import type { DataGridInstance, GridColumn, GridRow } from "@/headless/features"
@@ -90,6 +91,7 @@ export interface DataGridVirtualizer<TData extends RowData> {
 }
 
 const noPinnedRows: never[] = []
+const zeroWidth = () => 0
 
 export function useDataGridVirtualizer<TData extends RowData>(
   grid: DataGridInstance<TData, unknown>,
@@ -104,6 +106,21 @@ export function useDataGridVirtualizer<TData extends RowData>(
     keepRowId,
   }: DataGridVirtualizerOptions<TData>
 ): DataGridVirtualizer<TData> {
+  useSyncExternalStore(
+    grid.subscribeAvailableWidth,
+    grid.getAvailableWidth,
+    zeroWidth
+  )
+  useLayoutEffect(() => {
+    const element = getScrollElement()
+    if (!element) return
+    const update = () => grid.setAvailableWidth(element.clientWidth)
+    update()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(update)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [grid, getScrollElement])
   const loading = grid.getIsLoading()
   const centerRows = grid.getCenterRows()
   const server = grid.getIsServerRowModel()
@@ -232,9 +249,11 @@ export function useDataGridVirtualizer<TData extends RowData>(
   })
 
   const totalWidth = grid.getTotalSize()
+  // changes with any column's width, also when the total stays
+  const columnOffsets = grid.getColumnOffsets()
   useLayoutEffect(() => {
     columnVirtualizer.measure()
-  }, [columnVirtualizer, columns, totalWidth])
+  }, [columnVirtualizer, columns, columnOffsets])
   useLayoutEffect(() => {
     rowVirtualizer.measure()
   }, [rowVirtualizer, rowHeight, fixedRowHeight, startPadding, endPadding])

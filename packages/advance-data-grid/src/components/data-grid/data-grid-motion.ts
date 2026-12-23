@@ -310,6 +310,7 @@ interface ColumnPlace {
 
 interface ColumnSnapshot {
   key: string
+  availableWidth: number
   places: Map<string, ColumnPlace>
   value: ColumnMotion
 }
@@ -365,7 +366,10 @@ export function useColumnMotion(
   const places = columnPlaces(layout, shifts)
   let from: Map<string, number> | null = null
   const resizing = grid.atoms.columnResizing.get().isResizingColumn !== false
-  if (snapshot && !resizing && motion.isActive()) {
+  // a wider or narrower Grid resizes its columns; that isn't a move
+  const availableWidth = grid.getAvailableWidth()
+  const sameWidth = snapshot?.availableWidth === availableWidth
+  if (snapshot && sameWidth && !resizing && motion.isActive()) {
     const scrollLeft = Math.abs(
       layout.columnVirtualizer.scrollElement?.scrollLeft ?? 0
     )
@@ -381,6 +385,7 @@ export function useColumnMotion(
   }
   const next: ColumnSnapshot = {
     key,
+    availableWidth,
     places,
     value: {
       offsets: shifts,

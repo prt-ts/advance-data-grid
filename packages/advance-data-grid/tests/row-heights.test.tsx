@@ -97,6 +97,7 @@ test("measured rows grow to fit a wrapping column's text", async () => {
       data={notes}
       columns={wrappingColumns}
       rowHeight="auto"
+      fillWidth={false}
       style={{ height: 300, width: 400 }}
     />
   )
@@ -122,6 +123,7 @@ test("text in a column that does not wrap stays on one line", async () => {
       data={notes}
       columns={noteColumns}
       rowHeight="auto"
+      fillWidth={false}
       style={{ height: 300, width: 400 }}
     />
   )
@@ -163,6 +165,7 @@ test("scrolling up into rows not yet measured moves the content only by the scro
       data={manyNotes}
       columns={wrappingColumns}
       rowHeight="auto"
+      fillWidth={false}
       style={{ height: 400, width: 400 }}
     />
   )
@@ -199,6 +202,7 @@ test("building blocks measure rows and still pass the row element to the consume
       data: notes,
       columns: wrappingColumns,
       getRowId: (note) => note.id,
+      fillWidth: false,
     })
     return (
       <DataGridRoot

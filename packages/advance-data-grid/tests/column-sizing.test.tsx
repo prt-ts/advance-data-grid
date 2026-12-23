@@ -8,6 +8,8 @@ import { expect, test } from "vitest"
 import { page, userEvent, type Locator } from "vitest/browser"
 import { render } from "vitest-browser-react"
 
+import "./host-theme.css"
+
 interface Order {
   id: string
   product: string
@@ -46,12 +48,13 @@ async function dragHeaderEdge(header: Locator, dx: number) {
   const grid = handle.closest('[role="grid"]') as HTMLElement
   const from = handle.getBoundingClientRect()
   const box = grid.getBoundingClientRect()
+  const left = box.left + grid.clientLeft
   await userEvent.dragAndDrop(
     page.elementLocator(handle),
     page.elementLocator(grid),
     {
       targetPosition: {
-        x: from.left + from.width / 2 - box.left + dx,
+        x: from.left + from.width / 2 - left + dx,
         y: from.top + from.height / 2 - box.top,
       },
     }
@@ -65,6 +68,7 @@ test("dragging a header edge resizes the column within its min and max widths an
       data={orders}
       columns={columns}
       getRowId={(order) => order.id}
+      fillWidth={false}
       style={{ height: 300, width: 800 }}
     />
   )
@@ -246,6 +250,7 @@ test("Alt+ArrowRight and Alt+ArrowLeft on a focused header resize its column wit
       data={orders}
       columns={columns}
       getRowId={(order) => order.id}
+      fillWidth={false}
       style={{ height: 300, width: 800 }}
     />
   )
@@ -262,4 +267,85 @@ test("Alt+ArrowRight and Alt+ArrowLeft on a focused header resize its column wit
   for (let i = 0; i < 6; i++)
     await userEvent.keyboard("{Alt>}{ArrowLeft}{/Alt}")
   await expect.poll(() => widthOf(product)).toBe(100)
+})
+
+const widthsOf = (screen: { getByRole: (typeof page)["getByRole"] }) =>
+  screen
+    .getByRole("columnheader")
+    .elements()
+    .map((header) => Math.round(header.getBoundingClientRect().width))
+const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
+
+test("columns share spare width by size, and scroll sideways when there isn't enough", async () => {
+  const wide: DataGridColumnDef<Order>[] = [
+    { accessorKey: "id", header: "Id", size: 60, enableResizing: false },
+    { accessorKey: "product", header: "Product", size: 100 },
+    { accessorKey: "quantity", header: "Quantity", size: 200 },
+  ]
+  const host = (width: number) => (
+    <DataGrid
+      aria-label="Orders"
+      data={orders}
+      columns={wide}
+      getRowId={(order) => order.id}
+      style={{ height: 300, width }}
+    />
+  )
+  const screen = await render(host(662))
+  await expect.poll(() => widthsOf(screen)).toEqual([60, 200, 400])
+  const grid = screen.getByRole("grid").element()
+  expect(grid.scrollWidth).toBe(grid.clientWidth)
+  expect(widthOf(screen.getByRole("gridcell", { name: "Red Lamp" }))).toBe(200)
+
+  await screen.rerender(host(302))
+  await expect.poll(() => widthsOf(screen)).toEqual([60, 100, 200])
+  expect(grid.scrollWidth).toBe(360)
+})
+
+test("while a column is resized the ones before it stay put and the ones after it fill the rest", async () => {
+  await page.viewport(1000, 700)
+  const received: DataGridState["columnSizing"][] = []
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      data={orders}
+      columns={["id", "product", "quantity"].map((key) => ({
+        accessorKey: key as keyof Order,
+        header: key,
+        size: 100,
+      }))}
+      getRowId={(order) => order.id}
+      onLayoutChange={(layout) => received.push(layout.columnSizing ?? {})}
+      style={{ height: 300, width: 602 }}
+    />
+  )
+  await expect.poll(() => widthsOf(screen)).toEqual([200, 200, 200])
+  await dragHeaderEdge(
+    screen.getByRole("columnheader", { name: "product" }),
+    60
+  )
+  await expect.poll(() => widthsOf(screen)).toEqual([200, 260, 140])
+  expect(sum(widthsOf(screen))).toBe(600)
+  // only the resized column's width is saved
+  await expect.poll(() => received.at(-1)).toEqual({ product: 260 })
+})
+
+test("the resize handle shows while its header cell is hovered", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      data={orders}
+      columns={columns}
+      getRowId={(order) => order.id}
+      style={{ height: 300, width: 400 }}
+    />
+  )
+  const header = screen.getByRole("columnheader", { name: "Product" })
+  const line = resizeHandleOf(header).firstElementChild!
+  await userEvent.hover(screen.getByRole("gridcell", { name: "Red Lamp" }))
+  await expect.poll(() => getComputedStyle(line).opacity).toBe("0")
+  await userEvent.hover(
+    header.getByRole("button", { name: "Product", exact: true })
+  )
+  await expect.poll(() => getComputedStyle(line).opacity).toBe("1")
 })

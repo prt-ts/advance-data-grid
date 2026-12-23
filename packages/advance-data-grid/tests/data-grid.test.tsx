@@ -480,7 +480,7 @@ function ToolbarBlocks() {
   return (
     <>
       <DataGridToolbar>
-        <DataGridQuickSearch grid={grid} />
+        <DataGridQuickSearch grid={grid} className="ms-auto w-56" />
       </DataGridToolbar>
       <DataGridRoot grid={grid} aria-label="Orders" style={{ height: 300 }}>
         <DataGridHeader />

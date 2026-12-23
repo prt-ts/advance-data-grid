@@ -184,6 +184,7 @@ export {
   DataGridQuickSearch,
   type DataGridQuickSearchProps,
 } from "@/components/data-grid/data-grid-quick-search"
+export { DataGridFrame } from "@/components/data-grid/data-grid-frame"
 export {
   DataGridSidePanel,
   type DataGridSidePanelContext,

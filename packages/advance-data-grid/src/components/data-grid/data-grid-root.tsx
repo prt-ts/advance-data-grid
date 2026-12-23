@@ -62,6 +62,8 @@ export interface DataGridRootProps<TData extends RowData> extends Omit<
   headerHeight?: number
   /** Rendered above the scroll area, inside the grid's contexts (e.g. `<DataGridGroupPanel />`). */
   toolbar?: ReactNode
+  /** Rendered beside the scroll area at its end (e.g. `<DataGridSidePanel />`). */
+  aside?: ReactNode
   /** The find bar Ctrl/Cmd+F opens; `<DataGridFind />` when omitted, `null` for none. */
   find?: ReactNode
   /** Rows and columns glide when they move (filter, drags, expand, resize, pin; not sort); default true. Off with `prefers-reduced-motion`. */
@@ -110,6 +112,7 @@ export function DataGridRoot<TData extends RowData>({
   estimatedDetailRowHeight,
   headerHeight,
   toolbar,
+  aside,
   find,
   animate,
   className,
@@ -373,6 +376,7 @@ export function DataGridRoot<TData extends RowData>({
       const { minSize = 20, maxSize = Number.MAX_SAFE_INTEGER } =
         column.columnDef
       const size = column.getSize() + (wider ? 10 : -10)
+      anyGrid.holdColumnsBefore(column.id)
       anyGrid.setColumnSizing((previous) => ({
         ...previous,
         [column.id]: Math.min(maxSize, Math.max(minSize, size)),
@@ -678,6 +682,89 @@ export function DataGridRoot<TData extends RowData>({
     }
   }
 
+  const scrollArea = (
+    <div
+      ref={scrollRef}
+      role={
+        anyGrid.getIsTreeData() || anyGrid.getIsRowGrouping()
+          ? "treegrid"
+          : "grid"
+      }
+      dir={anyGrid.getDirection()}
+      aria-rowcount={rowCount}
+      aria-busy={layout.loading || undefined}
+      aria-colcount={layout.columns.length}
+      aria-multiselectable={
+        anyGrid.options.enableRowSelection &&
+        anyGrid.options.enableMultiRowSelection !== false
+          ? true
+          : undefined
+      }
+      aria-describedby={
+        layout.columns.some((column) => column.getCanReorder())
+          ? dndId
+          : undefined
+      }
+      tabIndex={tabStopRendered ? -1 : 0}
+      data-slot="data-grid"
+      data-density={anyGrid.getDensity()}
+      className={cn(
+        "isolate rounded-lg border border-border bg-background text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        className
+      )}
+      style={
+        {
+          position: "relative",
+          overflow: "auto",
+          "--data-grid-cell-padding-inline": `${density.cellPaddingInline}px`,
+          ...style,
+        } as CSSProperties
+      }
+      onKeyDown={handleKeyDown}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
+      onMouseDown={(event: MouseEvent<HTMLDivElement>) => {
+        pointerDown.current = true
+        onMouseDown?.(event)
+        // a right-press inside the Cell Range keeps focus, so the range stays
+        if (
+          event.button === 2 &&
+          (event.target as Element)
+            .closest('[data-slot="data-grid-cell"]')
+            ?.getAttribute("aria-selected") === "true"
+        ) {
+          event.preventDefault()
+        }
+        if (anyGrid.getIsSelectingCellRange()) {
+          startCellRangeAutoScroll(anyGrid, scrollRef, rangeInsets, () => {
+            pointerDown.current = false
+          })
+        }
+      }}
+      onContextMenu={handleContextMenu}
+      onMouseUp={(event: MouseEvent<HTMLDivElement>) => {
+        pointerDown.current = false
+        onMouseUp?.(event)
+      }}
+      {...props}
+    >
+      <div
+        style={{
+          position: "relative",
+          width: layout.totalWidth,
+          minWidth: "100%",
+          height: layout.totalHeight,
+        }}
+      >
+        <ColumnMenuControllerContext value={columnMenu}>
+          <CellMenuControllerContext value={cellMenu}>
+            {children}
+          </CellMenuControllerContext>
+        </ColumnMenuControllerContext>
+      </div>
+    </div>
+  )
+
   return (
     <GridContext value={anyGrid}>
       <LayoutContext value={layout as unknown as DataGridVirtualizer<RowData>}>
@@ -694,90 +781,14 @@ export function DataGridRoot<TData extends RowData>({
             ) : (
               find
             )}
-            <div
-              ref={scrollRef}
-              role={
-                anyGrid.getIsTreeData() || anyGrid.getIsRowGrouping()
-                  ? "treegrid"
-                  : "grid"
-              }
-              dir={anyGrid.getDirection()}
-              aria-rowcount={rowCount}
-              aria-busy={layout.loading || undefined}
-              aria-colcount={layout.columns.length}
-              aria-multiselectable={
-                anyGrid.options.enableRowSelection &&
-                anyGrid.options.enableMultiRowSelection !== false
-                  ? true
-                  : undefined
-              }
-              aria-describedby={
-                layout.columns.some((column) => column.getCanReorder())
-                  ? dndId
-                  : undefined
-              }
-              tabIndex={tabStopRendered ? -1 : 0}
-              data-slot="data-grid"
-              data-density={anyGrid.getDensity()}
-              className={cn(
-                "isolate rounded-lg border border-border bg-background text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                className
-              )}
-              style={
-                {
-                  position: "relative",
-                  overflow: "auto",
-                  "--data-grid-cell-padding-inline": `${density.cellPaddingInline}px`,
-                  ...style,
-                } as CSSProperties
-              }
-              onKeyDown={handleKeyDown}
-              onFocus={handleFocus}
-              onBlur={handleBlur}
-              onMouseDown={(event: MouseEvent<HTMLDivElement>) => {
-                pointerDown.current = true
-                onMouseDown?.(event)
-                // a right-press inside the Cell Range keeps focus, so the range stays
-                if (
-                  event.button === 2 &&
-                  (event.target as Element)
-                    .closest('[data-slot="data-grid-cell"]')
-                    ?.getAttribute("aria-selected") === "true"
-                ) {
-                  event.preventDefault()
-                }
-                if (anyGrid.getIsSelectingCellRange()) {
-                  startCellRangeAutoScroll(
-                    anyGrid,
-                    scrollRef,
-                    rangeInsets,
-                    () => {
-                      pointerDown.current = false
-                    }
-                  )
-                }
-              }}
-              onContextMenu={handleContextMenu}
-              onMouseUp={(event: MouseEvent<HTMLDivElement>) => {
-                pointerDown.current = false
-                onMouseUp?.(event)
-              }}
-              {...props}
-            >
-              <div
-                style={{
-                  position: "relative",
-                  width: layout.totalWidth,
-                  height: layout.totalHeight,
-                }}
-              >
-                <ColumnMenuControllerContext value={columnMenu}>
-                  <CellMenuControllerContext value={cellMenu}>
-                    {children}
-                  </CellMenuControllerContext>
-                </ColumnMenuControllerContext>
+            {aside ? (
+              <div data-slot="data-grid-main" className="flex min-h-0 flex-1">
+                {scrollArea}
+                {aside}
               </div>
-            </div>
+            ) : (
+              scrollArea
+            )}
             <div
               aria-live="polite"
               aria-atomic

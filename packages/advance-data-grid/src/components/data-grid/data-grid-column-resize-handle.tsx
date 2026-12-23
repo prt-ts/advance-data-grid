@@ -22,22 +22,24 @@ export function DataGridColumnResizeHandle<TData extends RowData = RowData>({
   ...props
 }: DataGridColumnResizeHandleProps<TData>) {
   if (!header.column.getCanResize()) return null
-  const resize = header.getResizeHandler()
+  const startResize = header.getResizeHandler()
+  const resize = (event: unknown) => {
+    const { id, table } = header.column
+    table.holdColumnsBefore(id)
+    startResize(event)
+  }
   return (
     <div
       aria-hidden="true"
       data-slot="data-grid-column-resize-handle"
       data-resizing={header.column.getIsResizing() || undefined}
-      className={cn(
-        "transition-colors hover:bg-ring/50 data-resizing:bg-ring",
-        className
-      )}
+      className={cn("group/resize flex items-center justify-end", className)}
       style={{
         position: "absolute",
         top: 0,
         bottom: 0,
         insetInlineEnd: 0,
-        width: 6,
+        width: 8,
         cursor: "col-resize",
         touchAction: "none",
         userSelect: "none",
@@ -58,6 +60,9 @@ export function DataGridColumnResizeHandle<TData extends RowData = RowData>({
         }
       }}
       {...props}
-    />
+    >
+      {/* shows while the header cell is hovered; always on touch screens */}
+      <span className="h-1/2 w-0.5 rounded-full bg-border opacity-0 transition-opacity group-hover/header:opacity-100 group-hover/resize:bg-ring group-data-resizing/resize:h-full group-data-resizing/resize:bg-primary group-data-resizing/resize:opacity-100 pointer-coarse:opacity-100" />
+    </div>
   )
 }

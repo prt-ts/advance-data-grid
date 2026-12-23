@@ -209,7 +209,10 @@ export const defaultDataGridText = {
   saveRow: "Save row",
   cancelRowEdit: "Cancel",
   rowHasInvalidCells: "Fix the row's errors before saving",
-  statusBarLabel: "Selection summary",
+  statusBarLabel: "Status bar",
+  statusBarRows: "Rows",
+  statusBarFilteredRows: ({ shown, total }: { shown: string; total: string }) =>
+    `${shown} of ${total}`,
   statusBarCount: "Count",
   statusBarSum: "Sum",
   statusBarAverage: "Average",
@@ -266,9 +269,9 @@ export const defaultDataGridText = {
   sidePanel: "Side panel",
   sidePanelColumns: "Columns",
   sidePanelFilters: "Filters",
-  closeSidePanel: "Close side panel",
   columnsPanelSearch: "Search columns",
   columnsPanelToggleAll: "All columns",
+  columnsPanelToggleGroups: "All column groups",
   columnsPanelNoMatches: "No matching columns",
   columnsPanelMoveColumn: ({ column }: { column: string }) => `Move ${column}`,
   columnsPanelMoveInstructions:
@@ -333,7 +336,8 @@ export const defaultDataGridText = {
   pivotPanelValues: "Values",
   pivotPanelAreaEmpty: "Drag columns here",
   pivotPanelDragColumn: ({ column }: { column: string }) => `Drag ${column}`,
-  pivotPanelMoveColumn: ({ column }: { column: string }) => `Move ${column}`,
+  pivotPanelMoveColumn: ({ column, area }: { column: string; area: string }) =>
+    `Move ${column} in ${area}`,
   pivotPanelGroupBy: ({ column }: { column: string }) =>
     `Group rows by ${column}`,
   pivotPanelPivotBy: ({ column }: { column: string }) => `Pivot by ${column}`,
