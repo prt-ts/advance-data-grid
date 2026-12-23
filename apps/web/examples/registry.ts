@@ -241,6 +241,13 @@ export const examples: readonly Example[] = [
       "50,000 orders as a pivot: row groups, pivot columns and value columns chosen with the controls, Column Groups per pivot value, a Total column and a grand-total row. Pivot by Ordered on to get hundreds of pivot columns; only the ones in view are drawn.",
   },
   {
+    slug: "pivot-panel",
+    group: "Grouping and pivot",
+    title: "Pivot panel",
+    description:
+      "Build a pivot of 50,000 orders from the side panel: drag columns into row groups, column labels and values, or use each column's buttons from the keyboard. Pick each value's Aggregation from its chip.",
+  },
+  {
     slug: "row-dragging",
     group: "Rows",
     title: "Row dragging",

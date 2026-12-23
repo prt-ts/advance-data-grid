@@ -154,4 +154,8 @@ export {
   DataGridFiltersPanel,
   type DataGridFiltersPanelProps,
 } from "@/components/data-grid/data-grid-filters-panel"
+export {
+  DataGridPivotPanel,
+  type DataGridPivotPanelProps,
+} from "@/components/data-grid/data-grid-pivot-panel"
 export * from "@/headless/index"
