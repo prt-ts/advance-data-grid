@@ -351,3 +351,92 @@ test("while loading, pinned rows give way to the Loading Skeleton", async () => 
     grid.element().querySelector('[data-slot="data-grid-pinned-rows"]')
   ).toBeNull()
 })
+
+interface Order {
+  id: string
+  product: string
+  quantity: number
+  price: number
+  discount: number
+  status: string
+}
+
+const orders: Order[] = Array.from({ length: 100_000 }, (_, i) => ({
+  id: `o${i + 1}`,
+  product: `Product ${i + 1}`,
+  quantity: i % 500,
+  price: (i % 1000) + 0.5,
+  discount: (i % 50) / 100,
+  status: ["Pending", "Shipped", "Delivered"][i % 3]!,
+}))
+
+const orderColumns: DataGridColumnDef<Order>[] = [
+  {
+    id: "pin",
+    header: "Pin",
+    size: 120,
+    cell: ({ row }) => (
+      <button onClick={() => row.pin("top")}>Pin {row.id} top</button>
+    ),
+  },
+  { accessorKey: "id", header: "Order", size: 110 },
+  { accessorKey: "product", header: "Product" },
+  { accessorKey: "quantity", header: "Quantity", dataType: "number" },
+  { accessorKey: "price", header: "Price", dataType: "currency" },
+  { accessorKey: "discount", header: "Discount", dataType: "percent" },
+  { accessorKey: "status", header: "Status" },
+]
+
+function PinnedOrders() {
+  const [rowPinning, setRowPinning] = useState<RowPinningState>({
+    top: ["o1", "o2"],
+    bottom: ["o100000"],
+  })
+  return (
+    <DataGrid
+      aria-label="Orders"
+      data={orders}
+      columns={orderColumns}
+      getRowId={(order) => order.id}
+      state={{ rowPinning }}
+      onRowPinningChange={(updater) =>
+        setRowPinning((old) => functionalUpdate(updater, old))
+      }
+      style={{ height: 500, width: 1100 }}
+    />
+  )
+}
+
+const nextFrame = () =>
+  new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))
+
+const orderRow = (id: string) => new RegExp(`^Pin ${id} top ${id} `)
+
+test("scrolling a large grid with pinned rows stays responsive and keeps drawing rows", async () => {
+  const screen = await render(<PinnedOrders />)
+  const grid = screen.getByRole("grid", { name: "Orders" })
+  await grid.getByRole("button", { name: "Pin o5 top" }).click()
+  await expect
+    .element(grid.getByRole("row", { name: orderRow("o5") }))
+    .toHaveAttribute("aria-rowindex", "4")
+
+  const scroller = grid.element() as HTMLElement
+  const rowHeight = box(grid.getByRole("row", { name: orderRow("o1") })).height
+  for (let step = 1; step <= 4; step++) {
+    const started = performance.now()
+    scroller.scrollTop = step * 3000
+    await nextFrame()
+    await nextFrame()
+    expect(performance.now() - started).toBeLessThan(250)
+    const first = Math.floor((step * 3000) / rowHeight) + 5
+    await expect
+      .element(grid.getByRole("row", { name: orderRow(`o${first}`) }))
+      .toBeInViewport()
+  }
+  await expect
+    .element(grid.getByRole("row", { name: orderRow("o5") }))
+    .toBeInViewport()
+  await expect
+    .element(grid.getByRole("row", { name: orderRow("o100000") }))
+    .toBeInViewport()
+})

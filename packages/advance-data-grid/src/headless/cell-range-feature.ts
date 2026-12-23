@@ -200,9 +200,20 @@ function pinnedDisplayOrder(table: RangeTable) {
     bottom: AnyRow[]
     rows: AnyRow[]
   }
+  let stamped: AnyRow[] | undefined
+  const stamp = (rows: AnyRow[]) => {
+    if (rows === stamped) return rows
+    for (let i = 0; i < rows.length; i++) {
+      ;(
+        rows[i] as AnyRow & { _displayIndexCache?: number }
+      )._displayIndexCache = i
+    }
+    stamped = rows
+    return rows
+  }
   return () => {
     const pinning = table.atoms.rowPinning?.get()
-    if (!pinning?.top.length && !pinning?.bottom.length) return stock()
+    if (!pinning?.top.length && !pinning?.bottom.length) return stamp(stock())
     const top = table.getTopRows?.() ?? []
     const center = table.getCenterRows?.() ?? []
     const bottom = table.getBottomRows?.() ?? []
@@ -213,13 +224,7 @@ function pinnedDisplayOrder(table: RangeTable) {
     ) {
       cache = { top, center, bottom, rows: [...top, ...center, ...bottom] }
     }
-    const { rows } = cache
-    for (let i = 0; i < rows.length; i++) {
-      ;(
-        rows[i] as AnyRow & { _displayIndexCache?: number }
-      )._displayIndexCache = i
-    }
-    return rows
+    return stamp(cache.rows)
   }
 }
 
