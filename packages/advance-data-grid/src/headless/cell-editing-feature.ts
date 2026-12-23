@@ -12,6 +12,7 @@ import {
 } from "@tanstack/react-table"
 import type { ComponentType } from "react"
 
+import type { Cell_CellFormula } from "@/headless/cell-formula-feature"
 import type { DataGridFeatures } from "@/headless/features"
 
 /** What made an Edit Transaction. */
@@ -269,7 +270,9 @@ export const cellEditingFeature: TableFeature = {
           close()
           if (!cell) return
           const oldValue = cell.getValue()
-          if (sameValue(oldValue, value)) return
+          const newValue =
+            (cell as Partial<Cell_CellFormula>).toStoredValue?.(value) ?? value
+          if (sameValue(oldValue, newValue)) return
           table.applyEditTransaction({
             source: "edit",
             changes: [
@@ -277,7 +280,7 @@ export const cellEditingFeature: TableFeature = {
                 rowId: cell.row.id,
                 columnId: cell.column.id,
                 oldValue,
-                newValue: value,
+                newValue,
               },
             ],
           })

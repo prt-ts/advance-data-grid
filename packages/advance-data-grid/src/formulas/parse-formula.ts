@@ -19,16 +19,18 @@ export type FormulaNode =
     }
   | { type: "call"; name: string; args: FormulaNode[] }
 
-type Token =
+export type Token = (
   | { type: "number"; value: number }
   | { type: "string"; value: string }
   | { type: "word"; value: string }
   | { type: "operator"; value: string }
+) & { start: number; end: number }
 
 const tokenPattern =
   /\s*(?:(\d+(?:\.\d*)?(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)|"((?:[^"]|"")*)"|(\$?[A-Za-z_][A-Za-z0-9_.]*\$?\d*)|(<>|<=|>=|[-+*/^&%=<>(),:]))/y
 
-function tokenize(text: string): Token[] {
+/** Splits formula text (without its "=") into tokens; `start`/`end` are offsets into `text`. */
+export function tokenize(text: string): Token[] {
   const tokens: Token[] = []
   tokenPattern.lastIndex = 0
   let index = 0
@@ -38,14 +40,22 @@ function tokenize(text: string): Token[] {
     const match = tokenPattern.exec(text)
     if (!match) throw syntaxError()
     const [whole, number, string, word, operator] = match
+    const end = index + whole.length
+    const start = end - whole.trimStart().length
     if (number !== undefined)
-      tokens.push({ type: "number", value: Number(number) })
+      tokens.push({ type: "number", value: Number(number), start, end })
     else if (string !== undefined)
-      tokens.push({ type: "string", value: string.replaceAll('""', '"') })
-    else if (word !== undefined) tokens.push({ type: "word", value: word })
+      tokens.push({
+        type: "string",
+        value: string.replaceAll('""', '"'),
+        start,
+        end,
+      })
+    else if (word !== undefined)
+      tokens.push({ type: "word", value: word, start, end })
     else if (operator !== undefined)
-      tokens.push({ type: "operator", value: operator })
-    index += whole.length
+      tokens.push({ type: "operator", value: operator, start, end })
+    index = end
   }
   return tokens
 }

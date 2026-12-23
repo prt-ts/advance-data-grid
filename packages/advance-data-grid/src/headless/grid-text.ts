@@ -164,6 +164,15 @@ export const defaultDataGridText = {
   aggregationLast: "Last",
   aggregationMedian: "Median",
   grandTotal: "Total",
+  formulaErrorDivideByZero: "The formula divides by zero",
+  formulaErrorValue: "The formula uses a value of the wrong type",
+  formulaErrorReference: "The formula refers to a cell that no longer exists",
+  formulaErrorName: "The formula uses an unknown function or name",
+  formulaErrorNumber: "The formula's result is not a valid number",
+  formulaErrorNotAvailable:
+    "A function in the formula has the wrong number of arguments",
+  formulaErrorCycle: "The formula refers back to its own cell",
+  formulaErrorSyntax: "The formula could not be read",
 }
 
 export type DataGridText = typeof defaultDataGridText

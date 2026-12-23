@@ -22,6 +22,7 @@ interface InputEditorOptions {
 
 function parseText(props: AnyEditorProps, text: string) {
   const { cell } = props
+  if (cell.column.getCanUseFormulas() && text.startsWith("=")) return text
   const definition = cell.column.getDataTypeDefinition()
   if (!definition.parse) return text
   return definition.parse(text, {

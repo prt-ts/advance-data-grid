@@ -64,7 +64,10 @@ export function DataGridCellEditor<TData extends RowData = RowData>({
   const container = useRef<HTMLDivElement>(null)
   const [session] = useState(
     () =>
-      new EditSession(cell.getValue(), grid.atoms.editingCell.get()?.startKey)
+      new EditSession(
+        cell.getIsFormula() ? cell.getFormulaEditText() : cell.getValue(),
+        grid.atoms.editingCell.get()?.startKey
+      )
   )
   const editor = resolveCellEditor(cell.column)
 

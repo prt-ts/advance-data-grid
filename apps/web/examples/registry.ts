@@ -247,6 +247,13 @@ export const examples: readonly Example[] = [
     description:
       "Edit cells like Excel with text and number Cell Editors. Some cells are read-only; each edit reaches the host as one Edit Transaction.",
   },
+  {
+    slug: "formulas",
+    group: "Editing",
+    title: "Formulas",
+    description:
+      "Formula-enabled columns accept =SUM(D1:D6) or =B1*C1, show the result and recalculate when the cells they use change. References are stored by row id, so they survive sorting and filtering.",
+  },
 ]
 
 export function examplesByGroup() {
