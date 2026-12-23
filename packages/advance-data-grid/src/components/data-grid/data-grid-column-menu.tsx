@@ -6,6 +6,7 @@ import {
   ArrowDownToLine,
   ArrowUp,
   ArrowUpToLine,
+  ChartColumn,
   ClipboardCopy,
   ClipboardPaste,
   Copy,
@@ -86,6 +87,7 @@ const builtInIcons: Record<string, ReactNode> = {
   pinRowTop: <ArrowUpToLine />,
   pinRowBottom: <ArrowDownToLine />,
   unpinRow: <PinOff />,
+  chartRange: <ChartColumn />,
 }
 
 /** The column menu: one per grid, opened from header ⋮ buttons, right-click or the keyboard. */

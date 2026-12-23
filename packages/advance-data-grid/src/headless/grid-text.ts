@@ -289,6 +289,8 @@ export const defaultDataGridText = {
   chartTypePie: "Pie",
   chartTypeScatter: "Scatter",
   chartEmpty: "Select cells with numbers to chart them",
+  chartRange: "Chart range",
+  chartClose: "Close chart",
   chartTruncated: ({ shown, count }: { shown: string; count: string }) =>
     `Showing the first ${shown} of ${count} rows`,
   sidePanelPivot: "Pivot",
