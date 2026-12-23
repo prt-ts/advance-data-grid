@@ -209,6 +209,15 @@ export const defaultDataGridText = {
   aggregationLast: "Last",
   aggregationMedian: "Median",
   grandTotal: "Total",
+  pivotTotal: "Total",
+  pivotBlank: "(Blank)",
+  pivotValueHeader: ({
+    aggregation,
+    column,
+  }: {
+    aggregation: string
+    column: string
+  }) => (aggregation ? `${aggregation} of ${column}` : column),
   sidePanel: "Side panel",
   sidePanelColumns: "Columns",
   sidePanelFilters: "Filters",

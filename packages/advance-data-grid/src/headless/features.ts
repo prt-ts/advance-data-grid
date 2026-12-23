@@ -61,6 +61,10 @@ import { setFilterFeature } from "@/headless/set-filter-feature"
 import { filterRowFeature } from "@/headless/filter-row-feature"
 import { columnFilterUIFeature } from "@/headless/column-filter-ui-feature"
 import { rowGroupingFeature } from "@/headless/row-grouping-feature"
+import {
+  createPivotGroupedRowModel,
+  pivotModeFeature,
+} from "@/headless/pivot-mode-feature"
 import { rowSelectAllFeature } from "@/headless/row-select-all-feature"
 import {
   createTreeDataCoreRowModel,
@@ -150,8 +154,11 @@ export const dataGridFeatures = tableFeatures({
   rowPaginationFeature,
   serverPagingFeature,
   columnGroupingFeature,
-  groupedRowModel: createAggregatedGroupedRowModel(),
+  groupedRowModel: createPivotGroupedRowModel(
+    createAggregatedGroupedRowModel()
+  ),
   rowGroupingFeature,
+  pivotModeFeature,
   rowAggregationFeature,
   aggregationFns,
   rowDraggingFeature,
