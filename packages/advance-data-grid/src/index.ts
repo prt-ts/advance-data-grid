@@ -156,6 +156,10 @@ export {
   type DataGridPaginationProps,
 } from "@/components/data-grid/data-grid-pagination"
 export {
+  DataGridDraftActions,
+  type DataGridDraftActionsProps,
+} from "@/components/data-grid/data-grid-draft-actions"
+export {
   DataGridFilterRow,
   DataGridFilterRowCell,
   type DataGridFilterRowCellProps,

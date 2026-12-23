@@ -1,5 +1,5 @@
 import { useTable, type RowData } from "@tanstack/react-table"
-import { use, useEffect, useState, useSyncExternalStore } from "react"
+import { use, useEffect, useMemo, useState, useSyncExternalStore } from "react"
 
 import {
   dataGridFeatures,
@@ -8,6 +8,11 @@ import {
   type DataGridState,
 } from "@/headless/features"
 import { getDetailRowStateContext } from "@/headless/detail-row-state"
+import {
+  applyEditDraftToRows,
+  emptyEditDraft,
+  type EditDraftState,
+} from "@/headless/edit-draft-feature"
 import {
   getInitialLayoutState,
   subscribeToLayoutChanges,
@@ -28,6 +33,32 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
   const [layoutState] = useState(() =>
     getInitialLayoutState(dataGridFeatures, options)
   )
+  // the hook owns the Draft (unless the host controls it) so `data` can show it
+  const [ownDraft, setOwnDraft] = useState<EditDraftState>(
+    () => saved?.editDraft ?? options.initialState?.editDraft ?? emptyEditDraft
+  )
+  const draftControlled = options.state?.editDraft !== undefined
+  const draft = options.state?.editDraft ?? ownDraft
+  // a new `data` array is the new saved baseline
+  const [draftBase, setDraftBase] = useState(options.data)
+  if (draftBase !== options.data) {
+    setDraftBase(options.data)
+    if (!draftControlled && Object.keys(ownDraft.saved).length) {
+      setOwnDraft((prev) => ({ ...prev, saved: {} }))
+    }
+  }
+  const { getRowId } = options
+  const data = useMemo(
+    () =>
+      applyEditDraftToRows(
+        options.data ?? noRows,
+        draft,
+        getRowId && ((row, index) => getRowId(row, index))
+      ),
+    // getRowId is usually an inline function
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [options.data, draft]
+  )
   const grid = useTable(
     {
       // First click sorts ascending for every data type.
@@ -41,8 +72,12 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
       manualFiltering: server,
       manualGrouping: server,
       manualPagination: server,
+      ...(!draftControlled && { onEditDraftChange: setOwnDraft }),
       ...options,
-      data: options.data ?? noRows,
+      state: draftControlled
+        ? options.state
+        : { ...options.state, editDraft: ownDraft },
+      data,
       initialState: {
         ...(options.serverPaging && {
           pagination: { pageIndex: 0, pageSize: 100 },

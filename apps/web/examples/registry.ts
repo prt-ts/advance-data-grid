@@ -338,6 +338,13 @@ export const examples: readonly Example[] = [
     description:
       "Select, multi-select, a search-as-you-type picker that loads people from a slow fake server, and free-text tags. Every editor works from the keyboard.",
   },
+  {
+    slug: "draft-saving",
+    group: "Editing",
+    title: "Draft and batch saving",
+    description:
+      "Choose who owns the rows and when edits are saved. In batch Commit Mode the Grid keeps a Draft, marks Dirty Cells and offers Save and Discard.",
+  },
 ]
 
 export function examplesByGroup() {

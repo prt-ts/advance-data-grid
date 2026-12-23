@@ -183,6 +183,12 @@ export const defaultDataGridText = {
   editNoOptions: "No matches",
   editTagsHint: "Enter adds a tag, Backspace removes one",
   editRemoveTag: ({ tag }: { tag: string }) => `Remove ${tag}`,
+  dirtyCell: "Unsaved change",
+  draftActions: "Unsaved changes",
+  draftChangeCount: ({ count }: { count: number }) =>
+    count === 1 ? "1 unsaved change" : `${count} unsaved changes`,
+  saveDraft: "Save",
+  discardDraft: "Discard",
   statusBarLabel: "Selection summary",
   statusBarCount: "Count",
   statusBarSum: "Sum",

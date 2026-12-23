@@ -111,6 +111,15 @@ export function DataGridCell<TData extends RowData = RowData>({
     () => cell.getIsEditing(),
     () => cell.getIsEditing()
   )
+  const draft = grid.atoms.editDraft
+  const dirty = useSyncExternalStore(
+    (listener) => {
+      const subscription = draft.subscribe(() => listener())
+      return () => subscription.unsubscribe()
+    },
+    () => cell.getIsDirty(),
+    () => cell.getIsDirty()
+  )
   const span = use(CellSpanContext)
   const spansRows = !!span && span.rowSpan > 1
   const element = useRef<HTMLDivElement>(null)
@@ -223,6 +232,8 @@ export function DataGridCell<TData extends RowData = RowData>({
       data-editing={editing || undefined}
       data-formula-error={formulaError?.code}
       title={formulaError?.message}
+      data-dirty={dirty || undefined}
+      aria-description={dirty ? grid.getText().dirtyCell : undefined}
       data-column-id={column.id}
       data-row-id={cell.row.id}
       data-dragging={dragged || undefined}
@@ -261,7 +272,9 @@ export function DataGridCell<TData extends RowData = RowData>({
         }),
         ...pinnedColumnStyle(column),
         ...(spansRows && pinned && { zIndex: 3 }),
-        ...(range && !pinned && !spansRows && { position: "relative" }),
+        ...((range || dirty) &&
+          !pinned &&
+          !spansRows && { position: "relative" }),
         ...style,
       }}
       onFocus={handleFocus}
@@ -270,6 +283,13 @@ export function DataGridCell<TData extends RowData = RowData>({
       onMouseEnter={handleMouseEnter}
       {...props}
     >
+      {dirty ? (
+        <span
+          aria-hidden
+          data-slot="data-grid-dirty-mark"
+          className="pointer-events-none absolute start-0 top-0 size-2 bg-(--data-grid-dirty) [clip-path:polygon(0_0,100%_0,0_100%)] rtl:[clip-path:polygon(0_0,100%_0,100%_100%)]"
+        />
+      ) : null}
       {range ? (
         <CellRangeOutline edges={range} rtl={grid.getDirection() === "rtl"} />
       ) : null}
