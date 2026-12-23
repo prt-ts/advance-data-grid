@@ -3,11 +3,12 @@
   "compilerOptions": {
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "types": ["vitest/globals"],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@prt-ts/advance-data-grid": ["./src/index.ts"],
+      "@prt-ts/advance-data-grid/*": ["./src/*/index.ts"]
     }
   },
-  "include": ["src", "tsdown.config.ts", "vitest.config.ts"],
+  "include": ["src", "tests", "tsdown.config.ts", "vitest.config.ts"],
   "exclude": ["node_modules", "dist"]
 }

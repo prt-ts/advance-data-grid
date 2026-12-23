@@ -3,43 +3,41 @@
   "ui": "tui",
   "tasks": {
     "build": {
-      "dependsOn": [
-        "^build"
-      ],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        ".env*"
-      ],
-      "outputs": [
-        "dist/**",
-        ".next/**",
-        "!.next/cache/**",
-        "!.next/dev/**"
-      ]
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
     "lint": {
-      "dependsOn": [
-        "^lint"
-      ]
+      "dependsOn": ["^lint"]
     },
     "format": {
-      "dependsOn": [
-        "^format"
-      ]
+      "dependsOn": ["^format"]
     },
     "typecheck": {
-      "dependsOn": [
-        "^build"
-      ]
+      "dependsOn": ["^build"]
+    },
+    "web#typecheck": {
+      "dependsOn": ["^build", "build"]
     },
     "dev": {
+      "dependsOn": ["^build"],
       "cache": false,
       "persistent": true
     },
     "test": {
-      "dependsOn": [
-        "^build"
-      ]
+      "dependsOn": ["^build"]
+    },
+    "web#test": {
+      "dependsOn": ["build"],
+      "passThroughEnv": ["CI", "PLAYWRIGHT_PORT"]
+    },
+    "@prt-ts/advance-data-grid#test": {
+      "dependsOn": ["^build", "build"]
+    },
+    "web#benchmark": {
+      "dependsOn": ["build"],
+      "cache": false,
+      "passThroughEnv": ["CI", "GITHUB_STEP_SUMMARY", "BENCHMARK_CPU_THROTTLE"]
     }
   }
 }

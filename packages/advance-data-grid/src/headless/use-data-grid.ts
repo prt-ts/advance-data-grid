@@ -1,0 +1,127 @@
+import { useTable, type RowData } from "@tanstack/react-table"
+import { use, useEffect, useMemo, useState, useSyncExternalStore } from "react"
+
+import {
+  resolveDataGridFeatures,
+  type DataGridInstance,
+  type DataGridOptions,
+  type DataGridState,
+} from "@/headless/features"
+import { getDetailRowStateContext } from "@/headless/detail-row-state"
+import type { EditDraftState } from "@/headless/edit-draft-feature"
+import { applyEditDraftToRows, rebaseSavedEdits } from "@/headless/edited-rows"
+import { emptyEditDraft } from "@/headless/grid-edits"
+import {
+  getInitialLayoutState,
+  subscribeToLayoutChanges,
+} from "@/headless/grid-layout-feature"
+
+const noRows: never[] = []
+const noSubscription = () => () => {}
+const noVersion = () => 0
+
+export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
+  options: DataGridOptions<TData>,
+  selector?: (state: DataGridState) => TSelected
+): DataGridInstance<TData, TSelected> {
+  const treeData = Boolean(options.getSubRows ?? options.getDataPath)
+  const server = options.dataSource !== undefined
+  const clientPaging = options.enablePagination === true && !server
+  // a Grid inside a Detail Row picks up the state it had when the row last closed
+  const detailRowState = use(getDetailRowStateContext())
+  const [slot] = useState(() => detailRowState?.claim())
+  const saved = slot === undefined ? undefined : detailRowState?.get(slot)
+  // the feature set is fixed when the table is built
+  const [features] = useState(() => resolveDataGridFeatures(options.features))
+  const [layoutState] = useState(() => getInitialLayoutState(features, options))
+  // the hook owns the Draft (unless the host controls it) so `data` can show it
+  const [ownDraft, setOwnDraft] = useState<EditDraftState>(
+    () => saved?.editDraft ?? options.initialState?.editDraft ?? emptyEditDraft
+  )
+  const draftControlled = options.state?.editDraft !== undefined
+  const draft = options.state?.editDraft ?? ownDraft
+  const { getRowId } = options
+  // a cell the host changed in a new `data` array drops its saved edit
+  const [draftBase, setDraftBase] = useState(options.data)
+  if (draftBase !== options.data) {
+    setDraftBase(options.data)
+    if (!draftControlled && Object.keys(ownDraft.saved).length) {
+      const saved = rebaseSavedEdits(
+        ownDraft.saved,
+        draftBase ?? noRows,
+        options.data ?? noRows,
+        options.columns,
+        getRowId && ((row, index) => getRowId(row, index))
+      )
+      if (saved !== ownDraft.saved) setOwnDraft((prev) => ({ ...prev, saved }))
+    }
+  }
+  const data = useMemo(
+    () =>
+      applyEditDraftToRows(
+        options.data ?? noRows,
+        draft,
+        getRowId && ((row, index) => getRowId(row, index))
+      ),
+    // getRowId is usually an inline function
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [options.data, draft]
+  )
+  const grid = useTable(
+    {
+      // First click sorts ascending for every data type.
+      sortDescFirst: false,
+      columnResizeMode: "onChange",
+      columnResizeDirection: options.direction ?? "ltr",
+      // Tree Data filtering keeps the ancestors of matching rows.
+      filterFromLeafRows: treeData,
+      // a Data Source sorts, filters and groups on the server
+      manualSorting: server,
+      manualFiltering: server,
+      manualGrouping: server,
+      manualPagination: server,
+      // a page holds whole groups and tree branches
+      ...(clientPaging && { paginateExpandedRows: false }),
+      ...(!draftControlled && { onEditDraftChange: setOwnDraft }),
+      ...options,
+      state: draftControlled
+        ? options.state
+        : { ...options.state, editDraft: ownDraft },
+      data,
+      initialState: {
+        ...((options.serverPaging || clientPaging) && {
+          pagination: { pageIndex: 0, pageSize: 100 },
+        }),
+        ...options.initialState,
+        ...layoutState,
+        ...saved,
+      },
+      features,
+    },
+    selector
+  )
+  // optional calls: a consumer's `features` may leave a capability out
+  useSyncExternalStore(
+    grid.subscribeServerRows ?? noSubscription,
+    grid.getServerRowsVersion ?? noVersion,
+    grid.getServerRowsVersion ?? noVersion
+  )
+  useEffect(() => {
+    // `pagination` follows the page shown: after a new sort or filter, or when there are fewer pages
+    const pageIndex = grid.getIsServerPaging?.()
+      ? grid.getServerPageIndex()
+      : grid.getIsClientPaging?.()
+        ? grid.getClientPageIndex()
+        : undefined
+    if (pageIndex === undefined) return
+    if (grid.atoms.pagination.get().pageIndex !== pageIndex) {
+      grid.setPageIndex(pageIndex)
+    }
+  })
+  useEffect(() => {
+    if (!detailRowState || slot === undefined) return
+    return () => detailRowState.set(slot, grid.store.state)
+  }, [detailRowState, slot, grid])
+  useEffect(() => subscribeToLayoutChanges(grid), [grid])
+  return grid
+}

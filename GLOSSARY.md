@@ -70,8 +70,12 @@ _Avoid_: Sub-row, child grid, master-detail row
 
 ### Selection and editing
 
+**Focused Cell**:
+The one cell that takes keyboard input and is in the tab order. Keys move it, and a Cell Range starts from it.
+_Avoid_: Active cell, current cell, cursor
+
 **Cell Range**:
-A rectangular block of cells selected together. It is the unit for copying, pasting, filling and charting.
+A rectangular block of cells selected together. It is the unit for copying, pasting, filling and charting. One made by selecting whole columns stays their full height as rows are sorted, filtered or loaded.
 _Avoid_: Selection, block, area
 
 **Fill Handle**:
@@ -111,3 +115,29 @@ _Avoid_: Floating filter, inline filter
 **Advanced Filter**:
 A filter that combines conditions across many columns with nested AND and OR groups.
 _Avoid_: Query builder, filter builder
+
+**Quick Search**:
+A search box that keeps the rows where any searchable column shows the typed text.
+_Avoid_: Global filter (TanStack's name for the mechanism), find (that is Find, which steps through matches)
+
+### Data cleaning
+
+**Data Wrangler**:
+A workspace for exploring and cleaning tabular data: a **Grid** with column statistics, **Operations** and a list of **Cleaning Steps**.
+_Avoid_: Data cleaner, data prep, ETL
+
+**Operation**:
+A kind of change the **Data Wrangler** offers, such as filling missing values or splitting text, together with the parameters it asks for.
+_Avoid_: Transform, action, command
+
+**Cleaning Step**:
+One **Operation** applied with chosen parameters. Steps run in order from the original data, which is never changed.
+_Avoid_: History entry, transformation
+
+**Preview**:
+The **Grid** showing what an **Operation** or a **Cleaning Step** adds, removes and changes.
+_Avoid_: Diff view, dry run
+
+**Missing Value**:
+A cell without a value. Empty text is a value, not a **Missing Value**.
+_Avoid_: Null, blank, NaN
