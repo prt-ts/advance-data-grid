@@ -79,8 +79,14 @@ export function parseLocaleNumber(
   text: string,
   locale: string | undefined
 ): number | null | undefined {
-  const trimmed = text.trim()
+  let trimmed = text.trim()
   if (trimmed === "") return null
+  // Pasted spreadsheet text: "(1.5)" is negative, "25%" is 0.25, currency signs drop.
+  const negative = /^\(.*\)$/.test(trimmed)
+  if (negative) trimmed = trimmed.slice(1, -1)
+  const percent = /%$/.test(trimmed)
+  if (percent) trimmed = trimmed.slice(0, -1)
+  trimmed = trimmed.replace(/\p{Sc}/gu, "").trim()
   const key = locale ?? ""
   let marks = separators.get(key)
   if (!marks) {
@@ -97,8 +103,55 @@ export function parseLocaleNumber(
   if (!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(normalized)) {
     return undefined
   }
-  const number = Number(normalized)
-  return Number.isFinite(number) ? number : undefined
+  const number = Number(normalized) * (negative ? -1 : 1)
+  if (!Number.isFinite(number)) return undefined
+  return percent ? number / 100 : number
+}
+
+const dateOrders = new Map<string, string[]>()
+
+/** Reads a date: ISO, numeric in the locale's day/month/year order, or text `Date` understands. */
+export function parseLocaleDate(
+  text: string,
+  locale: string | undefined
+): Date | null | undefined {
+  const trimmed = text.trim()
+  if (trimmed === "") return null
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(trimmed)
+  if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]))
+  const numeric = /^(\d{1,4})[./-](\d{1,2})[./-](\d{1,4})$/.exec(trimmed)
+  if (numeric) {
+    const key = locale ?? ""
+    let order = dateOrders.get(key)
+    if (!order) {
+      order = new Intl.DateTimeFormat(locale)
+        .formatToParts(new Date(2000, 10, 22))
+        .map((part) => part.type)
+        .filter((type) => type === "day" || type === "month" || type === "year")
+      dateOrders.set(key, order)
+    }
+    const parts: Record<string, number> = {}
+    order.forEach((type, index) => (parts[type] = Number(numeric[index + 1])))
+    const { year = NaN, month = NaN, day = NaN } = parts
+    const date = new Date(year < 100 ? 2000 + year : year, month - 1, day)
+    return date.getMonth() === month - 1 && date.getDate() === day
+      ? date
+      : undefined
+  }
+  const time = Date.parse(trimmed)
+  return Number.isNaN(time) ? undefined : new Date(time)
+}
+
+function parseBoolean(text: string, words: DataGridText) {
+  const value = text.trim().toLowerCase()
+  if (value === "") return null
+  if (["true", "yes", "1", words.booleanTrue.toLowerCase()].includes(value)) {
+    return true
+  }
+  if (["false", "no", "0", words.booleanFalse.toLowerCase()].includes(value)) {
+    return false
+  }
+  return undefined
 }
 
 function numberType(defaults: FormatOptions): DataTypeDefinition {
@@ -132,6 +185,7 @@ function dateType(
 ): DataTypeDefinition {
   return {
     filterType,
+    parse: (text, { locale }) => parseLocaleDate(text, locale),
     exportAs: "date",
     intlOptions: defaults,
     aggregations: ["count", "min", "max", "first", "last"],
@@ -206,9 +260,15 @@ export const builtInDataTypes: Record<BuiltInDataType, DataTypeDefinition> = {
     filterType: "boolean",
     exportAs: "boolean",
     skeleton: "checkbox",
+    parse: (value, { text }) => parseBoolean(value, text),
     format: (value, { text }) =>
       isBlank(value) ? "" : value ? text.booleanTrue : text.booleanFalse,
   },
-  select: { format: asText, skeleton: "badge", filter: "set" },
+  select: {
+    format: asText,
+    parse: (text) => (text === "" ? null : text),
+    skeleton: "badge",
+    filter: "set",
+  },
   sparkline: { format: summarizeSparkline, enableSorting: false },
 }

@@ -69,6 +69,7 @@ export {
 export {
   builtInDataTypes,
   parseLocaleNumber,
+  parseLocaleDate,
   summarizeSparkline,
   type BuiltInDataType,
   type DataGridDataType,
@@ -305,6 +306,16 @@ export {
   type TableState_EditHistory,
   type Table_EditHistory,
 } from "@/headless/edit-history-feature"
+export {
+  clipboardFeature,
+  parseClipboardText,
+  type ClipboardData,
+  type CopyOptions,
+  type PasteRejection,
+  type PasteResult,
+  type TableOptions_Clipboard,
+  type Table_Clipboard,
+} from "@/headless/clipboard-feature"
 export {
   aggregationFeature,
   builtInAggregationFns,

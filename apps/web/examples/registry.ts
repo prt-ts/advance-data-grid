@@ -254,6 +254,13 @@ export const examples: readonly Example[] = [
     description:
       "Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z or Ctrl+Y step through whole Edit Transactions, with buttons that call undo and redo from code and a settable history depth.",
   },
+  {
+    slug: "clipboard",
+    group: "Editing",
+    title: "Copy, cut and paste",
+    description:
+      "Copy Cell Ranges as tab-separated text and HTML, paste from Excel or Google Sheets with type conversion, fill a selection from one value, and cut that clears the source on paste.",
+  },
 ]
 
 export function examplesByGroup() {
