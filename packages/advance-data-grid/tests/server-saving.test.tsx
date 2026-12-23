@@ -247,3 +247,86 @@ test("the in-memory Data Source stores saved values and reports failures from it
     { id: "p2", name: "Product 2", stock: 2 },
   ])
 })
+
+const validatedColumns: DataGridColumnDef<Product>[] = [
+  { accessorKey: "name", header: "Name", editable: true },
+  {
+    accessorKey: "stock",
+    header: "Stock",
+    dataType: "number",
+    editable: true,
+    validate: (value) => (Number(value) < 0 ? "Must be 0 or more" : null),
+  },
+]
+
+test("invalid cells stay in the Draft and never reach the Data Source", async () => {
+  const { dataSource, saves } = server(async () => ({}))
+  await render(
+    <DataGrid
+      aria-label="Products"
+      columns={validatedColumns}
+      dataSource={dataSource}
+      getRowId={(product) => product.id}
+      commitMode="batch"
+      style={{ height: 300, width: 400 }}
+    />
+  )
+  await expect.element(cell(1, 0)).toHaveTextContent("Product 1")
+
+  await typeInto(1, 1, "-5")
+  await typeInto(2, 1, "40")
+  await expect.element(cell(1, 1)).toHaveAttribute("aria-invalid", "true")
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect.poll(() => saves).toEqual([[edit("p2", "stock", 2, 40)]])
+  await expect.element(cell(2, 1)).not.toHaveAttribute("data-dirty")
+  await expect.element(cell(1, 1)).toHaveAttribute("data-dirty")
+  await expect.element(cell(1, 1)).toHaveAttribute("aria-invalid", "true")
+
+  await typeInto(1, 1, "-6")
+  expect(saves).toHaveLength(1)
+})
+
+test("editing a grouped Server Row Model saves the leaf row and shows the new value", async () => {
+  interface Item {
+    id: string
+    group: string
+    name: string
+  }
+  const items: Item[] = [
+    { id: "i1", group: "Tools", name: "Hammer" },
+    { id: "i2", group: "Tools", name: "Saw" },
+  ]
+  const source = createInMemoryDataSource(items)
+  const saves: EditTransaction[][] = []
+  const screen = await render(
+    <DataGrid
+      aria-label="Items"
+      columns={[
+        { accessorKey: "group", header: "Group" },
+        { accessorKey: "name", header: "Name", editable: true },
+      ]}
+      dataSource={{
+        getRows: source.getRows,
+        save: async (request) => {
+          saves.push(request.transactions)
+          return {}
+        },
+      }}
+      initialState={{ grouping: ["group"] }}
+      getRowId={(item) => item.id}
+      style={{ height: 300, width: 400 }}
+    />
+  )
+  const grid = screen.getByRole("treegrid", { name: "Items" })
+  await grid.getByRole("button", { name: /Expand/ }).first().click()
+  const saw = grid.getByRole("gridcell", { name: "Saw", exact: true })
+  await saw.click()
+  await userEvent.keyboard("Jigsaw{Enter}")
+  await expect
+    .element(grid.getByRole("gridcell", { name: "Jigsaw", exact: true }))
+    .toBeVisible()
+  expect(saves).toEqual([[edit("i2", "name", "Saw", "Jigsaw")]])
+  await expect
+    .element(grid.getByRole("gridcell", { name: "Jigsaw", exact: true }))
+    .not.toHaveAttribute("data-dirty")
+})

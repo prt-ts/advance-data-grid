@@ -87,7 +87,7 @@ export function DataGridPagination<TData extends RowData = RowData>({
   const pageCount = grid.getPageCount()
   const total = grid.getServerTotalRowCount()
   const offset = grid.getServerRowOffset()
-  const rows = grid.getServerRowCount()
+  const rows = grid.getServerPageRowCount()
   const sizes = [...new Set([...pageSizeOptions, pageSize])].sort(
     (a, b) => a - b
   )

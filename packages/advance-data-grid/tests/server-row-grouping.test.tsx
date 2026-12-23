@@ -6,6 +6,7 @@ import {
   type DataGridRowsResult,
 } from "@prt-ts/advance-data-grid/headless"
 import { expect, test } from "vitest"
+import { page } from "vitest/browser"
 import { render } from "vitest-browser-react"
 
 interface Order {
@@ -372,4 +373,48 @@ test("a Group Row whose children fail to load shows the error under it, and Retr
     ["North"],
     ["North"],
   ])
+})
+
+test("server paging pages through top-level Group Rows; an open group shows all its children", async () => {
+  const { dataSource, requests } = recorded(
+    createInMemoryDataSource([
+      ...allOrders,
+      { id: "o6", region: "West", product: "Desk", quantity: 1 },
+    ])
+  )
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      columns={columns}
+      dataSource={dataSource}
+      getRowId={(order) => order.id}
+      serverPaging
+      initialState={{
+        grouping: ["region"],
+        pagination: { pageIndex: 0, pageSize: 2 },
+      }}
+      style={{ height: 400, width: 400 }}
+    />
+  )
+  const grid = screen.getByRole("treegrid", { name: "Orders" })
+  const element = grid.element() as HTMLElement
+  const pagination = page.getByRole("navigation", { name: "Pagination" })
+  await expect.poll(() => rowWith(element, "North (3)")).toBeTruthy()
+  await expect.element(pagination.getByText("1–2 of 3")).toBeVisible()
+  expect(rowWith(element, "West")).toBeUndefined()
+
+  await grid
+    .getByRole("row")
+    .filter({ hasText: "North" })
+    .getByRole("button", { name: "Expand" })
+    .click()
+  await expect
+    .poll(() => element.querySelectorAll('[aria-level="2"]').length)
+    .toBe(3)
+  await expect.element(pagination.getByText("1–2 of 3")).toBeVisible()
+
+  await pagination.getByRole("button", { name: "Next page" }).click()
+  await expect.poll(() => rowWith(element, "West (1)")).toBeTruthy()
+  expect(rowWith(element, "North")).toBeUndefined()
+  expect(requests.at(-1)).toMatchObject({ groupKeys: [], pageIndex: 1 })
 })

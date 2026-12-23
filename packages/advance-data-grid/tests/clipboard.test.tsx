@@ -241,3 +241,18 @@ test("cut clears the source cells when the paste happens, and one undo reverts i
   await expect.element(cell(3, 0)).toHaveTextContent("Desk")
   await expect.element(cell(3, 1)).toHaveTextContent("5")
 })
+
+test("a date pasted as the Grid shows it, with the month's name, is read as a date", async () => {
+  const received = await renderProducts()
+  await focusCell(2, 3)
+
+  clipboard("paste", "Mar 4, 2024\r\n")
+  await expect.element(cell(2, 3)).toHaveTextContent("Mar 4, 2024")
+  expect(received.transactions[0]?.changes).toContainEqual({
+    rowId: "p2",
+    columnId: "added",
+    oldValue: new Date(2024, 1, 1),
+    newValue: new Date(2024, 2, 4),
+  })
+  expect(received.rejections).toEqual([])
+})

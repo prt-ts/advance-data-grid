@@ -400,3 +400,32 @@ test("uncontrolled saved edits survive a new `data` array until the host changes
   await expect.element(cell(1, 1)).toHaveTextContent("9")
   await expect.element(cell(2, 0)).toHaveTextContent("Stool")
 })
+
+test("saving or discarding the Draft clears the undo history", async () => {
+  await render(
+    <DataGrid
+      aria-label="Products"
+      data={products}
+      columns={columns}
+      getRowId={(product) => product.id}
+      editOwnership="uncontrolled"
+      commitMode="batch"
+      style={{ height: 300, width: 400 }}
+    />
+  )
+
+  await typeInto(1, 0, "Lantern")
+  await page.getByRole("button", { name: "Save" }).click()
+  await cell(1, 0).click()
+  await userEvent.keyboard("{Control>}z{/Control}")
+  await expect.element(cell(1, 0)).toHaveTextContent("Lantern")
+  await expect.element(cell(1, 0)).not.toHaveAttribute("data-dirty")
+
+  await typeInto(2, 0, "Stool")
+  await page.getByRole("button", { name: "Discard" }).click()
+  await expect.element(cell(2, 0)).toHaveTextContent("Chair")
+  await cell(2, 0).click()
+  await userEvent.keyboard("{Control>}z{/Control}")
+  await expect.element(cell(2, 0)).toHaveTextContent("Chair")
+  await expect.element(cell(1, 0)).toHaveTextContent("Lantern")
+})

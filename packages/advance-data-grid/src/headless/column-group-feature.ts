@@ -10,7 +10,7 @@ import {
 export type ColumnGroupShow = "expanded" | "collapsed"
 
 export interface ColumnDef_ColumnGroup {
-  /** On a Column Group: it can collapse to its summary columns. */
+  /** On a Column Group: it can collapse to its summary columns. Collapse is `columnVisibility`: when you control it, hide the `columnGroupShow: "collapsed"` columns of expanded groups yourself. */
   collapsible?: boolean
   /** On a collapsible Column Group: it starts collapsed. */
   initiallyCollapsed?: boolean
