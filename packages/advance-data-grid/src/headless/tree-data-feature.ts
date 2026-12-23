@@ -15,10 +15,12 @@ import {
   type TableFeatures,
 } from "@tanstack/react-table"
 
+import { getDefaultToggleColumn } from "@/headless/toggle-column"
+
 export interface TableOptions_TreeData<TData extends RowData> {
   /** Tree Data from a parent path: each row's path from the root, ending with its own key. */
   getDataPath?: (row: TData) => ReadonlyArray<string>
-  /** The column that shows the tree; the first leaf column when omitted. */
+  /** The column that shows the tree; the first visible data column that isn't grouped when omitted. */
   treeColumnId?: string
 }
 
@@ -82,7 +84,9 @@ export const treeDataFeature: TableFeature = {
           if (!grid.getIsTreeData()) return false
           const treeColumnId =
             grid.options.treeColumnId ??
-            (grid.getVisibleLeafColumns?.() ?? grid.getAllLeafColumns())[0]?.id
+            getDefaultToggleColumn(
+              grid.getVisibleLeafColumns?.() ?? grid.getAllLeafColumns()
+            )?.id
           return cell.column.id === treeColumnId
         },
       },

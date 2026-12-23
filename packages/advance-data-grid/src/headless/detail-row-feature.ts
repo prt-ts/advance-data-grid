@@ -10,6 +10,8 @@ import {
 } from "@tanstack/react-table"
 import type { ReactNode } from "react"
 
+import { getDefaultToggleColumn } from "@/headless/toggle-column"
+
 export interface DetailRowContext<
   TFeatures extends TableFeatures,
   TData extends RowData,
@@ -25,7 +27,7 @@ export interface TableOptions_DetailRow<
   renderDetailRow?: (context: DetailRowContext<TFeatures, TData>) => ReactNode
   /** Which rows have a Detail Row; every row when omitted. */
   getRowHasDetail?: (row: Row<TFeatures, TData>) => boolean
-  /** The column that shows the expand button; the first visible leaf column when omitted. */
+  /** The column that shows the expand button; the first visible data column that isn't grouped when omitted. */
   detailToggleColumnId?: string
 }
 
@@ -35,7 +37,7 @@ export interface Table_DetailRow {
 }
 
 export interface Row_DetailRow {
-  /** False for pinned rows. */
+  /** False for pinned rows and group rows. */
   getHasDetailRow: () => boolean
   /** True when the row has a Detail Row and is expanded. */
   getIsDetailRowOpen: () => boolean
@@ -84,13 +86,16 @@ type DetailRowTable = Table<TableFeatures, RowData> & {
 }
 type DetailRow = AnyRow & { getIsExpanded: () => boolean }
 type PinnableRow = AnyRow & { getIsPinned?: () => false | "top" | "bottom" }
+type GroupableRow = AnyRow & { getIsGrouped?: () => boolean }
 
-// pinned rows sit outside the scrolled rows, so they have no Detail Row
+// pinned rows sit outside the scrolled rows, so they have no Detail Row;
+// a group row stands for many rows, and expanding it shows those
 const hasDetailRow = (row: AnyRow) => {
   const { options } = row.table as unknown as DetailRowTable
   return Boolean(
     options.renderDetailRow &&
     !(row as PinnableRow).getIsPinned?.() &&
+    !(row as GroupableRow).getIsGrouped?.() &&
     (options.getRowHasDetail?.(row) ?? true)
   )
 }
@@ -133,7 +138,9 @@ export const detailRowFeature: TableFeature = {
           if (!grid.options.renderDetailRow) return false
           const columnId =
             grid.options.detailToggleColumnId ??
-            (grid.getVisibleLeafColumns?.() ?? grid.getAllLeafColumns())[0]?.id
+            getDefaultToggleColumn(
+              grid.getVisibleLeafColumns?.() ?? grid.getAllLeafColumns()
+            )?.id
           return cell.column.id === columnId
         },
       },

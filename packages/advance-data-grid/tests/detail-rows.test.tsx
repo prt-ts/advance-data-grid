@@ -471,3 +471,48 @@ test("pinned rows have no Detail Row", async () => {
       .query()
   ).toBeNull()
 })
+
+test("with drag handles and checkboxes the expand button sits in the first data column", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      data={orders}
+      columns={orderColumns}
+      getRowId={(order) => order.id}
+      renderDetailRow={({ row }) => <p>Lines of {row.original.id}</p>}
+      enableRowDragging
+      enableRowSelection
+      style={box}
+    />
+  )
+  const button = screen.getByRole("button", { name: "Expand" }).first()
+  expect(
+    button
+      .element()
+      .closest('[role="gridcell"]')
+      ?.getAttribute("data-column-id")
+  ).toBe("customer")
+  const handle = document.querySelector(
+    '[data-slot="data-grid-row-drag-handle"]'
+  )!
+  expect(handle.getBoundingClientRect().width).toBeGreaterThan(10)
+})
+
+test("group rows have no Detail Row; the rows in them do", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      data={orders}
+      columns={orderColumns}
+      getRowId={(order) => order.id}
+      renderDetailRow={({ row }) => <p>Lines of {row.original.id}</p>}
+      initialState={{ grouping: ["customer"] }}
+      style={box}
+    />
+  )
+  await screen.getByRole("button", { name: "Expand" }).first().click()
+  expect(screen.getByText(/^Lines of/).query()).toBeNull()
+  const leaf = screen.getByRole("row", { name: /30/ }).last()
+  await leaf.getByRole("button", { name: "Expand" }).click()
+  await expect.element(screen.getByText("Lines of o1")).toBeVisible()
+})

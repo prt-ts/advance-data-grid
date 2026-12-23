@@ -6,6 +6,7 @@ import {
   type DataGridColumnDef,
 } from "@prt-ts/advance-data-grid"
 import { useMemo, useState } from "react"
+import { Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts"
 
 const months = ["January", "February", "March", "April", "May", "June"]
 const people = ["Ana", "Bram", "Chidi", "Dara", "Elif", "Femi", "Gita", "Hugo"]
@@ -117,6 +118,134 @@ const columns: DataGridColumnDef<Seller>[] = [
   },
 ]
 
+interface MonthSales {
+  month: string
+  sales: number
+  share: number
+  fill: string
+}
+
+// One color per month, told apart with color blindness too, in light and dark.
+const monthColors =
+  "[--month-1:#257de0] [--month-2:#f47230] [--month-3:#00b894] [--month-4:#f2a600] [--month-5:#ee7fac] [--month-6:#008a17] dark:[--month-1:#338ced] dark:[--month-2:#e76624] dark:[--month-3:#00a888] dark:[--month-4:#d28e05] dark:[--month-5:#e24d8b] dark:[--month-6:#0aac23]"
+
+const currency = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+})
+const percent = new Intl.NumberFormat("en-US", {
+  style: "percent",
+  maximumFractionDigits: 1,
+})
+
+const monthColumns: DataGridColumnDef<MonthSales>[] = [
+  {
+    accessorKey: "month",
+    header: "Month",
+    size: 160,
+    // the dot makes the table the pie's legend
+    cell: ({ row }) => (
+      <span className="flex items-center gap-2">
+        <span
+          aria-hidden
+          className="size-2.5 rounded-full"
+          style={{ background: row.original.fill }}
+        />
+        {row.original.month}
+      </span>
+    ),
+  },
+  { accessorKey: "sales", header: "Sales", dataType: "currency", size: 160 },
+  {
+    accessorKey: "share",
+    header: "Share of total",
+    dataType: "percent",
+    size: 160,
+  },
+]
+
+function SellerDetail({ seller }: { seller: Seller }) {
+  const rows = useMemo(
+    () =>
+      months.map((month, index): MonthSales => {
+        const sales = seller.monthly[index] ?? 0
+        return {
+          month,
+          sales,
+          share: sales / total(seller),
+          fill: `var(--month-${index + 1})`,
+        }
+      }),
+    [seller]
+  )
+  return (
+    <div className={`flex flex-wrap items-center gap-6 ${monthColors}`}>
+      <DataGrid
+        aria-label={`Monthly sales of ${seller.name}`}
+        data={rows}
+        columns={monthColumns}
+        getRowId={(row) => row.month}
+        className="min-w-96 flex-1"
+        style={{ height: 40 + rows.length * 36 + 2 }}
+      />
+      <MonthPie seller={seller} rows={rows} />
+    </div>
+  )
+}
+
+function MonthPie({ seller, rows }: { seller: Seller; rows: MonthSales[] }) {
+  return (
+    <figure
+      aria-label={`Share of ${seller.name}'s sales per month`}
+      className="h-64 w-80 flex-none text-xs"
+    >
+      <ResponsiveContainer>
+        <PieChart accessibilityLayer={false}>
+          <Pie
+            data={rows}
+            dataKey="sales"
+            nameKey="month"
+            startAngle={90}
+            endAngle={-270}
+            outerRadius={90}
+            stroke="var(--background)"
+            strokeWidth={2}
+            isAnimationActive={false}
+            labelLine={false}
+            label={({ x, y, textAnchor, index }) => (
+              <text
+                x={x}
+                y={y}
+                textAnchor={textAnchor}
+                dominantBaseline="central"
+                fill="var(--foreground)"
+              >
+                {rows[index ?? 0]?.month.slice(0, 3)}
+              </text>
+            )}
+          />
+          <Tooltip
+            content={({ active, payload }) => {
+              const month = payload?.[0]?.payload as MonthSales | undefined
+              if (!active || !month) return null
+              return (
+                <div className="rounded-lg border bg-popover px-2.5 py-1.5 text-popover-foreground shadow-md">
+                  <p className="font-medium">{month.month}</p>
+                  <p className="text-muted-foreground tabular-nums">
+                    {currency.format(month.sales)} (
+                    {percent.format(month.share)})
+                  </p>
+                </div>
+              )
+            }}
+          />
+        </PieChart>
+      </ResponsiveContainer>
+    </figure>
+  )
+}
+
 export function FullLayoutExample() {
   const sellers = useMemo(() => makeSellers(1_000), [])
   const [rows, setRows] = useState(sellers)
@@ -130,6 +259,9 @@ export function FullLayoutExample() {
       enableRowSelection
       enableRowDragging
       onRowMove={(move) => setRows((old) => applyRowMove(old, move))}
+      // keeps Detail Rows open when a drag replaces the rows
+      autoResetExpanded={false}
+      renderDetailRow={({ row }) => <SellerDetail seller={row.original} />}
       groupPanel
       quickSearch
       advancedFilter
