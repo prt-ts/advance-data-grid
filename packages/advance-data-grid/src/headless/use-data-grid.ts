@@ -40,9 +40,17 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
       manualSorting: server,
       manualFiltering: server,
       manualGrouping: server,
+      manualPagination: server,
       ...options,
       data: options.data ?? noRows,
-      initialState: { ...options.initialState, ...layoutState, ...saved },
+      initialState: {
+        ...(options.serverPaging && {
+          pagination: { pageIndex: 0, pageSize: 100 },
+        }),
+        ...options.initialState,
+        ...layoutState,
+        ...saved,
+      },
       features: dataGridFeatures,
     },
     selector
@@ -52,6 +60,14 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
     grid.getServerRowsVersion,
     grid.getServerRowsVersion
   )
+  useEffect(() => {
+    // after a new sort or filter, `pagination` follows the page shown
+    if (!grid.getIsServerPaging()) return
+    const pageIndex = grid.getServerPageIndex()
+    if (grid.atoms.pagination.get().pageIndex !== pageIndex) {
+      grid.setPageIndex(pageIndex)
+    }
+  })
   useEffect(() => {
     if (!detailRowState || slot === undefined) return
     return () => detailRowState.set(slot, grid.store.state)

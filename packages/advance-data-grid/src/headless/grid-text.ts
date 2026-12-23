@@ -90,6 +90,23 @@ export const defaultDataGridText = {
   clearFilters: "Clear filters",
   rowsLoadFailed: "Couldn't load these rows",
   retryLoadingRows: "Retry",
+  paginationLabel: "Pagination",
+  paginationPageSize: "Rows per page",
+  paginationFirstPage: "First page",
+  paginationPreviousPage: "Previous page",
+  paginationNextPage: "Next page",
+  paginationLastPage: "Last page",
+  paginationPage: ({ page }: { page: string }) => `Page ${page}`,
+  paginationRange: ({
+    first,
+    last,
+    count,
+  }: {
+    first: string
+    last: string
+    count?: string
+  }) =>
+    count === undefined ? `${first}–${last}` : `${first}–${last} of ${count}`,
   expandRow: "Expand",
   collapseRow: "Collapse",
   csvExport: "Export",

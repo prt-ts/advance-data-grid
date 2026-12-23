@@ -126,6 +126,7 @@ export {
   type Table_ServerRowModel,
   type TableOptions_ServerRowModel,
 } from "@/headless/server-row-model-feature"
+export { serverPagingFeature } from "@/headless/server-paging-feature"
 export {
   createInMemoryDataSource,
   type InMemoryDataSourceOptions,
@@ -175,6 +176,7 @@ export {
   type ColumnSort,
   type ColumnVisibilityState,
   type ExpandedState,
+  type PaginationState,
   type RowSelectionState,
   type SortingState,
   type Updater,

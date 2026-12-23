@@ -22,6 +22,7 @@ import { DataGridGroupPanel } from "@/components/data-grid/data-grid-group-panel
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
 import { DataGridQuickSearch } from "@/components/data-grid/data-grid-quick-search"
 import { DataGridStatusBar } from "@/components/data-grid/data-grid-status-bar"
+import { DataGridPagination } from "@/components/data-grid/data-grid-pagination"
 import {
   createRowDragColumn,
   rowDragColumnId,
@@ -65,6 +66,8 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     groupPanel?: boolean
     /** Shows count, sum, average, min and max of the selected cells below the grid. */
     statusBar?: boolean
+    /** Rows-per-page choices of the page controls shown with `serverPaging`. */
+    pageSizeOptions?: number[]
   }
 
 export function DataGrid<TData extends RowData>({
@@ -83,6 +86,7 @@ export function DataGrid<TData extends RowData>({
   columnMenu,
   groupPanel,
   statusBar,
+  pageSizeOptions,
   ...options
 }: DataGridProps<TData>) {
   const { columns, enableRowSelection, enableRowDragging } = options
@@ -121,7 +125,10 @@ export function DataGrid<TData extends RowData>({
       <DataGridBody<TData> emptyState={emptyState} />
     </DataGridRoot>
   )
-  if (!csvExport && !excelExport && !quickSearch && !statusBar) return root
+  const paging = grid.getIsServerPaging()
+  if (!csvExport && !excelExport && !quickSearch && !statusBar && !paging) {
+    return root
+  }
   return (
     <>
       {csvExport || excelExport || quickSearch ? (
@@ -139,6 +146,9 @@ export function DataGrid<TData extends RowData>({
       ) : null}
       {root}
       {statusBar ? <DataGridStatusBar grid={grid} /> : null}
+      {paging ? (
+        <DataGridPagination grid={grid} pageSizeOptions={pageSizeOptions} />
+      ) : null}
     </>
   )
 }

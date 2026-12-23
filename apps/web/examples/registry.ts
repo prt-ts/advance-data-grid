@@ -241,6 +241,13 @@ export const examples: readonly Example[] = [
       "Rows load in blocks from a Data Source as you scroll, with the sort, filters and Quick Search sent along. Make the server slow or flaky to see the Loading Skeleton and retry.",
   },
   {
+    slug: "server-paging",
+    group: "Server data",
+    title: "Server paging",
+    description:
+      "Pages with numbers instead of endless scrolling: the Data Source gets one page at a time. Paging state is controlled from outside, and a new sort or filter goes back to the first page.",
+  },
+  {
     slug: "editing",
     group: "Editing",
     title: "Editing",
