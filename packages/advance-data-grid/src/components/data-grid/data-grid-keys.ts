@@ -42,6 +42,7 @@ export type GridKeyAction =
   | { kind: "fill"; direction: FillDirection }
   | { kind: "history"; action: EditHistoryAction }
   | { kind: "extendRange"; move: FocusMove }
+  | { kind: "selectColumns" }
   | { kind: "edit"; startKey: string }
   | { kind: "move"; move: FocusMove }
 
@@ -51,6 +52,13 @@ const isCellMenuKey = (event: GridKey) =>
 
 const isExpanderCell = (cell: GridFocusPosition["cell"]) =>
   cell.getIsTreeCell() || cell.getIsDetailToggleCell()
+
+export const isSelectColumnKey = (event: GridKey) =>
+  event.key === " " &&
+  event.ctrlKey &&
+  !event.metaKey &&
+  !event.shiftKey &&
+  !event.altKey
 
 // Enter and F2 edit the value; a printable character replaces it. `undefined`: the key doesn't start an edit.
 function editStartKey(event: GridKey) {
@@ -89,6 +97,9 @@ export function getGridKeyAction(
   { position, onCell, canOpenCellMenu }: GridKeyContext
 ): GridKeyAction | undefined {
   const cell = onCell ? position?.cell : undefined
+  if (isSelectColumnKey(event) && position?.cell.column.getCanSelect()) {
+    return { kind: "selectColumns" }
+  }
   if (cell && event.key === " ") {
     const action = spaceAction(cell, event)
     if (action) return action

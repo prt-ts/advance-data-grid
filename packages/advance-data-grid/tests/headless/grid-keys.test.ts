@@ -107,3 +107,10 @@ test("the menu key and Shift+F10 open the cell menu", () => {
     kind: "openCellMenu",
   })
 })
+
+test("Ctrl+Space selects the column, before Space toggles anything", () => {
+  const { press } = setup()
+  expect(press("done", " ", { ctrlKey: true })).toEqual({
+    kind: "selectColumns",
+  })
+})

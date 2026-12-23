@@ -71,6 +71,19 @@ export class GridFocus extends ChangeEmitter {
     this.notify()
   }
 
+  // Columns were selected from a header: the Focused Cell, now in one of them, takes the keys.
+  focusCells(columnIds: string[]) {
+    this.active = true
+    this.holdFocus()
+    // when the tab stop moves there, its cell takes focus by itself
+    const tabStop = this.root?.querySelector<HTMLElement>(
+      '[role="gridcell"][tabindex="0"]'
+    )
+    if (tabStop && columnIds.includes(tabStop.dataset.columnId ?? "")) {
+      tabStop.focus({ preventScroll: true })
+    }
+  }
+
   // The focused cell is leaving the page: keep keyboard input in the Grid.
   holdFocus() {
     if (!this.root) return

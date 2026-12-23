@@ -94,6 +94,7 @@ test("the ⋮ button opens the column menu without sorting, and its items sort",
     "Unpin",
     "Auto-size this column",
     "Auto-size all columns",
+    "Select column",
     "Group by this column",
     "Hide column",
   ])
@@ -360,6 +361,7 @@ test("consumers add, remove and reorder menu items", async () => {
     "Highlight",
     "Hide column",
     "Group by this column",
+    "Select column",
     "Auto-size this column",
     "Clear sort",
     "Add to sort",
@@ -670,6 +672,7 @@ test("the menu's labels come from the text table", async () => {
     "Unpin",
     "Auto-size this column",
     "Auto-size all columns",
+    "Select column",
     "Group by this column",
     "Spalte ausblenden",
   ])

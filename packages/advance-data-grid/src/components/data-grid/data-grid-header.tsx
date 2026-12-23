@@ -7,17 +7,27 @@ import {
   useSortable,
 } from "@dnd-kit/sortable"
 import { flexRender, type RowData } from "@tanstack/react-table"
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from "lucide-react"
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react"
 import {
   use,
   useId,
   useMemo,
+  useRef,
+  useSyncExternalStore,
   type ComponentProps,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
 } from "react"
 
 import type { GridColumn, GridHeader } from "@/headless/features"
+import type { ColumnSelectMode } from "@/headless/cell-range-feature"
 import { getColumnDropUnit } from "@/headless/column-reordering-feature"
 import {
   cellPaddingInline,
@@ -53,6 +63,10 @@ import {
 } from "@/components/data-grid/data-grid-column-menu"
 import { useColumnMenuController } from "@/components/data-grid/data-grid-column-menu-controller"
 import { useColumnGlide } from "@/components/data-grid/data-grid-motion"
+import { isCellControl } from "@/components/data-grid/data-grid-cell-range"
+import { FocusContext } from "@/components/data-grid/data-grid-focus"
+import { isSelectColumnKey } from "@/components/data-grid/data-grid-keys"
+import { sharedSubscribe } from "@/lib/shared-subscribe"
 import { cn } from "@/lib/utils"
 
 export interface DataGridHeaderProps<
@@ -211,6 +225,9 @@ function ColumnGroupHeaderCell<TData extends RowData>({
   className,
   style,
   children,
+  onKeyDown,
+  onMouseDown,
+  onClick,
   ...props
 }: DataGridHeaderCellProps<TData>) {
   const columnIndex = useColumnIndex("DataGridHeaderCell")
@@ -243,6 +260,7 @@ function ColumnGroupHeaderCell<TData extends RowData>({
       } satisfies ColumnDragData,
       disabled: { draggable: !canReorder, droppable: true },
     })
+  const selection = useHeaderSelection(column as unknown as GridColumn<RowData>)
 
   return (
     <div
@@ -255,6 +273,7 @@ function ColumnGroupHeaderCell<TData extends RowData>({
       aria-colindex={columnIndex + 1}
       aria-colspan={header.colSpan}
       aria-labelledby={children ? undefined : labelId}
+      aria-selected={selection.selected || undefined}
       tabIndex={-1}
       data-slot="data-grid-header-cell"
       data-column-group=""
@@ -266,6 +285,7 @@ function ColumnGroupHeaderCell<TData extends RowData>({
         "flex items-center overflow-hidden border-e border-border focus:outline-2 focus:-outline-offset-2 focus:outline-primary",
         (isDragging || dragged) && "opacity-50",
         pinned && "bg-muted",
+        selection.className,
         pinnedEdgeClass,
         className
       )}
@@ -280,6 +300,19 @@ function ColumnGroupHeaderCell<TData extends RowData>({
         ...style,
       }}
       {...(canReorder ? listeners : undefined)}
+      onKeyDown={(event) => {
+        onKeyDown?.(event)
+        if (selection.handleKeyDown(event)) return
+        if (canReorder) listeners?.onKeyDown?.(event)
+      }}
+      onMouseDown={(event) => {
+        onMouseDown?.(event)
+        selection.handleMouseDown(event)
+      }}
+      onClick={(event) => {
+        onClick?.(event)
+        selection.handleClick(event)
+      }}
       {...props}
     >
       {children ?? (
@@ -323,6 +356,8 @@ function LeafHeaderCell<TData extends RowData>({
   children,
   onKeyDown,
   onContextMenu,
+  onMouseDown,
+  onClick,
   ...props
 }: DataGridHeaderCellProps<TData>) {
   const labelId = useId()
@@ -363,6 +398,15 @@ function LeafHeaderCell<TData extends RowData>({
       disabled: { draggable: !canDrag, droppable: !canReorder || !accepts },
     })
 
+  const selection = useHeaderSelection(column as unknown as GridColumn<RowData>)
+  const { clickSelects } = selection
+  const sortIndicator = sorted ? (
+    <SortIndicator
+      direction={sorted}
+      index={sortCount > 1 ? column.getSortIndex() + 1 : undefined}
+    />
+  ) : null
+
   const ownContent = children === undefined && !header.isPlaceholder
   const hasFilter = ownContent && column.getHasFilterUI()
   return (
@@ -389,6 +433,7 @@ function LeafHeaderCell<TData extends RowData>({
               .sortOrder({ index: column.getSortIndex() + 1, count: sortCount })
           : undefined
       }
+      aria-selected={selection.selected || undefined}
       tabIndex={-1}
       data-slot="data-grid-header-cell"
       data-column-id={column.id}
@@ -402,6 +447,7 @@ function LeafHeaderCell<TData extends RowData>({
         align === "end" && "justify-end text-end",
         (isDragging || dragged) && "opacity-50",
         (pinned || rowSpan > 1) && "bg-muted",
+        selection.className,
         pinnedEdgeClass,
         className
       )}
@@ -424,6 +470,7 @@ function LeafHeaderCell<TData extends RowData>({
       {...(canDrag ? listeners : undefined)}
       onKeyDown={(event) => {
         onKeyDown?.(event)
+        if (selection.handleKeyDown(event)) return
         if (menuTrigger === "none" || !isColumnMenuKey(event, hasFilter)) {
           if (canDrag) listeners?.onKeyDown?.(event)
           return
@@ -442,11 +489,19 @@ function LeafHeaderCell<TData extends RowData>({
         const { left } = event.currentTarget.getBoundingClientRect()
         columnMenu.open(column.id, { offsetX: event.clientX - left })
       }}
+      onMouseDown={(event) => {
+        onMouseDown?.(event)
+        selection.handleMouseDown(event)
+      }}
+      onClick={(event) => {
+        onClick?.(event)
+        selection.handleClick(event)
+      }}
       {...props}
     >
       <span id={labelId} style={{ display: "contents" }}>
         {children ??
-          (column.getCanSort() ? (
+          (column.getCanSort() && !clickSelects ? (
             <button
               type="button"
               tabIndex={-1}
@@ -464,30 +519,30 @@ function LeafHeaderCell<TData extends RowData>({
               }}
             >
               <span className="truncate">{label}</span>
-              {sorted ? (
-                <span
-                  aria-hidden
-                  data-slot="data-grid-sort-indicator"
-                  data-direction={sorted}
-                  className="flex flex-none items-center text-muted-foreground"
-                >
-                  {sorted === "asc" ? (
-                    <ArrowUp className="size-3.5" />
-                  ) : (
-                    <ArrowDown className="size-3.5" />
-                  )}
-                  {sortCount > 1 ? (
-                    <span className="text-xs tabular-nums">
-                      {column.getSortIndex() + 1}
-                    </span>
-                  ) : null}
-                </span>
-              ) : null}
+              {sortIndicator}
             </button>
           ) : (
             <span className="min-w-0 flex-1 truncate">{label}</span>
           ))}
       </span>
+      {ownContent && clickSelects && column.getCanSort() ? (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label={grid.getText().sortColumn}
+          data-slot="data-grid-sort-button"
+          className={cn(
+            "h-6 min-w-6 flex-none cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring",
+            // takes no room from the label until it is wanted
+            sorted
+              ? "flex"
+              : "hidden group-focus-within/header:flex group-hover/header:flex pointer-coarse:flex"
+          )}
+          onClick={column.getToggleSortingHandler()}
+        >
+          {sortIndicator ?? <ArrowUpDown aria-hidden className="size-3.5" />}
+        </button>
+      ) : null}
       {hasFilter ? <DataGridHeaderFilter header={header} /> : null}
       {menuTrigger === "both" || menuTrigger === "button" ? (
         <DataGridColumnMenuButton header={header} />
@@ -496,6 +551,89 @@ function LeafHeaderCell<TData extends RowData>({
       <DataGridColumnResizeHandle header={header} />
     </div>
   )
+}
+
+function SortIndicator({
+  direction,
+  index,
+}: {
+  direction: "asc" | "desc"
+  index: number | undefined
+}) {
+  const Arrow = direction === "asc" ? ArrowUp : ArrowDown
+  return (
+    <span
+      aria-hidden
+      data-slot="data-grid-sort-indicator"
+      data-direction={direction}
+      className="flex flex-none items-center text-muted-foreground"
+    >
+      <Arrow className="size-3.5" />
+      {index === undefined ? null : (
+        <span className="text-xs tabular-nums">{index}</span>
+      )}
+    </span>
+  )
+}
+
+// The header's buttons and resize handle keep their own presses.
+const isHeaderControl = ({ target, currentTarget }: MouseEvent) =>
+  isCellControl(target as Element, currentTarget) ||
+  !!(target as Element).closest('[data-slot="data-grid-column-resize-handle"]')
+
+/** Selecting a header's column, or a Column Group's columns, by click and by key. */
+function useHeaderSelection(column: GridColumn<RowData>) {
+  const grid = useGridContext("DataGridHeaderCell")
+  const focus = use(FocusContext)
+  const pressed = useRef(false)
+  const isSelected = () => column.getIsSelected()
+  const selected = useSyncExternalStore(
+    sharedSubscribe(grid.atoms, "cellSelection"),
+    isSelected,
+    isSelected
+  )
+  const clickSelects =
+    grid.options.enableColumnSelection === true && column.getCanSelect()
+  const select = (mode: ColumnSelectMode) => {
+    // selecting the only selected column again unselects it
+    if (mode === "replace" && column.getIsOnlySelected()) column.unselect()
+    else column.select(mode)
+    focus?.focusCells(column.getLeafColumns().map((leaf) => leaf.id))
+  }
+  return {
+    selected,
+    clickSelects,
+    className: cn(
+      // a layer over the background, which pinned headers need opaque
+      selected &&
+        "bg-linear-to-r from-primary/15 to-primary/15 text-foreground",
+      clickSelects && "cursor-pointer select-none"
+    ),
+    /** Returns whether the key was used up. */
+    handleKeyDown: (event: KeyboardEvent) => {
+      if (event.target !== event.currentTarget) return false
+      if (!isSelectColumnKey(event) || !column.getCanSelect()) return false
+      event.preventDefault()
+      event.stopPropagation()
+      select("replace")
+      return true
+    },
+    handleMouseDown: (event: MouseEvent) => {
+      pressed.current = !isHeaderControl(event)
+    },
+    handleClick: (event: MouseEvent) => {
+      // a resize that ends over the header clicks it too
+      if (!clickSelects || !pressed.current || event.defaultPrevented) return
+      if (isHeaderControl(event)) return
+      select(
+        event.shiftKey
+          ? "extend"
+          : event.ctrlKey || event.metaKey
+            ? "toggle"
+            : "replace"
+      )
+    },
+  }
 }
 
 function DropIndicator({ position }: { position: "before" | "after" }) {

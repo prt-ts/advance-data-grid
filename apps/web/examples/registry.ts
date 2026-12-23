@@ -120,7 +120,7 @@ export const examples: readonly Example[] = [
     group: "Selection and ranges",
     title: "Cell Ranges",
     description:
-      "Drag, Shift-click or Shift+arrows to select a Cell Range, Ctrl/Cmd to add more. The status bar sums up the selected cells; the ranges are held outside the Grid.",
+      "Drag, Shift-click or Shift+arrows to select a Cell Range, Ctrl/Cmd to add more, or Ctrl+Space for a whole column. The status bar sums up the selected cells; the ranges are held outside the Grid.",
   },
   {
     slug: "row-selection",

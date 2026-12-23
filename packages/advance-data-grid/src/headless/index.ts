@@ -313,6 +313,9 @@ export {
 export {
   cellRangeFeature,
   type CellRangeSummary,
+  type Column_CellRange,
+  type ColumnSelectMode,
+  type TableOptions_CellRange,
   type Table_CellRange,
 } from "@/headless/cell-range-feature"
 export {

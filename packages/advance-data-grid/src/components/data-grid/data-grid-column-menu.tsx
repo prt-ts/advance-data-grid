@@ -9,6 +9,7 @@ import {
   ChartColumn,
   ClipboardCopy,
   ClipboardPaste,
+  Columns3,
   Copy,
   EllipsisVertical,
   FileSpreadsheet,
@@ -25,6 +26,7 @@ import {
 } from "lucide-react"
 import {
   Fragment,
+  use,
   useLayoutEffect,
   useRef,
   useSyncExternalStore,
@@ -42,6 +44,7 @@ import {
   useColumnMenuController,
   useColumnMenuOpen,
 } from "@/components/data-grid/data-grid-column-menu-controller"
+import { FocusContext } from "@/components/data-grid/data-grid-focus"
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -76,6 +79,7 @@ const builtInIcons: Record<string, ReactNode> = {
   unpin: <PinOff />,
   autoSize: <MoveHorizontal />,
   autoSizeAll: <UnfoldHorizontal />,
+  selectColumn: <Columns3 />,
   groupBy: <ListTree />,
   hide: <EyeOff />,
   copy: <Copy />,
@@ -104,6 +108,8 @@ export function DataGridColumnMenu<TData extends RowData = RowData>({
   )
   const column = state ? grid.getColumn(state.columnId) : undefined
   const popupRef = useRef<HTMLDivElement>(null)
+  const focus = use(FocusContext)
+  const focusInCells = useRef(false)
 
   useLayoutEffect(() => {
     // A header that leaves the column window takes its menu with it.
@@ -117,7 +123,18 @@ export function DataGridColumnMenu<TData extends RowData = RowData>({
   const element = controller.gridRef.current
   const context: DataGridColumnMenuContext<TData> = {
     column: column as unknown as GridColumn<TData>,
-    items: column.getColumnMenuItems(element),
+    items: column.getColumnMenuItems(element).map((item) =>
+      item.id === "selectColumn"
+        ? {
+            ...item,
+            onSelect: () => {
+              item.onSelect?.()
+              focus?.focusCells([column.id])
+              focusInCells.current = true
+            },
+          }
+        : item
+    ),
     close,
   }
   const { columnId, offsetX } = state
@@ -152,6 +169,11 @@ export function DataGridColumnMenu<TData extends RowData = RowData>({
         data-column-menu-for={columnId}
         aria-label={headerText(column)}
         className="w-max min-w-44"
+        finalFocus={() => {
+          const restore = !focusInCells.current
+          focusInCells.current = false
+          return restore
+        }}
         side="bottom"
         align={offsetX === undefined ? "end" : "start"}
         sideOffset={offsetX === undefined ? 2 : 0}

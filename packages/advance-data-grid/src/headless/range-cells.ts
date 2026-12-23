@@ -1,6 +1,7 @@
 import type {
   Cell,
   CellSelectionBounds,
+  CellSelectionRange,
   CellSelectionState,
   Column,
   Row,
@@ -68,13 +69,44 @@ export function getRangeCells(anyTable: unknown): RangeCells {
 
 type BoundsTable = Parameters<typeof table_getCellSelectionBounds>[0]
 
+/** Whether the range covers its columns' full height: until its free corner leaves the anchor's row. */
+export const isWholeColumns = (range: CellSelectionRange) =>
+  !!range.wholeColumns && range.anchorRowId === range.focusRowId
+
+/** Indexes of the first and last loaded row; `undefined` when none is. */
+export function getLoadedRowSpan(rows: AnyRow[]) {
+  let first = 0
+  let last = rows.length - 1
+  while (first <= last && rows[first] === undefined) first++
+  while (last >= first && rows[last] === undefined) last--
+  return first <= last ? { first, last } : undefined
+}
+
+// the bounds are worked out from row ids, so whole columns run from the first to the last loaded row
+function resolveWholeColumns(ranges: CellSelectionState, rows: AnyRow[]) {
+  if (!ranges.some(isWholeColumns)) return ranges
+  const loaded = getLoadedRowSpan(rows)
+  if (!loaded) return ranges.filter((range) => !isWholeColumns(range))
+  const first = rows[loaded.first]!
+  const last = rows[loaded.last]!
+  return ranges.map((range) =>
+    isWholeColumns(range)
+      ? { ...range, anchorRowId: first.id, focusRowId: last.id }
+      : range
+  )
+}
+
 /** The bounds of the given Cell Ranges instead of the Grid's own selection. */
 export function getBoundsOf(
   anyTable: unknown,
   cellSelection: CellSelectionState
 ): CellSelectionBounds[] {
-  const table = anyTable as { atoms: object }
-  const atoms = { ...table.atoms, cellSelection: { get: () => cellSelection } }
+  const table = anyTable as RangeCellsTable & { atoms: object }
+  const ranges = resolveWholeColumns(
+    cellSelection,
+    table.getRowsInDisplayOrder()
+  )
+  const atoms = { ...table.atoms, cellSelection: { get: () => ranges } }
   return table_getCellSelectionBounds(
     Object.create(table, { atoms: { value: atoms } }) as BoundsTable
   )

@@ -75,7 +75,7 @@ The one cell that takes keyboard input and is in the tab order. Keys move it, an
 _Avoid_: Active cell, current cell, cursor
 
 **Cell Range**:
-A rectangular block of cells selected together. It is the unit for copying, pasting, filling and charting.
+A rectangular block of cells selected together. It is the unit for copying, pasting, filling and charting. One made by selecting whole columns stays their full height as rows are sorted, filtered or loaded.
 _Avoid_: Selection, block, area
 
 **Fill Handle**:

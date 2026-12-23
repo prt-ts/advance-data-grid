@@ -198,6 +198,16 @@ function builtInItems({ column: anyColumn, element }: ColumnMenuContext) {
       onSelect: () => element && fitColumnsToContent(element, resizable),
     })
   }
+  // cellRangeFeature may be left out
+  if (column.getCanSelect?.()) {
+    const selected = column.getIsSelected()
+    items.push({
+      id: "selectColumn",
+      label: selected ? text.columnMenuUnselect : text.columnMenuSelect,
+      group: "select",
+      onSelect: () => (selected ? column.unselect() : column.select()),
+    })
+  }
   if (column.getCanGroup?.()) {
     const grouped = column.getIsGrouped?.() ?? false
     items.push({

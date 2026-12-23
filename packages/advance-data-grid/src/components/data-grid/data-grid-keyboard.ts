@@ -90,6 +90,8 @@ function runAction(
     case "extendRange":
       focus.extendRange(action.move)
       return true
+    case "selectColumns":
+      return grid.toggleCellRangeColumns()
     case "move":
       return focus.move(action.move)
   }

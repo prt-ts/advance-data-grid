@@ -29,11 +29,16 @@ const keys = [
   ["Shift+click / Shift+arrows", "extend the range from the Focused Cell"],
   ["Ctrl/Cmd+click or drag", "add another Cell Range"],
   ["Shift+Ctrl+arrows", "extend to the edge of the filled cells"],
+  [
+    "Ctrl+Space",
+    "select or unselect the whole column; also in the column menu",
+  ],
 ] as const
 
 export function CellRangesExample() {
   const rows = useMemo(() => makeSampleRows(100_000), [])
   const [cellSelection, setCellSelection] = useState<CellSelectionState>([])
+  const [headerSelects, setHeaderSelects] = useState(false)
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
@@ -68,6 +73,14 @@ export function CellRangesExample() {
         >
           Clear
         </Button>
+        <Button
+          variant={headerSelects ? "default" : "outline"}
+          size="sm"
+          aria-pressed={headerSelects}
+          onClick={() => setHeaderSelects(!headerSelects)}
+        >
+          Header click selects the column
+        </Button>
         <span className="text-muted-foreground">
           {cellSelection.length} Cell Range
           {cellSelection.length === 1 ? "" : "s"} in state
@@ -82,6 +95,7 @@ export function CellRangesExample() {
           initialState={{ columnPinning: { start: ["id"], end: [] } }}
           state={{ cellSelection }}
           onCellSelectionChange={setCellSelection}
+          enableColumnSelection={headerSelects}
           statusBar
           className="min-h-80 flex-1"
         />
