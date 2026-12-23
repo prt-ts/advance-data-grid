@@ -73,6 +73,19 @@ function isCellKeyTarget(target: HTMLElement) {
 const isExpanderCell = (cell: AnyPosition["cell"]) =>
   cell.getIsTreeCell() || cell.getIsDetailToggleCell()
 
+// Enter and F2 edit the value; a printable character replaces it. `undefined`: the key doesn't start an edit.
+function editStartKey(event: KeyboardEvent<HTMLDivElement>) {
+  if (event.altKey || event.ctrlKey || event.metaKey) return undefined
+  if (event.nativeEvent.isComposing) return undefined
+  if (event.key === "Enter" || event.key === "F2") {
+    return event.shiftKey ? undefined : ""
+  }
+  if (event.key.length !== 1) return undefined
+  // Shift+Space belongs to Cell Ranges.
+  if (event.key === " " && event.shiftKey) return undefined
+  return event.key
+}
+
 export function DataGridRoot<TData extends RowData>({
   grid,
   rowHeight,
@@ -97,13 +110,23 @@ export function DataGridRoot<TData extends RowData>({
   const dndId = useId()
   const [columnMenu] = useState(() => new ColumnMenuController(scrollRef))
   const [draggedRowId, setDraggedRowId] = useState<string | null>(null)
+  const editingAtom = (grid as unknown as AnyDataGrid).atoms.editingCell
+  const editingCell = useSyncExternalStore(
+    (listener) => {
+      const subscription = editingAtom.subscribe(() => listener())
+      return () => subscription.unsubscribe()
+    },
+    () => editingAtom.get(),
+    () => editingAtom.get()
+  )
   const layout = useDataGridVirtualizer(grid, {
     getScrollElement: () => scrollRef.current,
     rowHeight,
     estimatedRowHeight,
     estimatedDetailRowHeight,
     headerHeight,
-    keepRowId: draggedRowId,
+    // the editing row stays rendered so its Cell Editor survives scrolling
+    keepRowId: draggedRowId ?? editingCell?.rowId,
   })
 
   const emptyReason = grid.getEmptyReason()
@@ -314,6 +337,16 @@ export function DataGridRoot<TData extends RowData>({
   const focusCellElement = () =>
     scrollRef.current?.querySelector('[role="gridcell"][tabindex="0"]')
 
+  useLayoutEffect(() => {
+    focus.setNavigator((move) => {
+      const next = anyGrid.moveFocus(move, { pageSize: pageSize() }) as
+        AnyPosition | undefined
+      if (!next) return
+      focus.setActive(true)
+      scrollIntoView(next)
+    })
+  })
+
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(event)
     if (event.defaultPrevented) return
@@ -364,6 +397,16 @@ export function DataGridRoot<TData extends RowData>({
         focusedRow.toggleExpanded()
         return
       }
+    }
+    const startKey = editStartKey(event)
+    if (
+      startKey !== undefined &&
+      position &&
+      target === focusCellElement() &&
+      position.cell.startEditing(startKey ? { startKey } : undefined)
+    ) {
+      event.preventDefault()
+      return
     }
     const move = anyGrid.getFocusMoveForKey(event)
     if (!move) return

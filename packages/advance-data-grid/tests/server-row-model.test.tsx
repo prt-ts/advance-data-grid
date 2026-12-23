@@ -1,6 +1,13 @@
-import { DataGrid, type DataGridColumnDef } from "@prt-ts/advance-data-grid"
+import {
+  DataGrid,
+  DataGridBody,
+  DataGridHeader,
+  DataGridRoot,
+  type DataGridColumnDef,
+} from "@prt-ts/advance-data-grid"
 import {
   createInMemoryDataSource,
+  useDataGrid,
   type DataGridDataSource,
   type DataGridRowsRequest,
 } from "@prt-ts/advance-data-grid/headless"
@@ -413,4 +420,50 @@ test("a Set Filter on a server grid lists the loaded values and sends its model"
   await expect
     .poll(() => requests.at(-1)?.columnFilters)
     .toEqual([{ id: "product", value: { kind: "set", values: [] } }])
+})
+
+test("editing a row that isn't loaded does nothing, and an edit survives its row being dropped from the cache", async () => {
+  const { dataSource, pending } = controlled(createInMemoryDataSource(orders))
+  let grid!: ReturnType<typeof useDataGrid<Order>>
+  function Host() {
+    grid = useDataGrid({
+      columns: columns.map((column) => ({ ...column, editable: true })),
+      dataSource,
+      serverBlockSize: 50,
+      getRowId: (order) => order.id,
+    })
+    return (
+      <DataGridRoot
+        grid={grid}
+        aria-label="Orders"
+        style={{ height: 300, width: 500 }}
+      >
+        <DataGridHeader />
+        <DataGridBody />
+      </DataGridRoot>
+    )
+  }
+  const screen = await render(<Host />)
+  await expect.poll(() => pending.length).toBe(1)
+  expect(grid.startEditing("o1", "product")).toBe(false)
+  await pending[0]!.release()
+  const element = screen.getByRole("grid", { name: "Orders" })
+  const product1 = element.getByRole("gridcell", {
+    name: "Product 1",
+    exact: true,
+  })
+  await expect.element(product1).toBeVisible()
+  expect(grid.startEditing("o900", "product")).toBe(false)
+
+  await product1.click()
+  await userEvent.keyboard("{Enter}")
+  const editor = page.getByRole("textbox", { name: "Edit Product" })
+  await expect.element(editor).toHaveFocus()
+
+  grid.refreshServerRows()
+  await expect.poll(() => pending.length).toBe(2)
+  await expect.element(editor).not.toBeInTheDocument()
+  expect(grid.getEditingCell()).toBeUndefined()
+  await pending[1]!.release()
+  await expect.element(product1).toBeVisible()
 })

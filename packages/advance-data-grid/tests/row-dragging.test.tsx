@@ -363,6 +363,26 @@ test("the drag handle is out of the tab order; Space on the focused drag cell mo
   ])
 })
 
+test("after a keyboard row drop the Focused Cell stays on the moved row", async () => {
+  const { grid } = await renderHost()
+  await grid.getByRole("gridcell", { name: "Red Lamp" }).click()
+  await userEvent.keyboard("{ArrowLeft}")
+  await userEvent.keyboard("{ }")
+  await userEvent.keyboard("{ArrowDown}")
+  await userEvent.keyboard("{ }")
+
+  await expect
+    .poll(() => products(grid))
+    .toEqual(["Quiet Chair", "Red Lamp", "Blue Desk"])
+  await expect
+    .poll(() => focusedCell(grid)?.closest("[role=row]")?.textContent)
+    .toContain("Red Lamp")
+  expect(focusedCell(grid)?.dataset.columnId).toBe("drag")
+  expect(
+    focusedCell(grid)?.closest("[role=row]")?.getAttribute("aria-rowindex")
+  ).toBe("3")
+})
+
 test("with the keyboard, a header reached by arrows drops on the Group Panel and a row drag stays among the rows", async () => {
   const { screen, grid, moves } = await renderHost({ groupPanel: true })
   const panel = screen.getByRole("group", { name: "Row grouping" })

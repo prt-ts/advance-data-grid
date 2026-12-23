@@ -127,6 +127,7 @@ export const defaultDataGridText = {
   setFilterBlank: "(Blanks)",
   setFilterValues: "Values",
   setFilterNoMatches: "No matching values",
+  editCell: ({ column }: { column: string }) => `Edit ${column}`,
 }
 
 export type DataGridText = typeof defaultDataGridText

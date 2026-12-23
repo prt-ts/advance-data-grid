@@ -219,6 +219,13 @@ export const examples: readonly Example[] = [
     description:
       "Rows load in blocks from a Data Source as you scroll, with the sort, filters and Quick Search sent along. Make the server slow or flaky to see the Loading Skeleton and retry.",
   },
+  {
+    slug: "editing",
+    group: "Editing",
+    title: "Editing",
+    description:
+      "Edit cells like Excel with text and number Cell Editors. Some cells are read-only; each edit reaches the host as one Edit Transaction.",
+  },
 ]
 
 export function examplesByGroup() {

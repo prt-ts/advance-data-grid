@@ -2,6 +2,8 @@
 
 import { createContext, use, useSyncExternalStore } from "react"
 
+import type { FocusMove } from "@/headless/keyboard-navigation-feature"
+
 // A header to focus once rendered: the one over leaf column `index` in header row `level` (aria-rowindex).
 export interface HeaderRequest {
   level: number
@@ -16,6 +18,7 @@ export class GridFocus {
   private root: HTMLElement | null = null
   private header: HeaderRequest | undefined = undefined
   private listeners = new Set<() => void>()
+  private navigator: (move: FocusMove) => void = () => {}
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener)
@@ -26,6 +29,15 @@ export class GridFocus {
 
   attach(root: HTMLElement | null) {
     this.root = root
+  }
+
+  // The Root moves the Focused Cell and scrolls it into view.
+  setNavigator(navigator: (move: FocusMove) => void) {
+    this.navigator = navigator
+  }
+
+  navigate(move: FocusMove) {
+    this.navigator(move)
   }
 
   isActive() {

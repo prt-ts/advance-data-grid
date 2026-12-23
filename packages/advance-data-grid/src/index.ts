@@ -35,6 +35,15 @@ export {
   type DataGridCellProps,
 } from "@/components/data-grid/data-grid-cell"
 export {
+  DataGridCellEditor,
+  type DataGridCellEditorProps,
+} from "@/components/data-grid/data-grid-cell-editor"
+export {
+  builtInCellEditors,
+  numberCellEditor,
+  textCellEditor,
+} from "@/components/data-grid/data-grid-cell-editors"
+export {
   DataGridDetailRow,
   type DataGridDetailRowProps,
 } from "@/components/data-grid/data-grid-detail-row"

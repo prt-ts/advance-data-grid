@@ -89,6 +89,8 @@ export function DataGridFind({
       if (!element || target?.closest('[data-slot="data-grid"]') !== element) {
         return
       }
+      // a Cell Editor leaves Ctrl/Cmd+F to the browser
+      if (target?.closest('[data-slot="data-grid-cell-editor"]')) return
       event.preventDefault()
       focusInput.current = true
       if (grid.getIsFindOpen()) selectInput()
