@@ -119,6 +119,11 @@ export const defaultDataGridText = {
     count === 1 ? "1 match" : `${count} matches`,
   findMatchPosition: ({ index, count }: { index: number; count: number }) =>
     `${index} of ${count}`,
+  setFilterSearch: "Search values",
+  setFilterSelectAll: "(Select all)",
+  setFilterBlank: "(Blanks)",
+  setFilterValues: "Values",
+  setFilterNoMatches: "No matching values",
 }
 
 export type DataGridText = typeof defaultDataGridText

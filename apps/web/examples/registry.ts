@@ -164,6 +164,13 @@ export const examples: readonly Example[] = [
       "Press Ctrl/Cmd+F in the grid to find text in 100,000 orders, then step through the matches with Enter and Shift+Enter.",
   },
   {
+    slug: "set-filter",
+    group: "Sorting and filtering",
+    title: "Set Filter",
+    description:
+      "Tick the values to keep. Each list shows its values with row counts after the other filters, with search, select-all for the matches and a (Blanks) entry. Long lists draw only what is in view.",
+  },
+  {
     slug: "keyboard-navigation",
     group: "Basics",
     title: "Keyboard navigation",

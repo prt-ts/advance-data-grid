@@ -6,6 +6,7 @@ import { useRef, type ReactNode } from "react"
 
 import type { GridColumn, GridHeader } from "@/headless/features"
 import { DataGridConditionFilter } from "@/components/data-grid/data-grid-condition-filter"
+import { DataGridSetFilter } from "@/components/data-grid/data-grid-set-filter"
 import { Button } from "@/components/ui/button"
 import {
   Popover,
@@ -16,7 +17,7 @@ import { cn } from "@/lib/utils"
 
 export interface DataGridHeaderFilterProps<TData extends RowData = RowData> {
   header: GridHeader<TData>
-  /** Replaces the popup's content; the Condition Filter by default. */
+  /** Replaces the popup's content; by default the column's Set or Condition Filter. */
   children?: ReactNode
   className?: string
 }
@@ -70,7 +71,12 @@ export function DataGridHeaderFilter<TData extends RowData = RowData>({
         }
         onPointerDown={(event) => event.stopPropagation()}
       >
-        {children ?? <DataGridConditionFilter column={column} />}
+        {children ??
+          (column.getFilterKind() === "set" ? (
+            <DataGridSetFilter column={column} />
+          ) : (
+            <DataGridConditionFilter column={column} />
+          ))}
       </PopoverContent>
     </Popover>
   )

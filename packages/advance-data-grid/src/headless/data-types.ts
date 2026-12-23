@@ -31,6 +31,8 @@ export interface DataTypeDefinition {
   align?: "start" | "end"
   /** The Condition Filter type for this data type; `"text"` when omitted. */
   filterType?: string
+  /** The filter the column's header opens; `"condition"` when omitted. */
+  filter?: "condition" | "set"
   skeleton?: DataGridSkeletonKind
   /** Default for the column's `enableSorting`; sortable when omitted. */
   enableSorting?: boolean
@@ -153,6 +155,6 @@ export const builtInDataTypes: Record<BuiltInDataType, DataTypeDefinition> = {
     format: (value, { text }) =>
       isBlank(value) ? "" : value ? text.booleanTrue : text.booleanFalse,
   },
-  select: { format: asText, skeleton: "badge" },
+  select: { format: asText, skeleton: "badge", filter: "set" },
   sparkline: { format: summarizeSparkline, enableSorting: false },
 }

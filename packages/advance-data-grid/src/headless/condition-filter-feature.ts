@@ -19,6 +19,7 @@ import {
   type FilterTypeRegistry,
 } from "@/headless/filter-types"
 import type { DataTypeDefinition } from "@/headless/data-types"
+import { isSetFilterModel, matchesSetFilter } from "@/headless/set-filter"
 
 export interface ColumnDef_ConditionFilter {
   /** The Condition Filter type; defaults to the data type's `filterType`. */
@@ -95,6 +96,7 @@ export function isColumnFilterActive(
   column: Pick<Column_ConditionFilter, "getFilterTypeDefinition">,
   value: unknown
 ): boolean {
+  if (isSetFilterModel(value)) return true
   if (isConditionFilterModel(value)) {
     const filterType = column.getFilterTypeDefinition()
     return value.conditions.some((condition) =>
@@ -125,6 +127,9 @@ const dataGridFilterFn: FilterFn<TableFeatures, RowData> = (
 ) => {
   const column = (row.table as unknown as FilterTable).getColumn(columnId)
   if (!column) return true
+  if (isSetFilterModel(filterValue)) {
+    return matchesSetFilter(filterValue, row.getUniqueValues(columnId))
+  }
   if (!isConditionFilterModel(filterValue)) {
     return autoFilter(column, row, columnId, filterValue, addMeta)
   }
