@@ -130,11 +130,10 @@ export function FullLayoutExample() {
       enableRowSelection
       enableRowDragging
       onRowMove={(move) => setRows((old) => applyRowMove(old, move))}
-      enableFilterRow
       groupPanel
       quickSearch
       statusBar
-      sidePanel={{ defaultOpenPanel: "columns" }}
+      sidePanel
     />
   )
 }
