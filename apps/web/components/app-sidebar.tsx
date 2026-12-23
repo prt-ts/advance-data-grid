@@ -1,6 +1,21 @@
 "use client"
 
-import { ChevronRightIcon } from "lucide-react"
+import {
+  ChartColumnIcon,
+  ChevronRightIcon,
+  Columns3Icon,
+  FilterIcon,
+  FolderTreeIcon,
+  Grid2x2Icon,
+  LanguagesIcon,
+  PencilIcon,
+  Rows3Icon,
+  ServerIcon,
+  SparklesIcon,
+  SquareDashedMousePointerIcon,
+  TableIcon,
+  type LucideIcon,
+} from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useId, useState } from "react"
@@ -20,13 +35,33 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarInput,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { examplesByGroup, type Example } from "@/examples/registry"
+import {
+  examples as allExamples,
+  examplesByGroup,
+  type Example,
+  type ExampleGroup,
+} from "@/examples/registry"
+
+const groupIcons: Record<ExampleGroup, LucideIcon> = {
+  Basics: TableIcon,
+  "Data cleaning": SparklesIcon,
+  Columns: Columns3Icon,
+  Rows: Rows3Icon,
+  Cells: Grid2x2Icon,
+  "Sorting and filtering": FilterIcon,
+  "Selection and ranges": SquareDashedMousePointerIcon,
+  Editing: PencilIcon,
+  "Grouping and pivot": FolderTreeIcon,
+  "Server data": ServerIcon,
+  "Export and charts": ChartColumnIcon,
+  "Layout and language": LanguagesIcon,
+}
 
 function matches(example: Example, query: string) {
   const needle = query.trim().toLowerCase()
@@ -42,9 +77,18 @@ export function AppSidebar() {
   const { setOpenMobile } = useSidebar()
   const filterId = useId()
   const [query, setQuery] = useState("")
-  const [closedGroups, setClosedGroups] = useState<ReadonlySet<string>>(
-    () => new Set()
+  const currentGroup = allExamples.find(
+    ({ slug }) => pathname === `/examples/${slug}`
+  )?.group
+  const [openGroups, setOpenGroups] = useState<ReadonlySet<ExampleGroup>>(
+    () => new Set([currentGroup ?? "Basics"])
   )
+  // Going to another group opens it; the others stay as they are, so the list doesn't jump.
+  const [lastGroup, setLastGroup] = useState(currentGroup)
+  if (currentGroup !== lastGroup) {
+    setLastGroup(currentGroup)
+    if (currentGroup) toggleGroup(currentGroup, true)
+  }
 
   const groups = examplesByGroup()
     .map(({ group, examples }) => ({
@@ -59,11 +103,11 @@ export function AppSidebar() {
     router.push(href)
   }
 
-  function toggleGroup(group: string, open: boolean) {
-    setClosedGroups((closed) => {
-      const next = new Set(closed)
-      if (open) next.delete(group)
-      else next.add(group)
+  function toggleGroup(group: ExampleGroup, open: boolean) {
+    setOpenGroups((groups) => {
+      const next = new Set(groups)
+      if (open) next.add(group)
+      else next.delete(group)
       return next
     })
   }
@@ -99,51 +143,70 @@ export function AppSidebar() {
         </SidebarHeader>
         <SidebarContent>
           <nav aria-label="Examples">
-            {groups.map(({ group, examples }) => (
-              <Collapsible
-                key={group}
-                open={filtering || !closedGroups.has(group)}
-                onOpenChange={(open) => toggleGroup(group, open)}
-              >
-                <SidebarGroup className="py-0.5">
-                  <SidebarGroupLabel
-                    render={<CollapsibleTrigger />}
-                    className="w-full cursor-pointer justify-between text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                  >
-                    {group}
-                    <ChevronRightIcon className="transition-transform in-aria-expanded:rotate-90" />
-                  </SidebarGroupLabel>
-                  <CollapsibleContent>
-                    <SidebarGroupContent>
-                      <SidebarMenu>
-                        {examples.map((example) => {
-                          const href = `/examples/${example.slug}`
-                          const active = pathname === href
-                          return (
-                            <SidebarMenuItem key={example.slug}>
-                              <SidebarMenuButton
-                                size="sm"
-                                className="text-sm"
-                                isActive={active}
-                                render={
-                                  <Link
-                                    href={href}
-                                    aria-current={active ? "page" : undefined}
-                                    onClick={() => setOpenMobile(false)}
-                                  />
-                                }
-                              >
-                                <span>{example.title}</span>
-                              </SidebarMenuButton>
-                            </SidebarMenuItem>
-                          )
-                        })}
-                      </SidebarMenu>
-                    </SidebarGroupContent>
-                  </CollapsibleContent>
-                </SidebarGroup>
-              </Collapsible>
-            ))}
+            {groups.map(({ group, examples }) => {
+              const Icon = groupIcons[group]
+              const open = filtering || openGroups.has(group)
+              return (
+                <Collapsible
+                  key={group}
+                  open={open}
+                  onOpenChange={(open) => toggleGroup(group, open)}
+                >
+                  <SidebarGroup className="py-0.5">
+                    <SidebarGroupLabel
+                      render={<CollapsibleTrigger />}
+                      // a closed group still shows that the current example is in it
+                      data-current={
+                        (!open && group === currentGroup) || undefined
+                      }
+                      className="w-full cursor-pointer gap-2 px-2 text-sm font-semibold text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-current:bg-sidebar-accent"
+                    >
+                      <Icon aria-hidden className="text-muted-foreground" />
+                      <span className="min-w-0 flex-1 truncate text-start">
+                        {group}
+                      </span>
+                      <span
+                        aria-hidden
+                        className="text-xs font-normal text-muted-foreground tabular-nums"
+                      >
+                        {examples.length}
+                      </span>
+                      <ChevronRightIcon
+                        aria-hidden
+                        className="text-muted-foreground transition-transform in-aria-expanded:rotate-90"
+                      />
+                    </SidebarGroupLabel>
+                    <CollapsibleContent>
+                      <SidebarGroupContent>
+                        <SidebarMenuSub className="ms-4 me-0 gap-0.5 ps-2 pe-0">
+                          {examples.map((example) => {
+                            const href = `/examples/${example.slug}`
+                            const active = pathname === href
+                            return (
+                              <SidebarMenuSubItem key={example.slug}>
+                                <SidebarMenuSubButton
+                                  isActive={active}
+                                  className="text-muted-foreground data-active:font-medium"
+                                  render={
+                                    <Link
+                                      href={href}
+                                      aria-current={active ? "page" : undefined}
+                                      onClick={() => setOpenMobile(false)}
+                                    />
+                                  }
+                                >
+                                  <span>{example.title}</span>
+                                </SidebarMenuSubButton>
+                              </SidebarMenuSubItem>
+                            )
+                          })}
+                        </SidebarMenuSub>
+                      </SidebarGroupContent>
+                    </CollapsibleContent>
+                  </SidebarGroup>
+                </Collapsible>
+              )
+            })}
             {groups.length === 0 && (
               <p className="px-4 py-2 text-sm text-muted-foreground">
                 No examples match “{query.trim()}”.
