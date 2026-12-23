@@ -227,6 +227,13 @@ export const examples: readonly Example[] = [
       "50,000 orders grouped by status and product, with subtotals on every Group Row and a grand-total row. Change a column's Aggregation from its column menu; Price uses a custom quantity-weighted average that merges subgroup results.",
   },
   {
+    slug: "pivot-mode",
+    group: "Grouping and pivot",
+    title: "Pivot Mode",
+    description:
+      "50,000 orders as a pivot: row groups, pivot columns and value columns chosen with the controls, Column Groups per pivot value, a Total column and a grand-total row. Pivot by Ordered on to get hundreds of pivot columns; only the ones in view are drawn.",
+  },
+  {
     slug: "row-dragging",
     group: "Rows",
     title: "Row dragging",

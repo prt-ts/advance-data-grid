@@ -317,3 +317,15 @@ export {
   type AggregationContext,
   type AggregationMergeContext,
 } from "@tanstack/react-table"
+export {
+  createPivotGroupedRowModel,
+  pivotModeFeature,
+  pivotTotalRowId,
+  type ColumnDef_PivotMode,
+  type Column_PivotMode,
+  type PivotResult,
+  type PivotState,
+  type TableOptions_PivotMode,
+  type TableState_PivotMode,
+  type Table_PivotMode,
+} from "@/headless/pivot-mode-feature"

@@ -185,6 +185,7 @@ interface AggregationTable extends Table_Aggregation {
   getText: () => DataGridText
   getDataTypeDefinition: (name: DataGridDataType) => DataTypeDefinition
   getIsRowGrouping?: () => boolean
+  getIsPivotMode?: () => boolean
 }
 
 const builtInLabels: Record<string, keyof DataGridText> = {
@@ -390,7 +391,14 @@ export const aggregationFeature: TableFeature &
         },
       },
       table_getGrandTotalRowPosition: {
-        fn: () => table.options.grandTotalRow || null,
+        fn: () => {
+          const option = table.options.grandTotalRow
+          if (option !== undefined) return option || null
+          // Pivot Mode shows column totals under its Group Rows
+          return table.getIsPivotMode?.() && table.getIsRowGrouping?.()
+            ? "bottom"
+            : null
+        },
       },
     })
     // columns an earlier feature built during construction missed initColumnInstanceData
