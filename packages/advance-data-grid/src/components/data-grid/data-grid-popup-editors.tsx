@@ -42,6 +42,7 @@ function LongTextCellEditor({
   cell,
   value,
   startKey,
+  active: editing,
   label,
   onValueChange,
 }: AnyEditorProps) {
@@ -75,7 +76,7 @@ function LongTextCellEditor({
   return (
     <>
       <textarea
-        ref={focusAtEnd}
+        ref={editing ? focusAtEnd : undefined}
         aria-label={label}
         aria-describedby={hint}
         rows={4}
@@ -338,6 +339,7 @@ function createDateEditor(mode: DateMode): BuiltInCellEditor {
     cell,
     value,
     startKey,
+    active: editing,
     label,
     onValueChange,
     save,
@@ -394,7 +396,7 @@ function createDateEditor(mode: DateMode): BuiltInCellEditor {
     return (
       <>
         <input
-          ref={focusAtEnd}
+          ref={editing ? focusAtEnd : undefined}
           type="text"
           aria-label={label}
           aria-invalid={invalid || undefined}
@@ -459,6 +461,7 @@ function TimeCellEditor({
   cell,
   value,
   startKey,
+  active: editing,
   label,
   onValueChange,
   save,
@@ -558,7 +561,7 @@ function TimeCellEditor({
   return (
     <>
       <input
-        ref={focusAtEnd}
+        ref={editing ? focusAtEnd : undefined}
         type="text"
         aria-label={label}
         aria-invalid={invalid || undefined}

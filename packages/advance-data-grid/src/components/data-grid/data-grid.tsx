@@ -37,6 +37,7 @@ import {
 } from "@/components/data-grid/data-grid-side-panel"
 import { DataGridAdvancedFilterButton } from "@/components/data-grid/data-grid-advanced-filter"
 import { DataGridDraftActions } from "@/components/data-grid/data-grid-draft-actions"
+import { DataGridRowEditActions } from "@/components/data-grid/data-grid-row-edit-actions"
 import {
   createRowDragColumn,
   rowDragColumnId,
@@ -195,6 +196,8 @@ export function DataGrid<TData extends RowData>({
   )
   const paging = grid.getIsServerPaging()
   const draftActions = options.commitMode === "batch"
+  const rowEditActions = options.editMode === "row"
+  const toolbar = draftActions || rowEditActions
   if (
     !csvExport &&
     !excelExport &&
@@ -202,20 +205,17 @@ export function DataGrid<TData extends RowData>({
     !advancedFilter &&
     !statusBar &&
     !paging &&
-    !draftActions
+    !toolbar
   ) {
     return root
   }
   return (
     <>
-      {csvExport ||
-      excelExport ||
-      quickSearch ||
-      advancedFilter ||
-      draftActions ? (
+      {csvExport || excelExport || quickSearch || advancedFilter || toolbar ? (
         <div className="mb-2 flex flex-wrap items-center gap-2">
           {quickSearch ? <DataGridQuickSearch grid={grid} /> : null}
           {advancedFilter ? <DataGridAdvancedFilterButton grid={grid} /> : null}
+          {rowEditActions ? <DataGridRowEditActions grid={grid} /> : null}
           {draftActions ? <DataGridDraftActions grid={grid} /> : null}
           {csvExport || excelExport ? (
             <DataGridExportMenu

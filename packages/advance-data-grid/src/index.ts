@@ -166,6 +166,10 @@ export {
   type DataGridDraftActionsProps,
 } from "@/components/data-grid/data-grid-draft-actions"
 export {
+  DataGridRowEditActions,
+  type DataGridRowEditActionsProps,
+} from "@/components/data-grid/data-grid-row-edit-actions"
+export {
   DataGridFilterRow,
   DataGridFilterRowCell,
   type DataGridFilterRowCellProps,

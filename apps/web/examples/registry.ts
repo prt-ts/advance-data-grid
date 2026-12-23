@@ -374,6 +374,13 @@ export const examples: readonly Example[] = [
       "Columns check edited values, instantly or with an async check. Invalid cells show their error, stay in the Draft and are left out of saves.",
   },
   {
+    slug: "row-editing",
+    group: "Editing",
+    title: "Row editing",
+    description:
+      "Row Editing Mode opens every editable cell of a row, checks the cells and a row rule, and saves the row as one Edit Transaction.",
+  },
+  {
     slug: "fill-handle",
     group: "Editing",
     title: "Fill Handle",

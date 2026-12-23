@@ -140,6 +140,7 @@ interface OptionListProps {
   isSelected: (value: unknown) => boolean
   multiple?: boolean
   focusable?: boolean
+  autoFocus?: boolean
   describedBy?: string
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void
   onActiveChange: (index: number) => void
@@ -154,6 +155,7 @@ function OptionList({
   isSelected,
   multiple,
   focusable,
+  autoFocus,
   describedBy,
   onKeyDown,
   onActiveChange,
@@ -161,9 +163,9 @@ function OptionList({
 }: OptionListProps) {
   const list = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    if (focusable) list.current?.focus({ preventScroll: true })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- focus once on mount
-  }, [])
+    if (focusable && autoFocus) list.current?.focus({ preventScroll: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- focus when it becomes active
+  }, [autoFocus])
   useLayoutEffect(() => {
     list.current
       ?.querySelector(`[data-index="${active}"]`)
@@ -221,6 +223,7 @@ function SelectCellEditor({
   cell,
   value,
   startKey,
+  active: editing,
   onValueChange,
   save,
 }: AnyEditorProps) {
@@ -272,6 +275,7 @@ function SelectCellEditor({
       choices={choices}
       active={active}
       focusable
+      autoFocus={editing}
       isSelected={(option) => sameValue(option, selected)}
       onKeyDown={onKeyDown}
       onActiveChange={setActive}
@@ -290,6 +294,7 @@ function MultiSelectCellEditor({
   cell,
   value,
   startKey,
+  active: editing,
   onValueChange,
 }: AnyEditorProps) {
   const id = useId()
@@ -350,6 +355,7 @@ function MultiSelectCellEditor({
         active={active}
         multiple
         focusable
+        autoFocus={editing}
         describedBy={hint}
         isSelected={isSelected}
         onKeyDown={onKeyDown}
@@ -403,6 +409,7 @@ export function createAsyncPickerCellEditor<
     cell,
     value,
     startKey,
+    active: editing,
     label,
     onValueChange,
     save,
@@ -467,7 +474,7 @@ export function createAsyncPickerCellEditor<
     return (
       <>
         <input
-          ref={focusAtEnd}
+          ref={editing ? focusAtEnd : undefined}
           type="text"
           role="combobox"
           aria-label={label}
@@ -521,6 +528,7 @@ function TagsCellEditor({
   cell,
   value,
   startKey,
+  active: editing,
   label,
   onValueChange,
 }: AnyEditorProps) {
@@ -531,7 +539,9 @@ function TagsCellEditor({
   const [input, setInput] = useState(startKey ?? "")
   const field = useRef<HTMLInputElement>(null)
   const chips = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => focusAtEnd(field.current), [])
+  useLayoutEffect(() => {
+    if (editing) focusAtEnd(field.current)
+  }, [editing])
 
   // Text not yet added still counts, so leaving the editor keeps it.
   const report = (nextTags: string[], pending: string) => {

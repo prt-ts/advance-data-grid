@@ -51,6 +51,7 @@ import { editHistoryFeature } from "@/headless/edit-history-feature"
 import { cellFormulaFeature } from "@/headless/cell-formula-feature"
 import { editDraftFeature } from "@/headless/edit-draft-feature"
 import { clipboardFeature } from "@/headless/clipboard-feature"
+import { rowEditingFeature } from "@/headless/row-editing-feature"
 import { cellRangeFeature } from "@/headless/cell-range-feature"
 import { fillHandleFeature } from "@/headless/fill-handle-feature"
 import { columnReorderingFeature } from "@/headless/column-reordering-feature"
@@ -129,6 +130,7 @@ export const dataGridFeatures = tableFeatures({
   keyboardNavigationFeature,
   cellEditingFeature,
   editDraftFeature,
+  rowEditingFeature,
   editHistoryFeature,
   // after columnDataTypeFeature: it replaces getFormattedValue
   cellFormulaFeature,

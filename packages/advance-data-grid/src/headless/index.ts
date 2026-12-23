@@ -404,6 +404,17 @@ export {
   type Table_Clipboard,
 } from "@/headless/clipboard-feature"
 export {
+  rowEditingFeature,
+  type EditMode,
+  type EditingRowState,
+  type RowValidationContext,
+  type RowValidator,
+  type Row_RowEditing,
+  type TableOptions_RowEditing,
+  type TableState_RowEditing,
+  type Table_RowEditing,
+} from "@/headless/row-editing-feature"
+export {
   aggregationFeature,
   builtInAggregationFns,
   createAggregatedGroupedRowModel,

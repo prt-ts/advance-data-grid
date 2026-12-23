@@ -140,7 +140,8 @@ function createInputEditor({
     const input = (
       <input
         ref={(input) => {
-          if (!input || input === document.activeElement) return
+          if (!input || !props.active || input === document.activeElement)
+            return
           input.focus({ preventScroll: true })
           input.setSelectionRange(input.value.length, input.value.length)
         }}
@@ -505,6 +506,8 @@ export function ToggleCellEditor<TData extends RowData>({
     cell: cell as unknown as Cell<TableFeatures, RowData, CellData>,
     value: cell.getValue() as CellData,
     label: columnLabel(cell.column),
+    // in-place toggles never take focus
+    active: false,
     onValueChange: saveValue,
     save: (options = {}) => {
       if ("value" in options) saveValue(options.value)

@@ -205,6 +205,10 @@ export const defaultDataGridText = {
     count === 1
       ? "1 change not saved: fix its error first"
       : `${count} changes not saved: fix their errors first`,
+  rowEditActions: "Row editing",
+  saveRow: "Save row",
+  cancelRowEdit: "Cancel",
+  rowHasInvalidCells: "Fix the row's errors before saving",
   statusBarLabel: "Selection summary",
   statusBarCount: "Count",
   statusBarSum: "Sum",
