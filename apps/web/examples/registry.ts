@@ -247,6 +247,13 @@ export const examples: readonly Example[] = [
     description:
       "Edit cells like Excel with text and number Cell Editors. Some cells are read-only; each edit reaches the host as one Edit Transaction.",
   },
+  {
+    slug: "popup-editors",
+    group: "Editing",
+    title: "Popup editors",
+    description:
+      "Long-text, date, date-time and time Cell Editors open in a popup next to the cell. Dates and times are typed and shown in the chosen locale; Enter, Tab and Escape work as in the cell.",
+  },
 ]
 
 export function examplesByGroup() {

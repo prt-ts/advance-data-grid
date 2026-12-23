@@ -70,6 +70,8 @@ export interface CellEditor<
   TValue extends CellData = CellData,
 > {
   component: ComponentType<CellEditorProps<TFeatures, TData, TValue>>
+  /** `"popup"` opens the editor next to the cell, for editors that need room; inside the cell when omitted. */
+  placement?: "cell" | "popup"
 }
 
 export interface ColumnDef_CellEditing<

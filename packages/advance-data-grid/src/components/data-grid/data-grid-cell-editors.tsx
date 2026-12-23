@@ -9,6 +9,12 @@ import type {
   GridCellEditorProps,
 } from "@/headless/cell-editing-feature"
 import type { GridColumn } from "@/headless/features"
+import {
+  dateCellEditor,
+  dateTimeCellEditor,
+  longTextCellEditor,
+  timeCellEditor,
+} from "@/components/data-grid/data-grid-popup-editors"
 import { cn } from "@/lib/utils"
 
 type AnyEditorProps = GridCellEditorProps<RowData, CellData>
@@ -122,6 +128,10 @@ export const numberCellEditor: BuiltInCellEditor = createInputEditor({
 export const builtInCellEditors: Record<string, BuiltInCellEditor> = {
   text: textCellEditor,
   number: numberCellEditor,
+  longText: longTextCellEditor,
+  date: dateCellEditor,
+  datetime: dateTimeCellEditor,
+  time: timeCellEditor,
 }
 
 export function resolveCellEditor<TData extends RowData>(

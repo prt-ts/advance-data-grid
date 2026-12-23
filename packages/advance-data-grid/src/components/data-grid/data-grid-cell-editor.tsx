@@ -1,10 +1,12 @@
 "use client"
 
-import type {
-  Cell,
-  CellData,
-  RowData,
-  TableFeatures,
+import { Popover } from "@base-ui/react/popover"
+import {
+  flexRender,
+  type Cell,
+  type CellData,
+  type RowData,
+  type TableFeatures,
 } from "@tanstack/react-table"
 import {
   use,
@@ -24,6 +26,7 @@ import { useGridContext } from "@/components/data-grid/data-grid-context"
 import { FocusContext } from "@/components/data-grid/data-grid-focus"
 import { resolveCellEditor } from "@/components/data-grid/data-grid-cell-editors"
 import { columnLabel } from "@/components/data-grid/data-grid-header-filter"
+import { cn } from "@/lib/utils"
 
 export interface DataGridCellEditorProps<TData extends RowData = RowData> {
   cell: GridCell<TData>
@@ -62,6 +65,7 @@ export function DataGridCellEditor<TData extends RowData = RowData>({
   const grid = useGridContext("DataGridCellEditor")
   const focus = use(FocusContext)
   const container = useRef<HTMLDivElement>(null)
+  const popup = useRef<HTMLDivElement>(null)
   const [session] = useState(
     () =>
       new EditSession(cell.getValue(), grid.atoms.editingCell.get()?.startKey)
@@ -114,9 +118,11 @@ export function DataGridCellEditor<TData extends RowData = RowData>({
   }
 
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget)) {
-      finish(true, {}, false)
+    const next = event.relatedTarget
+    if (event.currentTarget.contains(next) || popup.current?.contains(next)) {
+      return
     }
+    finish(true, {}, false)
   }
 
   if (!editor) return null
@@ -131,15 +137,66 @@ export function DataGridCellEditor<TData extends RowData = RowData>({
     cancel: () => finish(false),
   }
 
+  const inPopup = editor.placement === "popup"
+
   return (
     <div
       ref={container}
       data-slot="data-grid-cell-editor"
-      className="flex h-full w-full min-w-0 items-center"
+      data-placement={inPopup ? "popup" : undefined}
+      className={cn(
+        "flex h-full w-full min-w-0 items-center",
+        inPopup && "overflow-hidden"
+      )}
       onKeyDown={handleKeyDown}
       onBlur={handleBlur}
     >
-      <Editor {...props} />
+      {inPopup ? (
+        <>
+          <span className="truncate">
+            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+          </span>
+          <Popover.Root
+            open
+            modal="trap-focus"
+            onOpenChange={(open, details) => {
+              if (open) return
+              if (details.reason === "escape-key") finish(false)
+              else finish(true, {}, details.reason !== "outside-press")
+            }}
+          >
+            <Popover.Portal>
+              <Popover.Positioner
+                anchor={() =>
+                  container.current?.closest('[role="gridcell"]') ?? null
+                }
+                side="bottom"
+                align="start"
+                className="isolate z-50"
+              >
+                <Popover.Popup
+                  ref={popup}
+                  aria-label={props.label}
+                  data-slot="data-grid-cell-editor-popup"
+                  finalFocus={false}
+                  className={cn(
+                    "flex min-w-(--anchor-width) flex-col gap-2 rounded-xl bg-popover p-2 text-sm",
+                    "text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-hidden"
+                  )}
+                  // the cell and Grid under it keep their pointer handlers out of the popup
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onMouseDown={(event) => event.stopPropagation()}
+                  onDoubleClick={(event) => event.stopPropagation()}
+                >
+                  <Editor {...props} />
+                </Popover.Popup>
+              </Popover.Positioner>
+            </Popover.Portal>
+          </Popover.Root>
+        </>
+      ) : (
+        <Editor {...props} />
+      )}
     </div>
   )
 }

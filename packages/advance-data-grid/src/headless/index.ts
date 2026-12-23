@@ -67,6 +67,11 @@ export {
   type TableOptions_MultiSortModifier,
 } from "@/headless/multi-sort-modifier-feature"
 export {
+  parseLocaleDate,
+  parseLocaleDateTime,
+  parseLocaleTime,
+} from "@/headless/locale-dates"
+export {
   builtInDataTypes,
   parseLocaleNumber,
   summarizeSparkline,
