@@ -318,3 +318,35 @@ test("a row of popup, choice, simple and toggle editors opens without a render l
   window.removeEventListener("error", onError)
   expect(errors).toEqual([])
 })
+
+test("Tab in Row Editing Mode scrolls a column that was out of view in and edits it", async () => {
+  type Wide = Record<string, string>
+  const keys = Array.from({ length: 12 }, (_, i) => `c${i + 1}`)
+  const row: Wide = Object.fromEntries(keys.map((key) => [key, key]))
+  await render(
+    <DataGrid
+      aria-label="Wide"
+      data={[{ id: "w1", ...row }]}
+      columns={keys.map((key) => ({
+        accessorKey: key,
+        header: key.toUpperCase(),
+        size: 150,
+        editable: true,
+      }))}
+      getRowId={(wide) => wide.id!}
+      editMode="row"
+      editOwnership="uncontrolled"
+      style={{ height: 200, width: 400 }}
+    />
+  )
+  await cell(1, 0).dblClick()
+  await expect
+    .element(page.getByRole("textbox", { name: "Edit C1" }))
+    .toHaveFocus()
+  for (let i = 0; i < 9; i++) await userEvent.keyboard("{Tab}")
+  const c10 = page.getByRole("textbox", { name: "Edit C10" })
+  await expect.element(c10).toHaveFocus()
+  const grid = page.getByRole("grid", { name: "Wide" }).element()
+  const box = c10.element().getBoundingClientRect()
+  expect(box.right).toBeLessThanOrEqual(grid.getBoundingClientRect().right + 1)
+})

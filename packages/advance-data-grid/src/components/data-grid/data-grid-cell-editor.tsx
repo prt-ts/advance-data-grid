@@ -149,6 +149,7 @@ export function DataGridCellEditor<TData extends RowData = RowData>({
     if (!target) return
     grid.setFocusedCell(cell.row.id, target.column.id)
     grid.setEditingCell({ rowId: cell.row.id, columnId: target.column.id })
+    focus?.reveal()
   }
 
   const handleRowKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

@@ -431,6 +431,10 @@ export function DataGridRoot<TData extends RowData>({
       focus.setActive(true)
       scrollIntoView(next)
     })
+    focus.setRevealer(() => {
+      const focused = anyGrid.getFocusPosition() as AnyPosition | undefined
+      if (focused) scrollIntoView(focused)
+    })
   })
 
   // Ctrl/Cmd+C, X and V fire at the page, not the focused cell: listen there while the Grid has focus.

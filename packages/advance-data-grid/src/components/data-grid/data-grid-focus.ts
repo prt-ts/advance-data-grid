@@ -19,6 +19,7 @@ export class GridFocus {
   private header: HeaderRequest | undefined = undefined
   private listeners = new Set<() => void>()
   private navigator: (move: FocusMove) => void = () => {}
+  private revealer: () => void = () => {}
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener)
@@ -38,6 +39,15 @@ export class GridFocus {
 
   navigate(move: FocusMove) {
     this.navigator(move)
+  }
+
+  // The Root scrolls the Focused Cell into view.
+  setRevealer(revealer: () => void) {
+    this.revealer = revealer
+  }
+
+  reveal() {
+    this.revealer()
   }
 
   isActive() {
