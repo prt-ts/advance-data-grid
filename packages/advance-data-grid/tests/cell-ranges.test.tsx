@@ -187,3 +187,42 @@ test("dragging past the bottom edge scrolls and keeps extending the range", asyn
   await new Promise((resolve) => setTimeout(resolve, 200))
   expect(scroller.scrollTop).toBe(scrolledTo)
 })
+
+const outline = (cell: Locator) => {
+  const element = cell
+    .element()
+    .querySelector('[data-slot="data-grid-range-outline"]')
+  if (!element) return null
+  const style = getComputedStyle(element)
+  return [
+    style.borderTopWidth,
+    style.borderRightWidth,
+    style.borderBottomWidth,
+    style.borderLeftWidth,
+  ].join(" ")
+}
+
+test("a Cell Range across pinned columns and pinned rows is drawn as one block", async () => {
+  const screen = await render(
+    <SalesGrid
+      initialState={{
+        columnPinning: { start: ["price"], end: [] },
+        rowPinning: { top: ["s4"], bottom: [] },
+      }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Sales" })
+  const cell = (name: string) => grid.getByRole("gridcell", { name, exact: true })
+  // display order: Price | Region | Units, rows West (pinned top), North, South, East
+  await cell("40").click()
+  await userEvent.keyboard("{Shift>}{ArrowRight}{ArrowDown}{/Shift}")
+
+  await expect
+    .poll(() => selectedNames(grid).sort())
+    .toEqual(["10", "40", "North", "West"])
+  expect(outline(cell("40"))).toBe("2px 0px 0px 2px")
+  expect(outline(cell("West"))).toBe("2px 2px 0px 0px")
+  expect(outline(cell("10"))).toBe("0px 0px 2px 2px")
+  expect(outline(cell("North"))).toBe("0px 2px 2px 0px")
+  expect(outline(cell("8"))).toBeNull()
+})
