@@ -31,6 +31,7 @@ export default defineConfig({
       "@tanstack/react-virtual",
       "@dnd-kit/core",
       "@dnd-kit/sortable",
+      "@dnd-kit/utilities",
       "vitest-browser-react",
       "@base-ui/react/button",
       "@base-ui/react/menu",

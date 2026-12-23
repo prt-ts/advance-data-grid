@@ -5,8 +5,7 @@ import { FunnelIcon, ListFilterIcon } from "lucide-react"
 import { useRef, type ReactNode } from "react"
 
 import type { GridColumn, GridHeader } from "@/headless/features"
-import { DataGridConditionFilter } from "@/components/data-grid/data-grid-condition-filter"
-import { DataGridSetFilter } from "@/components/data-grid/data-grid-set-filter"
+import { DataGridColumnFilter } from "@/components/data-grid/data-grid-column-filter"
 import { Button } from "@/components/ui/button"
 import {
   Popover,
@@ -17,7 +16,7 @@ import { cn } from "@/lib/utils"
 
 export interface DataGridHeaderFilterProps<TData extends RowData = RowData> {
   header: GridHeader<TData>
-  /** Replaces the popup's content; by default the column's Set or Condition Filter. */
+  /** Replaces the popup's content; the column's filter UI (`filterUI`, Set or Condition Filter) by default. */
   children?: ReactNode
   className?: string
 }
@@ -73,12 +72,7 @@ export function DataGridHeaderFilter<TData extends RowData = RowData>({
         }
         onPointerDown={(event) => event.stopPropagation()}
       >
-        {children ??
-          (column.getFilterKind() === "set" ? (
-            <DataGridSetFilter column={column} />
-          ) : (
-            <DataGridConditionFilter column={column} />
-          ))}
+        {children ?? <DataGridColumnFilter column={column} />}
       </PopoverContent>
     </Popover>
   )

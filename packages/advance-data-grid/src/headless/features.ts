@@ -55,6 +55,7 @@ import { quickSearchFeature } from "@/headless/quick-search-feature"
 import { findFeature } from "@/headless/find-feature"
 import { setFilterFeature } from "@/headless/set-filter-feature"
 import { filterRowFeature } from "@/headless/filter-row-feature"
+import { columnFilterUIFeature } from "@/headless/column-filter-ui-feature"
 import { rowGroupingFeature } from "@/headless/row-grouping-feature"
 import { rowSelectAllFeature } from "@/headless/row-select-all-feature"
 import {
@@ -134,6 +135,7 @@ export const dataGridFeatures = tableFeatures({
   facetedMinMaxValues: createFacetedMinMaxValues(),
   setFilterFeature,
   filterRowFeature,
+  columnFilterUIFeature,
   rowExpandingFeature,
   expandedRowModel: createExpandedRowModel(),
   detailRowFeature,

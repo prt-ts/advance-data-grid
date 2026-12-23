@@ -173,6 +173,23 @@ export const defaultDataGridText = {
     "A function in the formula has the wrong number of arguments",
   formulaErrorCycle: "The formula refers back to its own cell",
   formulaErrorSyntax: "The formula could not be read",
+  sidePanel: "Side panel",
+  sidePanelColumns: "Columns",
+  sidePanelFilters: "Filters",
+  closeSidePanel: "Close side panel",
+  columnsPanelSearch: "Search columns",
+  columnsPanelToggleAll: "All columns",
+  columnsPanelNoMatches: "No matching columns",
+  columnsPanelMoveColumn: ({ column }: { column: string }) => `Move ${column}`,
+  columnsPanelMoveInstructions:
+    "To move a column, focus its drag handle and press space. Use the up and down arrow keys to choose its new place, then press space to drop it, or escape to cancel.",
+  filtersPanelEmpty: "No active filters",
+  filtersPanelAdd: "Add filter",
+  filtersPanelAddPlaceholder: "Choose a column…",
+  filtersPanelQuickSearch: "Quick Search",
+  clearColumnFilter: ({ column }: { column: string }) =>
+    `Clear ${column} filter`,
+  clearQuickSearch: "Clear quick search",
 }
 
 export type DataGridText = typeof defaultDataGridText
