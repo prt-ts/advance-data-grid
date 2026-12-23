@@ -416,6 +416,14 @@ export function DataGridRoot<TData extends RowData>({
         return
       }
     }
+    const historyAction = anyGrid.getEditHistoryActionForKey(event)
+    if (historyAction) {
+      event.preventDefault()
+      if (!anyGrid[historyAction]()) return
+      const focused = anyGrid.getFocusPosition() as AnyPosition | undefined
+      if (focused) scrollIntoView(focused)
+      return
+    }
     const extend = anyGrid.getCellRangeMoveForKey(event)
     if (extend) {
       event.preventDefault()
