@@ -31,6 +31,11 @@ import {
   longTextCellEditor,
   timeCellEditor,
 } from "@/components/data-grid/data-grid-popup-editors"
+import {
+  multiSelectCellEditor,
+  selectCellEditor,
+  tagsCellEditor,
+} from "@/components/data-grid/data-grid-choice-editors"
 import { cn } from "@/lib/utils"
 
 type AnyEditorProps = GridCellEditorProps<RowData, CellData>
@@ -449,6 +454,9 @@ export const builtInCellEditors: Record<string, BuiltInCellEditor> = {
   date: dateCellEditor,
   datetime: dateTimeCellEditor,
   time: timeCellEditor,
+  select: selectCellEditor,
+  multiSelect: multiSelectCellEditor,
+  tags: tagsCellEditor,
 }
 
 export function resolveCellEditor<TData extends RowData>(

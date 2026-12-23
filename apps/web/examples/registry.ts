@@ -324,6 +324,13 @@ export const examples: readonly Example[] = [
     description:
       "Formula-enabled columns accept =SUM(D1:D6) or =B1*C1, show the result and recalculate when the cells they use change. References are stored by row id, so they survive sorting and filtering.",
   },
+  {
+    slug: "choice-editors",
+    group: "Editing",
+    title: "Choice editors",
+    description:
+      "Select, multi-select, a search-as-you-type picker that loads people from a slow fake server, and free-text tags. Every editor works from the keyboard.",
+  },
 ]
 
 export function examplesByGroup() {

@@ -77,6 +77,10 @@ export interface CellEditor<
   placement?: "cell" | "popup"
 }
 
+/** A choice for the select and multi-select Cell Editors: a value, or a value with its label. */
+export type CellEditorOption =
+  string | number | boolean | { value: unknown; label?: string }
+
 export interface ColumnDef_CellEditing<
   TFeatures extends TableFeatures,
   TData extends RowData,
@@ -86,6 +90,8 @@ export interface ColumnDef_CellEditing<
   editable?: boolean | ((cell: Cell<TFeatures, TData, TValue>) => boolean)
   /** A Cell Editor, or one by name (built-in or from `cellEditors`); the data type's editor when omitted. */
   cellEditor?: string | CellEditor<TFeatures, TData, TValue>
+  /** Choices the `"select"` and `"multiSelect"` Cell Editors offer. */
+  editorOptions?: readonly CellEditorOption[]
 }
 
 export interface TableState_CellEditing {

@@ -307,6 +307,11 @@ export const builtInDataTypes: Record<BuiltInDataType, DataTypeDefinition> = {
     format: (value, { text }) =>
       isBlank(value) ? "" : value ? text.booleanTrue : text.booleanFalse,
   },
-  select: { format: asText, skeleton: "badge", filter: "set" },
+  select: {
+    format: asText,
+    skeleton: "badge",
+    filter: "set",
+    cellEditor: "select",
+  },
   sparkline: { format: summarizeSparkline, enableSorting: false },
 }
