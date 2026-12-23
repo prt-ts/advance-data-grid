@@ -2,13 +2,20 @@
 
 import { useSyncExternalStore, type RefObject } from "react"
 
-import type { GridCell } from "@/headless/features"
+import type { CellSelectionEdges } from "@tanstack/react-table"
+
 import type { AnyDataGrid } from "@/components/data-grid/data-grid-context"
 
 const noRange = ""
 
 // Primitive snapshot, so only cells whose selection or outline changed re-render.
-export function useCellRangeState(grid: AnyDataGrid, cell: GridCell<never>) {
+export function useCellRangeState(
+  grid: AnyDataGrid,
+  cell: {
+    getIsSelected: () => boolean
+    getSelectionEdges: () => CellSelectionEdges
+  }
+) {
   const selection = grid.atoms.cellSelection
   const snapshot = () => {
     if (!grid.getHasCellRange() || !cell.getIsSelected()) return noRange
@@ -104,10 +111,14 @@ export function startCellRangeAutoScroll(
     const rtl = grid.getDirection() === "rtl"
     const left = rect.left + root.clientLeft + (rtl ? insets.end : insets.start)
     const right =
-      rect.left + root.clientLeft + root.clientWidth - (rtl ? insets.start : insets.end)
+      rect.left +
+      root.clientLeft +
+      root.clientWidth -
+      (rtl ? insets.start : insets.end)
     const top = rect.top + root.clientTop + insets.top
     const bottom = rect.top + root.clientTop + root.clientHeight - insets.bottom
-    const speed = (distance: number) => Math.min(40, Math.ceil(distance / 2) + 4)
+    const speed = (distance: number) =>
+      Math.min(40, Math.ceil(distance / 2) + 4)
     const dx =
       pointer.x < left
         ? -speed(left - pointer.x)

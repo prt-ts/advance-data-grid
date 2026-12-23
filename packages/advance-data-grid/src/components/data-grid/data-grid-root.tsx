@@ -111,7 +111,8 @@ export function DataGridRoot<TData extends RowData>({
     const current = layoutRef.current
     return {
       top:
-        current.headerHeight * current.headerRowCount + current.topLayout.height,
+        current.headerHeight * current.headerRowCount +
+        current.topLayout.height,
       bottom: current.bottomLayout.height,
       start: current.startWidth,
       end: current.endWidth,
@@ -497,9 +498,14 @@ export function DataGridRoot<TData extends RowData>({
                 pointerDown.current = true
                 onMouseDown?.(event)
                 if (anyGrid.getIsSelectingCellRange()) {
-                  startCellRangeAutoScroll(anyGrid, scrollRef, rangeInsets, () => {
-                    pointerDown.current = false
-                  })
+                  startCellRangeAutoScroll(
+                    anyGrid,
+                    scrollRef,
+                    rangeInsets,
+                    () => {
+                      pointerDown.current = false
+                    }
+                  )
                 }
               }}
               onMouseUp={(event: MouseEvent<HTMLDivElement>) => {

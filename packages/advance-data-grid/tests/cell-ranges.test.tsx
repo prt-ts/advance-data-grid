@@ -31,9 +31,11 @@ const saleColumns: DataGridColumnDef<Sale>[] = [
 ]
 
 const selectedNames = (grid: Locator) =>
-  [...grid.element().querySelectorAll('[role="gridcell"][aria-selected="true"]')].map(
-    (cell) => cell.textContent
-  )
+  [
+    ...grid
+      .element()
+      .querySelectorAll('[role="gridcell"][aria-selected="true"]'),
+  ].map((cell) => cell.textContent)
 
 function SalesGrid({
   initial = [],
@@ -74,7 +76,9 @@ test("Shift+arrows select a Cell Range from the Focused Cell", async () => {
 
   await userEvent.keyboard("{Shift>}{ArrowRight}{ArrowDown}{/Shift}")
 
-  await expect.poll(() => selectedNames(grid)).toEqual(["South", "12", "East", "5"])
+  await expect
+    .poll(() => selectedNames(grid))
+    .toEqual(["South", "12", "East", "5"])
   expect(changes.at(-1)).toEqual([
     {
       anchorRowId: "s2",
@@ -100,7 +104,8 @@ test("dragging selects a Cell Range and Ctrl/Cmd adds another", async () => {
     <SalesGrid onChange={(selection) => changes.push(selection)} />
   )
   const grid = screen.getByRole("grid", { name: "Sales" })
-  const cell = (name: string) => grid.getByRole("gridcell", { name, exact: true })
+  const cell = (name: string) =>
+    grid.getByRole("gridcell", { name, exact: true })
 
   await userEvent.pointer([
     { target: cell("3"), keys: "[MouseLeft>]" },
@@ -173,14 +178,21 @@ test("dragging past the bottom edge scrolls and keeps extending the range", asyn
     { target: page.getByTestId("below") },
   ])
   await expect.poll(() => scroller.scrollTop).toBeGreaterThan(300)
-  await userEvent.pointer([{ target: page.getByTestId("below"), keys: "[/MouseLeft]" }])
+  await userEvent.pointer([
+    { target: page.getByTestId("below"), keys: "[/MouseLeft]" },
+  ])
   const scrolledTo = scroller.scrollTop
 
   const range = changes.at(-1)![0]!
   expect(range).toMatchObject({ anchorRowId: "m1", anchorColumnId: "region" })
   expect(Number(range.focusRowId.slice(1))).toBeGreaterThan(10)
   await expect
-    .element(grid.getByRole("gridcell", { name: range.focusRowId.replace("m", "Region "), exact: true }))
+    .element(
+      grid.getByRole("gridcell", {
+        name: range.focusRowId.replace("m", "Region "),
+        exact: true,
+      })
+    )
     .toHaveAttribute("aria-selected", "true")
 
   // released: no more scrolling
@@ -212,7 +224,8 @@ test("a Cell Range across pinned columns and pinned rows is drawn as one block",
     />
   )
   const grid = screen.getByRole("grid", { name: "Sales" })
-  const cell = (name: string) => grid.getByRole("gridcell", { name, exact: true })
+  const cell = (name: string) =>
+    grid.getByRole("gridcell", { name, exact: true })
   // display order: Price | Region | Units, rows West (pinned top), North, South, East
   await cell("40").click()
   await userEvent.keyboard("{Shift>}{ArrowRight}{ArrowDown}{/Shift}")
@@ -225,4 +238,74 @@ test("a Cell Range across pinned columns and pinned rows is drawn as one block",
   expect(outline(cell("10"))).toBe("0px 0px 2px 2px")
   expect(outline(cell("North"))).toBe("0px 2px 2px 0px")
   expect(outline(cell("8"))).toBeNull()
+})
+
+const statusItems = (bar: Locator) =>
+  [
+    ...bar
+      .element()
+      .querySelectorAll('[data-slot="data-grid-status-bar-item"]'),
+  ].map((item) => item.textContent)
+
+test("the status bar sums up the selected cells", async () => {
+  const screen = await render(<SalesGrid statusBar />)
+  const grid = screen.getByRole("grid", { name: "Sales" })
+  const bar = screen.getByRole("group", { name: "Selection summary" })
+  await grid.getByRole("gridcell", { name: "South" }).click()
+  expect(statusItems(bar)).toEqual([])
+
+  await userEvent.keyboard(
+    "{Shift>}{ArrowRight}{ArrowRight}{ArrowDown}{/Shift}"
+  )
+  // South, 12, 20, East, 5, 30
+  await expect
+    .poll(() => statusItems(bar))
+    .toEqual(["Count: 6", "Sum: 67", "Average: 16.75", "Min: 5", "Max: 30"])
+
+  // text cells only: count, no figures
+  await userEvent.keyboard("{Shift>}{ArrowLeft}{ArrowLeft}{/Shift}")
+  await expect.poll(() => statusItems(bar)).toEqual(["Count: 2"])
+})
+
+test("figures from one column use its format, and Cell Ranges can be set from outside", async () => {
+  const screen = await render(
+    <SalesGrid
+      statusBar
+      columns={[
+        { accessorKey: "region", header: "Region" },
+        {
+          accessorKey: "price",
+          header: "Price",
+          dataType: "currency",
+          formatOptions: { currency: "EUR" },
+        },
+      ]}
+      initial={[
+        {
+          anchorRowId: "s1",
+          anchorColumnId: "price",
+          focusRowId: "s2",
+          focusColumnId: "price",
+        },
+        {
+          anchorRowId: "s4",
+          anchorColumnId: "price",
+          focusRowId: "s4",
+          focusColumnId: "price",
+        },
+      ]}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Sales" })
+  const bar = screen.getByRole("group", { name: "Selection summary" })
+  await expect
+    .poll(() => selectedNames(grid))
+    .toEqual(["€10.00", "€20.00", "€40.00"])
+  expect(statusItems(bar)).toEqual([
+    "Count: 3",
+    "Sum: €70.00",
+    "Average: €23.33",
+    "Min: €10.00",
+    "Max: €40.00",
+  ])
 })

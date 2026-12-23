@@ -20,6 +20,7 @@ import {
 import { DataGridGroupPanel } from "@/components/data-grid/data-grid-group-panel"
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
 import { DataGridQuickSearch } from "@/components/data-grid/data-grid-quick-search"
+import { DataGridStatusBar } from "@/components/data-grid/data-grid-status-bar"
 import {
   createRowDragColumn,
   rowDragColumnId,
@@ -55,6 +56,8 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     columnMenu?: (context: DataGridColumnMenuContext<TData>) => ReactNode
     /** Shows the Group Panel above the grid. */
     groupPanel?: boolean
+    /** Shows count, sum, average, min and max of the selected cells below the grid. */
+    statusBar?: boolean
   }
 
 export function DataGrid<TData extends RowData>({
@@ -71,6 +74,7 @@ export function DataGrid<TData extends RowData>({
   quickSearch,
   columnMenu,
   groupPanel,
+  statusBar,
   ...options
 }: DataGridProps<TData>) {
   const { columns, enableRowSelection, enableRowDragging } = options
@@ -109,19 +113,22 @@ export function DataGrid<TData extends RowData>({
       <DataGridBody<TData> emptyState={emptyState} />
     </DataGridRoot>
   )
-  if (!csvExport && !quickSearch) return root
+  if (!csvExport && !quickSearch && !statusBar) return root
   return (
     <>
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        {quickSearch ? <DataGridQuickSearch grid={grid} /> : null}
-        {csvExport ? (
-          <DataGridCsvExportMenu
-            grid={grid}
-            {...(csvExport === true ? {} : csvExport)}
-          />
-        ) : null}
-      </div>
+      {csvExport || quickSearch ? (
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          {quickSearch ? <DataGridQuickSearch grid={grid} /> : null}
+          {csvExport ? (
+            <DataGridCsvExportMenu
+              grid={grid}
+              {...(csvExport === true ? {} : csvExport)}
+            />
+          ) : null}
+        </div>
+      ) : null}
       {root}
+      {statusBar ? <DataGridStatusBar grid={grid} /> : null}
     </>
   )
 }

@@ -65,7 +65,7 @@ export function DataGridCell<TData extends RowData = RowData>({
   const pointerFocus = useRef(false)
   useImperativeHandle(ref, () => element.current!, [])
   useCellFlash(cell, element)
-  const range = useCellRangeState(grid, cell as GridCell<never>)
+  const range = useCellRangeState(grid, cell)
   const { column } = cell
   const align = column.getDataTypeDefinition().align
   const pinned = column.getIsPinned()

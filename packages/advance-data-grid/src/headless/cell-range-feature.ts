@@ -54,7 +54,6 @@ export interface Table_CellRange<
   getCellRangeSummary: () => CellRangeSummary | undefined
 }
 
-/* eslint-disable @typescript-eslint/no-unused-vars -- merged interfaces repeat TanStack's type parameters */
 declare module "@tanstack/table-core" {
   interface Plugins {
     cellRangeFeature: TableFeature
@@ -66,7 +65,6 @@ declare module "@tanstack/table-core" {
     cellRangeFeature: Table_CellRange<TFeatures, TData>
   }
 }
-/* eslint-enable @typescript-eslint/no-unused-vars */
 
 type AnyRow = Row<TableFeatures, RowData>
 type AnyCell = Cell<TableFeatures, RowData, unknown>
@@ -156,8 +154,7 @@ function getCellRangeSummary(
       for (let c = bound.minColumnIndex; c <= bound.maxColumnIndex; c++) {
         const id = columns[c]?.id
         const cell = (id ? cells[id] : undefined) as
-          | (AnyCell & { getIsCovered?: () => boolean })
-          | undefined
+          (AnyCell & { getIsCovered?: () => boolean }) | undefined
         if (!cell || !cell.getCanSelect() || cell.getIsCovered?.()) continue
         const value = cell.getValue()
         if (isEmpty(value)) continue
@@ -167,12 +164,21 @@ function getCellRangeSummary(
         sum += value
         if (value < min) min = value
         if (value > max) max = value
-        column = column === null || column === cell.column ? cell.column : undefined
+        column =
+          column === null || column === cell.column ? cell.column : undefined
       }
     }
   }
   if (!numericCount) {
-    return { count, numericCount, sum: 0, average: 0, min: 0, max: 0, column: undefined }
+    return {
+      count,
+      numericCount,
+      sum: 0,
+      average: 0,
+      min: 0,
+      max: 0,
+      column: undefined,
+    }
   }
   return {
     count,
@@ -188,7 +194,12 @@ function getCellRangeSummary(
 // The Grid draws pinned rows first and last, so selection indexes must follow that order.
 function pinnedDisplayOrder(table: RangeTable) {
   const stock = table.getRowsInDisplayOrder
-  let cache: { top: AnyRow[]; center: AnyRow[]; bottom: AnyRow[]; rows: AnyRow[] }
+  let cache: {
+    top: AnyRow[]
+    center: AnyRow[]
+    bottom: AnyRow[]
+    rows: AnyRow[]
+  }
   return () => {
     const pinning = table.atoms.rowPinning?.get()
     if (!pinning?.top.length && !pinning?.bottom.length) return stock()
@@ -204,7 +215,9 @@ function pinnedDisplayOrder(table: RangeTable) {
     }
     const { rows } = cache
     for (let i = 0; i < rows.length; i++) {
-      ;(rows[i] as AnyRow & { _displayIndexCache?: number })._displayIndexCache = i
+      ;(
+        rows[i] as AnyRow & { _displayIndexCache?: number }
+      )._displayIndexCache = i
     }
     return rows
   }

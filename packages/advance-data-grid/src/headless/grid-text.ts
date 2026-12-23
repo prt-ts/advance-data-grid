@@ -108,6 +108,12 @@ export const defaultDataGridText = {
   columnMenuHide: "Hide column",
   columnMenuGroupBy: "Group by this column",
   columnMenuUngroup: "Ungroup",
+  statusBarLabel: "Selection summary",
+  statusBarCount: "Count",
+  statusBarSum: "Sum",
+  statusBarAverage: "Average",
+  statusBarMin: "Min",
+  statusBarMax: "Max",
 }
 
 export type DataGridText = typeof defaultDataGridText
