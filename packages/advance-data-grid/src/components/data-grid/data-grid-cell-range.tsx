@@ -98,7 +98,7 @@ export function startCellRangeAutoScroll(
   const tick = () => {
     frame = 0
     const root = scrollRef.current
-    if (!root || !pointer || !grid._isSelectingCells) return
+    if (!root || !pointer || !grid.getIsSelectingCellRange()) return
     const rect = root.getBoundingClientRect()
     const insets = getInsets()
     const rtl = grid.getDirection() === "rtl"

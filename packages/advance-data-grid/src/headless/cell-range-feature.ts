@@ -39,6 +39,8 @@ export interface Table_CellRange<
   TFeatures extends TableFeatures,
   TData extends RowData,
 > {
+  /** True while a pointer drag is selecting a Cell Range. */
+  getIsSelectingCellRange: () => boolean
   /** True when the Cell Ranges cover more than the Focused Cell. */
   getHasCellRange: () => boolean
   /** The move Shift+key extends the Cell Range by, or `undefined` when the key doesn't extend it. */
@@ -77,6 +79,7 @@ type RangeTable = NavigationTable & {
   }
   options: { enableCellSelection?: unknown }
   setCellSelection: (updater: Updater<CellSelectionState>) => void
+  _isSelectingCells: boolean
   getSelectedCellCount: () => number
   getCellSelectionBounds: () => CellSelectionBounds[]
   getRowsInDisplayOrder: () => AnyRow[]
@@ -212,6 +215,7 @@ export const cellRangeFeature: TableFeature = {
     const grid = table as unknown as RangeTable
     grid.getRowsInDisplayOrder = pinnedDisplayOrder(grid)
     assignTableAPIs("cellRangeFeature", table, {
+      table_getIsSelectingCellRange: { fn: () => grid._isSelectingCells },
       table_getHasCellRange: { fn: () => grid.getSelectedCellCount() > 1 },
       table_getCellRangeMoveForKey: {
         fn: (event: FocusKeyEvent) => getCellRangeMoveForKey(grid, event),

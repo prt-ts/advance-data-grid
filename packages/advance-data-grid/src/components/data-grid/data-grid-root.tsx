@@ -34,6 +34,7 @@ import {
 import { DataGridDndContext } from "@/components/data-grid/data-grid-dnd"
 import { emptyMessage } from "@/components/data-grid/data-grid-empty-state"
 import { FocusContext, GridFocus } from "@/components/data-grid/data-grid-focus"
+import { startCellRangeAutoScroll } from "@/components/data-grid/data-grid-cell-range"
 import { rowSelectionColumnId } from "@/components/data-grid/data-grid-row-selection"
 import { rowDragColumnId } from "@/components/data-grid/data-grid-row-drag"
 import { DataGridSortAnnouncer } from "@/components/data-grid/data-grid-sort-announcer"
@@ -101,6 +102,21 @@ export function DataGridRoot<TData extends RowData>({
     headerHeight,
     keepRowId: draggedRowId,
   })
+
+  const layoutRef = useRef(layout)
+  useLayoutEffect(() => {
+    layoutRef.current = layout
+  })
+  const rangeInsets = () => {
+    const current = layoutRef.current
+    return {
+      top:
+        current.headerHeight * current.headerRowCount + current.topLayout.height,
+      bottom: current.bottomLayout.height,
+      start: current.startWidth,
+      end: current.endWidth,
+    }
+  }
 
   const emptyReason = grid.getEmptyReason()
   const rowCount = layout.loading
@@ -480,6 +496,11 @@ export function DataGridRoot<TData extends RowData>({
               onMouseDown={(event: MouseEvent<HTMLDivElement>) => {
                 pointerDown.current = true
                 onMouseDown?.(event)
+                if (anyGrid.getIsSelectingCellRange()) {
+                  startCellRangeAutoScroll(anyGrid, scrollRef, rangeInsets, () => {
+                    pointerDown.current = false
+                  })
+                }
               }}
               onMouseUp={(event: MouseEvent<HTMLDivElement>) => {
                 pointerDown.current = false

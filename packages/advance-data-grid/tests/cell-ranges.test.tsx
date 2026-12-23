@@ -7,7 +7,7 @@ import {
 } from "@prt-ts/advance-data-grid"
 import { useState } from "react"
 import { expect, test } from "vitest"
-import { userEvent, type Locator } from "vitest/browser"
+import { page, userEvent, type Locator } from "vitest/browser"
 import { render } from "vitest-browser-react"
 
 interface Sale {
@@ -141,4 +141,49 @@ test("dragging selects a Cell Range and Ctrl/Cmd adds another", async () => {
       ...["East", "5", "30", "West"],
     ])
   await expect.element(cell("West")).toHaveFocus()
+})
+
+const manySales: Sale[] = Array.from({ length: 200 }, (_, i) => ({
+  id: `m${i}`,
+  region: `Region ${i}`,
+  units: i,
+  price: i * 2,
+}))
+
+test("dragging past the bottom edge scrolls and keeps extending the range", async () => {
+  const changes: CellSelectionState[] = []
+  const screen = await render(
+    <div>
+      <SalesGrid
+        data={manySales}
+        onChange={(selection) => changes.push(selection)}
+      />
+      <div data-testid="below" style={{ height: 200 }} />
+    </div>
+  )
+  const grid = screen.getByRole("grid", { name: "Sales" })
+  const scroller = grid.element() as HTMLElement
+
+  await userEvent.pointer([
+    {
+      target: grid.getByRole("gridcell", { name: "Region 1", exact: true }),
+      keys: "[MouseLeft>]",
+    },
+    { target: grid.getByRole("gridcell", { name: "Region 2", exact: true }) },
+    { target: page.getByTestId("below") },
+  ])
+  await expect.poll(() => scroller.scrollTop).toBeGreaterThan(300)
+  await userEvent.pointer([{ target: page.getByTestId("below"), keys: "[/MouseLeft]" }])
+  const scrolledTo = scroller.scrollTop
+
+  const range = changes.at(-1)![0]!
+  expect(range).toMatchObject({ anchorRowId: "m1", anchorColumnId: "region" })
+  expect(Number(range.focusRowId.slice(1))).toBeGreaterThan(10)
+  await expect
+    .element(grid.getByRole("gridcell", { name: range.focusRowId.replace("m", "Region "), exact: true }))
+    .toHaveAttribute("aria-selected", "true")
+
+  // released: no more scrolling
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  expect(scroller.scrollTop).toBe(scrolledTo)
 })
