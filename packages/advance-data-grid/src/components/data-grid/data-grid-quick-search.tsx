@@ -8,6 +8,7 @@ import type { DataGridInstance } from "@/headless/features"
 import { GridContext } from "@/components/data-grid/data-grid-context"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
+import { getQuickSearch } from "@/headless/quick-search-feature"
 
 export interface DataGridQuickSearchProps<
   TData extends RowData = RowData,
@@ -36,7 +37,7 @@ export function DataGridQuickSearch<TData extends RowData = RowData>({
       "DataGridQuickSearch needs a grid prop outside <DataGridRoot>."
     )
   }
-  const external = String(grid.atoms.globalFilter.get() ?? "")
+  const external = getQuickSearch(grid)
   const [text, setText] = useState(external)
   const [synced, setSynced] = useState(external)
   if (external !== synced) {

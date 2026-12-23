@@ -13,6 +13,7 @@ import {
 import type { GridColumn } from "@/headless/features"
 import {
   getConditionLabel,
+  parseFilterOperand,
   getOperandCount,
   isConditionFilterModel,
   type ConditionFilterModel,
@@ -206,8 +207,7 @@ export function DataGridFilterRowCell<TData extends RowData = RowData>({
   const filtered = column.getIsFiltered()
 
   const setInput = (condition: string, input: string) => {
-    const operand: FilterOperand =
-      filterType.inputType === "number" ? Number(input) : input
+    const operand = parseFilterOperand(input, filterType)
     const next =
       input === "" ? undefined : singleCondition(condition, [operand])
     setDraft({ source: next, text: input })

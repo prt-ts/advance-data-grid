@@ -27,6 +27,7 @@ import {
   type SetFilterEntry,
   type SetFilterValue,
 } from "@/headless/set-filter"
+import { getQuickSearch } from "@/headless/quick-search-feature"
 
 /** The built-in filter a column's header opens. */
 export type DataGridFilterKind = "condition" | "set"
@@ -172,7 +173,7 @@ function serverValuesOf(column: Column<TableFeatures, RowData>) {
     columnFilters: (
       (grid.atoms.columnFilters?.get() ?? []) as ColumnFiltersState
     ).filter((filter) => filter.id !== column.id),
-    quickSearch: String(grid.atoms.globalFilter?.get() ?? ""),
+    quickSearch: getQuickSearch(grid),
     advancedFilter: grid.getActiveAdvancedFilter?.() ?? null,
   }
   const key = JSON.stringify(request)

@@ -7,13 +7,13 @@ import type { GridColumn } from "@/headless/features"
 import type { DataGridText } from "@/headless/grid-text"
 import {
   getConditionLabel,
+  parseFilterOperand,
   getOperandCount,
   isConditionComplete,
   isConditionFilterModel,
   type ConditionFilterModel,
   type FilterCondition,
   type FilterJoin,
-  type FilterOperand,
   type FilterTypeDefinition,
 } from "@/headless/filter-types"
 import { Button } from "@/components/ui/button"
@@ -175,7 +175,7 @@ function ConditionRow({
 
   function setValue(index: number, input: string) {
     const next = [...values]
-    next[index] = toOperand(input, filterType)
+    next[index] = parseFilterOperand(input, filterType)
     onChange({ ...condition, values: next })
   }
 
@@ -212,12 +212,4 @@ function ConditionRow({
       ) : null}
     </div>
   )
-}
-
-function toOperand(
-  input: string,
-  filterType: FilterTypeDefinition
-): FilterOperand {
-  if (input === "") return null
-  return filterType.inputType === "number" ? Number(input) : input
 }

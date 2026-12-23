@@ -35,6 +35,13 @@ interface SearchCache {
 
 const caches = new WeakMap<SearchTable, SearchCache>()
 
+/** The Quick Search text (stock `globalFilter`), "" when none. */
+export function getQuickSearch(table: unknown): string {
+  const atoms = (table as { atoms: { globalFilter?: { get: () => unknown } } })
+    .atoms
+  return String(atoms.globalFilter?.get() ?? "")
+}
+
 export function searchText(
   table: SearchTable,
   row: Row<TableFeatures, RowData>,

@@ -21,10 +21,9 @@ import type { AnyDataGrid } from "@/components/data-grid/data-grid-context"
 import type { DataGridInstance, GridColumn } from "@/headless/features"
 import {
   getConditionLabel,
+  parseFilterOperand,
   getOperandCount,
   type FilterJoin,
-  type FilterOperand,
-  type FilterTypeDefinition,
 } from "@/headless/filter-types"
 import { GridContext } from "@/components/data-grid/data-grid-context"
 import { columnLabel } from "@/components/data-grid/data-grid-header-filter"
@@ -379,7 +378,7 @@ function ConditionEditor({
 
   function setValue(index: number, input: string) {
     const next = [...values]
-    next[index] = toOperand(input, filterType)
+    next[index] = parseFilterOperand(input, filterType)
     update({ ...condition, values: next })
   }
 
@@ -442,14 +441,6 @@ function ConditionEditor({
       </Button>
     </div>
   )
-}
-
-function toOperand(
-  input: string,
-  filterType: FilterTypeDefinition | undefined
-): FilterOperand {
-  if (input === "") return null
-  return filterType?.inputType === "number" ? Number(input) : input
 }
 
 export interface DataGridAdvancedFilterButtonProps<

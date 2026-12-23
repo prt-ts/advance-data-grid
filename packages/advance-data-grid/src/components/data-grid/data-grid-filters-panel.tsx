@@ -12,6 +12,7 @@ import { columnLabel } from "@/components/data-grid/data-grid-dnd"
 import { Button } from "@/components/ui/button"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { cn } from "@/lib/utils"
+import { getQuickSearch } from "@/headless/quick-search-feature"
 
 export interface DataGridFiltersPanelProps<
   TData extends RowData = RowData,
@@ -75,7 +76,7 @@ function FilterList({ grid }: { grid: AnyGrid }) {
       (column) =>
         column.getHasFilterUI() && !listed.some(({ id }) => id === column.id)
     )
-  const search = String(grid.atoms.globalFilter.get() ?? "")
+  const search = getQuickSearch(grid)
   const advanced = !!grid.atoms.advancedFilter.get()?.children.length
   const hasFilters = listed.length > 0 || search !== "" || advanced
 

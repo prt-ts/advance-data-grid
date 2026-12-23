@@ -216,6 +216,15 @@ export function getConditionLabel(
   return typeof translated === "string" ? translated : definition.label
 }
 
+/** An operand from the text the user typed: a number for number inputs, `null` when empty. */
+export function parseFilterOperand(
+  input: string,
+  filterType: FilterTypeDefinition | undefined
+): FilterOperand {
+  if (input === "") return null
+  return filterType?.inputType === "number" ? Number(input) : input
+}
+
 export function getOperandCount(
   filterType: FilterTypeDefinition,
   condition: string

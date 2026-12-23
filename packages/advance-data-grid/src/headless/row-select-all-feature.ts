@@ -11,6 +11,7 @@ import {
 } from "@tanstack/react-table"
 
 import type { AdvancedFilterModel } from "@/headless/advanced-filter"
+import { getQuickSearch } from "@/headless/quick-search-feature"
 
 /** `"all"`: every row; `"filtered"`: every row matching the current filters. */
 export type RowSelectAllScope = "all" | "filtered"
@@ -130,7 +131,7 @@ const isServer = (table: SelectAllTable) =>
 function currentFilter(table: SelectAllTable): RowSelectionFilter {
   return {
     columnFilters: table.atoms.columnFilters?.get() ?? [],
-    quickSearch: String(table.atoms.globalFilter?.get() ?? ""),
+    quickSearch: getQuickSearch(table),
     advancedFilter: table.getActiveAdvancedFilter?.() ?? null,
   }
 }

@@ -31,6 +31,7 @@ import {
   pivotTotalRowId,
   type DataGridPivotResultColumn,
 } from "@/headless/pivot-mode-feature"
+import { getQuickSearch } from "@/headless/quick-search-feature"
 
 /** What the Grid asks a Data Source for: a row range plus the current sort, filters, Quick Search and Advanced Filter. */
 export interface DataGridRowsRequest {
@@ -308,7 +309,7 @@ function requestState(table: ServerTable): RequestState {
     sorting: (table.atoms.sorting?.get() ?? []) as SortingState,
     columnFilters: (table.atoms.columnFilters?.get() ??
       []) as ColumnFiltersState,
-    quickSearch: String(table.atoms.globalFilter?.get() ?? ""),
+    quickSearch: getQuickSearch(table),
     advancedFilter: table.getActiveAdvancedFilter?.() ?? null,
     grouping,
     aggregations: pivot
