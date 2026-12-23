@@ -33,9 +33,11 @@ const columns: DataGridColumnDef<Product>[] = [
 function Products({
   transactions,
   editHistoryDepth,
+  undoRedo,
 }: {
   transactions: EditTransaction[]
   editHistoryDepth?: number
+  undoRedo?: boolean
 }) {
   const [data, setData] = useState(products)
   return (
@@ -45,6 +47,7 @@ function Products({
       columns={columns}
       getRowId={(product) => product.id}
       editHistoryDepth={editHistoryDepth}
+      undoRedo={undoRedo}
       onEditTransaction={(transaction) => {
         transactions.push(transaction)
         setData((rows) =>
@@ -130,7 +133,12 @@ function ProductsFromCode({
           grid.applyEditTransaction({
             source: "paste",
             changes: [
-              { rowId: "p2", columnId: "name", oldValue: "Chair", newValue: "Sofa" },
+              {
+                rowId: "p2",
+                columnId: "name",
+                oldValue: "Chair",
+                newValue: "Sofa",
+              },
               { rowId: "p3", columnId: "stock", oldValue: 5, newValue: 50 },
             ],
           })
@@ -235,4 +243,25 @@ test("Cmd+Z in an open Cell Editor is left to the input; on the cell it undoes",
   await userEvent.keyboard("{Meta>}z{/Meta}")
   await expect.element(cell(1, 0)).toHaveTextContent("Lamp")
   expect(transactions.map((t) => t.source)).toEqual(["edit", "undo"])
+})
+
+test("the undoRedo buttons step through edits and are disabled when there is nothing to step", async () => {
+  const screen = await render(<Products transactions={[]} undoRedo />)
+  const grid = screen.getByRole("grid", { name: "Products" })
+  const undo = screen.getByRole("button", { name: "Undo" })
+  const redo = screen.getByRole("button", { name: "Redo" })
+  const cell = (name: string) => grid.getByRole("gridcell", { name })
+  await expect.element(undo).toBeDisabled()
+  await expect.element(redo).toBeDisabled()
+
+  await cell("Lamp").dblClick()
+  await userEvent.fill(grid.getByRole("textbox"), "Torch")
+  await userEvent.keyboard("{Enter}")
+  await expect.element(cell("Torch")).toBeVisible()
+  await undo.click()
+  await expect.element(cell("Lamp")).toBeVisible()
+  await expect.element(undo).toBeDisabled()
+  await redo.click()
+  await expect.element(cell("Torch")).toBeVisible()
+  await expect.element(redo).toBeDisabled()
 })

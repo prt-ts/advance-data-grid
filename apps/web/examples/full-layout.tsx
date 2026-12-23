@@ -6,13 +6,19 @@ import {
   DataGrid,
   functionalUpdate,
   type DataGridColumnDef,
+  type DataGridInstance,
   type DataGridState,
   type EditMode,
   type EditTransaction,
   type GridCellEditor,
   type GridCellEditorProps,
 } from "@prt-ts/advance-data-grid"
-import { useMemo, useState, type CSSProperties } from "react"
+import {
+  useMemo,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from "react"
 import { Label, Pie, PieChart, Sector } from "recharts"
 import type { PieSectorShapeProps } from "recharts/types/polar/Pie"
 
@@ -522,15 +528,27 @@ interface SellerDetailProps {
   seller: Seller
   month: string
   onMonthChange: (month: string) => void
-  onEdit: (transaction: EditTransaction) => void
+  /** The Grid of sellers: edits here go through it, so it undoes them too. */
+  sellers: Pick<
+    DataGridInstance<Seller>,
+    "applyEditTransaction" | "getEditHistoryActionForKey" | "undo" | "redo"
+  >
 }
 
 function SellerDetail({
   seller,
   month: activeMonth,
   onMonthChange,
-  onEdit,
+  sellers,
 }: SellerDetailProps) {
+  const handleKeyDown = (event: KeyboardEvent) => {
+    // an open Cell Editor undoes its own text
+    if (event.target instanceof HTMLInputElement) return
+    const action = sellers.getEditHistoryActionForKey(event)
+    if (!action) return
+    event.preventDefault()
+    sellers[action]()
+  }
   const rows = useMemo(
     () =>
       months.map((month, index): MonthSales => {
@@ -545,7 +563,7 @@ function SellerDetail({
     [seller]
   )
   return (
-    <div className="flex flex-wrap items-start gap-6">
+    <div className="flex flex-wrap items-start gap-6" onKeyDown={handleKeyDown}>
       <DataGrid
         aria-label={`Monthly sales of ${seller.name}`}
         data={rows}
@@ -553,9 +571,10 @@ function SellerDetail({
         getRowId={(row) => row.month}
         enableFillHandle
         enableColumnSelection
+        editHistoryDepth={0}
         // a month's row here is a month's column of the seller
         onEditTransaction={(transaction) =>
-          onEdit({
+          sellers.applyEditTransaction({
             ...transaction,
             changes: transaction.changes.map((change) => ({
               ...change,
@@ -723,8 +742,6 @@ export function FullLayoutExample() {
     useState<DataGridState["editingRow"]>(null)
   // the month each seller's chart shows, kept while its Detail Row is closed
   const [chartMonths, setChartMonths] = useState<Record<string, string>>({})
-  const edit = (transaction: EditTransaction) =>
-    setRows((old) => applyEdit(old, transaction))
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -765,7 +782,9 @@ export function FullLayoutExample() {
         cellEditors={{ plan: planEditor }}
         enableFillHandle
         enableColumnSelection
-        onEditTransaction={edit}
+        onEditTransaction={(transaction) =>
+          setRows((old) => applyEdit(old, transaction))
+        }
         state={{ editingRow }}
         onEditingRowChange={(updater) =>
           setEditingRow((old) => functionalUpdate(updater, old))
@@ -780,10 +799,11 @@ export function FullLayoutExample() {
             onMonthChange={(month) =>
               setChartMonths((old) => ({ ...old, [row.id]: month }))
             }
-            onEdit={edit}
+            sellers={row.table}
           />
         )}
         groupPanel
+        undoRedo
         quickSearch
         advancedFilter
         statusBar

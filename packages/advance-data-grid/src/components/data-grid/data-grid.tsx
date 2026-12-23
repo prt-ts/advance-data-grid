@@ -47,6 +47,7 @@ import {
   type DataGridSidePanelProps,
 } from "@/components/data-grid/data-grid-side-panel"
 import { DataGridAdvancedFilterButton } from "@/components/data-grid/data-grid-advanced-filter"
+import { DataGridHistoryActions } from "@/components/data-grid/data-grid-history-actions"
 import { DataGridDraftActions } from "@/components/data-grid/data-grid-draft-actions"
 import { DataGridRowEditActions } from "@/components/data-grid/data-grid-row-edit-actions"
 import {
@@ -99,6 +100,8 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     quickSearch?: boolean
     /** Shows an Advanced Filter button above the grid. */
     advancedFilter?: boolean
+    /** Shows Undo and Redo buttons above the grid. */
+    undoRedo?: boolean
     /** Replaces the column menu's content. */
     columnMenu?: (context: DataGridColumnMenuContext<TData>) => ReactNode
     /** Replaces the cell menu's content. */
@@ -131,6 +134,7 @@ export function DataGrid<TData extends RowData>({
   excelExport,
   quickSearch,
   advancedFilter,
+  undoRedo,
   columnMenu,
   cellMenu,
   groupPanel,
@@ -194,6 +198,7 @@ export function DataGrid<TData extends RowData>({
     excelExport ||
     quickSearch ||
     advancedFilter ||
+    undoRedo ||
     draftActions ||
     rowEditActions
   )
@@ -209,6 +214,7 @@ export function DataGrid<TData extends RowData>({
         {advancedFilter && !quickSearch ? (
           <DataGridAdvancedFilterButton grid={grid} />
         ) : null}
+        {undoRedo ? <DataGridHistoryActions grid={grid} /> : null}
         {rowEditActions ? <DataGridRowEditActions grid={grid} /> : null}
         {draftActions ? <DataGridDraftActions grid={grid} /> : null}
         {csvExport || excelExport ? (

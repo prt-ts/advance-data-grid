@@ -167,6 +167,10 @@ export {
   type DataGridPaginationProps,
 } from "@/components/data-grid/data-grid-pagination"
 export {
+  DataGridHistoryActions,
+  type DataGridHistoryActionsProps,
+} from "@/components/data-grid/data-grid-history-actions"
+export {
   DataGridDraftActions,
   type DataGridDraftActionsProps,
 } from "@/components/data-grid/data-grid-draft-actions"

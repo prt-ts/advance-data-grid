@@ -196,6 +196,9 @@ export const defaultDataGridText = {
   editRemoveTag: ({ tag }: { tag: string }) => `Remove ${tag}`,
   dirtyCell: "Unsaved change",
   cellSaveFailed: ({ error }: { error: string }) => `Not saved: ${error}`,
+  historyActions: "Edit history",
+  undo: "Undo",
+  redo: "Redo",
   draftActions: "Unsaved changes",
   draftChangeCount: ({ count }: { count: number }) =>
     count === 1 ? "1 unsaved change" : `${count} unsaved changes`,
