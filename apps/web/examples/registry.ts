@@ -241,6 +241,13 @@ export const examples: readonly Example[] = [
       "Rows load in blocks from a Data Source as you scroll, with the sort, filters and Quick Search sent along. Make the server slow or flaky to see the Loading Skeleton and retry.",
   },
   {
+    slug: "server-select-all",
+    group: "Server data",
+    title: "Server select-all",
+    description:
+      "Select the loaded rows, or every row matching the filter. All matching is sent as the filter plus the rows you cleared, and rows loaded later arrive selected.",
+  },
+  {
     slug: "editing",
     group: "Editing",
     title: "Editing",

@@ -1,7 +1,7 @@
 "use client"
 
 import { Subscribe, type RowData } from "@tanstack/react-table"
-import type { ComponentProps } from "react"
+import { useRef, useState, type ComponentProps } from "react"
 
 import type {
   DataGridColumnDef,
@@ -9,6 +9,11 @@ import type {
   GridRow,
 } from "@/headless/features"
 import { Checkbox } from "@/components/ui/checkbox"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu"
 
 export const rowSelectionColumnId = "select"
 
@@ -61,30 +66,86 @@ export function DataGridSelectAllCheckbox<TData extends RowData = RowData>({
   grid,
   ...props
 }: DataGridSelectAllCheckboxProps<TData>) {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const checkboxRef = useRef<HTMLElement>(null)
+  const popupRef = useRef<HTMLDivElement>(null)
+  const text = grid.getText()
+  const server = grid.getIsServerRowModel()
   const scope = grid.getRowSelectAllScope()
   const filtered =
+    !server &&
     scope === "filtered" &&
     grid.getFilteredRowModel().flatRows.length <
       grid.getCoreRowModel().flatRows.length
+  const choose = (select: () => void) => {
+    select()
+    setMenuOpen(false)
+  }
   return (
     <Subscribe
       source={grid.store}
       selector={() => grid.getRowSelectAllCheckedState()}
     >
       {(state) => (
-        <Checkbox
-          aria-label={
-            filtered
-              ? grid.getText().selectAllMatchingRows
-              : grid.getText().selectAllRows
-          }
-          tabIndex={-1}
-          {...props}
-          checked={state === "all"}
-          indeterminate={state === "some"}
-          disabled={grid.options.enableMultiRowSelection === false}
-          onCheckedChange={() => grid.toggleRowSelectAll()}
-        />
+        <>
+          <Checkbox
+            ref={checkboxRef}
+            aria-label={
+              filtered ? text.selectAllMatchingRows : text.selectAllRows
+            }
+            aria-haspopup={server ? "menu" : undefined}
+            aria-expanded={server ? menuOpen : undefined}
+            data-select-all=""
+            tabIndex={-1}
+            {...props}
+            checked={state === "all"}
+            indeterminate={state === "some"}
+            disabled={grid.options.enableMultiRowSelection === false}
+            onCheckedChange={() =>
+              server ? setMenuOpen(true) : grid.toggleRowSelectAll()
+            }
+          />
+          {server ? (
+            <DropdownMenu
+              open={menuOpen}
+              onOpenChange={(open) => setMenuOpen(open)}
+              modal={false}
+              onOpenChangeComplete={(open) => {
+                if (open) {
+                  popupRef.current
+                    ?.querySelector<HTMLElement>('[role="menuitem"]')
+                    ?.focus()
+                }
+              }}
+            >
+              <DropdownMenuContent
+                ref={popupRef}
+                aria-label={text.rowSelectionOptions}
+                className="w-max"
+                anchor={checkboxRef}
+                onKeyDown={(event) => event.stopPropagation()}
+              >
+                <DropdownMenuItem
+                  onClick={() => choose(() => grid.selectLoadedRows())}
+                >
+                  {text.selectLoadedRows}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => choose(() => grid.selectAllRows())}
+                >
+                  {text.selectAllMatchingRows}
+                </DropdownMenuItem>
+                {state === "none" ? null : (
+                  <DropdownMenuItem
+                    onClick={() => choose(() => grid.clearRowSelection())}
+                  >
+                    {text.clearRowSelection}
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
+        </>
       )}
     </Subscribe>
   )
