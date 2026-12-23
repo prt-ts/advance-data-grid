@@ -64,6 +64,8 @@ export interface DataGridRootProps<TData extends RowData> extends Omit<
   toolbar?: ReactNode
   /** The find bar Ctrl/Cmd+F opens; `<DataGridFind />` when omitted, `null` for none. */
   find?: ReactNode
+  /** Rows and columns glide when they move (sort, filter, drags, expand, resize, pin); default true. Off with `prefers-reduced-motion`. */
+  animate?: boolean
 }
 
 type AnyPosition = FocusPosition<DataGridFeatures, RowData>
@@ -109,6 +111,7 @@ export function DataGridRoot<TData extends RowData>({
   headerHeight,
   toolbar,
   find,
+  animate,
   className,
   style,
   children,
@@ -616,6 +619,7 @@ export function DataGridRoot<TData extends RowData>({
           <DataGridDndContext
             id={dndId}
             grid={anyGrid}
+            animate={animate}
             onRowDragChange={setDraggedRowId}
           >
             {toolbar}

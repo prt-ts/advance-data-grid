@@ -34,6 +34,10 @@ import {
 } from "@/components/data-grid/column-window"
 import { rowDragId, RowDragContext } from "@/components/data-grid/data-grid-dnd"
 import { DataGridCellMenu } from "@/components/data-grid/data-grid-cell-menu"
+import {
+  getRowDragShift,
+  useRowGlide,
+} from "@/components/data-grid/data-grid-motion"
 
 export interface DataGridBodyProps<
   TData extends RowData = RowData,
@@ -454,8 +458,52 @@ const RowSlot = memo(function RowSlot({
     )
   }
   return (
+    <RowGroup
+      row={row}
+      index={index}
+      start={start}
+      getRowsHeight={getRowsHeight}
+      measureElement={groupMeasureElement}
+    >
+      <RowPositionContext value={groupPosition}>
+        {render(row)}
+        {detailOpen ? renderDetail(row) : null}
+      </RowPositionContext>
+    </RowGroup>
+  )
+})
+
+function RowGroup({
+  row,
+  index,
+  start,
+  getRowsHeight,
+  measureElement,
+  children,
+}: {
+  row: GridRow<RowData>
+  index: number
+  start: number
+  getRowsHeight: RowPosition["getRowsHeight"]
+  measureElement?: (node: Element | null) => void
+  children: ReactNode
+}) {
+  const rowDrag = use(RowDragContext)
+  const [setGlideRef, glideTransform] = useRowGlide(
+    start,
+    getRowDragShift(rowDrag, row, index, getRowsHeight),
+    true
+  )
+  const ref = useCallback(
+    (node: HTMLDivElement | null) => {
+      setGlideRef(node)
+      measureElement?.(node)
+    },
+    [setGlideRef, measureElement]
+  )
+  return (
     <div
-      ref={groupMeasureElement}
+      ref={ref}
       data-index={index}
       data-slot="data-grid-row-group"
       style={{
@@ -464,12 +512,10 @@ const RowSlot = memo(function RowSlot({
         top: start,
         insetInlineStart: 0,
         minWidth: "100%",
+        transform: glideTransform,
       }}
     >
-      <RowPositionContext value={groupPosition}>
-        {render(row)}
-        {detailOpen ? renderDetail(row) : null}
-      </RowPositionContext>
+      {children}
     </div>
   )
-})
+}

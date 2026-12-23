@@ -22,6 +22,10 @@ import {
 import { DataGridCell } from "@/components/data-grid/data-grid-cell"
 import { renderColumnRanges } from "@/components/data-grid/column-window"
 import { RowDragContext } from "@/components/data-grid/data-grid-dnd"
+import {
+  getRowDragShift,
+  useRowGlide,
+} from "@/components/data-grid/data-grid-motion"
 import { cn } from "@/lib/utils"
 
 export interface DataGridRowProps<TData extends RowData = RowData> extends Omit<
@@ -57,12 +61,17 @@ export function DataGridRow<TData extends RowData = RowData>({
     return total
   }
   const measureElement = position.measureElement
-  const rowRef = useMergedRef(ref, measureElement)
   const inGroup = position.inDetailGroup === true
+  const rowDrag = use(RowDragContext)
+  const [setGlideRef, glideTransform] = useRowGlide(
+    position.start,
+    getRowDragShift(rowDrag, row, position.index, position.getRowsHeight),
+    !inGroup
+  )
+  const rowRef = useMergedRef(ref, measureElement, setGlideRef)
   const autoHeight =
     measureElement !== undefined || position.autoHeight === true
   const selectable = row.getCanSelect()
-  const rowDrag = use(RowDragContext)
   const dropPosition =
     rowDrag.overRowId === row.id ? rowDrag.position : undefined
 
@@ -101,6 +110,7 @@ export function DataGridRow<TData extends RowData = RowData>({
             minWidth: "100%",
             height: autoHeight ? undefined : position.size,
             minHeight: autoHeight ? position.minHeight : undefined,
+            transform: glideTransform,
             ...style,
           }}
           {...props}
@@ -178,19 +188,22 @@ export function DataGridRow<TData extends RowData = RowData>({
 
 function useMergedRef(
   ref: Ref<HTMLDivElement> | undefined,
-  measureElement: ((node: Element | null) => void) | undefined
+  measureElement: ((node: Element | null) => void) | undefined,
+  setGlideRef: (node: HTMLElement | null) => void
 ) {
   return useCallback(
     (node: HTMLDivElement | null) => {
       measureElement?.(node)
+      setGlideRef(node)
       const cleanup = setRef(ref, node)
       return () => {
         measureElement?.(null)
+        setGlideRef(null)
         if (cleanup) cleanup()
         else setRef(ref, null)
       }
     },
-    [ref, measureElement]
+    [ref, measureElement, setGlideRef]
   )
 }
 

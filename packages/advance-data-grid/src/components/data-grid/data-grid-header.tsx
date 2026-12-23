@@ -52,6 +52,7 @@ import {
   DataGridColumnMenuButton,
 } from "@/components/data-grid/data-grid-column-menu"
 import { useColumnMenuController } from "@/components/data-grid/data-grid-column-menu-controller"
+import { useColumnGlide } from "@/components/data-grid/data-grid-motion"
 import { cn } from "@/lib/utils"
 
 export interface DataGridHeaderProps<
@@ -230,6 +231,7 @@ function ColumnGroupHeaderCell<TData extends RowData>({
     pinned
   )
   const dragged = use(ColumnDragContext)?.has(column.id) === true
+  const [setGlideRef, glideTransform] = useColumnGlide(column.id)
   const { setNodeRef, setActivatorNodeRef, listeners, isDragging } =
     useSortable({
       id: header.id,
@@ -246,6 +248,7 @@ function ColumnGroupHeaderCell<TData extends RowData>({
       ref={(node) => {
         setNodeRef(node)
         setActivatorNodeRef(node)
+        setGlideRef(node)
       }}
       role="columnheader"
       aria-colindex={columnIndex + 1}
@@ -272,6 +275,7 @@ function ColumnGroupHeaderCell<TData extends RowData>({
         paddingInline: cellPaddingInline,
         width: header.getSize(),
         ...(stickyColumn ? pinnedColumnStyle(stickyColumn) : undefined),
+        transform: glideTransform,
         ...style,
       }}
       {...(canReorder ? listeners : undefined)}
@@ -342,6 +346,7 @@ function LeafHeaderCell<TData extends RowData>({
     pinned
   )
   const dragged = use(ColumnDragContext)?.has(column.id) === true
+  const [setGlideRef, glideTransform] = useColumnGlide(column.id)
   const { setNodeRef, setActivatorNodeRef, listeners, isDragging } =
     useSortable({
       id: column.id,
@@ -360,6 +365,7 @@ function LeafHeaderCell<TData extends RowData>({
       ref={(node) => {
         setNodeRef(node)
         setActivatorNodeRef(node)
+        setGlideRef(node)
       }}
       role="columnheader"
       aria-colindex={columnIndex + 1}
@@ -407,6 +413,7 @@ function LeafHeaderCell<TData extends RowData>({
           marginTop: -(rowSpan - 1) * layout.headerHeight,
         }),
         ...pinnedColumnStyle(column),
+        transform: glideTransform,
         ...style,
       }}
       {...(canDrag ? listeners : undefined)}
