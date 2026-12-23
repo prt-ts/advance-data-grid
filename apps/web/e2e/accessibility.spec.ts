@@ -19,6 +19,13 @@ for (const { title, path } of pages) {
       await page.emulateMedia({ colorScheme })
       const response = await page.goto(path)
       expect(response?.ok()).toBe(true)
+      // the server renders grids without rows or cells; check once the client has laid them out
+      const grid = page.locator('[role="grid"], [role="treegrid"]').first()
+      if (await grid.count()) {
+        await expect(
+          grid.locator('[role="columnheader"]').first()
+        ).toBeVisible()
+      }
 
       const results = await new AxeBuilder({ page }).analyze()
       expect(results.violations).toEqual([])
