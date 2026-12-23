@@ -112,13 +112,17 @@ export function DataGridCell<TData extends RowData = RowData>({
     () => cell.getIsEditing()
   )
   const draft = grid.atoms.editDraft
-  const dirty = useSyncExternalStore(
+  const draftStatus = () =>
+    cell.getIsValidating()
+      ? "validating"
+      : (cell.getValidationError() ?? (cell.getIsDirty() ? "dirty" : ""))
+  const status = useSyncExternalStore(
     (listener) => {
       const subscription = draft.subscribe(() => listener())
       return () => subscription.unsubscribe()
     },
-    () => cell.getIsDirty(),
-    () => cell.getIsDirty()
+    draftStatus,
+    draftStatus
   )
   const saveError = useSyncExternalStore(
     (listener) => {
@@ -128,6 +132,18 @@ export function DataGridCell<TData extends RowData = RowData>({
     () => cell.getSaveError(),
     () => cell.getSaveError()
   )
+  const dirty = status !== ""
+  const validating = status === "validating"
+  const error = cell.getValidationError()
+  const text = grid.getText()
+  const description = [
+    saveError !== undefined && text.cellSaveFailed({ error: saveError }),
+    error,
+    validating && text.validatingCell,
+    dirty && saveError === undefined && text.dirtyCell,
+  ]
+    .filter(Boolean)
+    .join(", ")
   const span = use(CellSpanContext)
   const spansRows = !!span && span.rowSpan > 1
   const element = useRef<HTMLDivElement>(null)
@@ -241,15 +257,12 @@ export function DataGridCell<TData extends RowData = RowData>({
       data-formula-error={formulaError?.code}
       data-dirty={dirty || undefined}
       data-save-error={saveError !== undefined || undefined}
-      aria-invalid={saveError !== undefined || undefined}
-      aria-description={
-        saveError !== undefined
-          ? grid.getText().cellSaveFailed({ error: saveError })
-          : dirty
-            ? grid.getText().dirtyCell
-            : undefined
-      }
-      title={saveError ?? formulaError?.message}
+      data-invalid={error !== undefined || undefined}
+      data-validating={validating || undefined}
+      aria-invalid={error !== undefined || saveError !== undefined || undefined}
+      aria-busy={validating || undefined}
+      aria-description={description || undefined}
+      title={saveError ?? error ?? formulaError?.message}
       data-column-id={column.id}
       data-row-id={cell.row.id}
       data-dragging={dragged || undefined}
@@ -257,6 +270,8 @@ export function DataGridCell<TData extends RowData = RowData>({
       data-pinned-edge={pinnedColumnEdge(column)}
       className={cn(
         "flex items-center overflow-hidden focus:outline-2 focus:-outline-offset-2 focus:outline-primary",
+        error !== undefined &&
+          "outline-2 -outline-offset-2 outline-destructive focus:outline-destructive",
         editing && "outline-2 -outline-offset-2 outline-primary",
         formulaError && "text-destructive",
         saveError !== undefined &&
@@ -307,6 +322,18 @@ export function DataGridCell<TData extends RowData = RowData>({
           aria-hidden
           data-slot="data-grid-dirty-mark"
           className="pointer-events-none absolute start-0 top-0 size-2 bg-(--data-grid-dirty) [clip-path:polygon(0_0,100%_0,0_100%)] rtl:[clip-path:polygon(0_0,100%_0,100%_100%)]"
+        />
+      ) : null}
+      {error !== undefined || validating ? (
+        <span
+          aria-hidden
+          data-slot="data-grid-validation-mark"
+          className={cn(
+            "pointer-events-none absolute end-0 top-0 size-2",
+            validating
+              ? "m-0.5 animate-spin rounded-full border border-muted-foreground border-t-transparent"
+              : "bg-destructive [clip-path:polygon(0_0,100%_0,100%_100%)] rtl:[clip-path:polygon(0_0,100%_0,0_100%)]"
+          )}
         />
       ) : null}
       {range ? (

@@ -352,6 +352,13 @@ export const examples: readonly Example[] = [
     description:
       "Edits are saved through the Data Source in either Commit Mode. Refused cells show the error and keep their Draft value.",
   },
+  {
+    slug: "validation",
+    group: "Editing",
+    title: "Validation",
+    description:
+      "Columns check edited values, instantly or with an async check. Invalid cells show their error, stay in the Draft and are left out of saves.",
+  },
 ]
 
 export function examplesByGroup() {

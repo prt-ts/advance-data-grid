@@ -190,6 +190,13 @@ export const defaultDataGridText = {
     count === 1 ? "1 unsaved change" : `${count} unsaved changes`,
   saveDraft: "Save",
   discardDraft: "Discard",
+  validatingCell: "Checking value",
+  invalidCell: ({ column, error }: { column: string; error: string }) =>
+    `${column}: ${error}`,
+  draftNotSaved: ({ count }: { count: number }) =>
+    count === 1
+      ? "1 change not saved: fix its error first"
+      : `${count} changes not saved: fix their errors first`,
   statusBarLabel: "Selection summary",
   statusBarCount: "Count",
   statusBarSum: "Sum",
