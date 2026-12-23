@@ -107,16 +107,8 @@ export function useDataGridVirtualizer<TData extends RowData>(
   const loading = grid.getIsLoading()
   const centerRows = grid.getCenterRows()
   const server = grid.getIsServerRowModel()
-  const serverRowCount = server ? grid.getServerRowCount() : 0
   // a Server Row Model lays out every row; rows not loaded yet are holes
-  const rows = useMemo(() => {
-    if (!server) return centerRows
-    const laidOut = new Array<GridRow<TData>>(serverRowCount)
-    for (const row of centerRows) {
-      if (row.index < serverRowCount) laidOut[row.index] = row
-    }
-    return laidOut
-  }, [server, serverRowCount, centerRows])
+  const rows = server ? grid.getServerRows() : centerRows
   const topRows = loading ? noPinnedRows : grid.getTopRows()
   const bottomRows = loading ? noPinnedRows : grid.getBottomRows()
   const rowCount = loading ? grid.getSkeletonRowCount() : rows.length
