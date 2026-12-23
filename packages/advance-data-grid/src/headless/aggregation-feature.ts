@@ -186,6 +186,7 @@ interface AggregationTable extends Table_Aggregation {
   getDataTypeDefinition: (name: DataGridDataType) => DataTypeDefinition
   getIsRowGrouping?: () => boolean
   getIsPivotMode?: () => boolean
+  getIsServerRowModel?: () => boolean
 }
 
 const builtInLabels: Record<string, keyof DataGridText> = {
@@ -395,7 +396,9 @@ export const aggregationFeature: TableFeature &
           const option = table.options.grandTotalRow
           if (option !== undefined) return option || null
           // Pivot Mode shows column totals under its Group Rows
-          return table.getIsPivotMode?.() && table.getIsRowGrouping?.()
+          return table.getIsPivotMode?.() &&
+            table.getIsRowGrouping?.() &&
+            !table.getIsServerRowModel?.()
             ? "bottom"
             : null
         },

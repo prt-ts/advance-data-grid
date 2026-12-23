@@ -16,6 +16,11 @@ import {
 
 import type { DataGridEmptyReason } from "@/headless/loading-skeleton-feature"
 import { detailRowFeature } from "@/headless/detail-row-feature"
+import {
+  pivotRequestOf,
+  pivotTotalRowId,
+  type DataGridPivotResultColumn,
+} from "@/headless/pivot-mode-feature"
 
 /** What the Grid asks a Data Source for: a row range plus the current sort, filters and Quick Search. */
 export interface DataGridRowsRequest {
@@ -31,8 +36,10 @@ export interface DataGridRowsRequest {
   grouping: GroupingState
   /** Group values of the Group Row whose children are asked for, outermost first; empty for the top level. Rows above the last grouping level are Group Rows. */
   groupKeys: unknown[]
-  /** Aggregation name by column id, for the values of Group Rows; empty when not grouping. */
+  /** Aggregation name by column id, for the values of Group Rows (in Pivot Mode, of the value columns); empty when not grouping. */
   aggregations: Record<string, string>
+  /** In Pivot Mode: the pivot columns (outermost first) and value columns. Rows above the last grouping level are Group Rows; the last level, or a single total row with no grouping, holds the pivot values. */
+  pivot?: { columns: string[]; values: string[] }
   /** Aborted when the request is no longer wanted (sort or filters changed, cache cleared). */
   signal: AbortSignal
 }
@@ -44,6 +51,8 @@ export interface DataGridRowsResult<TData> {
   rowCount?: number
   /** For Group Rows: the data rows under each one, in the order of `rows`. */
   childCounts?: number[]
+  /** In Pivot Mode: the pivot result columns, each naming the row field that holds its value. */
+  pivotResultColumns?: DataGridPivotResultColumn[]
 }
 
 /** Supplies rows for a Server Row Model. Keep it stable (module scope or `useMemo`): a new one clears the cache. */
@@ -86,6 +95,8 @@ export interface Table_ServerRowModel<
   /** For `useSyncExternalStore`: called when a block arrives or fails. */
   subscribeServerRows: (listener: () => void) => () => void
   getServerRowsVersion: () => number
+  /** In Pivot Mode: the result columns the Data Source last returned for the current pivot settings. */
+  getServerPivotResultColumns: () => DataGridPivotResultColumn[] | undefined
 }
 
 /* eslint-disable @typescript-eslint/no-unused-vars -- merged interfaces repeat TanStack's type parameters */
@@ -165,6 +176,11 @@ interface ServerCache {
   /** Child stores by Group Row id; kept when a group collapses. */
   groups: Map<string, Store>
   layout?: Layout
+  pivotResult?: {
+    key: string
+    json: string
+    columns: DataGridPivotResultColumn[]
+  }
   version: number
   listeners: Set<() => void>
 }
@@ -222,14 +238,28 @@ function aggregationsOf(table: ServerTable, grouping: GroupingState) {
 
 function requestState(table: ServerTable) {
   const grouping = (table.atoms.grouping?.get() ?? []) as GroupingState
+  const pivot = pivotRequestOf(table)
   return {
     sorting: (table.atoms.sorting?.get() ?? []) as SortingState,
     columnFilters: (table.atoms.columnFilters?.get() ??
       []) as ColumnFiltersState,
     quickSearch: String(table.atoms.globalFilter?.get() ?? ""),
     grouping,
-    aggregations: grouping.length ? aggregationsOf(table, grouping) : {},
+    aggregations: pivot
+      ? pivot.aggregations
+      : grouping.length
+        ? aggregationsOf(table, grouping)
+        : {},
+    ...(pivot && { pivot: { columns: pivot.columns, values: pivot.values } }),
   }
+}
+
+// a Group Row on the last grouping level of a pivot has no data rows to show
+function canOpenGroupRow(table: ServerTable, row: AnyRow) {
+  if (!isGroupRow(row)) return false
+  if (!pivotRequestOf(table)) return true
+  const grouping = (table.atoms.grouping?.get() ?? []) as GroupingState
+  return row.depth < grouping.length - 1
 }
 
 function storesOf(cache: ServerCache) {
@@ -262,7 +292,10 @@ function syncCache(table: ServerTable) {
     return cache
   }
   clearBlocks(cache)
-  const groupingKey = JSON.stringify(state.grouping)
+  const groupingKey = JSON.stringify([
+    state.grouping,
+    state.pivot !== undefined,
+  ])
   if (cache.dataSource !== dataSource || cache.groupingKey !== groupingKey) {
     cache.root.total = undefined
   }
@@ -342,7 +375,7 @@ function layoutOf(table: ServerTable, cache: ServerCache): Layout {
     }
     for (const row of loaded) {
       if (row.index >= count) break
-      if (!isGroupRow(row) || !row.getIsExpanded()) continue
+      if (!canOpenGroupRow(table, row) || !row.getIsExpanded()) continue
       place(row.index + 1)
       position += walk(childStore(cache, row, store), position)
     }
@@ -424,9 +457,11 @@ function loadBlock(
           const rowIndex = startRow + i
           const row = constructRow(
             table,
-            groupingColumnId === undefined
-              ? table.getRowId(original, rowIndex, store.parent)
-              : "",
+            groupingColumnId !== undefined
+              ? ""
+              : state.pivot
+                ? `${pivotTotalRowId}${rowIndex ? `-${rowIndex}` : ""}`
+                : table.getRowId(original, rowIndex, store.parent),
             original,
             rowIndex,
             store.depth,
@@ -446,6 +481,16 @@ function loadBlock(
           }
           return row
         })
+        if (result.pivotResultColumns && state.pivot) {
+          const json = JSON.stringify(result.pivotResultColumns)
+          if (cache.pivotResult?.json !== json) {
+            cache.pivotResult = {
+              key: JSON.stringify(state.pivot),
+              json,
+              columns: result.pivotResultColumns,
+            }
+          }
+        }
         if (result.rowCount !== undefined) store.total = result.rowCount
         else if (result.rows.length < cache.blockSize) {
           store.total = startRow + result.rows.length
@@ -475,7 +520,7 @@ export const serverRowModelFeature: TableFeature = {
       // a server Group Row can open before its children are loaded
       getRowCanExpand: (row: Row<TFeatures, TData>) =>
         (grid.options.dataSource !== undefined &&
-          isGroupRow(row as unknown as AnyRow)) ||
+          canOpenGroupRow(grid, row as unknown as AnyRow)) ||
         (fallback?.(row) ?? row.subRows.length > 0),
     }
   },
@@ -599,6 +644,18 @@ export const serverRowModelFeature: TableFeature = {
         },
       },
       table_getServerRowsVersion: { fn: () => cacheOf(grid).version },
+      table_getServerPivotResultColumns: {
+        fn: () => {
+          const result = cacheOf(grid).pivotResult
+          const pivot = pivotRequestOf(grid)
+          if (!result || !pivot) return undefined
+          const key = JSON.stringify({
+            columns: pivot.columns,
+            values: pivot.values,
+          })
+          return result.key === key ? result.columns : undefined
+        },
+      },
     })
   },
 }

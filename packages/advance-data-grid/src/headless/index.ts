@@ -328,6 +328,7 @@ export {
   pivotModeFeature,
   pivotTotalRowId,
   type ColumnDef_PivotMode,
+  type DataGridPivotResultColumn,
   type Column_PivotMode,
   type PivotResult,
   type PivotState,

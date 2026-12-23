@@ -5,6 +5,7 @@ import {
   type BuiltInFilterType,
   type FilterTypeDefinition,
 } from "@/headless/filter-types"
+import type { DataGridPivotResultColumn } from "@/headless/pivot-mode-feature"
 import type {
   DataGridDataSource,
   DataGridRowsRequest,
@@ -99,7 +100,8 @@ export function createInMemoryDataSource<TData>(
   // one Group Row per value of the next grouping column, in first-seen order unless sorted
   const groupRows = (
     matching: TData[],
-    { grouping, groupKeys, aggregations, sorting }: DataGridRowsRequest
+    { grouping, groupKeys, aggregations, sorting }: DataGridRowsRequest,
+    addPivotValues?: (group: Record<string, unknown>, members: TData[]) => void
   ) => {
     const columnId = grouping[groupKeys.length]!
     const groups = new Map<unknown, TData[]>()
@@ -114,10 +116,13 @@ export function createInMemoryDataSource<TData>(
       const group: Record<string, unknown> = {
         [columnId]: getValue(members[0]!, columnId),
       }
-      for (const [id, name] of Object.entries(aggregations)) {
-        group[id] = aggregationFns[name]?.(
-          members.map((row) => getValue(row, id))
-        )
+      if (addPivotValues) addPivotValues(group, members)
+      else {
+        for (const [id, name] of Object.entries(aggregations)) {
+          group[id] = aggregationFns[name]?.(
+            members.map((row) => getValue(row, id))
+          )
+        }
       }
       return { group: group as TData, count: members.length }
     })
@@ -126,6 +131,65 @@ export function createInMemoryDataSource<TData>(
       sorting,
       ({ group }, id) => (group as Record<string, unknown>)[id]
     )
+  }
+  // pivot result columns (one per pivot value combination and value column, then totals) and the row fields holding them
+  const pivotOf = (
+    request: DataGridRowsRequest,
+    matching: TData[]
+  ):
+    | {
+        columns: DataGridPivotResultColumn[]
+        addValues: (group: Record<string, unknown>, members: TData[]) => void
+      }
+    | undefined => {
+    const { pivot, aggregations } = request
+    if (!pivot) return undefined
+    const keyed = new Map<string, unknown[]>()
+    for (const row of matching) {
+      const keys = pivot.columns.map((id) => getValue(row, id))
+      const key = JSON.stringify(keys)
+      if (!keyed.has(key)) keyed.set(key, keys)
+    }
+    const combos = [...keyed.values()].sort((a, b) => {
+      for (let i = 0; i < a.length; i++) {
+        const order = compare(a[i], b[i])
+        if (order !== 0) return order
+      }
+      return 0
+    })
+    const field = (keys: unknown[] | null, id: string) =>
+      `pivot:${keys ? JSON.stringify(keys) : "total"}:${id}`
+    const columns: DataGridPivotResultColumn[] = []
+    for (const keys of pivot.columns.length ? combos : []) {
+      for (const id of pivot.values) {
+        columns.push({ keys, valueColumnId: id, field: field(keys, id) })
+      }
+    }
+    for (const id of pivot.values) {
+      columns.push({ keys: null, valueColumnId: id, field: field(null, id) })
+    }
+    const aggregate = (id: string, members: TData[]) =>
+      aggregationFns[aggregations[id] ?? ""]?.(
+        members.map((row) => getValue(row, id))
+      )
+    return {
+      columns,
+      addValues: (group, members) => {
+        for (const column of columns) {
+          const keys = column.keys
+          const inColumn = keys
+            ? members.filter((row) =>
+                pivot.columns.every((id, i) =>
+                  sameValue(getValue(row, id), keys[i])
+                )
+              )
+            : members
+          if (inColumn.length) {
+            group[column.field] = aggregate(column.valueColumnId, inColumn)
+          }
+        }
+      },
+    }
   }
   const query = ({
     sorting,
@@ -168,18 +232,31 @@ export function createInMemoryDataSource<TData>(
       const wait = typeof delay === "function" ? delay(request) : delay
       if (wait > 0) await sleep(wait, request.signal)
       request.signal.throwIfAborted()
+      const pivot = pivotOf(request, query(request))
       const matching = query(request).filter((row) =>
         request.groupKeys.every((key, level) =>
           sameValue(getValue(row, request.grouping[level]!), key)
         )
       )
       if (request.groupKeys.length < request.grouping.length) {
-        const groups = groupRows(matching, request)
+        const groups = groupRows(matching, request, pivot?.addValues)
         const page = groups.slice(request.startRow, request.endRow)
         return {
           rows: page.map(({ group }) => group),
           childCounts: page.map(({ count }) => count),
           rowCount: reportRowCount ? groups.length : undefined,
+          pivotResultColumns: pivot?.columns,
+        }
+      }
+      if (pivot) {
+        // no row groups: one row of totals
+        const total: Record<string, unknown> = {}
+        pivot.addValues(total, matching)
+        const rows = request.startRow === 0 ? [total as TData] : []
+        return {
+          rows,
+          rowCount: reportRowCount ? 1 : undefined,
+          pivotResultColumns: pivot.columns,
         }
       }
       return {
