@@ -58,6 +58,7 @@ import { detailRowFeature } from "@/headless/detail-row-feature"
 import { multiSortModifierFeature } from "@/headless/multi-sort-modifier-feature"
 import { columnMenuFeature } from "@/headless/column-menu-feature"
 import { rowDraggingFeature } from "@/headless/row-dragging-feature"
+import { gridLayoutFeature } from "@/headless/grid-layout-feature"
 
 export const dataGridFeatures = tableFeatures({
   filterFns,
@@ -105,6 +106,7 @@ export const dataGridFeatures = tableFeatures({
   groupedRowModel: createGroupedRowModel(),
   rowGroupingFeature,
   rowDraggingFeature,
+  gridLayoutFeature,
 })
 
 export type DataGridFeatures = typeof dataGridFeatures

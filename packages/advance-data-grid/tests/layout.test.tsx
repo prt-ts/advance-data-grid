@@ -1,0 +1,187 @@
+import {
+  DataGrid,
+  DataGridBody,
+  DataGridHeader,
+  DataGridRoot,
+  type DataGridColumnDef,
+  type DataGridLayout,
+} from "@prt-ts/advance-data-grid"
+import {
+  useDataGrid,
+  type SortingState,
+} from "@prt-ts/advance-data-grid/headless"
+import { useState } from "react"
+import { expect, test } from "vitest"
+import { userEvent, type Locator } from "vitest/browser"
+import { render } from "vitest-browser-react"
+
+interface Order {
+  id: string
+  product: string
+  quantity: number
+  price: number
+}
+
+const orders: Order[] = [
+  { id: "a", product: "Red Lamp", quantity: 3, price: 20 },
+  { id: "b", product: "Quiet Chair", quantity: 12, price: 80 },
+  { id: "c", product: "Blue Desk", quantity: 7, price: 150 },
+]
+
+const columns: DataGridColumnDef<Order>[] = [
+  { accessorKey: "product", header: "Product" },
+  { accessorKey: "quantity", header: "Quantity", dataType: "number" },
+  { accessorKey: "price", header: "Price", dataType: "number" },
+]
+
+async function renderOrders(
+  props: Partial<React.ComponentProps<typeof DataGrid<Order>>> = {}
+) {
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      data={orders}
+      columns={columns}
+      getRowId={(order) => order.id}
+      style={{ height: 300, width: 700 }}
+      {...props}
+    />
+  )
+  return { screen, grid: screen.getByRole("grid", { name: "Orders" }) }
+}
+
+function headerNames(grid: Locator) {
+  return grid
+    .getByRole("columnheader")
+    .elements()
+    .map((header) => header.textContent)
+}
+
+function firstColumnValues(grid: Locator) {
+  return grid
+    .getByRole("row")
+    .elements()
+    .slice(1)
+    .map((row) => row.querySelector("[role=gridcell]")?.textContent)
+}
+
+test("the consumer receives the layout as JSON each time the user changes it", async () => {
+  const layouts: DataGridLayout[] = []
+  const { grid } = await renderOrders({
+    onLayoutChange: (layout) => layouts.push(layout),
+  })
+
+  await userEvent.click(
+    grid.getByRole("button", { name: "Quantity", exact: true })
+  )
+
+  await expect
+    .poll(() => layouts.at(-1)?.sorting)
+    .toEqual([{ id: "quantity", desc: false }])
+  const saved = JSON.parse(JSON.stringify(layouts.at(-1)))
+  expect(saved).toMatchObject({
+    columnOrder: [],
+    columnSizing: {},
+    columnVisibility: {},
+    columnPinning: { start: [], end: [] },
+    sorting: [{ id: "quantity", desc: false }],
+    columnFilters: [],
+    grouping: [],
+  })
+})
+
+test("a saved layout comes back when the grid is created, skipping columns that no longer exist", async () => {
+  const saved: DataGridLayout = JSON.parse(
+    JSON.stringify({
+      columnOrder: ["price", "discontinued", "product", "quantity"],
+      columnSizing: { product: 260, discontinued: 90 },
+      columnVisibility: { quantity: false, discontinued: false },
+      columnPinning: { start: ["discontinued"], end: [] },
+      sorting: [
+        { id: "discontinued", desc: true },
+        { id: "price", desc: true },
+      ],
+      columnFilters: [{ id: "discontinued", value: "x" }],
+      grouping: ["discontinued"],
+    })
+  )
+  const { grid } = await renderOrders({ initialLayout: saved })
+
+  await expect.poll(() => headerNames(grid)).toEqual(["Price", "Product"])
+  expect(firstColumnValues(grid)).toEqual(["150", "80", "20"])
+  await expect
+    .element(grid.getByRole("columnheader", { name: "Product" }))
+    .toHaveStyle({ width: "260px" })
+})
+
+test("code saves the layout, and restoring it puts the grid back and tells controlled state", async () => {
+  const sortingChanges: SortingState[] = []
+  let saved = ""
+  function Host() {
+    const [sorting, setSorting] = useState<SortingState>([
+      { id: "price", desc: true },
+    ])
+    const grid = useDataGrid({
+      data: orders,
+      columns,
+      getRowId: (order) => order.id,
+      state: { sorting },
+      onSortingChange: (updater) =>
+        setSorting((previous) => {
+          const next =
+            typeof updater === "function" ? updater(previous) : updater
+          sortingChanges.push(next)
+          return next
+        }),
+    })
+    return (
+      <>
+        <button onClick={() => (saved = JSON.stringify(grid.getLayout()))}>
+          Save
+        </button>
+        <button onClick={() => grid.setLayout(JSON.parse(saved))}>
+          Restore
+        </button>
+        <button
+          onClick={() => {
+            grid.setColumnVisibility({ price: false })
+            grid.setSorting([{ id: "product", desc: true }])
+          }}
+        >
+          Change
+        </button>
+        <DataGridRoot
+          grid={grid}
+          aria-label="Orders"
+          style={{ height: 300, width: 700 }}
+        >
+          <DataGridHeader />
+          <DataGridBody />
+        </DataGridRoot>
+      </>
+    )
+  }
+  const screen = await render(<Host />)
+  const grid = screen.getByRole("grid", { name: "Orders" })
+
+  await screen.getByRole("button", { name: "Save" }).click()
+  await screen.getByRole("button", { name: "Change" }).click()
+  await expect.poll(() => headerNames(grid)).toEqual(["Product", "Quantity"])
+  expect(firstColumnValues(grid)).toEqual([
+    "Red Lamp",
+    "Quiet Chair",
+    "Blue Desk",
+  ])
+
+  await screen.getByRole("button", { name: "Restore" }).click()
+
+  await expect
+    .poll(() => headerNames(grid))
+    .toEqual(["Product", "Quantity", "Price"])
+  expect(firstColumnValues(grid)).toEqual([
+    "Blue Desk",
+    "Quiet Chair",
+    "Red Lamp",
+  ])
+  expect(sortingChanges.at(-1)).toEqual([{ id: "price", desc: true }])
+})

@@ -8,6 +8,10 @@ import {
   type DataGridState,
 } from "@/headless/features"
 import { getDetailRowStateContext } from "@/headless/detail-row-state"
+import {
+  getInitialLayoutState,
+  subscribeToLayoutChanges,
+} from "@/headless/grid-layout-feature"
 
 export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
   options: DataGridOptions<TData>,
@@ -18,6 +22,9 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
   const detailRowState = use(getDetailRowStateContext())
   const [slot] = useState(() => detailRowState?.claim())
   const saved = slot === undefined ? undefined : detailRowState?.get(slot)
+  const [layoutState] = useState(() =>
+    getInitialLayoutState(dataGridFeatures, options)
+  )
   const grid = useTable(
     {
       // First click sorts ascending for every data type.
@@ -27,9 +34,7 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
       // Tree Data filtering keeps the ancestors of matching rows.
       filterFromLeafRows: treeData,
       ...options,
-      initialState: saved
-        ? { ...options.initialState, ...saved }
-        : options.initialState,
+      initialState: { ...options.initialState, ...layoutState, ...saved },
       features: dataGridFeatures,
     },
     selector
@@ -38,5 +43,6 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
     if (!detailRowState || slot === undefined) return
     return () => detailRowState.set(slot, grid.store.state)
   }, [detailRowState, slot, grid])
+  useEffect(() => subscribeToLayoutChanges(grid), [grid])
   return grid
 }

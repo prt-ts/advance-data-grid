@@ -122,6 +122,13 @@ export const examples: readonly Example[] = [
       "Region, city and product merge down repeated values; subtotal rows span two columns. Scroll to see merges that start above the view.",
   },
   {
+    slug: "saving-layout",
+    group: "Layout and language",
+    title: "Saving and restoring layout",
+    description:
+      "Column order, widths, visibility, pinning, sort, filters and grouping are saved to local storage as you change them and come back on reload.",
+  },
+  {
     slug: "right-to-left",
     group: "Layout and language",
     title: "Right to left and translation",
