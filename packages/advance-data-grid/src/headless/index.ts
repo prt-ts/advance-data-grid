@@ -243,7 +243,7 @@ export {
   setFilterFeature,
   type ColumnDef_SetFilter,
   type Column_SetFilter,
-  type DataGridColumnFilter,
+  type DataGridFilterKind,
 } from "@/headless/set-filter-feature"
 export {
   isSetFilterModel,
@@ -263,6 +263,12 @@ export type {
   CellSelectionRange,
   CellSelectionState,
 } from "@tanstack/react-table"
+export {
+  columnFilterUIFeature,
+  type ColumnDef_ColumnFilterUI,
+  type ColumnFilterUIContext,
+  type Column_ColumnFilterUI,
+} from "@/headless/column-filter-ui-feature"
 export {
   keyboardNavigationFeature,
   type FocusKeyEvent,
