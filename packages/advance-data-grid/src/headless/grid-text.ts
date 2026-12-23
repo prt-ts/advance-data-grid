@@ -112,6 +112,23 @@ export const defaultDataGridText = {
   advancedFilterRemoveGroup: "Remove group",
   advancedFilterClear: "Clear",
   advancedFilterEmpty: "No conditions yet",
+  paginationLabel: "Pagination",
+  paginationPageSize: "Rows per page",
+  paginationFirstPage: "First page",
+  paginationPreviousPage: "Previous page",
+  paginationNextPage: "Next page",
+  paginationLastPage: "Last page",
+  paginationPage: ({ page }: { page: string }) => `Page ${page}`,
+  paginationRange: ({
+    first,
+    last,
+    count,
+  }: {
+    first: string
+    last: string
+    count?: string
+  }) =>
+    count === undefined ? `${first}–${last}` : `${first}–${last} of ${count}`,
   expandRow: "Expand",
   collapseRow: "Collapse",
   csvExport: "Export",

@@ -138,6 +138,10 @@ export {
   type DataGridStatusBarProps,
 } from "@/components/data-grid/data-grid-status-bar"
 export {
+  DataGridPagination,
+  type DataGridPaginationProps,
+} from "@/components/data-grid/data-grid-pagination"
+export {
   DataGridFilterRow,
   DataGridFilterRowCell,
   type DataGridFilterRowCellProps,

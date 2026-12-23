@@ -32,6 +32,10 @@ export interface DataGridRowsRequest {
   quickSearch: string
   /** The Advanced Filter without incomplete conditions; `null` when it filters nothing. */
   advancedFilter: AdvancedFilterModel | null
+  /** Page-number mode (`serverPaging`): the page asked for, from 0. */
+  pageIndex?: number
+  /** Page-number mode: rows per page. */
+  pageSize?: number
   /** Aborted when the request is no longer wanted (sort or filters changed, cache cleared). */
   signal: AbortSignal
 }
@@ -60,12 +64,19 @@ export interface TableOptions_ServerRowModel<TData extends RowData> {
   dataSource?: DataGridDataSource<TData>
   /** Rows per block; 100 when omitted. */
   serverBlockSize?: number
+  /** Pages with numbers instead of endless scrolling: one page loads at a time (stock `pagination` state). */
+  serverPaging?: boolean
 }
 
 export interface Table_ServerRowModel {
   getIsServerRowModel: () => boolean
   getServerBlockSize: () => number
-  /** Rows to lay out: the total when known, else the loaded rows plus one block. */
+  getIsServerPaging: () => boolean
+  /** Page shown in page-number mode: `pagination.pageIndex`, or 0 once the sort or filters changed. */
+  getServerPageIndex: () => number
+  /** Server index of the first laid-out row: the page's first row when paging, else 0. Row positions below count from it. */
+  getServerRowOffset: () => number
+  /** Rows to lay out: the total (or the page's rows) when known, else the loaded rows plus one block. */
   getServerRowCount: () => number
   /** Total rows when the Data Source has said, else undefined. */
   getServerTotalRowCount: () => number | undefined
@@ -115,6 +126,12 @@ interface ServerCache {
   key: string
   dataSource?: DataGridDataSource<RowData>
   blockSize: number
+  paging: boolean
+  /** Page-number mode: the page's first row. */
+  offset: number
+  pageQuery?: string
+  pageSeen?: number
+  stalePageIndex?: number
   generation: number
   blocks: Map<number, Block>
   total?: number
@@ -138,6 +155,8 @@ function cacheOf(table: AnyTable): ServerCache {
     cache = {
       key: "",
       blockSize: 100,
+      paging: false,
+      offset: 0,
       generation: 0,
       blocks: new Map(),
       loadedEnd: 0,
@@ -149,14 +168,39 @@ function cacheOf(table: AnyTable): ServerCache {
   return cache
 }
 
-function requestState(table: ServerTable) {
-  return {
+type RequestState = Omit<DataGridRowsRequest, "startRow" | "endRow" | "signal">
+
+function requestState(table: ServerTable): RequestState {
+  const query = {
     sorting: (table.atoms.sorting?.get() ?? []) as SortingState,
     columnFilters: (table.atoms.columnFilters?.get() ??
       []) as ColumnFiltersState,
     quickSearch: String(table.atoms.globalFilter?.get() ?? ""),
     advancedFilter: table.getActiveAdvancedFilter?.() ?? null,
   }
+  if (!table.options.serverPaging) return query
+  const { pageSize } = paginationOf(table)
+  return { ...query, pageIndex: pageIndexOf(table, query), pageSize }
+}
+
+function paginationOf(table: ServerTable) {
+  return (table.atoms.pagination?.get() ?? {
+    pageIndex: 0,
+    pageSize: 100,
+  }) as { pageIndex: number; pageSize: number }
+}
+
+// a new sort, filter or Quick Search shows the first page until `pagination` catches up
+function pageIndexOf(table: ServerTable, query: object) {
+  const cache = cacheOf(table)
+  const { pageIndex } = paginationOf(table)
+  const key = JSON.stringify(query)
+  const changed = cache.pageQuery !== undefined && cache.pageQuery !== key
+  if (changed && pageIndex === cache.pageSeen) cache.stalePageIndex = pageIndex
+  else if (pageIndex !== cache.stalePageIndex) cache.stalePageIndex = undefined
+  cache.pageQuery = key
+  cache.pageSeen = pageIndex
+  return cache.stalePageIndex === undefined ? pageIndex : 0
 }
 
 function clearBlocks(cache: ServerCache) {
@@ -170,8 +214,11 @@ function clearBlocks(cache: ServerCache) {
 function syncCache(table: ServerTable) {
   const cache = cacheOf(table)
   const dataSource = table.options.dataSource
-  const blockSize = table.options.serverBlockSize ?? 100
-  const key = JSON.stringify(requestState(table))
+  const state = requestState(table)
+  const blockSize = state.pageSize ?? table.options.serverBlockSize ?? 100
+  const key = JSON.stringify(state)
+  cache.paging = state.pageSize !== undefined
+  cache.offset = cache.paging ? (state.pageIndex ?? 0) * blockSize : 0
   if (
     cache.key === key &&
     cache.dataSource === dataSource &&
@@ -193,6 +240,13 @@ function notify(cache: ServerCache) {
 }
 
 function rowCount(cache: ServerCache) {
+  if (cache.paging) {
+    if (cache.total !== undefined) {
+      return Math.max(0, Math.min(cache.blockSize, cache.total - cache.offset))
+    }
+    const page = cache.blocks.get(cache.offset / cache.blockSize)
+    return page?.state === "loaded" ? page.rows.length : cache.blockSize
+  }
   return cache.total ?? cache.loadedEnd + cache.blockSize
 }
 
@@ -256,16 +310,21 @@ export const serverRowModelFeature: TableFeature = {
       table_getIsServerRowModel: {
         fn: () => grid.options.dataSource !== undefined,
       },
-      table_getServerBlockSize: {
-        fn: () => grid.options.serverBlockSize ?? 100,
+      table_getServerBlockSize: { fn: () => syncCache(grid).blockSize },
+      table_getIsServerPaging: {
+        fn: () => Boolean(grid.options.dataSource && grid.options.serverPaging),
       },
+      table_getServerPageIndex: {
+        fn: () => requestState(grid).pageIndex ?? 0,
+      },
+      table_getServerRowOffset: { fn: () => syncCache(grid).offset },
       table_getServerRowCount: { fn: () => rowCount(syncCache(grid)) },
       table_getServerTotalRowCount: { fn: () => syncCache(grid).total },
       table_getServerRowState: {
         fn: (index: number): DataGridServerRowState => {
           const cache = syncCache(grid)
           const state = cache.blocks.get(
-            Math.floor(index / cache.blockSize)
+            Math.floor((index + cache.offset) / cache.blockSize)
           )?.state
           return state === "loaded" || state === "failed" ? state : "loading"
         },
@@ -275,8 +334,9 @@ export const serverRowModelFeature: TableFeature = {
           const cache = syncCache(grid)
           const end = Math.min(endRow, rowCount(cache))
           if (!cache.dataSource || end <= startRow) return
-          const first = Math.floor(Math.max(0, startRow) / cache.blockSize)
-          const last = Math.floor((end - 1) / cache.blockSize)
+          const { offset, blockSize } = cache
+          const first = Math.floor((Math.max(0, startRow) + offset) / blockSize)
+          const last = Math.floor((end - 1 + offset) / blockSize)
           for (let index = first; index <= last; index++) {
             if (!cache.blocks.has(index)) loadBlock(grid, cache, index)
           }

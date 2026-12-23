@@ -269,6 +269,13 @@ export const examples: readonly Example[] = [
       "Select the loaded rows, or every row matching the filter. All matching is sent as the filter plus the rows you cleared, and rows loaded later arrive selected.",
   },
   {
+    slug: "server-paging",
+    group: "Server data",
+    title: "Server paging",
+    description:
+      "Pages with numbers instead of endless scrolling: the Data Source gets one page at a time. Paging state is controlled from outside, and a new sort or filter goes back to the first page.",
+  },
+  {
     slug: "editing",
     group: "Editing",
     title: "Editing",

@@ -22,6 +22,7 @@ import { DataGridGroupPanel } from "@/components/data-grid/data-grid-group-panel
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
 import { DataGridQuickSearch } from "@/components/data-grid/data-grid-quick-search"
 import { DataGridStatusBar } from "@/components/data-grid/data-grid-status-bar"
+import { DataGridPagination } from "@/components/data-grid/data-grid-pagination"
 import {
   DataGridSidePanel,
   type DataGridSidePanelProps,
@@ -74,6 +75,8 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     statusBar?: boolean
     /** Shows the side panel beside the grid; an object sets its panels and open state. */
     sidePanel?: boolean | Omit<DataGridSidePanelProps<TData>, "grid">
+    /** Rows-per-page choices of the page controls shown with `serverPaging`. */
+    pageSizeOptions?: number[]
   }
 
 export function DataGrid<TData extends RowData>({
@@ -94,6 +97,7 @@ export function DataGrid<TData extends RowData>({
   groupPanel,
   statusBar,
   sidePanel,
+  pageSizeOptions,
   ...options
 }: DataGridProps<TData>) {
   const { columns, enableRowSelection, enableRowDragging } = options
@@ -147,14 +151,17 @@ export function DataGrid<TData extends RowData>({
   ) : (
     gridRoot
   )
+  const paging = grid.getIsServerPaging()
   if (
     !csvExport &&
     !excelExport &&
     !quickSearch &&
     !advancedFilter &&
-    !statusBar
-  )
+    !statusBar &&
+    !paging
+  ) {
     return root
+  }
   return (
     <>
       {csvExport || excelExport || quickSearch || advancedFilter ? (
@@ -173,6 +180,9 @@ export function DataGrid<TData extends RowData>({
       ) : null}
       {root}
       {statusBar ? <DataGridStatusBar grid={grid} /> : null}
+      {paging ? (
+        <DataGridPagination grid={grid} pageSizeOptions={pageSizeOptions} />
+      ) : null}
     </>
   )
 }

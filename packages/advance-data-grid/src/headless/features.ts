@@ -13,6 +13,7 @@ import {
   columnVisibilityFeature,
   createColumnHelper,
   rowPinningFeature,
+  rowPaginationFeature,
   createExpandedRowModel,
   createFacetedMinMaxValues,
   createFacetedRowModel,
@@ -77,6 +78,7 @@ import {
   createServerCoreRowModel,
   serverRowModelFeature,
 } from "@/headless/server-row-model-feature"
+import { serverPagingFeature } from "@/headless/server-paging-feature"
 import {
   aggregationFeature,
   builtInAggregationFns,
@@ -145,6 +147,8 @@ export const dataGridFeatures = tableFeatures({
   treeDataFeature,
   serverRowModelFeature,
   coreRowModel: createServerCoreRowModel(createTreeDataCoreRowModel()),
+  rowPaginationFeature,
+  serverPagingFeature,
   columnGroupingFeature,
   groupedRowModel: createAggregatedGroupedRowModel(),
   rowGroupingFeature,
