@@ -1,0 +1,272 @@
+import {
+  DataGrid,
+  type DataGridColumnDef,
+} from "@prt-ts/advance-data-grid"
+import { functionalUpdate, type VisibilityState } from "@tanstack/react-table"
+import { useState } from "react"
+import { beforeEach, expect, test } from "vitest"
+import { page, userEvent } from "vitest/browser"
+import { render } from "vitest-browser-react"
+
+import "./host-theme.css"
+
+interface Order {
+  id: string
+  product: string
+  quantity: number
+  price: number
+}
+
+const orders: Order[] = [
+  { id: "a", product: "Red Lamp", quantity: 3, price: 20 },
+  { id: "b", product: "Quiet Chair", quantity: 12, price: 80 },
+  { id: "c", product: "Blue Lamp", quantity: 7, price: 35 },
+]
+
+const columns: DataGridColumnDef<Order>[] = [
+  { accessorKey: "product", header: "Product" },
+  { accessorKey: "quantity", header: "Quantity", dataType: "number" },
+  { accessorKey: "price", header: "Price", dataType: "number" },
+]
+
+// Room for the grid beside an open panel.
+beforeEach(async () => {
+  await page.viewport(1000, 700)
+})
+
+async function renderOrders(
+  props: Partial<React.ComponentProps<typeof DataGrid<Order>>> = {}
+) {
+  return render(
+    <DataGrid
+      aria-label="Orders"
+      data={orders}
+      columns={columns}
+      getRowId={(order) => order.id}
+      style={{ height: 300 }}
+      sidePanel
+      {...props}
+    />
+  )
+}
+
+test("the side panel opens and closes from the keyboard", async () => {
+  await renderOrders()
+  const columnsButton = page.getByRole("button", { name: "Columns" })
+  await expect.element(columnsButton).toHaveAttribute("aria-expanded", "false")
+  expect(page.getByRole("region", { name: "Columns" }).query()).toBeNull()
+
+  columnsButton.element().focus()
+  await userEvent.keyboard("{Enter}")
+  const panel = page.getByRole("region", { name: "Columns" })
+  await expect.element(panel).toBeVisible()
+  await expect.element(columnsButton).toHaveAttribute("aria-expanded", "true")
+
+  await panel.getByRole("searchbox", { name: "Search columns" }).click()
+  await userEvent.keyboard("{Escape}")
+  expect(page.getByRole("region", { name: "Columns" }).query()).toBeNull()
+  await expect.element(columnsButton).toHaveFocus()
+
+  await userEvent.keyboard("{Enter}")
+  await expect.element(panel).toBeVisible()
+  await userEvent.keyboard("{Enter}")
+  expect(page.getByRole("region", { name: "Columns" }).query()).toBeNull()
+})
+
+function headerNames() {
+  const grid = page.getByRole("grid", { name: "Orders" }).element()
+  return Array.from(
+    grid.querySelectorAll('[role="columnheader"]'),
+    (header) => header.textContent
+  )
+}
+
+async function openColumnsPanel() {
+  await page.getByRole("button", { name: "Columns" }).click()
+  const panel = page.getByRole("region", { name: "Columns" })
+  await expect.element(panel).toBeVisible()
+  return panel
+}
+
+test("the columns panel hides and shows columns, in sync with the grid", async () => {
+  const visibility: VisibilityState[] = []
+  function Orders() {
+    const [state, setState] = useState<VisibilityState>({})
+    return (
+      <DataGrid
+        aria-label="Orders"
+        data={orders}
+        columns={columns}
+        getRowId={(order) => order.id}
+        style={{ height: 300 }}
+        sidePanel
+        state={{ columnVisibility: state }}
+        onColumnVisibilityChange={(updater) => {
+          const next = functionalUpdate(updater, state)
+          visibility.push(next)
+          setState(next)
+        }}
+      />
+    )
+  }
+  await render(<Orders />)
+  const panel = await openColumnsPanel()
+  const quantity = panel.getByRole("checkbox", { name: "Quantity" })
+  await expect.element(quantity).toBeChecked()
+
+  await quantity.click()
+  await expect.element(quantity).not.toBeChecked()
+  expect(headerNames()).toEqual(["Product", "Price"])
+  expect(visibility.at(-1)).toEqual({ quantity: false })
+
+  await quantity.click()
+  await expect.element(quantity).toBeChecked()
+  expect(headerNames()).toEqual(["Product", "Quantity", "Price"])
+})
+
+test("the columns panel follows columns hidden elsewhere and can't hide locked columns", async () => {
+  const screen = await renderOrders({
+    columns: [
+      { ...columns[0]!, enableHiding: false },
+      columns[1]!,
+      columns[2]!,
+    ],
+    initialState: { columnVisibility: { price: false } },
+  })
+  const panel = await openColumnsPanel()
+  await expect
+    .element(panel.getByRole("checkbox", { name: "Price" }))
+    .not.toBeChecked()
+  await expect
+    .element(panel.getByRole("checkbox", { name: "Product" }))
+    .toBeDisabled()
+
+  await screen
+    .getByRole("columnheader", { name: "Quantity" })
+    .getByRole("button", { name: "Column menu" })
+    .click()
+  await page.getByRole("menuitem", { name: "Hide column" }).click()
+  await expect
+    .element(panel.getByRole("checkbox", { name: "Quantity" }))
+    .not.toBeChecked()
+})
+
+test("searching the columns panel narrows the list, and the all-columns box acts on the matches", async () => {
+  await renderOrders({
+    columns: [
+      ...columns,
+      { accessorKey: "id", header: "Order price id" },
+    ],
+  })
+  const panel = await openColumnsPanel()
+  await panel.getByRole("searchbox", { name: "Search columns" }).fill("PRICE")
+  const list = panel.getByRole("list")
+  await expect.poll(() => list.getByRole("checkbox").elements()).toHaveLength(2)
+  expect(
+    Array.from(list.element().querySelectorAll("li"), (li) => li.textContent)
+  ).toEqual(["Price", "Order price id"])
+
+  await panel.getByRole("checkbox", { name: "All columns" }).click()
+  expect(headerNames()).toEqual(["Product", "Quantity"])
+  await expect
+    .element(panel.getByRole("checkbox", { name: "All columns" }))
+    .not.toBeChecked()
+
+  await panel.getByRole("searchbox", { name: "Search columns" }).fill("zzz")
+  await expect.element(panel.getByText("No matching columns")).toBeVisible()
+})
+
+function panelNames() {
+  const list = page
+    .getByRole("region", { name: "Columns" })
+    .getByRole("list")
+    .element()
+  return Array.from(list.querySelectorAll("li"), (li) => li.textContent)
+}
+
+test("a column can be moved in the columns panel from the keyboard, and the grid and consumer follow", async () => {
+  const orders_: string[][] = []
+  function Orders() {
+    const [order, setOrder] = useState<string[]>([])
+    return (
+      <DataGrid
+        aria-label="Orders"
+        data={orders}
+        columns={columns}
+        getRowId={(order) => order.id}
+        style={{ height: 300 }}
+        sidePanel={{ defaultOpenPanel: "columns" }}
+        state={{ columnOrder: order }}
+        onColumnOrderChange={(updater) => {
+          const next = functionalUpdate(updater, order)
+          orders_.push(next)
+          setOrder(next)
+        }}
+      />
+    )
+  }
+  await render(<Orders />)
+  const handle = page.getByRole("button", { name: "Move Price" })
+  handle.element().focus()
+  await userEvent.keyboard("{ }")
+  await userEvent.keyboard("{ArrowUp}")
+  await userEvent.keyboard("{ }")
+
+  await expect.poll(headerNames).toEqual(["Product", "Price", "Quantity"])
+  expect(panelNames()).toEqual(["Product", "Price", "Quantity"])
+  expect(orders_.at(-1)).toEqual(["product", "price", "quantity"])
+  await expect.element(page.getByRole("region", { name: "Columns" })).toBeVisible()
+})
+
+test("Escape during a columns panel drag cancels the move and keeps the panel open", async () => {
+  await renderOrders({ sidePanel: { defaultOpenPanel: "columns" } })
+  page.getByRole("button", { name: "Move Price" }).element().focus()
+  await userEvent.keyboard("{ }")
+  await userEvent.keyboard("{ArrowUp}")
+  await userEvent.keyboard("{Escape}")
+
+  await expect.element(page.getByRole("region", { name: "Columns" })).toBeVisible()
+  expect(headerNames()).toEqual(["Product", "Quantity", "Price"])
+})
+
+test("a column can be dragged with the pointer in the columns panel; pinned columns stay in their area", async () => {
+  await renderOrders({
+    sidePanel: { defaultOpenPanel: "columns" },
+    columns: [...columns, { accessorKey: "id", header: "Order id" }],
+    initialState: { columnPinning: { start: ["id"], end: [] } },
+  })
+  expect(panelNames()).toEqual(["Order id", "Product", "Quantity", "Price"])
+  // Rows slide while dragging, so aim at where each row started, within the still panel.
+  const region = page.getByRole("region", { name: "Columns" })
+  const panelBox = region.element().getBoundingClientRect()
+  const rows = Array.from(
+    region.element().querySelectorAll("li"),
+    (li) => li.getBoundingClientRect()
+  )
+  const slot = (index: number) => ({
+    target: region,
+    coords: {
+      x: rows[index]!.left + 12 - panelBox.left,
+      y: rows[index]!.top + rows[index]!.height / 2 - panelBox.top,
+    },
+  })
+  await userEvent.pointer([
+    { target: page.getByRole("button", { name: "Move Price" }), keys: "[MouseLeft>]" },
+  ])
+  await userEvent.pointer([slot(2)])
+  await userEvent.pointer([slot(1)])
+  await userEvent.pointer([{ ...slot(1), keys: "[/MouseLeft]" }])
+
+  await expect
+    .poll(headerNames)
+    .toEqual(["Order id", "Price", "Product", "Quantity"])
+  expect(panelNames()).toEqual(["Order id", "Price", "Product", "Quantity"])
+
+  await userEvent.pointer([
+    { target: page.getByRole("button", { name: "Move Quantity" }), keys: "[MouseLeft>]" },
+  ])
+  await userEvent.pointer([slot(1)])
+  await userEvent.pointer([slot(0)])
+  await userEvent.pointer([{ ...slot(0), keys: "[/MouseLeft]" }])
+  expect(headerNames()).toEqual(["Order id", "Price", "Product", "Quantity"])
+})

@@ -95,4 +95,19 @@ export {
   DataGridQuickSearch,
   type DataGridQuickSearchProps,
 } from "@/components/data-grid/data-grid-quick-search"
+export {
+  DataGridSidePanel,
+  type DataGridSidePanelContext,
+  type DataGridSidePanelDefinition,
+  type DataGridSidePanelItem,
+  type DataGridSidePanelProps,
+} from "@/components/data-grid/data-grid-side-panel"
+export {
+  DataGridColumnsPanel,
+  type DataGridColumnsPanelProps,
+} from "@/components/data-grid/data-grid-columns-panel"
+export {
+  DataGridFiltersPanel,
+  type DataGridFiltersPanelProps,
+} from "@/components/data-grid/data-grid-filters-panel"
 export * from "@/headless/index"
