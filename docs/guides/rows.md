@@ -64,11 +64,11 @@ From the keyboard: focus the drag handle's cell, press Space, move with the arro
 
 ## Set the row height
 
-| `rowHeight` | Result |
-| --- | --- |
-| A number | Every row has that height in pixels |
-| A function | You choose per row, for example `(row) => (row.original.notes ? 72 : 36)` |
-| `"auto"` | Rows grow with their content |
+| `rowHeight` | Result                                                                    |
+| ----------- | ------------------------------------------------------------------------- |
+| A number    | Every row has that height in pixels                                       |
+| A function  | You choose per row, for example `(row) => (row.original.notes ? 72 : 36)` |
+| `"auto"`    | Rows grow with their content                                              |
 
 For long text, use `rowHeight="auto"` with `wrapText: true` on the column. To change the height and spacing of the whole Grid, use [`density`](appearance.md#density).
 

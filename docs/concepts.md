@@ -100,10 +100,7 @@ Pasting 200 cells is one action to the user. Undo should take it back in one ste
 An **Edit Transaction** holds every change made by one action: an edit, a paste, a fill or an undo. The Grid gives it to you in `onEditTransaction`:
 
 ```tsx
-import {
-  applyEditTransactionToRows,
-  DataGrid,
-} from "@prt-ts/advance-data-grid"
+import { applyEditTransactionToRows, DataGrid } from "@prt-ts/advance-data-grid"
 import { useState } from "react"
 
 export function EditableOrders() {
@@ -134,10 +131,10 @@ The **Draft** holds changes that aren't saved yet. A changed cell is a **Dirty C
 
 ## Three ways to use the package
 
-| You want | Use |
-| --- | --- |
-| A complete Grid | `<DataGrid>` with props |
+| You want                                         | Use                                                                                         |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| A complete Grid                                  | `<DataGrid>` with props                                                                     |
 | Your own arrangement of toolbar, grid and panels | `useDataGrid` and the [building blocks](guides/custom-layout.md#arrange-the-parts-yourself) |
-| Your own markup | `useDataGrid` from the [`/headless` entry](guides/custom-layout.md#use-only-the-logic) |
+| Your own markup                                  | `useDataGrid` from the [`/headless` entry](guides/custom-layout.md#use-only-the-logic)      |
 
 All three share the same options, state and [methods](reference/grid-methods.md). You can move from one to the next without starting over.

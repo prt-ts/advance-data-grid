@@ -4,18 +4,18 @@ A column needs an `accessorKey` (the field to read) and a `header`. Every settin
 
 ## Choose a data type
 
-| `dataType` | Shows | Filter | Editor |
-| --- | --- | --- | --- |
-| `"text"` (default) | The value | Text conditions | Text |
-| `"number"` | `1,234.5` | Number conditions | Number |
-| `"currency"` | `$1,234.50` | Number conditions | Currency |
-| `"percent"` | `0.15` as `15%` | Number conditions | Percent |
-| `"date"` | `Mar 1, 2026` | Date conditions | Date picker |
-| `"datetime"` | Date and time | Date and time conditions | Date and time picker |
-| `"time"` | `2:30 PM` | Text conditions | Time picker |
-| `"boolean"` | Yes or No | Yes or No | Checkbox |
-| `"select"` | The value | List of values | Select |
-| `"sparkline"` | A summary in words | Text conditions | None |
+| `dataType`         | Shows              | Filter                   | Editor               |
+| ------------------ | ------------------ | ------------------------ | -------------------- |
+| `"text"` (default) | The value          | Text conditions          | Text                 |
+| `"number"`         | `1,234.5`          | Number conditions        | Number               |
+| `"currency"`       | `$1,234.50`        | Number conditions        | Currency             |
+| `"percent"`        | `0.15` as `15%`    | Number conditions        | Percent              |
+| `"date"`           | `Mar 1, 2026`      | Date conditions          | Date picker          |
+| `"datetime"`       | Date and time      | Date and time conditions | Date and time picker |
+| `"time"`           | `2:30 PM`          | Text conditions          | Time picker          |
+| `"boolean"`        | Yes or No          | Yes or No                | Checkbox             |
+| `"select"`         | The value          | List of values           | Select               |
+| `"sparkline"`      | A summary in words | Text conditions          | None                 |
 
 Numbers and dates follow the user's language. Set `locale` on the Grid to fix it.
 
@@ -103,12 +103,12 @@ Pinned columns stay in view while the rest scroll sideways.
 
 Users drag headers to reorder, and hide columns from the column menu or the side panel (`sidePanel`).
 
-| To | Set |
-| --- | --- |
-| Start with a column hidden | `initialState={{ columnVisibility: { notes: false } }}` |
-| Keep a column from being hidden | `enableHiding: false` on the column |
-| Lock a column's place | `enableReordering: false` on the column |
-| Turn reordering off | `enableColumnReordering={false}` on the Grid |
+| To                              | Set                                                     |
+| ------------------------------- | ------------------------------------------------------- |
+| Start with a column hidden      | `initialState={{ columnVisibility: { notes: false } }}` |
+| Keep a column from being hidden | `enableHiding: false` on the column                     |
+| Lock a column's place           | `enableReordering: false` on the column                 |
+| Turn reordering off             | `enableColumnReordering={false}` on the Grid            |
 
 ## Group columns under a header
 
@@ -121,7 +121,11 @@ const columns: DataGridColumnDef<Order>[] = [
     header: "Sale",
     collapsible: true,
     columns: [
-      { accessorKey: "quantity", header: "Quantity", columnGroupShow: "expanded" },
+      {
+        accessorKey: "quantity",
+        header: "Quantity",
+        columnGroupShow: "expanded",
+      },
       { accessorKey: "price", header: "Price", columnGroupShow: "expanded" },
       {
         id: "total",

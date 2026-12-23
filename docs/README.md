@@ -9,22 +9,22 @@
 
 ## Guides
 
-| Guide | What you can do with it |
-| --- | --- |
-| [Columns](guides/columns.md) | Format, size, pin, reorder, hide, group and merge columns |
-| [Rows](guides/rows.md) | Page, pin, drag and expand rows, set row heights, show Tree Data |
-| [Sorting and filtering](guides/sorting-and-filtering.md) | Sort, filter by condition or value, search, find |
-| [Grouping and pivoting](guides/grouping-and-pivoting.md) | Group rows, add totals, build a pivot |
-| [Selection and clipboard](guides/selection-and-clipboard.md) | Select rows, cells and columns, copy, paste and fill |
-| [Editing](guides/editing.md) | Edit cells and rows, validate, undo, save in batches |
-| [Formulas](guides/formulas.md) | Let users type `=SUM(D1:D6)` |
-| [Export and charts](guides/export-and-charts.md) | Download CSV and Excel files, chart a Cell Range |
-| [Load rows from a server](guides/server-data.md) | Sort, filter, group and save on your server |
-| [Appearance and language](guides/appearance.md) | Colors, dark mode, density, translation, right to left |
-| [Save the layout](guides/save-layout.md) | Remember widths, order, sort and filters |
-| [Build your own layout](guides/custom-layout.md) | Use the building blocks, or the logic without the UI |
-| [Data Wrangler](guides/data-wrangler.md) | Clean messy data step by step |
-| [Keyboard shortcuts](guides/keyboard.md) | Every key the Grid understands |
+| Guide                                                        | What you can do with it                                          |
+| ------------------------------------------------------------ | ---------------------------------------------------------------- |
+| [Columns](guides/columns.md)                                 | Format, size, pin, reorder, hide, group and merge columns        |
+| [Rows](guides/rows.md)                                       | Page, pin, drag and expand rows, set row heights, show Tree Data |
+| [Sorting and filtering](guides/sorting-and-filtering.md)     | Sort, filter by condition or value, search, find                 |
+| [Grouping and pivoting](guides/grouping-and-pivoting.md)     | Group rows, add totals, build a pivot                            |
+| [Selection and clipboard](guides/selection-and-clipboard.md) | Select rows, cells and columns, copy, paste and fill             |
+| [Editing](guides/editing.md)                                 | Edit cells and rows, validate, undo, save in batches             |
+| [Formulas](guides/formulas.md)                               | Let users type `=SUM(D1:D6)`                                     |
+| [Export and charts](guides/export-and-charts.md)             | Download CSV and Excel files, chart a Cell Range                 |
+| [Load rows from a server](guides/server-data.md)             | Sort, filter, group and save on your server                      |
+| [Appearance and language](guides/appearance.md)              | Colors, dark mode, density, translation, right to left           |
+| [Save the layout](guides/save-layout.md)                     | Remember widths, order, sort and filters                         |
+| [Build your own layout](guides/custom-layout.md)             | Use the building blocks, or the logic without the UI             |
+| [Data Wrangler](guides/data-wrangler.md)                     | Clean messy data step by step                                    |
+| [Keyboard shortcuts](guides/keyboard.md)                     | Every key the Grid understands                                   |
 
 ## Reference
 

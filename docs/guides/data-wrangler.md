@@ -55,7 +55,10 @@ The workspace shows the steps as Python code to copy. From code, use `wranglerPa
 `actions` adds your own controls to the toolbar and receives the wrangler:
 
 ```tsx
-import { DataWrangler, wranglerRecords } from "@prt-ts/advance-data-grid/wrangler"
+import {
+  DataWrangler,
+  wranglerRecords,
+} from "@prt-ts/advance-data-grid/wrangler"
 
 const example = (
   <DataWrangler

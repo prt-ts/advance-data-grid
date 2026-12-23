@@ -3,10 +3,7 @@
 Users can type `=SUM(D1:D6)` or `=B1*C1` in a cell and see the result.
 
 ```tsx
-import {
-  applyEditTransactionToRows,
-  DataGrid,
-} from "@prt-ts/advance-data-grid"
+import { applyEditTransactionToRows, DataGrid } from "@prt-ts/advance-data-grid"
 import { createGridFormulas } from "@prt-ts/advance-data-grid/formulas"
 import { useState } from "react"
 
@@ -20,8 +17,18 @@ interface Line {
 const formulas = createGridFormulas()
 
 const lineColumns: DataGridColumnDef<Line>[] = [
-  { accessorKey: "price", header: "Price (A)", dataType: "currency", editable: true },
-  { accessorKey: "quantity", header: "Quantity (B)", dataType: "number", editable: true },
+  {
+    accessorKey: "price",
+    header: "Price (A)",
+    dataType: "currency",
+    editable: true,
+  },
+  {
+    accessorKey: "quantity",
+    header: "Quantity (B)",
+    dataType: "number",
+    editable: true,
+  },
   {
     accessorKey: "total",
     header: "Total (C)",
@@ -59,14 +66,14 @@ export function Lines() {
 
 ## Functions
 
-| Kind | Functions |
-| --- | --- |
-| Totals | `SUM`, `PRODUCT`, `AVERAGE`, `MIN`, `MAX`, `COUNT`, `COUNTA`, `COUNTBLANK` |
-| Totals with a condition | `COUNTIF`, `SUMIF`, `AVERAGEIF` |
-| Logic | `IF`, `IFERROR`, `AND`, `OR`, `NOT` |
-| Numbers | `ROUND`, `ROUNDUP`, `ROUNDDOWN`, `ABS`, `INT`, `MOD`, `POWER`, `SQRT` |
-| Text | `CONCAT`, `CONCATENATE`, `LEN`, `UPPER`, `LOWER`, `TRIM`, `LEFT`, `RIGHT`, `MID` |
-| Checks | `ISBLANK`, `ISNUMBER`, `ISTEXT`, `ISERROR` |
+| Kind                    | Functions                                                                        |
+| ----------------------- | -------------------------------------------------------------------------------- |
+| Totals                  | `SUM`, `PRODUCT`, `AVERAGE`, `MIN`, `MAX`, `COUNT`, `COUNTA`, `COUNTBLANK`       |
+| Totals with a condition | `COUNTIF`, `SUMIF`, `AVERAGEIF`                                                  |
+| Logic                   | `IF`, `IFERROR`, `AND`, `OR`, `NOT`                                              |
+| Numbers                 | `ROUND`, `ROUNDUP`, `ROUNDDOWN`, `ABS`, `INT`, `MOD`, `POWER`, `SQRT`            |
+| Text                    | `CONCAT`, `CONCATENATE`, `LEN`, `UPPER`, `LOWER`, `TRIM`, `LEFT`, `RIGHT`, `MID` |
+| Checks                  | `ISBLANK`, `ISNUMBER`, `ISTEXT`, `ISERROR`                                       |
 
 ## Add a function
 
@@ -83,15 +90,15 @@ const formulas = createGridFormulas({
 
 ## Errors
 
-| Shown | Meaning |
-| --- | --- |
-| `#DIV/0!` | Divided by zero |
-| `#VALUE!` | The wrong kind of value |
-| `#REF!` | The cell doesn't exist |
-| `#NAME?` | Unknown function |
-| `#NUM!` | The number can't be worked out |
-| `#N/A` | No value available |
-| `#CYCLE!` | The formula uses its own cell |
-| `#ERROR!` | The formula can't be read |
+| Shown     | Meaning                        |
+| --------- | ------------------------------ |
+| `#DIV/0!` | Divided by zero                |
+| `#VALUE!` | The wrong kind of value        |
+| `#REF!`   | The cell doesn't exist         |
+| `#NAME?`  | Unknown function               |
+| `#NUM!`   | The number can't be worked out |
+| `#N/A`    | No value available             |
+| `#CYCLE!` | The formula uses its own cell  |
+| `#ERROR!` | The formula can't be read      |
 
 To run formulas without a Grid, use `createFormulaEngine` from the same entry.

@@ -23,10 +23,7 @@ Users double-click, press Enter, or just start typing.
 By default your app owns the rows, so apply each [Edit Transaction](../concepts.md#edit-transactions) to them:
 
 ```tsx
-import {
-  applyEditTransactionToRows,
-  DataGrid,
-} from "@prt-ts/advance-data-grid"
+import { applyEditTransactionToRows, DataGrid } from "@prt-ts/advance-data-grid"
 import { useState } from "react"
 
 export function EditableOrders() {
@@ -56,16 +53,16 @@ To let the Grid keep the edited values itself, set `editOwnership="uncontrolled"
 
 The [data type](columns.md#choose-a-data-type) picks one. Name another with `cellEditor`:
 
-| `cellEditor` | Use it for |
-| --- | --- |
-| `"text"`, `"longText"` | One line, or many lines in a popup |
-| `"number"`, `"currency"`, `"percent"` | Numbers |
-| `"date"`, `"datetime"`, `"time"` | Dates and times |
-| `"checkbox"`, `"switch"` | Yes or no |
-| `"select"`, `"multiSelect"` | One or several of `editorOptions` |
-| `"tags"` | Any number of typed words |
-| `"rating"` | 1 to 5 stars |
-| `"colour"` | A color (`"color"` works too) |
+| `cellEditor`                          | Use it for                         |
+| ------------------------------------- | ---------------------------------- |
+| `"text"`, `"longText"`                | One line, or many lines in a popup |
+| `"number"`, `"currency"`, `"percent"` | Numbers                            |
+| `"date"`, `"datetime"`, `"time"`      | Dates and times                    |
+| `"checkbox"`, `"switch"`              | Yes or no                          |
+| `"select"`, `"multiSelect"`           | One or several of `editorOptions`  |
+| `"tags"`                              | Any number of typed words          |
+| `"rating"`                            | 1 to 5 stars                       |
+| `"colour"`                            | A color (`"color"` works too)      |
 
 ```tsx
 const status: DataGridColumnDef<Order> = {

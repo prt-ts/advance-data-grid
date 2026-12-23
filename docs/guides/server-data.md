@@ -44,20 +44,20 @@ export function ServerOrders() {
 
 ## What your server receives
 
-| Field | Meaning |
-| --- | --- |
-| `startRow`, `endRow` | Which rows, from 0. `endRow` isn't included |
-| `sorting` | `[{ id, desc }]`, first column first |
-| `columnFilters` | `[{ id, value }]`. The value is a [Condition or Set Filter](sorting-and-filtering.md#set-filters-from-code) |
-| `quickSearch` | The search text |
-| `advancedFilter` | The Advanced Filter, or `null` |
-| `grouping`, `groupKeys` | See [grouping](#group-on-the-server) |
+| Field                   | Meaning                                                                                                     |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `startRow`, `endRow`    | Which rows, from 0. `endRow` isn't included                                                                 |
+| `sorting`               | `[{ id, desc }]`, first column first                                                                        |
+| `columnFilters`         | `[{ id, value }]`. The value is a [Condition or Set Filter](sorting-and-filtering.md#set-filters-from-code) |
+| `quickSearch`           | The search text                                                                                             |
+| `advancedFilter`        | The Advanced Filter, or `null`                                                                              |
+| `grouping`, `groupKeys` | See [grouping](#group-on-the-server)                                                                        |
 
 ## What your server returns
 
-| Field | Meaning |
-| --- | --- |
-| `rows` | The rows asked for. Fewer than asked for means the end |
+| Field      | Meaning                                                      |
+| ---------- | ------------------------------------------------------------ |
+| `rows`     | The rows asked for. Fewer than asked for means the end       |
 | `rowCount` | How many rows match in total. Leave it out if you don't know |
 
 Treat every field as untrusted input. Check column ids against a list you allow, and never put them straight into SQL.

@@ -46,12 +46,12 @@ await downloadExcel(grid, { rows: "all", sheetName: "Orders" })
 const text = exportToCsv(grid, { columnIds: ["product", "price"] })
 ```
 
-| Option | Values |
-| --- | --- |
-| `rows` | `"visible"` (after filters, the default), `"all"` or `"selected"` |
-| `columns` | `"visible"` (default) or `"all"`, with hidden ones |
-| `values` in CSV | `"formatted"` (what the cell shows, the default) or `"raw"` |
-| `values` in Excel | `"typed"` (default) or `"formatted"` |
+| Option            | Values                                                            |
+| ----------------- | ----------------------------------------------------------------- |
+| `rows`            | `"visible"` (after filters, the default), `"all"` or `"selected"` |
+| `columns`         | `"visible"` (default) or `"all"`, with hidden ones                |
+| `values` in CSV   | `"formatted"` (what the cell shows, the default) or `"raw"`       |
+| `values` in Excel | `"typed"` (default) or `"formatted"`                              |
 
 CSV text that starts with `=`, `+`, `-` or `@` gets a `'` in front, so a spreadsheet doesn't run it. Keep this on when users can type the data.
 

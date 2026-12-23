@@ -36,12 +36,12 @@ export function SelectableOrders() {
 
 This works without any setup. Drag, Shift+click or press Shift with the arrow keys. Ctrl or Cmd adds another range.
 
-| To | Set |
-| --- | --- |
-| Show count, sum and average of the selected cells | `statusBar` |
-| Allow one cell at a time only | `enableCellRangeSelection={false}` |
-| Turn cell selection off | `enableCellSelection={false}` |
-| Keep a column out of ranges | `enableCellSelection: false` on the column |
+| To                                                | Set                                        |
+| ------------------------------------------------- | ------------------------------------------ |
+| Show count, sum and average of the selected cells | `statusBar`                                |
+| Allow one cell at a time only                     | `enableCellRangeSelection={false}`         |
+| Turn cell selection off                           | `enableCellSelection={false}`              |
+| Keep a column out of ranges                       | `enableCellSelection: false` on the column |
 
 The drag handle and checkbox columns are never part of a range.
 

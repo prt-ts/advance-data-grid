@@ -111,9 +111,9 @@ Each feature is a prop:
 
 ## Something looks wrong
 
-| What you see | Fix |
-| --- | --- |
-| No borders, colors or spacing | Check the `@source` path: it is relative to the CSS file |
-| No rows, or only a header | Give the Grid a height |
-| The page is slow or never settles | Keep `data` and `columns` stable between renders |
-| Edits don't stay | [Apply them to your rows](guides/editing.md#keep-the-edits) |
+| What you see                      | Fix                                                         |
+| --------------------------------- | ----------------------------------------------------------- |
+| No borders, colors or spacing     | Check the `@source` path: it is relative to the CSS file    |
+| No rows, or only a header         | Give the Grid a height                                      |
+| The page is slow or never settles | Keep `data` and `columns` stable between renders            |
+| Edits don't stay                  | [Apply them to your rows](guides/editing.md#keep-the-edits) |

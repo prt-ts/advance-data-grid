@@ -19,10 +19,12 @@ gh auth status >/dev/null 2>&1 || fail "sign in with 'gh auth login' first"
 git fetch --quiet --tags origin "$BRANCH"
 [ -z "$(git rev-list "HEAD..origin/$BRANCH")" ] || fail "pull $BRANCH first"
 
-# the working tree was clean, so this only drops the version bump
+# only what the version bump writes, so edits made meanwhile stay out of the release
+RELEASE_FILES=(.changeset package-lock.json "$PACKAGE_DIR/package.json" "$PACKAGE_DIR/CHANGELOG.md")
 undo() {
-  git reset --quiet --hard HEAD
-  git clean --quiet -f -- "$PACKAGE_DIR/CHANGELOG.md"
+  git restore --quiet --staged --worktree -- .changeset package-lock.json "$PACKAGE_DIR/package.json"
+  git restore --quiet --staged --worktree -- "$PACKAGE_DIR/CHANGELOG.md" 2>/dev/null ||
+    rm -f "$PACKAGE_DIR/CHANGELOG.md"
 }
 
 if [ -n "$(find .changeset -name '*.md' ! -name README.md)" ]; then
@@ -42,8 +44,8 @@ if [ "$answer" != "y" ] && [ "$answer" != "Y" ]; then
   fail "cancelled, nothing was pushed"
 fi
 
-if [ -n "$(git status --porcelain)" ]; then
-  git add -A
+if [ -n "$(git status --porcelain -- "${RELEASE_FILES[@]}")" ]; then
+  git add -A -- "${RELEASE_FILES[@]}"
   git commit --quiet -m "Release $VERSION"
 fi
 git rev-parse --quiet --verify "refs/tags/$VERSION" >/dev/null ||

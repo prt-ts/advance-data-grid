@@ -97,7 +97,8 @@ const comment = (node) =>
 function about(member) {
   const text = comment(member)
   if (text) return text
-  const [, on, key] = /^(on|set)([A-Z]\w*?)(?:Change)?$/.exec(member.name.getText()) ?? []
+  const [, on, key] =
+    /^(on|set)([A-Z]\w*?)(?:Change)?$/.exec(member.name.getText()) ?? []
   if (!key || !/(OnChangeFn|Updater)</.test(member.getText())) return ""
   const state = `\`${key[0].toLowerCase()}${key.slice(1)}\``
   return on === "on"
@@ -155,7 +156,9 @@ function featureSections(prefix, heading) {
     .filter(([key]) => key.startsWith(prefix))
     .map(([key, node]) => [title(key.slice(prefix.length)), node])
     .sort(([a], [b]) => a.localeCompare(b, "en"))
-    .map(([text, node]) => `## ${text}\n\n${membersTable(node.members, heading)}`)
+    .map(
+      ([text, node]) => `## ${text}\n\n${membersTable(node.members, heading)}`
+    )
     .join("\n\n")
 }
 
@@ -239,7 +242,9 @@ function exportTables() {
           const table = [
             "| Name | What it is |",
             "| --- | --- |",
-            ...rows.map(([text, about]) => `| ${code(text)} | ${cell(about)} |`),
+            ...rows.map(
+              ([text, about]) => `| ${code(text)} | ${cell(about)} |`
+            ),
           ].join("\n")
           return heading === "Types"
             ? `<details>\n<summary>Types (${rows.length})</summary>\n\n${rows.map(([text]) => code(text)).join(", ")}\n\n</details>`
@@ -317,7 +322,8 @@ for (const file of pagesNow) {
     const broken =
       !fs.existsSync(to) ||
       (anchor && to.endsWith(".md") && !anchors(to).has(anchor))
-    if (broken) problems.push(`${path.relative(root, file)}: broken link ${link}`)
+    if (broken)
+      problems.push(`${path.relative(root, file)}: broken link ${link}`)
   }
 }
 

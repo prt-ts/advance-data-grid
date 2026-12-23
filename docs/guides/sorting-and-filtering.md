@@ -6,12 +6,12 @@ Sorting and column filters work without any setup. This page shows how to add mo
 
 Users click a header to sort. Shift, Ctrl or Cmd with a click sorts by several columns.
 
-| To | Set |
-| --- | --- |
-| Start sorted | `initialState={{ sorting: [{ id: "price", desc: true }] }}` |
-| Turn off sorting for a column | `enableSorting: false` on the column |
-| Choose the key for several columns | `multiSortModifier="shift"` on the Grid |
-| Allow one sorted column only | `multiSortModifier="none"` on the Grid |
+| To                                 | Set                                                         |
+| ---------------------------------- | ----------------------------------------------------------- |
+| Start sorted                       | `initialState={{ sorting: [{ id: "price", desc: true }] }}` |
+| Turn off sorting for a column      | `enableSorting: false` on the column                        |
+| Choose the key for several columns | `multiSortModifier="shift"` on the Grid                     |
+| Allow one sorted column only       | `multiSortModifier="none"` on the Grid                      |
 
 ## Filter a column
 
@@ -64,9 +64,9 @@ const example = (
 )
 ```
 
-| Values | Conditions |
-| --- | --- |
-| Text | `contains`, `notContains`, `equals`, `notEqual`, `startsWith`, `endsWith`, `blank`, `notBlank` |
+| Values            | Conditions                                                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Text              | `contains`, `notContains`, `equals`, `notEqual`, `startsWith`, `endsWith`, `blank`, `notBlank`                           |
 | Numbers and dates | `equals`, `notEqual`, `lessThan`, `lessThanOrEqual`, `greaterThan`, `greaterThanOrEqual`, `between`, `blank`, `notBlank` |
 
 Boolean columns use `isTrue` and `isFalse`.
@@ -80,10 +80,7 @@ Boolean columns use `isTrue` and `isFalse`.
 `advancedFilter` adds a button that opens the Advanced Filter. Users build nested AND and OR groups. Its state is `advancedFilter`:
 
 ```tsx
-import {
-  DataGrid,
-  type AdvancedFilterModel,
-} from "@prt-ts/advance-data-grid"
+import { DataGrid, type AdvancedFilterModel } from "@prt-ts/advance-data-grid"
 import { useState } from "react"
 
 export function FilteredOrders() {

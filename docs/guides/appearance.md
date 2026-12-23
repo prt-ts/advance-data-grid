@@ -11,17 +11,17 @@ The Grid uses the standard shadcn/ui color variables. If your app has them, the 
 }
 ```
 
-| Variable | Used for |
-| --- | --- |
-| `--primary` | Focus border, selection, buttons, ticked boxes |
-| `--background`, `--foreground` | Cells and text |
-| `--muted`, `--muted-foreground` | Headers and quiet text |
-| `--border` | Lines |
-| `--chart-1` to `--chart-8` | Charts |
-| `--data-grid-stripe` | Striped rows or columns |
-| `--data-grid-cell-flash` | A cell that just changed |
-| `--data-grid-find-match`, `--data-grid-find-active` | Matches while finding |
-| `--data-grid-dirty` | The mark on a Dirty Cell |
+| Variable                                            | Used for                                       |
+| --------------------------------------------------- | ---------------------------------------------- |
+| `--primary`                                         | Focus border, selection, buttons, ticked boxes |
+| `--background`, `--foreground`                      | Cells and text                                 |
+| `--muted`, `--muted-foreground`                     | Headers and quiet text                         |
+| `--border`                                          | Lines                                          |
+| `--chart-1` to `--chart-8`                          | Charts                                         |
+| `--data-grid-stripe`                                | Striped rows or columns                        |
+| `--data-grid-cell-flash`                            | A cell that just changed                       |
+| `--data-grid-find-match`, `--data-grid-find-active` | Matches while finding                          |
+| `--data-grid-dirty`                                 | The mark on a Dirty Cell                       |
 
 The `--data-grid-…` colors come only from `theme.css`. If you skip that file, define them yourself.
 
