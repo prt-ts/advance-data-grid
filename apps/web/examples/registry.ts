@@ -247,6 +247,13 @@ export const examples: readonly Example[] = [
     description:
       "Edit cells like Excel with text and number Cell Editors. Some cells are read-only; each edit reaches the host as one Edit Transaction.",
   },
+  {
+    slug: "cell-editors",
+    group: "Editing",
+    title: "Cell Editors",
+    description:
+      "Currency, percent, checkbox, switch, rating and colour Cell Editors, and a custom editor registered by name.",
+  },
 ]
 
 export function examplesByGroup() {

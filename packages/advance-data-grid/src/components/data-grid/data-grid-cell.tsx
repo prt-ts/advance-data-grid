@@ -31,6 +31,10 @@ import {
 import { DataGridRowExpander } from "@/components/data-grid/data-grid-row-expander"
 import { DataGridCellEditor } from "@/components/data-grid/data-grid-cell-editor"
 import {
+  getToggleCellEditor,
+  ToggleCellEditor,
+} from "@/components/data-grid/data-grid-cell-editors"
+import {
   CellRangeOutline,
   isCellControl,
   useCellRangeState,
@@ -83,8 +87,11 @@ export function DataGridCell<TData extends RowData = RowData>({
   const { column } = cell
   const align = column.getDataTypeDefinition().align
   const pinned = column.getIsPinned()
+  const toggle = editing ? undefined : getToggleCellEditor(cell)
   const content = editing ? (
     <DataGridCellEditor cell={cell} />
+  ) : toggle ? (
+    <ToggleCellEditor cell={cell} editor={toggle} />
   ) : (
     (children ?? flexRender(column.columnDef.cell, cell.getContext()))
   )
@@ -180,7 +187,7 @@ export function DataGridCell<TData extends RowData = RowData>({
 
   const handleDoubleClick = (event: MouseEvent<HTMLDivElement>) => {
     onDoubleClick?.(event)
-    if (!event.defaultPrevented && !editing) cell.startEditing()
+    if (!event.defaultPrevented && !editing && !toggle) cell.startEditing()
   }
 
   return (

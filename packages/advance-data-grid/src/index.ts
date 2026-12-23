@@ -42,6 +42,14 @@ export {
   builtInCellEditors,
   numberCellEditor,
   textCellEditor,
+  checkboxCellEditor,
+  colourCellEditor,
+  createRatingCellEditor,
+  currencyCellEditor,
+  percentCellEditor,
+  ratingCellEditor,
+  switchCellEditor,
+  type RatingCellEditorOptions,
 } from "@/components/data-grid/data-grid-cell-editors"
 export {
   DataGridDetailRow,

@@ -128,6 +128,9 @@ export const defaultDataGridText = {
   setFilterValues: "Values",
   setFilterNoMatches: "No matching values",
   editCell: ({ column }: { column: string }) => `Edit ${column}`,
+  ratingValue: ({ value, max }: { value: number; max: number }) =>
+    `${value} of ${max}`,
+  pickColour: "Pick a colour",
   statusBarLabel: "Selection summary",
   statusBarCount: "Count",
   statusBarSum: "Sum",
