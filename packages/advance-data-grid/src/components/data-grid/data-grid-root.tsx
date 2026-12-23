@@ -107,15 +107,17 @@ export function DataGridRoot<TData extends RowData>({
   })
 
   const emptyReason = grid.getEmptyReason()
-  const rowCount = layout.loading
-    ? -1
-    : layout.headerRowCount +
-      (emptyReason
-        ? 1
-        : layout.topRows.length +
-          layout.rows.length +
-          layout.detailRowCount +
-          layout.bottomRows.length)
+  const rowCount =
+    layout.loading ||
+    (grid.getIsServerRowModel() && grid.getServerTotalRowCount() === undefined)
+      ? -1
+      : layout.headerRowCount +
+        (emptyReason
+          ? 1
+          : layout.topRows.length +
+            layout.rows.length +
+            layout.detailRowCount +
+            layout.bottomRows.length)
   const density = grid.getDensityMetrics()
   const anyGrid = grid as unknown as AnyDataGrid
   const selection = anyGrid.atoms.cellSelection
@@ -157,7 +159,7 @@ export function DataGridRoot<TData extends RowData>({
         ? centerIndex
         : isPinnedRow(rowId)
           ? -1
-          : layout.rows.findIndex((row) => row.id === rowId)
+          : layout.rows.findIndex((row) => row?.id === rowId)
     const columnIndex = columnIndexOf(target.cell.column.id)
     if (rowIndex >= 0) layout.rowVirtualizer.scrollToIndex(rowIndex)
     if (columnIndex >= 0) layout.scrollToColumn(columnIndex)

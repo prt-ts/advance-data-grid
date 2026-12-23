@@ -130,7 +130,7 @@ export function DataGridFind({
     const rowIndex =
       layout.rows[centerIndex]?.id === row.id
         ? centerIndex
-        : layout.rows.findIndex((item) => item.id === row.id)
+        : layout.rows.findIndex((item) => item?.id === row.id)
     const columnIndex = layout.columns.findIndex(
       (item) => item.id === column.id
     )

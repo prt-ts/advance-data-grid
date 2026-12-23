@@ -22,6 +22,7 @@ import {
 import { DataGridRow } from "@/components/data-grid/data-grid-row"
 import { DataGridDetailRow } from "@/components/data-grid/data-grid-detail-row"
 import { DataGridSkeletonRow } from "@/components/data-grid/data-grid-skeleton"
+import { DataGridRowsError } from "@/components/data-grid/data-grid-rows-error"
 import {
   renderEmptyState,
   type DataGridEmptyStateContext,
@@ -73,6 +74,7 @@ export function DataGridBody<TData extends RowData = RowData>({
     ? ((detailRow ?? renderDetailRow) as RowSlotProps["render"])
     : undefined
   const grouping = grid.atoms.grouping.get().join("\n")
+  const server = grid.getIsServerRowModel()
   const headerBlockHeight = layout.headerHeight * layout.headerRowCount
   const topHeight = layout.topLayout.height
   const bottomHeight = layout.bottomLayout.height
@@ -170,8 +172,14 @@ export function DataGridBody<TData extends RowData = RowData>({
       ) : null}
       <SortableContext items={rowIds} strategy={verticalListSortingStrategy}>
         {layout.virtualRows.map((virtualRow) => {
-          const row = layout.loading ? null : layout.rows[virtualRow.index]
-          if (row === undefined) return null
+          let row = layout.loading ? null : layout.rows[virtualRow.index]
+          if (row === undefined) {
+            if (!server) return null
+            if (grid.getServerRowState(virtualRow.index) === "failed") {
+              return null
+            }
+            row = null
+          }
           const detailOpen = Boolean(renderDetail && row?.getIsDetailRowOpen())
           return (
             <RowSlot
@@ -211,6 +219,17 @@ export function DataGridBody<TData extends RowData = RowData>({
           )
         })}
       </SortableContext>
+      {server
+        ? failedBlocks(grid, layout.virtualRows).map(([startRow, endRow]) => (
+            <DataGridRowsError
+              key={`failed-${startRow}`}
+              startRow={startRow}
+              endRow={Math.min(endRow, layout.rows.length)}
+              ariaRowIndex={centerStart + startRow + 1}
+              stickyTop={headerBlockHeight + topHeight}
+            />
+          ))
+        : null}
       {layout.bottomRows.length > 0 ? (
         <>
           <div style={{ height: bodyHeight - topHeight - bottomHeight }} />
@@ -237,6 +256,24 @@ export function DataGridBody<TData extends RowData = RowData>({
       ) : null}
     </div>
   )
+}
+
+// Failed Server Row Model blocks touching the rendered rows, as [startRow, endRow).
+function failedBlocks(
+  grid: Pick<
+    DataGridInstance<RowData, unknown>,
+    "getServerBlockSize" | "getServerRowState"
+  >,
+  virtualRows: { index: number }[]
+) {
+  const size = grid.getServerBlockSize()
+  const blocks: [number, number][] = []
+  for (const { index } of virtualRows) {
+    if (grid.getServerRowState(index) !== "failed") continue
+    const start = Math.floor(index / size) * size
+    if (blocks.at(-1)?.[0] !== start) blocks.push([start, start + size])
+  }
+  return blocks
 }
 
 function usePinnedRowsHeight(

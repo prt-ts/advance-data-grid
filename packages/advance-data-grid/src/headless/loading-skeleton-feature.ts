@@ -95,6 +95,8 @@ type AnyLoadingTable = {
   getDataTypeDefinition: (name: DataGridDataType) => DataTypeDefinition
   resetColumnFilters?: (defaultState?: boolean) => void
   resetGlobalFilter?: (defaultState?: boolean) => void
+  getIsServerRowModel?: () => boolean
+  getServerEmptyReason?: () => DataGridEmptyReason | null
 }
 
 export const loadingSkeletonFeature: TableFeature = {
@@ -108,6 +110,9 @@ export const loadingSkeletonFeature: TableFeature = {
       table_getEmptyReason: {
         fn: () => {
           if (grid.options.loading) return null
+          if (grid.getIsServerRowModel?.()) {
+            return grid.getServerEmptyReason?.() ?? null
+          }
           if (grid.getRowModel().rows.length > 0) return null
           return grid.getCoreRowModel().rows.length > 0
             ? "no-matches"

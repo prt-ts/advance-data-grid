@@ -50,6 +50,10 @@ export {
   type DataGridSkeletonRowProps,
 } from "@/components/data-grid/data-grid-skeleton"
 export {
+  DataGridRowsError,
+  type DataGridRowsErrorProps,
+} from "@/components/data-grid/data-grid-rows-error"
+export {
   createRowSelectionColumn,
   DataGridRowCheckbox,
   DataGridSelectAllCheckbox,

@@ -45,7 +45,7 @@ export interface PinnedRowsLayout {
 }
 
 export interface DataGridVirtualizer<TData extends RowData> {
-  /** The scrolling (centre) rows, in the row virtualizer's index order. */
+  /** The scrolling (centre) rows, in the row virtualizer's index order; a Server Row Model leaves holes for rows not loaded. */
   rows: GridRow<TData>[]
   topRows: GridRow<TData>[]
   bottomRows: GridRow<TData>[]
@@ -94,7 +94,18 @@ export function useDataGridVirtualizer<TData extends RowData>(
   }: DataGridVirtualizerOptions<TData>
 ): DataGridVirtualizer<TData> {
   const loading = grid.getIsLoading()
-  const rows = grid.getCenterRows()
+  const centerRows = grid.getCenterRows()
+  const server = grid.getIsServerRowModel()
+  const serverRowCount = server ? grid.getServerRowCount() : 0
+  // a Server Row Model lays out every row; rows not loaded yet are holes
+  const rows = useMemo(() => {
+    if (!server) return centerRows
+    const laidOut = new Array<GridRow<TData>>(serverRowCount)
+    for (const row of centerRows) {
+      if (row.index < serverRowCount) laidOut[row.index] = row
+    }
+    return laidOut
+  }, [server, serverRowCount, centerRows])
   const topRows = loading ? noPinnedRows : grid.getTopRows()
   const bottomRows = loading ? noPinnedRows : grid.getBottomRows()
   const rowCount = loading ? grid.getSkeletonRowCount() : rows.length
@@ -140,7 +151,7 @@ export function useDataGridVirtualizer<TData extends RowData>(
     getDetailRowsBefore(index + 1) > getDetailRowsBefore(index)
 
   const keepRowIndex = keepRowId
-    ? rows.findIndex((row) => row.id === keepRowId)
+    ? rows.findIndex((row) => row?.id === keepRowId)
     : -1
   const rowRange = useCallback(
     (range: Range) => {
@@ -208,6 +219,15 @@ export function useDataGridVirtualizer<TData extends RowData>(
     rowVirtualizer.measure()
   }, [rowVirtualizer, rowHeight, fixedRowHeight, startPadding, endPadding])
 
+  const virtualRows = rowVirtualizer.getVirtualItems()
+  const firstRow = virtualRows[0]?.index
+  const lastRow = virtualRows.at(-1)?.index
+  useEffect(() => {
+    if (server && !loading && firstRow !== undefined && lastRow !== undefined) {
+      grid.loadServerRows(firstRow, lastRow + 1)
+    }
+  })
+
   const scrollToColumn = useCallback(
     (index: number, options?: ScrollToOptions) => {
       if (index < startColumnCount || index >= centerEnd) return
@@ -224,7 +244,7 @@ export function useDataGridVirtualizer<TData extends RowData>(
     bottomLayout,
     columns,
     loading,
-    virtualRows: rowVirtualizer.getVirtualItems(),
+    virtualRows,
     virtualColumns: columnVirtualizer.getVirtualItems(),
     headerRowCount,
     headerHeight,

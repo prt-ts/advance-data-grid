@@ -88,6 +88,8 @@ export const defaultDataGridText = {
   noRows: "No rows",
   noMatchingRows: "No rows match the filters",
   clearFilters: "Clear filters",
+  rowsLoadFailed: "Couldn't load these rows",
+  retryLoadingRows: "Retry",
   expandRow: "Expand",
   collapseRow: "Collapse",
   csvExport: "Export",
