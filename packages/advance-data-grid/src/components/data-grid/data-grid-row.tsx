@@ -135,7 +135,7 @@ export function DataGridRow<TData extends RowData = RowData>({
           data-drop-position={dropPosition}
           // data-[selected], as shadcn's own data-selected variant only matches "true" and loses to hover
           className={cn(
-            "group/row border-b border-border hover:bg-muted/50 data-[selected]:bg-[color-mix(in_oklab,var(--color-primary)_9%,var(--color-background))]",
+            "group/row border-b border-border hover:bg-muted/50 data-selected:bg-[color-mix(in_oklab,var(--color-primary)_9%,var(--color-background))]",
             stripeClass,
             sticky && stickyRowClass,
             rowDrag.activeRowId === row.id && "opacity-50",
