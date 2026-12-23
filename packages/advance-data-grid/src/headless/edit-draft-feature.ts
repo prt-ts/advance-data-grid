@@ -460,7 +460,9 @@ function saveNow(table: DraftTable, transaction: EditTransaction) {
   }
 }
 
-/** Writes the saved values and the Draft over `data`, by column id (fits `accessorKey` columns). */
+const draftValues = Symbol("draftValues")
+
+/** Writes the saved values and the Draft over `data`; any accessor reads them through `row.getValue`. */
 export function applyEditDraftToRows<TData extends RowData>(
   rows: ReadonlyArray<TData>,
   draft: EditDraftState,
@@ -470,18 +472,28 @@ export function applyEditDraftToRows<TData extends RowData>(
   if (!Object.keys(cells).length && !Object.keys(saved).length) return rows
   return rows.map((row, index) => {
     const id = getRowId(row, index)
-    const savedValues = saved[id]
-    const draftValues = cells[id]
-    if (!savedValues && !draftValues) return row
-    const next = { ...(row as Record<string, unknown>), ...savedValues }
-    for (const change of Object.values(draftValues ?? {})) {
-      next[change.columnId] = change.newValue
+    const values: Record<string, unknown> = { ...saved[id] }
+    for (const change of Object.values(cells[id] ?? {})) {
+      values[change.columnId] = change.newValue
     }
+    if (!Object.keys(values).length) return row
+    const next = { ...(row as Record<string, unknown>) }
+    // plain `accessorKey` columns also see the value on `row.original`
+    for (const [columnId, value] of Object.entries(values)) {
+      if (Object.hasOwn(next, columnId)) next[columnId] = value
+    }
+    Object.defineProperty(next, draftValues, { value: values })
     return next as TData
   })
 }
 
 export const editDraftFeature: TableFeature = {
+  initRowInstanceData: (row) => {
+    const values = (row.original as { [draftValues]?: object } | undefined)?.[
+      draftValues
+    ]
+    if (values) Object.assign(row._valuesCache, values)
+  },
   getInitialState: (initialState) => ({
     editDraft: emptyEditDraft,
     ...initialState,

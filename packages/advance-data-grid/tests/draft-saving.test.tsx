@@ -297,3 +297,62 @@ test("code reads the Draft's changes, saves them and discards them", async () =>
   await page.getByRole("button", { name: "Load new rows" }).click()
   await expect.element(cell(1, 0)).toHaveTextContent("Desk")
 })
+
+interface Person {
+  id: string
+  name: { first: string }
+  city: string
+}
+
+const people: Person[] = [
+  { id: "a", name: { first: "Ada" }, city: "london" },
+  { id: "b", name: { first: "Bo" }, city: "paris" },
+]
+
+const personColumns: DataGridColumnDef<Person>[] = [
+  { accessorKey: "name.first", header: "First name", editable: true },
+  {
+    id: "city",
+    accessorFn: (person) => person.city.toUpperCase(),
+    header: "City",
+    editable: true,
+  },
+]
+
+test("Draft values show in nested accessorKey and accessorFn columns", async () => {
+  await render(
+    <DataGrid
+      aria-label="People"
+      data={people}
+      columns={personColumns}
+      getRowId={(person) => person.id}
+      commitMode="batch"
+      style={{ height: 300, width: 400 }}
+    />
+  )
+
+  await typeInto(1, 0, "Grace")
+  await typeInto(1, 1, "ROME")
+  await expect.element(cell(1, 0)).toHaveTextContent("Grace")
+  await expect.element(cell(1, 0)).toHaveAttribute("data-dirty")
+  await expect.element(cell(1, 1)).toHaveTextContent("ROME")
+  await expect.element(cell(1, 1)).toHaveAttribute("data-dirty")
+})
+
+test("saved edits show in nested accessorKey and accessorFn columns", async () => {
+  await render(
+    <DataGrid
+      aria-label="People"
+      data={people}
+      columns={personColumns}
+      getRowId={(person) => person.id}
+      editOwnership="uncontrolled"
+      style={{ height: 300, width: 400 }}
+    />
+  )
+
+  await typeInto(2, 0, "Bea")
+  await typeInto(2, 1, "OSLO")
+  await expect.element(cell(2, 0)).toHaveTextContent("Bea")
+  await expect.element(cell(2, 1)).toHaveTextContent("OSLO")
+})
