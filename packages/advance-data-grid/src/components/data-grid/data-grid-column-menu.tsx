@@ -3,8 +3,16 @@
 import type { RowData } from "@tanstack/react-table"
 import {
   ArrowDown,
+  ArrowDownToLine,
   ArrowUp,
+  ArrowUpToLine,
+  ClipboardCopy,
+  ClipboardPaste,
+  Copy,
   EllipsisVertical,
+  FileSpreadsheet,
+  FileText,
+  Scissors,
   EyeOff,
   ListPlus,
   ListTree,
@@ -69,6 +77,15 @@ const builtInIcons: Record<string, ReactNode> = {
   autoSizeAll: <UnfoldHorizontal />,
   groupBy: <ListTree />,
   hide: <EyeOff />,
+  copy: <Copy />,
+  copyWithHeaders: <ClipboardCopy />,
+  cut: <Scissors />,
+  paste: <ClipboardPaste />,
+  exportCsv: <FileText />,
+  exportExcel: <FileSpreadsheet />,
+  pinRowTop: <ArrowUpToLine />,
+  pinRowBottom: <ArrowDownToLine />,
+  unpinRow: <PinOff />,
 }
 
 /** The column menu: one per grid, opened from header ⋮ buttons, right-click or the keyboard. */

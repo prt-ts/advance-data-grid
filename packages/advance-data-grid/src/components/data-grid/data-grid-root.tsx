@@ -32,6 +32,10 @@ import {
   ColumnMenuController,
   ColumnMenuControllerContext,
 } from "@/components/data-grid/data-grid-column-menu-controller"
+import {
+  CellMenuController,
+  CellMenuControllerContext,
+} from "@/components/data-grid/data-grid-cell-menu"
 import { DataGridDndContext } from "@/components/data-grid/data-grid-dnd"
 import { DataGridFind } from "@/components/data-grid/data-grid-find"
 import { emptyMessage } from "@/components/data-grid/data-grid-empty-state"
@@ -72,6 +76,10 @@ function isCellKeyTarget(target: HTMLElement) {
   return !target.matches("input, textarea, select, [contenteditable]")
 }
 
+const isCellMenuKey = (event: KeyboardEvent) =>
+  event.key === "ContextMenu" ||
+  (event.key === "F10" && event.shiftKey && !event.ctrlKey && !event.altKey)
+
 const isExpanderCell = (cell: AnyPosition["cell"]) =>
   cell.getIsTreeCell() || cell.getIsDetailToggleCell()
 
@@ -104,6 +112,7 @@ export function DataGridRoot<TData extends RowData>({
   onBlur,
   onMouseDown,
   onMouseUp,
+  onContextMenu,
   ...props
 }: DataGridRootProps<TData>) {
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -111,6 +120,9 @@ export function DataGridRoot<TData extends RowData>({
   const [focus] = useState(() => new GridFocus())
   const dndId = useId()
   const [columnMenu] = useState(() => new ColumnMenuController(scrollRef))
+  const [cellMenu] = useState(() => new CellMenuController(scrollRef))
+  const canOpenCellMenu = () =>
+    cellMenu.hasMenu() && anyGrid.options.enableCellMenu !== false
   const [draggedRowId, setDraggedRowId] = useState<string | null>(null)
   const editingAtom = (grid as unknown as AnyDataGrid).atoms.editingCell
   const editingCell = useSyncExternalStore(
@@ -454,6 +466,18 @@ export function DataGridRoot<TData extends RowData>({
         return
       }
     }
+    if (
+      isCellMenuKey(event) &&
+      position &&
+      target === focusCellElement() &&
+      canOpenCellMenu()
+    ) {
+      event.preventDefault()
+      cellMenu.open(position.cell.row.id, position.cell.column.id, {
+        keyboard: true,
+      })
+      return
+    }
     if (event.key === "Escape" && anyGrid.getHasPendingCut()) {
       anyGrid.cancelCut()
       return
@@ -509,6 +533,35 @@ export function DataGridRoot<TData extends RowData>({
     event.preventDefault()
     focus.setActive(true)
     scrollIntoView(next)
+  }
+
+  const handleContextMenu = (event: MouseEvent<HTMLDivElement>) => {
+    onContextMenu?.(event)
+    const root = scrollRef.current
+    const target = event.target as HTMLElement
+    if (event.defaultPrevented || !root?.contains(target)) return
+    const node = target.closest<HTMLElement>('[data-slot="data-grid-cell"]')
+    if (!node || !root.contains(node) || inDetailRow(root, node)) return
+    if (node.hasAttribute("data-editing") || !canOpenCellMenu()) return
+    const rowId = node.dataset.rowId
+    const columnId = node.dataset.columnId
+    if (rowId === undefined || columnId === undefined) return
+    event.preventDefault()
+    if (cellMenu.isOpenFor(rowId, columnId) && event.button !== 2) return
+    // a right-click outside the Cell Range moves focus to that cell
+    if (node.getAttribute("aria-selected") !== "true") {
+      anyGrid.setFocusedCell(rowId, columnId)
+      focus.setActive(true)
+      node.focus({ preventScroll: true })
+    }
+    const rect = node.getBoundingClientRect()
+    const fromPointer = event.button === 2
+    cellMenu.open(rowId, columnId, {
+      offset: fromPointer
+        ? { x: event.clientX - rect.left, y: event.clientY - rect.top }
+        : undefined,
+      keyboard: !fromPointer,
+    })
   }
 
   const handleFocus = (event: FocusEvent<HTMLDivElement>) => {
@@ -602,6 +655,15 @@ export function DataGridRoot<TData extends RowData>({
               onMouseDown={(event: MouseEvent<HTMLDivElement>) => {
                 pointerDown.current = true
                 onMouseDown?.(event)
+                // a right-press inside the Cell Range keeps focus, so the range stays
+                if (
+                  event.button === 2 &&
+                  (event.target as Element)
+                    .closest('[data-slot="data-grid-cell"]')
+                    ?.getAttribute("aria-selected") === "true"
+                ) {
+                  event.preventDefault()
+                }
                 if (anyGrid.getIsSelectingCellRange()) {
                   startCellRangeAutoScroll(
                     anyGrid,
@@ -613,6 +675,7 @@ export function DataGridRoot<TData extends RowData>({
                   )
                 }
               }}
+              onContextMenu={handleContextMenu}
               onMouseUp={(event: MouseEvent<HTMLDivElement>) => {
                 pointerDown.current = false
                 onMouseUp?.(event)
@@ -627,7 +690,9 @@ export function DataGridRoot<TData extends RowData>({
                 }}
               >
                 <ColumnMenuControllerContext value={columnMenu}>
-                  {children}
+                  <CellMenuControllerContext value={cellMenu}>
+                    {children}
+                  </CellMenuControllerContext>
                 </ColumnMenuControllerContext>
               </div>
             </div>

@@ -19,6 +19,12 @@ export {
   type DataGridColumnMenuProps,
 } from "@/components/data-grid/data-grid-column-menu"
 export {
+  DataGridCellMenu,
+  DataGridCellMenuItems,
+  type DataGridCellMenuContext,
+  type DataGridCellMenuProps,
+} from "@/components/data-grid/data-grid-cell-menu"
+export {
   DataGridBody,
   type DataGridBodyProps,
 } from "@/components/data-grid/data-grid-body"

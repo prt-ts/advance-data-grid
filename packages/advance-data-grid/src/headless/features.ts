@@ -68,6 +68,7 @@ import { gridTextFeature } from "@/headless/grid-text-feature"
 import { detailRowFeature } from "@/headless/detail-row-feature"
 import { multiSortModifierFeature } from "@/headless/multi-sort-modifier-feature"
 import { columnMenuFeature } from "@/headless/column-menu-feature"
+import { cellMenuFeature } from "@/headless/cell-menu-feature"
 import { rowDraggingFeature } from "@/headless/row-dragging-feature"
 import { gridLayoutFeature } from "@/headless/grid-layout-feature"
 import {
@@ -122,6 +123,7 @@ export const dataGridFeatures = tableFeatures({
   columnReorderingFeature,
   columnGroupFeature,
   columnMenuFeature,
+  cellMenuFeature,
   cellFlashFeature,
   columnFilteringFeature,
   globalFilteringFeature,

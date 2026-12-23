@@ -12,6 +12,11 @@ import {
 } from "@tanstack/react-table"
 
 import type { CellChange, EditTransaction } from "@/headless/cell-editing-feature"
+import type {
+  CellMenuContext,
+  CellMenuItem,
+  CellMenuItemProvider,
+} from "@/headless/cell-menu-feature"
 import type { DataTypeDefinition, FormatOptions } from "@/headless/data-types"
 import type { DataGridText } from "@/headless/grid-text"
 
@@ -413,7 +418,59 @@ function paste(
   return { transaction, rejected, cut }
 }
 
-export const clipboardFeature: TableFeature = {
+/** Writes copied cells to the system clipboard (plain text and HTML where the browser allows). */
+export async function writeClipboardData(data: ClipboardData | undefined) {
+  const clipboard = globalThis.navigator?.clipboard
+  if (!data || !clipboard) return
+  try {
+    await clipboard.write([
+      new ClipboardItem({
+        "text/plain": new Blob([data.text], { type: "text/plain" }),
+        "text/html": new Blob([data.html], { type: "text/html" }),
+      }),
+    ])
+  } catch {
+    await clipboard.writeText(data.text)
+  }
+}
+
+function cellMenuItems({ table: anyTable }: CellMenuContext): CellMenuItem[] {
+  const table = anyTable as unknown as ClipboardTable
+  const text = table.getText()
+  const clipboard = globalThis.navigator?.clipboard
+  return [
+    {
+      id: "copy",
+      label: text.cellMenuCopy,
+      group: "clipboard",
+      onSelect: () => void writeClipboardData(table.copyCellRange()),
+    },
+    {
+      id: "copyWithHeaders",
+      label: text.cellMenuCopyWithHeaders,
+      group: "clipboard",
+      onSelect: () =>
+        void writeClipboardData(table.copyCellRange({ includeHeaders: true })),
+    },
+    {
+      id: "cut",
+      label: text.cellMenuCut,
+      group: "clipboard",
+      onSelect: () => void writeClipboardData(table.cutCellRange()),
+    },
+    {
+      id: "paste",
+      label: text.cellMenuPaste,
+      group: "clipboard",
+      disabled: !clipboard?.readText,
+      onSelect: () =>
+        void clipboard?.readText().then((pasted) => table.pasteText(pasted)),
+    },
+  ]
+}
+
+export const clipboardFeature: TableFeature & CellMenuItemProvider = {
+  getCellMenuItems: cellMenuItems,
   constructTableAPIs: (anyTable) => {
     const table = anyTable as unknown as ClipboardTable
     let copied: Copied | undefined
