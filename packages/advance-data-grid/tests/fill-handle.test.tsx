@@ -226,3 +226,105 @@ test("Escape cancels a Fill Handle drag", async () => {
     .toBe(0)
   expect(transactions).toEqual([])
 })
+
+test("text ending in a steady number continues as a series", async () => {
+  const transactions: EditTransaction[] = []
+  await render(
+    <Tasks
+      transactions={transactions}
+      data={tasks.map((task, i) =>
+        i < 2 ? { ...task, name: `Item ${i * 2 + 1}` } : task
+      )}
+    />
+  )
+  await drag(cell(1, 0), cell(2, 0))
+  await dragFillHandle(cell(2, 0), cell(3, 0))
+  await expect.element(cell(3, 0)).toHaveTextContent("Item 5")
+})
+
+test("Ctrl+D copies the top row of the Cell Range down it and Ctrl+R the first column across", async () => {
+  const transactions: EditTransaction[] = []
+  await render(<Tasks transactions={transactions} />)
+  await drag(cell(1, 0), cell(3, 1))
+  await userEvent.keyboard("{Control>}d{/Control}")
+  await expect.element(cell(2, 0)).toHaveTextContent("Plan")
+  await expect.element(cell(3, 0)).toHaveTextContent("Plan")
+  await expect.element(cell(3, 1)).toHaveTextContent("2")
+  expect(transactions.at(-1)?.source).toBe("fill")
+  expect(transactions.at(-1)?.changes).toHaveLength(4)
+
+  // a single column has nothing to its right to fill
+  await drag(cell(5, 1), cell(4, 1))
+  await userEvent.keyboard("{Control>}r{/Control}")
+  expect(transactions).toHaveLength(1)
+})
+
+test("Ctrl+R copies the first column of the Cell Range across it", async () => {
+  const transactions: EditTransaction[] = []
+  await render(
+    <DataGrid
+      aria-label="Pairs"
+      data={[{ id: "a", left: "L", right: "R" }]}
+      columns={[
+        { accessorKey: "left", header: "Left", editable: true },
+        { accessorKey: "right", header: "Right", editable: true },
+      ]}
+      getRowId={(pair) => pair.id}
+      enableFillHandle
+      editOwnership="uncontrolled"
+      onEditTransaction={(transaction) => transactions.push(transaction)}
+      style={{ height: 200, width: 320 }}
+    />
+  )
+  await drag(cell(1, 0), cell(1, 1))
+  await userEvent.keyboard("{Control>}r{/Control}")
+  await expect.element(cell(1, 1)).toHaveTextContent("L")
+  expect(transactions).toEqual([
+    {
+      source: "fill",
+      changes: [
+        { rowId: "a", columnId: "right", oldValue: "R", newValue: "L" },
+      ],
+    },
+  ])
+})
+
+test("dragging the Fill Handle past the grid's edge scrolls it and keeps filling", async () => {
+  const transactions: EditTransaction[] = []
+  const many: Task[] = Array.from({ length: 80 }, (_, i) => ({
+    id: `m${i}`,
+    name: `Task ${i}`,
+    hours: i < 2 ? i + 1 : 0,
+    due: new Date(2026, 0, 1),
+  }))
+  await render(<Tasks transactions={transactions} data={many} />)
+  const scroller = page.getByRole("grid", { name: "Tasks" }).element()
+  const box = scroller.getBoundingClientRect()
+  await drag(cell(1, 1), cell(2, 1))
+  await expect.poll(handleCell).toBe(cell(2, 1).element())
+
+  const body = page.elementLocator(document.body)
+  await userEvent.pointer([{ target: fillHandle(), keys: "[MouseLeft>]" }])
+  await userEvent.pointer([
+    { target: body, coords: { x: box.left + 100, y: box.bottom - 40 } },
+  ])
+  await userEvent.pointer([
+    { target: body, coords: { x: box.left + 100, y: box.bottom + 30 } },
+  ])
+  await expect.poll(() => scroller.scrollTop).toBeGreaterThan(300)
+  await userEvent.pointer([
+    {
+      target: body,
+      coords: { x: box.left + 100, y: box.bottom + 30 },
+      keys: "[/MouseLeft]",
+    },
+  ])
+
+  await expect.poll(() => transactions.length).toBe(1)
+  const filled = transactions[0]!.changes.map((change) => change.rowId)
+  expect(filled.length).toBeGreaterThan(10)
+  expect(transactions[0]!.changes[0]).toMatchObject({
+    rowId: "m2",
+    newValue: 3,
+  })
+})

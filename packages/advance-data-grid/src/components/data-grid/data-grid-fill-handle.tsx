@@ -118,16 +118,47 @@ export function FillHandle({ grid }: { grid: AnyDataGrid }) {
     const root = event.currentTarget.closest('[data-slot="data-grid"]')
     if (!root) return
     let target: { rowId: string; columnId: string } | undefined
-    const onMove = (move: globalThis.MouseEvent) => {
-      const cell = cellAt(root, move.clientX, move.clientY)
+    let pointer: { x: number; y: number } | undefined
+    let frame = 0
+    const aim = (x: number, y: number) => {
+      const cell = cellAt(root, x, y)
       if (!cell) return
       target = cell
       grid.setFillPreview(grid.getFillBounds(cell.rowId, cell.columnId) ?? null)
+    }
+    // past the edge the Grid scrolls and the fill follows the edge cell
+    const tick = () => {
+      frame = 0
+      if (!pointer) return
+      const rect = root.getBoundingClientRect()
+      const header = root.querySelector('[data-slot="data-grid-header"]')
+      const top = rect.top + (header?.getBoundingClientRect().height ?? 0)
+      const bottom = rect.top + root.clientHeight
+      const left = rect.left
+      const right = rect.left + root.clientWidth
+      const speed = (distance: number) =>
+        Math.min(40, Math.ceil(distance / 2) + 4)
+      const { x, y } = pointer
+      const dx = x < left ? -speed(left - x) : x > right ? speed(x - right) : 0
+      const dy = y < top ? -speed(top - y) : y > bottom ? speed(y - bottom) : 0
+      if (!dx && !dy) return
+      root.scrollBy({ left: dx, top: dy })
+      const edgeX = Math.min(Math.max(x, left + 1), right - 1)
+      const edgeY = Math.min(Math.max(y, top + 1), bottom - 1)
+      requestAnimationFrame(() => aim(edgeX, edgeY))
+      frame = requestAnimationFrame(tick)
+    }
+    const onMove = (move: globalThis.MouseEvent) => {
+      pointer = { x: move.clientX, y: move.clientY }
+      aim(move.clientX, move.clientY)
+      if (!frame) frame = requestAnimationFrame(tick)
     }
     const stop = () => {
       document.removeEventListener("mousemove", onMove)
       document.removeEventListener("mouseup", onUp)
       document.removeEventListener("keydown", onKey, true)
+      cancelAnimationFrame(frame)
+      pointer = undefined
       grid.setFillPreview(null)
     }
     const onUp = () => {

@@ -49,6 +49,20 @@ export interface Table_FillHandle {
   ) => CellSelectionBounds | undefined
   /** Fills from the last Cell Range up to this cell as one Edit Transaction (source `fill`) and selects the result. */
   fillToCell: (rowId: string, columnId: string) => EditTransaction | undefined
+  /** Like Excel's Ctrl+D and Ctrl+R: copies the last Cell Range's first row down it, or its first column across it. */
+  fillCellRange: (direction: FillDirection) => EditTransaction | undefined
+  /** Ctrl/Cmd+D gives `"down"`, Ctrl/Cmd+R `"right"`, while the Fill Handle is on and a Cell Range is selected. */
+  getFillDirectionForKey: (event: FillKeyEvent) => FillDirection | undefined
+}
+
+export type FillDirection = "down" | "right"
+
+export interface FillKeyEvent {
+  key: string
+  ctrlKey: boolean
+  metaKey: boolean
+  altKey: boolean
+  shiftKey: boolean
 }
 
 /* eslint-disable @typescript-eslint/no-unused-vars -- merged interfaces repeat TanStack's type parameters */
@@ -154,11 +168,30 @@ function dateSeries(dates: Date[]): ((index: number) => Date) | undefined {
   return undefined
 }
 
-// Numbers and dates with a steady step continue the series; anything else repeats.
+const TEXT_NUMBER = /^(.*?)(\d+)$/
+
+// "Item 1", "Item 2" continue as "Item 3": same text, steady number at the end
+function textSeries(values: string[]): ((index: number) => string) | undefined {
+  const parts = values.map((value) => TEXT_NUMBER.exec(value))
+  const prefix = parts[0]?.[1]
+  if (parts.some((part) => !part || part[1] !== prefix)) return undefined
+  const numbers = parts.map((part) => Number(part![2]))
+  const step = constantStep(numbers)
+  if (!step) return undefined
+  return (index) => {
+    const number = numbers[0]! + index * step
+    return number < 0 ? values[0]! : `${prefix}${number}`
+  }
+}
+
+// Numbers, dates and numbered text with a steady step continue the series; anything else repeats.
 function createFillSeries(values: unknown[]): (index: number) => unknown {
   const n = values.length
   const copy = (index: number) => values[((index % n) + n) % n]
   if (n < 2) return copy
+  if (values.every((value) => typeof value === "string")) {
+    return textSeries(values as string[]) ?? copy
+  }
   if (values.every(isNumber)) {
     const step = constantStep(values)
     if (!step) return copy
@@ -268,6 +301,44 @@ function fillToCell(table: FillTable, rowId: string, columnId: string) {
   return transaction
 }
 
+function fillCellRange(table: FillTable, direction: FillDirection) {
+  const range = lastBounds(table)
+  if (!range) return undefined
+  const rows = table.getRowsInDisplayOrder()
+  const columns = getColumns(table)
+  const cellAt = (r: number, c: number) => {
+    const column = columns[c]
+    return (
+      column ? rows[r]?.getAllCellsByColumnId()[column.id] : undefined
+    ) as FillCell | undefined
+  }
+  const changes: CellChange[] = []
+  for (let r = range.minRowIndex; r <= range.maxRowIndex; r++) {
+    for (let c = range.minColumnIndex; c <= range.maxColumnIndex; c++) {
+      const source =
+        direction === "down"
+          ? cellAt(range.minRowIndex, c)
+          : cellAt(r, range.minColumnIndex)
+      const cell = cellAt(r, c)
+      if (!cell || !source || cell === source) continue
+      if (cell.getIsCovered?.() || !cell.getCanEdit?.()) continue
+      const oldValue = cell.getValue()
+      const newValue = source.getValue()
+      if (sameValue(oldValue, newValue)) continue
+      changes.push({
+        rowId: cell.row.id,
+        columnId: cell.column.id,
+        oldValue,
+        newValue,
+      })
+    }
+  }
+  if (!changes.length) return undefined
+  const transaction: EditTransaction = { source: "fill", changes }
+  table.applyEditTransaction(transaction)
+  return transaction
+}
+
 // The last Cell Range grows over the filled cells; the Focused Cell stays when it is a corner.
 function selectFilled(
   table: FillTable,
@@ -347,6 +418,18 @@ export const fillHandleFeature: TableFeature = {
       table_fillToCell: {
         fn: (rowId: string, columnId: string) =>
           fillToCell(table, rowId, columnId),
+      },
+      table_fillCellRange: {
+        fn: (direction: FillDirection) => fillCellRange(table, direction),
+      },
+      table_getFillDirectionForKey: {
+        fn: (event: FillKeyEvent): FillDirection | undefined => {
+          if (!(event.ctrlKey || event.metaKey) || event.altKey)
+            return undefined
+          if (event.shiftKey || !lastBounds(table)) return undefined
+          const key = event.key.toLowerCase()
+          return key === "d" ? "down" : key === "r" ? "right" : undefined
+        },
       },
     })
   },

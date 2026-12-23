@@ -317,7 +317,9 @@ export {
 } from "@/headless/cell-range-feature"
 export {
   fillHandleFeature,
+  type FillDirection,
   type FillHandleCell,
+  type FillKeyEvent,
   type TableOptions_FillHandle,
   type TableState_FillHandle,
   type Table_FillHandle,

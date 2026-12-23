@@ -548,6 +548,13 @@ export function DataGridRoot<TData extends RowData>({
       anyGrid.cancelCut()
       return
     }
+    const fill = anyGrid.getFillDirectionForKey(event)
+    if (fill) {
+      // also keeps Ctrl+R from reloading the page
+      event.preventDefault()
+      anyGrid.fillCellRange(fill)
+      return
+    }
     const historyAction = anyGrid.getEditHistoryActionForKey(event)
     if (historyAction) {
       event.preventDefault()
