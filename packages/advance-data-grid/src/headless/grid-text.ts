@@ -108,6 +108,11 @@ export const defaultDataGridText = {
   columnMenuHide: "Hide column",
   columnMenuGroupBy: "Group by this column",
   columnMenuUngroup: "Ungroup",
+  setFilterSearch: "Search values",
+  setFilterSelectAll: "(Select all)",
+  setFilterBlank: "(Blanks)",
+  setFilterValues: "Values",
+  setFilterNoMatches: "No matching values",
 }
 
 export type DataGridText = typeof defaultDataGridText

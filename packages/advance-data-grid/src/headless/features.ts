@@ -1,6 +1,7 @@
 import {
   cellSelectionFeature,
   cellSpanningFeature,
+  columnFacetingFeature,
   columnFilteringFeature,
   columnGroupingFeature,
   columnPinningFeature,
@@ -13,6 +14,9 @@ import {
   createColumnHelper,
   rowPinningFeature,
   createExpandedRowModel,
+  createFacetedMinMaxValues,
+  createFacetedRowModel,
+  createFacetedUniqueValues,
   createFilteredRowModel,
   createGroupedRowModel,
   createSortedRowModel,
@@ -45,6 +49,7 @@ import { keyboardNavigationFeature } from "@/headless/keyboard-navigation-featur
 import { columnReorderingFeature } from "@/headless/column-reordering-feature"
 import { conditionFilterFeature } from "@/headless/condition-filter-feature"
 import { quickSearchFeature } from "@/headless/quick-search-feature"
+import { setFilterFeature } from "@/headless/set-filter-feature"
 import { rowGroupingFeature } from "@/headless/row-grouping-feature"
 import { rowSelectAllFeature } from "@/headless/row-select-all-feature"
 import {
@@ -96,6 +101,11 @@ export const dataGridFeatures = tableFeatures({
   filteredRowModel: createFilteredRowModel(),
   conditionFilterFeature,
   quickSearchFeature,
+  columnFacetingFeature,
+  facetedRowModel: createFacetedRowModel(),
+  facetedUniqueValues: createFacetedUniqueValues(),
+  facetedMinMaxValues: createFacetedMinMaxValues(),
+  setFilterFeature,
   rowExpandingFeature,
   expandedRowModel: createExpandedRowModel(),
   detailRowFeature,

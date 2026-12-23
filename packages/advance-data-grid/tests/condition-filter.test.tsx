@@ -344,6 +344,10 @@ test("custom filter types and conditions can be registered", async () => {
   await applyCondition("Name", "Matches pattern", ["^(red|oak)"])
   await expect.poll(visibleNames).toEqual(["Red Lamp", "Oak Desk"])
   await page.getByRole("button", { name: "Clear" }).click()
+  await userEvent.keyboard("{Escape}")
+  await expect
+    .element(page.getByRole("dialog", { name: "Filter Name" }))
+    .not.toBeInTheDocument()
 
   const stock = await openFilter("Stock")
   const condition = stock.getByRole("combobox", {

@@ -198,6 +198,20 @@ export {
   quickSearchFilterFn,
 } from "@/headless/quick-search-feature"
 export {
+  setFilterFeature,
+  type ColumnDef_SetFilter,
+  type Column_SetFilter,
+  type DataGridColumnFilter,
+} from "@/headless/set-filter-feature"
+export {
+  isSetFilterModel,
+  matchesSetFilter,
+  toSetFilterValue,
+  type SetFilterEntry,
+  type SetFilterModel,
+  type SetFilterValue,
+} from "@/headless/set-filter"
+export {
   keyboardNavigationFeature,
   type FocusKeyEvent,
   type FocusMove,
