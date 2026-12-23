@@ -10,7 +10,7 @@ Enterprise data grid for React, built on TanStack Table v9 and shadcn/ui (Base U
 ## Repo
 
 - `packages/advance-data-grid`: the published package
-- `docs`: documentation for people who use the package
+- `docs`: documentation for people who use the package; `.github/workflows/wiki.yml` copies it to the GitHub wiki
 - `apps/web`: playground with an example of every feature
 - `GLOSSARY.md`: domain language; `docs/adr/`: decisions
 
