@@ -206,6 +206,13 @@ export const examples: readonly Example[] = [
       "Headers over three levels: halves, quarters and months. Collapse a quarter to its total. Drag a group header to move its columns together; a month only moves within its quarter.",
   },
   {
+    slug: "side-panel",
+    group: "Columns",
+    title: "Side panel",
+    description:
+      "A columns panel to search, show, hide and drag columns into order, a filters panel listing every active filter, and a custom panel. Status declares its own filter UI.",
+  },
+  {
     slug: "column-menu",
     group: "Columns",
     title: "Column menu",

@@ -27,15 +27,15 @@ import {
 } from "@/headless/set-filter"
 
 /** The built-in filter a column's header opens. */
-export type DataGridColumnFilter = "condition" | "set"
+export type DataGridFilterKind = "condition" | "set"
 
 export interface ColumnDef_SetFilter {
   /** `"set"` for a Set Filter; defaults to the data type's `filter`, else `"condition"`. */
-  filter?: DataGridColumnFilter
+  filter?: DataGridFilterKind
 }
 
 export interface Column_SetFilter {
-  getFilterKind: () => DataGridColumnFilter
+  getFilterKind: () => DataGridFilterKind
   /** Distinct values with row counts, after the other columns' filters; blanks last. */
   getSetFilterEntries: () => SetFilterEntry[]
   /** Whether the entries are ready; with a Data Source they load on first use. */
