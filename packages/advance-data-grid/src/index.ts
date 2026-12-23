@@ -95,4 +95,10 @@ export {
   DataGridQuickSearch,
   type DataGridQuickSearchProps,
 } from "@/components/data-grid/data-grid-quick-search"
+export {
+  DataGridAdvancedFilter,
+  DataGridAdvancedFilterButton,
+  type DataGridAdvancedFilterButtonProps,
+  type DataGridAdvancedFilterProps,
+} from "@/components/data-grid/data-grid-advanced-filter"
 export * from "@/headless/index"

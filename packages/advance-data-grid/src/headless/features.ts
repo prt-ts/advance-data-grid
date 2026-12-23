@@ -13,7 +13,6 @@ import {
   createColumnHelper,
   rowPinningFeature,
   createExpandedRowModel,
-  createFilteredRowModel,
   createGroupedRowModel,
   createSortedRowModel,
   globalFilteringFeature,
@@ -44,6 +43,10 @@ import { densityFeature } from "@/headless/density-feature"
 import { keyboardNavigationFeature } from "@/headless/keyboard-navigation-feature"
 import { columnReorderingFeature } from "@/headless/column-reordering-feature"
 import { conditionFilterFeature } from "@/headless/condition-filter-feature"
+import {
+  advancedFilterFeature,
+  createAdvancedFilteredRowModel,
+} from "@/headless/advanced-filter-feature"
 import { quickSearchFeature } from "@/headless/quick-search-feature"
 import { rowGroupingFeature } from "@/headless/row-grouping-feature"
 import { rowSelectAllFeature } from "@/headless/row-select-all-feature"
@@ -93,8 +96,9 @@ export const dataGridFeatures = tableFeatures({
   cellFlashFeature,
   columnFilteringFeature,
   globalFilteringFeature,
-  filteredRowModel: createFilteredRowModel(),
+  filteredRowModel: createAdvancedFilteredRowModel(),
   conditionFilterFeature,
+  advancedFilterFeature,
   quickSearchFeature,
   rowExpandingFeature,
   expandedRowModel: createExpandedRowModel(),

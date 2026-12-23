@@ -150,6 +150,13 @@ export const examples: readonly Example[] = [
       "Filter each column with conditions that suit its data type, join two with AND or OR, or search every column at once.",
   },
   {
+    slug: "advanced-filter",
+    group: "Sorting and filtering",
+    title: "Advanced Filter",
+    description:
+      "Combine conditions across columns with nested AND and OR groups. The state is held outside the Grid and can be saved and restored.",
+  },
+  {
     slug: "keyboard-navigation",
     group: "Basics",
     title: "Keyboard navigation",

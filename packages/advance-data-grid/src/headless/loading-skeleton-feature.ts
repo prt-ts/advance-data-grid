@@ -47,7 +47,7 @@ export interface Table_LoadingSkeleton {
   getSkeletonRowCount: () => number
   /** Why the grid shows no rows, or null when it shows rows or is loading. */
   getEmptyReason: () => DataGridEmptyReason | null
-  /** Clears column filters and the global filter, whichever are registered. */
+  /** Clears column filters, the global filter and the Advanced Filter, whichever are registered. */
   clearAllFilters: () => void
 }
 
@@ -95,6 +95,7 @@ type AnyLoadingTable = {
   getDataTypeDefinition: (name: DataGridDataType) => DataTypeDefinition
   resetColumnFilters?: (defaultState?: boolean) => void
   resetGlobalFilter?: (defaultState?: boolean) => void
+  resetAdvancedFilter?: (defaultState?: boolean) => void
 }
 
 export const loadingSkeletonFeature: TableFeature = {
@@ -118,6 +119,7 @@ export const loadingSkeletonFeature: TableFeature = {
         fn: () => {
           grid.resetColumnFilters?.(true)
           grid.resetGlobalFilter?.(true)
+          grid.resetAdvancedFilter?.(true)
         },
       },
     })

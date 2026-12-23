@@ -20,6 +20,7 @@ import {
 import { DataGridGroupPanel } from "@/components/data-grid/data-grid-group-panel"
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
 import { DataGridQuickSearch } from "@/components/data-grid/data-grid-quick-search"
+import { DataGridAdvancedFilterButton } from "@/components/data-grid/data-grid-advanced-filter"
 import {
   createRowDragColumn,
   rowDragColumnId,
@@ -51,6 +52,8 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
       boolean | Omit<DataGridCsvExportMenuProps<TData>, "grid" | "children">
     /** Shows a quick search box above the grid. */
     quickSearch?: boolean
+    /** Shows an Advanced Filter button above the grid. */
+    advancedFilter?: boolean
     /** Replaces the column menu's content. */
     columnMenu?: (context: DataGridColumnMenuContext<TData>) => ReactNode
     /** Shows the Group Panel above the grid. */
@@ -69,6 +72,7 @@ export function DataGrid<TData extends RowData>({
   emptyState,
   csvExport,
   quickSearch,
+  advancedFilter,
   columnMenu,
   groupPanel,
   ...options
@@ -109,11 +113,12 @@ export function DataGrid<TData extends RowData>({
       <DataGridBody<TData> emptyState={emptyState} />
     </DataGridRoot>
   )
-  if (!csvExport && !quickSearch) return root
+  if (!csvExport && !quickSearch && !advancedFilter) return root
   return (
     <>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         {quickSearch ? <DataGridQuickSearch grid={grid} /> : null}
+        {advancedFilter ? <DataGridAdvancedFilterButton grid={grid} /> : null}
         {csvExport ? (
           <DataGridCsvExportMenu
             grid={grid}
