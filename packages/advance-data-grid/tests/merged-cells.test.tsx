@@ -365,3 +365,24 @@ test("with measured row heights a merged cell covers its rows without stretching
   await expect.poll(() => box(east.element()).bottom).toBe(box(thirdRow).bottom)
   expect(box(east.element()).top).toBe(box(firstRow).top)
 })
+
+test("rows pinned together keep their merged cell; a pinned row doesn't merge with centre rows", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Sales"
+      data={sales}
+      columns={saleColumns}
+      getRowId={(sale) => sale.id}
+      rowHeight={rowHeight}
+      initialState={{ rowPinning: { top: ["1", "2"], bottom: [] } }}
+      style={{ height: 400, width: 600 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Sales" })
+  const east = grid.getByRole("gridcell", { name: "East" })
+  await expect.element(east.first()).toBeVisible()
+  expect(east.elements()).toHaveLength(2)
+  await expect.element(east.first()).toHaveAttribute("aria-rowspan", "2")
+  expect(box(east.first().element()).height).toBe(2 * rowHeight)
+  await expect.element(east.nth(1)).not.toHaveAttribute("aria-rowspan")
+})
