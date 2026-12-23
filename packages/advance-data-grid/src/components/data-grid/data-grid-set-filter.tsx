@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ComponentProps,
   type CSSProperties,
 } from "react"
@@ -18,6 +19,7 @@ import {
   type SetFilterEntry,
   type SetFilterValue,
 } from "@/headless/set-filter"
+import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
@@ -39,8 +41,15 @@ export function DataGridSetFilter<TData extends RowData = RowData>({
   className,
   ...props
 }: DataGridSetFilterProps<TData>) {
-  const text = column.table.getText()
+  const grid = column.table
+  const text = grid.getText()
+  useSyncExternalStore(
+    grid.subscribeSetFilterValues,
+    grid.getSetFilterValuesVersion,
+    grid.getSetFilterValuesVersion
+  )
   const entries = column.getSetFilterEntries()
+  const valuesState = column.getSetFilterValuesState()
   const [search, setSearch] = useState("")
   const query = useDeferredValue(search).trim().toLowerCase()
   const labelOf = (entry: SetFilterEntry) =>
@@ -129,7 +138,30 @@ export function DataGridSetFilter<TData extends RowData = RowData>({
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
-      {matched.length ? (
+      {valuesState === "loading" ? (
+        <p
+          aria-live="polite"
+          aria-busy="true"
+          data-slot="data-grid-set-filter-loading"
+          className="px-1 py-2 text-sm text-muted-foreground"
+        >
+          {text.setFilterLoading}
+        </p>
+      ) : valuesState === "failed" ? (
+        <div
+          data-slot="data-grid-set-filter-error"
+          className="flex items-center justify-between gap-2 px-1 py-1 text-sm text-destructive"
+        >
+          <span role="alert">{text.setFilterLoadFailed}</span>
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={() => column.retrySetFilterValues()}
+          >
+            {text.setFilterRetry}
+          </Button>
+        </div>
+      ) : matched.length ? (
         <>
           <SetFilterEntryRow
             label={text.setFilterSelectAll}

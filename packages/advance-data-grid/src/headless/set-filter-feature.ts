@@ -1,7 +1,9 @@
 import {
   assignPrototypeAPIs,
+  assignTableAPIs,
   type CellData,
   type Column,
+  type ColumnFiltersState,
   type Row,
   type RowData,
   type RowModel,
@@ -10,10 +12,16 @@ import {
 } from "@tanstack/react-table"
 
 import { formatColumnValue } from "@/headless/column-data-type-feature"
-import type { DataTypeDefinition } from "@/headless/data-types"
+import type {
+  DataTypeDefinition,
+  DataTypeFormatContext,
+} from "@/headless/data-types"
+import type { DataGridText } from "@/headless/grid-text"
+import type { DataGridDataSource } from "@/headless/server-row-model-feature"
 import {
   compareSetFilterEntries,
   toSetFilterValues,
+  type DataGridSetFilterValue,
   type SetFilterEntry,
   type SetFilterValue,
 } from "@/headless/set-filter"
@@ -30,12 +38,31 @@ export interface Column_SetFilter {
   getFilterKind: () => DataGridFilterKind
   /** Distinct values with row counts, after the other columns' filters; blanks last. */
   getSetFilterEntries: () => SetFilterEntry[]
+  /** Whether the entries are ready; with a Data Source they load on first use. */
+  getSetFilterValuesState: () => DataGridSetFilterValuesState
+  /** Asks the Data Source for the values again after a failure. */
+  retrySetFilterValues: () => void
+}
+
+/** Where a Set Filter's values are: ready, on their way from the Data Source, or failed. */
+export type DataGridSetFilterValuesState = "loaded" | "loading" | "failed"
+
+export interface Table_SetFilter {
+  /** For `useSyncExternalStore`: called when Data Source values arrive or fail. */
+  subscribeSetFilterValues: (listener: () => void) => () => void
+  getSetFilterValuesVersion: () => number
 }
 
 /* eslint-disable @typescript-eslint/no-unused-vars -- merged interfaces repeat TanStack's type parameters */
 declare module "@tanstack/table-core" {
   interface Plugins {
     setFilterFeature: TableFeature
+  }
+  interface Table_FeatureMap<
+    TFeatures extends TableFeatures,
+    TData extends RowData,
+  > {
+    setFilterFeature: Table_SetFilter
   }
   interface ColumnDef_FeatureMap<
     TFeatures extends TableFeatures,
@@ -60,7 +87,123 @@ type SetFilterColumn = Column<TableFeatures, RowData> & {
 type SetFilterTable = {
   getPreFilteredRowModel: () => RowModel<TableFeatures, RowData>
   getLocale: () => string | undefined
-  getText: () => unknown
+  getText: () => DataGridText
+  getDataTypeDefinition: (name: string) => DataTypeDefinition
+  options: { dataSource?: DataGridDataSource<RowData> }
+  atoms: Record<string, { get: () => unknown } | undefined>
+}
+
+interface ServerValues {
+  key: string
+  dataSource: DataGridDataSource<RowData>
+  state: DataGridSetFilterValuesState
+  values: DataGridSetFilterValue[]
+  controller?: AbortController
+}
+
+interface ServerValuesStore {
+  columns: Map<string, ServerValues>
+  listeners: Set<() => void>
+  version: number
+}
+
+const stores = new WeakMap<object, ServerValuesStore>()
+
+function storeOf(table: object): ServerValuesStore {
+  let store = stores.get(table)
+  if (!store) {
+    store = { columns: new Map(), listeners: new Set(), version: 0 }
+    stores.set(table, store)
+  }
+  return store
+}
+
+function notify(store: ServerValuesStore) {
+  store.version++
+  for (const listener of store.listeners) listener()
+}
+
+function fetchValues(
+  store: ServerValuesStore,
+  record: ServerValues,
+  request: { columnId: string; columnFilters: ColumnFiltersState; quickSearch: string }
+) {
+  record.controller?.abort()
+  const controller = new AbortController()
+  record.controller = controller
+  record.state = "loading"
+  const current = () => record.controller === controller
+  Promise.resolve()
+    .then(() =>
+      record.dataSource.getSetFilterValues!({
+        ...request,
+        signal: controller.signal,
+      })
+    )
+    .then(
+      (values) => {
+        if (!current()) return
+        record.state = "loaded"
+        record.values = values
+        record.controller = undefined
+        notify(store)
+      },
+      () => {
+        if (!current()) return
+        record.state = "failed"
+        record.controller = undefined
+        notify(store)
+      }
+    )
+}
+
+// The column's Data Source values for the current filters, fetched when missing or stale.
+function serverValuesOf(column: Column<TableFeatures, RowData>) {
+  const grid = column.table as unknown as SetFilterTable
+  const dataSource = grid.options.dataSource
+  if (!dataSource?.getSetFilterValues) return undefined
+  const request = {
+    columnId: column.id,
+    columnFilters: (
+      (grid.atoms.columnFilters?.get() ?? []) as ColumnFiltersState
+    ).filter((filter) => filter.id !== column.id),
+    quickSearch: String(grid.atoms.globalFilter?.get() ?? ""),
+  }
+  const key = JSON.stringify(request)
+  const store = storeOf(grid)
+  let record = store.columns.get(column.id)
+  if (record?.key === key && record.dataSource === dataSource) return record
+  record?.controller?.abort()
+  record = { key, dataSource, state: "loading", values: [] }
+  store.columns.set(column.id, record)
+  fetchValues(store, record, request)
+  return record
+}
+
+function toServerEntries(
+  column: SetFilterColumn,
+  values: DataGridSetFilterValue[]
+): SetFilterEntry[] {
+  const grid = column.table as unknown as SetFilterTable
+  const columnDef = column.columnDef as {
+    dataType?: string
+    formatOptions?: DataTypeFormatContext["formatOptions"]
+  }
+  const type = grid.getDataTypeDefinition(columnDef.dataType ?? "text")
+  const context: DataTypeFormatContext = {
+    locale: grid.getLocale(),
+    formatOptions: columnDef.formatOptions,
+    text: grid.getText(),
+  }
+  return values.map((item) => {
+    const { value, label, count } =
+      item !== null && typeof item === "object" ? item : { value: item }
+    return {
+      value,
+      label: label ?? (value === null ? "" : type.format(value, context)),
+      count,
+    }
+  })
 }
 
 interface EntriesCache {
@@ -85,7 +228,7 @@ function collectEntries(
     toSetFilterValues(raw).forEach((value, index) => {
       const existing = found.get(value)
       if (existing) {
-        existing.entry.count++
+        existing.entry.count = (existing.entry.count ?? 0) + 1
         return
       }
       const rawValue = rawValues[index]
@@ -106,6 +249,18 @@ function collectEntries(
 }
 
 export const setFilterFeature: TableFeature = {
+  constructTableAPIs: (table) => {
+    assignTableAPIs("setFilterFeature", table, {
+      table_subscribeSetFilterValues: {
+        fn: (listener: () => void) => {
+          const { listeners } = storeOf(table)
+          listeners.add(listener)
+          return () => listeners.delete(listener)
+        },
+      },
+      table_getSetFilterValuesVersion: { fn: () => storeOf(table).version },
+    })
+  },
   assignColumnPrototype: (prototype, table) => {
     assignPrototypeAPIs("setFilterFeature", prototype, table, {
       column_getFilterKind: {
@@ -119,7 +274,8 @@ export const setFilterFeature: TableFeature = {
         fn: (column) => {
           const filterColumn = column as unknown as SetFilterColumn
           const grid = column.table as unknown as SetFilterTable
-          const rows = (
+          const server = serverValuesOf(column)
+          const rows = server?.values ?? (
             filterColumn.getFacetedRowModel?.() ??
             grid.getPreFilteredRowModel()
           ).flatRows
@@ -133,9 +289,22 @@ export const setFilterFeature: TableFeature = {
           ) {
             return cached.entries
           }
-          const entries = collectEntries(filterColumn, rows)
+          const entries = server
+            ? toServerEntries(filterColumn, server.values)
+            : collectEntries(filterColumn, rows as Row<TableFeatures, RowData>[])
           cache.set(column, { rows, locale, text, entries })
           return entries
+        },
+      },
+      column_getSetFilterValuesState: {
+        fn: (column) => serverValuesOf(column)?.state ?? "loaded",
+      },
+      column_retrySetFilterValues: {
+        fn: (column) => {
+          const record = serverValuesOf(column)
+          if (record?.state !== "failed") return
+          fetchValues(storeOf(column.table), record, JSON.parse(record.key))
+          notify(storeOf(column.table))
         },
       },
     })

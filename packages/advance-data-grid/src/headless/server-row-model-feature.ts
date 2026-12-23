@@ -15,6 +15,10 @@ import {
 
 import type { AdvancedFilterModel } from "@/headless/advanced-filter"
 import type { DataGridEmptyReason } from "@/headless/loading-skeleton-feature"
+import type {
+  DataGridSetFilterValue,
+  DataGridSetFilterValuesRequest,
+} from "@/headless/set-filter"
 
 /** What the Grid asks a Data Source for: a row range plus the current sort, filters, Quick Search and Advanced Filter. */
 export interface DataGridRowsRequest {
@@ -42,6 +46,10 @@ export interface DataGridRowsResult<TData> {
 /** Supplies rows for a Server Row Model. Keep it stable (module scope or `useMemo`): a new one clears the cache. */
 export interface DataGridDataSource<TData> {
   getRows: (request: DataGridRowsRequest) => Promise<DataGridRowsResult<TData>>
+  /** A column's distinct values for its Set Filter, in display order; without it the Set Filter lists loaded rows only. */
+  getSetFilterValues?: (
+    request: DataGridSetFilterValuesRequest
+  ) => Promise<DataGridSetFilterValue[]>
 }
 
 /** Where a row of a Server Row Model is: loaded, on its way, or in a block that failed. */

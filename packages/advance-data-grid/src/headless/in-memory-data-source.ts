@@ -10,10 +10,18 @@ import type {
   DataGridDataSource,
   DataGridRowsRequest,
 } from "@/headless/server-row-model-feature"
+import {
+  isSetFilterModel,
+  matchesSetFilter,
+  toSetFilterValues,
+  type SetFilterValue,
+} from "@/headless/set-filter"
 
 export interface InMemoryDataSourceOptions<TData> {
   /** Milliseconds each request takes, or a function of the request. */
   delay?: number | ((request: DataGridRowsRequest) => number)
+  /** Milliseconds a Set Filter values request takes; `delay` when that is a number. */
+  setFilterValuesDelay?: number
   /** Report the total row count; when false the Grid finds the end by a short block. Default true. */
   reportRowCount?: boolean
   /** A column's value; defaults to the row's field named by the column id. */
@@ -27,6 +35,7 @@ export function createInMemoryDataSource<TData>(
   rows: readonly TData[],
   {
     delay = 0,
+    setFilterValuesDelay = typeof delay === "number" ? delay : 0,
     reportRowCount = true,
     getValue = (row, columnId) =>
       (row as Record<string, unknown> | null)?.[columnId],
@@ -52,7 +61,10 @@ export function createInMemoryDataSource<TData>(
     columnFilters,
     quickSearch,
     advancedFilter = null,
-  }: DataGridRowsRequest): TData[] => {
+  }: Pick<
+    DataGridRowsRequest,
+    "sorting" | "columnFilters" | "quickSearch" | "advancedFilter"
+  >): TData[] => {
     const key = JSON.stringify([
       sorting,
       columnFilters,
@@ -63,6 +75,7 @@ export function createInMemoryDataSource<TData>(
     let result = rows.filter((row) =>
       columnFilters.every(({ id, value: filter }) => {
         const value = getValue(row, id)
+        if (isSetFilterModel(filter)) return matchesSetFilter(filter, value)
         if (isConditionFilterModel(filter)) {
           return matchesConditionFilter(
             filter,
@@ -117,6 +130,25 @@ export function createInMemoryDataSource<TData>(
         rows: matching.slice(request.startRow, request.endRow),
         rowCount: reportRowCount ? matching.length : undefined,
       }
+    },
+    getSetFilterValues: async (request) => {
+      if (setFilterValuesDelay > 0) {
+        await sleep(setFilterValuesDelay, request.signal)
+      }
+      request.signal.throwIfAborted()
+      const found = new Map<SetFilterValue, { raw: unknown; count: number }>()
+      for (const row of query({ ...request, sorting: [] })) {
+        const raw = getValue(row, request.columnId)
+        const raws = Array.isArray(raw) && raw.length ? raw : [raw]
+        toSetFilterValues(raw).forEach((value, index) => {
+          const entry = found.get(value)
+          if (entry) entry.count++
+          else found.set(value, { raw: raws[index], count: 1 })
+        })
+      }
+      return [...found]
+        .sort(([, a], [, b]) => compare(a.raw, b.raw))
+        .map(([value, { count }]) => ({ value, count }))
     },
   }
 }
