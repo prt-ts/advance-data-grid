@@ -311,7 +311,10 @@ test("dragging the Fill Handle past the grid's edge scrolls it and keeps filling
   await userEvent.pointer([
     { target: body, coords: { x: box.left + 100, y: box.bottom + 30 } },
   ])
-  await expect.poll(() => scroller.scrollTop).toBeGreaterThan(300)
+  // scrolls a step per frame, so slow machines need more than the default second
+  await expect
+    .poll(() => scroller.scrollTop, { timeout: 10_000 })
+    .toBeGreaterThan(300)
   await userEvent.pointer([
     {
       target: body,

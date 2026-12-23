@@ -93,10 +93,9 @@ test("dragging a header edge resizes the column within its min and max widths an
 })
 
 const textWidthOf = (element: Element) => {
-  const context = document.createElement("canvas").getContext("2d")
-  if (!context) throw new Error("no canvas")
-  context.font = getComputedStyle(element).font
-  return context.measureText(element.textContent).width
+  const range = document.createRange()
+  range.selectNodeContents(element)
+  return range.getBoundingClientRect().width
 }
 
 const notes = [
