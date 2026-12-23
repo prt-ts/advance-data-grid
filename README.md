@@ -41,3 +41,21 @@ Requires React 19, `@tanstack/react-table` v9 and Tailwind v4. In your CSS:
 @import "@prt-ts/advance-data-grid/theme.css"; /* skip if you already use shadcn tokens */
 @source "../node_modules/@prt-ts/advance-data-grid/dist";
 ```
+
+### Data Wrangler
+
+```tsx
+import { DataWrangler, parseCsv } from "@prt-ts/advance-data-grid/wrangler"
+
+const { data, columns } = parseCsv(csvText)
+
+<DataWrangler
+  aria-label="Sales"
+  data={data}
+  columns={columns}
+  onStepsChange={saveSteps}
+  style={{ height: 700 }}
+/>
+```
+
+Keep `data`, `columns` and `operations` stable between renders. `applyWranglerSteps(data, steps, { columns })` runs saved steps without the UI.

@@ -1,6 +1,7 @@
 // Sidebar order. Groups without examples are not shown.
 export const exampleGroups = [
   "Basics",
+  "Data cleaning",
   "Columns",
   "Rows",
   "Cells",
@@ -50,6 +51,13 @@ export const examples: readonly Example[] = [
     title: "Sorting",
     description:
       "Click a header to sort, Shift- or Ctrl/Cmd-click to sort by several columns. Pick the modifier and a column limit. The sort state is held outside the Grid.",
+  },
+  {
+    slug: "data-wrangler",
+    group: "Data cleaning",
+    title: "Data Wrangler",
+    description:
+      "Clean messy sales step by step: see each column's statistics, preview an operation before you apply it, edit earlier steps and copy the pandas code. Open a CSV file to try your own data.",
   },
   {
     slug: "column-pinning",

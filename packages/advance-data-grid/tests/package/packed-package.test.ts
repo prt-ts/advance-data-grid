@@ -9,7 +9,7 @@ const consumerDir = fileURLToPath(
 )
 const installedDir = `${consumerDir}node_modules/@prt-ts/advance-data-grid`
 
-const entryPoints = ["", "/headless", "/excel", "/charts", "/formulas"]
+const entryPoints = ["", "/headless", "/excel", "/charts", "/formulas", "/wrangler"]
 
 let packedFiles: string[] = []
 
@@ -64,6 +64,7 @@ test("every entry point imports by package name and ships its types", () => {
     "dist/excel/index",
     "dist/charts/index",
     "dist/formulas/index",
+    "dist/wrangler/index",
   ]) {
     expect(packedFiles).toContain(`${entry}.d.ts`)
   }

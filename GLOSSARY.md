@@ -119,3 +119,25 @@ _Avoid_: Query builder, filter builder
 **Quick Search**:
 A search box that keeps the rows where any searchable column shows the typed text.
 _Avoid_: Global filter (TanStack's name for the mechanism), find (that is Find, which steps through matches)
+
+### Data cleaning
+
+**Data Wrangler**:
+A workspace for exploring and cleaning tabular data: a **Grid** with column statistics, **Operations** and a list of **Cleaning Steps**.
+_Avoid_: Data cleaner, data prep, ETL
+
+**Operation**:
+A kind of change the **Data Wrangler** offers, such as filling missing values or splitting text, together with the parameters it asks for.
+_Avoid_: Transform, action, command
+
+**Cleaning Step**:
+One **Operation** applied with chosen parameters. Steps run in order from the original data, which is never changed.
+_Avoid_: History entry, transformation
+
+**Preview**:
+The **Grid** showing what an **Operation** or a **Cleaning Step** adds, removes and changes.
+_Avoid_: Diff view, dry run
+
+**Missing Value**:
+A cell without a value. Empty text is a value, not a **Missing Value**.
+_Avoid_: Null, blank, NaN

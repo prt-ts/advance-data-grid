@@ -10,6 +10,7 @@ export default defineConfig({
     "excel/index": "src/excel/index.ts",
     "charts/index": "src/charts/index.ts",
     "formulas/index": "src/formulas/index.ts",
+    "wrangler/index": "src/wrangler/index.ts",
   },
   format: "esm",
   platform: "neutral",

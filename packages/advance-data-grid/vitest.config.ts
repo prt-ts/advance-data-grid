@@ -14,7 +14,7 @@ export default defineConfig({
     alias: [
       { find: /^@prt-ts\/advance-data-grid$/, replacement: src("index.ts") },
       {
-        find: /^@prt-ts\/advance-data-grid\/(headless|excel|charts|formulas)$/,
+        find: /^@prt-ts\/advance-data-grid\/(headless|excel|charts|formulas|wrangler)$/,
         replacement: src("$1/index.ts"),
       },
       { find: /^@\//, replacement: src("") },

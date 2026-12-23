@@ -21,6 +21,7 @@
     "./excel": "./dist/excel/index.js",
     "./charts": "./dist/charts/index.js",
     "./formulas": "./dist/formulas/index.js",
+    "./wrangler": "./dist/wrangler/index.js",
     "./theme.css": "./dist/theme.css",
     "./package.json": "./package.json"
   },

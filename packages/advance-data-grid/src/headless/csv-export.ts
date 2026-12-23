@@ -43,6 +43,18 @@ function quote(text: string, delimiter: string) {
     : text
 }
 
+/** One CSV field, quoted when needed. */
+export function csvField(
+  text: string,
+  delimiter: string,
+  escapeFormulas: boolean
+) {
+  return quote(
+    escapeFormulas && formulaStart.test(text) ? `'${text}` : text,
+    delimiter
+  )
+}
+
 export function exportToCsv<TData extends RowData, TSelected>(
   grid: DataGridInstance<TData, TSelected>,
   options: CsvExportOptions = {}
