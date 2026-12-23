@@ -62,6 +62,7 @@ export function DataGridCell<TData extends RowData = RowData>({
   const span = use(CellSpanContext)
   const spansRows = !!span && span.rowSpan > 1
   const element = useRef<HTMLDivElement>(null)
+  const pointerFocus = useRef(false)
   useImperativeHandle(ref, () => element.current!, [])
   useCellFlash(cell, element)
   const range = useCellRangeState(grid, cell as GridCell<never>)
@@ -114,6 +115,8 @@ export function DataGridCell<TData extends RowData = RowData>({
 
   const handleFocus = (event: FocusEvent<HTMLDivElement>) => {
     onFocus?.(event)
+    // a click already set the selection (controlled state may not be back yet)
+    if (pointerFocus.current) return
     if (!isTabStop && !cell.getIsFocused()) {
       grid.setFocusedCell(cell.row.id, cell.column.id)
     }
@@ -126,15 +129,18 @@ export function DataGridCell<TData extends RowData = RowData>({
       return
     }
     if (isCellControl(event.target as Element, node)) return
+    const { options } = cell.table
     const extending =
-      grid.options.enableCellRangeSelection !== false &&
-      !!grid.options.isCellRangeSelectionEvent?.(event)
+      options.enableCellRangeSelection !== false &&
+      !!options.isCellRangeSelectionEvent?.(event)
     cell.getSelectionStartHandler()(event)
     // no text selection while dragging; focus stays on the Focused Cell
     event.preventDefault()
     focus.setActive(true)
     if (!extending) {
+      pointerFocus.current = true
       node.focus({ preventScroll: true })
+      pointerFocus.current = false
       return
     }
     const root = node.closest<HTMLElement>('[data-slot="data-grid"]')

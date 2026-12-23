@@ -93,3 +93,52 @@ test("Shift+arrows select a Cell Range from the Focused Cell", async () => {
     .element(grid.getByRole("gridcell", { name: "East" }))
     .toHaveFocus()
 })
+
+test("dragging selects a Cell Range and Ctrl/Cmd adds another", async () => {
+  const changes: CellSelectionState[] = []
+  const screen = await render(
+    <SalesGrid onChange={(selection) => changes.push(selection)} />
+  )
+  const grid = screen.getByRole("grid", { name: "Sales" })
+  const cell = (name: string) => grid.getByRole("gridcell", { name, exact: true })
+
+  await userEvent.pointer([
+    { target: cell("3"), keys: "[MouseLeft>]" },
+    { target: cell("20") },
+    { target: cell("30") },
+    { target: cell("30"), keys: "[/MouseLeft]" },
+  ])
+  await expect
+    .poll(() => selectedNames(grid))
+    .toEqual(["3", "10", "12", "20", "5", "30"])
+  await expect.element(cell("3")).toHaveFocus()
+
+  await cell("West").click({ modifiers: ["ControlOrMeta"] })
+  await expect
+    .poll(() => selectedNames(grid))
+    .toEqual(["3", "10", "12", "20", "5", "30", "West"])
+  expect(changes.at(-1)).toEqual([
+    {
+      anchorRowId: "s1",
+      anchorColumnId: "units",
+      focusRowId: "s3",
+      focusColumnId: "price",
+    },
+    {
+      anchorRowId: "s4",
+      anchorColumnId: "region",
+      focusRowId: "s4",
+      focusColumnId: "region",
+    },
+  ])
+  await expect.element(cell("West")).toHaveFocus()
+
+  await cell("North").click({ modifiers: ["Shift"] })
+  await expect
+    .poll(() => selectedNames(grid))
+    .toEqual([
+      ...["North", "3", "10", "South", "12", "20"],
+      ...["East", "5", "30", "West"],
+    ])
+  await expect.element(cell("West")).toHaveFocus()
+})
