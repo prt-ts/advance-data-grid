@@ -6,7 +6,30 @@ import {
   type DataGridColumnDef,
 } from "@prt-ts/advance-data-grid"
 import { useMemo, useState } from "react"
-import { Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts"
+import { Label, Pie, PieChart, Sector } from "recharts"
+import type { PieSectorShapeProps } from "recharts/types/polar/Pie"
+
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 const months = ["January", "February", "March", "April", "May", "June"]
 const people = ["Ana", "Bram", "Chidi", "Dara", "Elif", "Femi", "Gita", "Hugo"]
@@ -130,27 +153,33 @@ const currency = new Intl.NumberFormat("en-US", {
   currency: "USD",
   maximumFractionDigits: 0,
 })
-const percent = new Intl.NumberFormat("en-US", {
-  style: "percent",
-  maximumFractionDigits: 1,
-})
+const chartConfig: ChartConfig = Object.fromEntries(
+  months.map((month, index) => [
+    month,
+    { label: month, color: `var(--chart-${index + 1})` },
+  ])
+)
+
+function MonthLabel({ month }: { month: string }) {
+  return (
+    <span className="flex items-center gap-2">
+      <span
+        aria-hidden
+        className="size-3 shrink-0 rounded-xs"
+        style={{ background: chartConfig[month]?.color }}
+      />
+      {month}
+    </span>
+  )
+}
 
 const monthColumns: DataGridColumnDef<MonthSales>[] = [
   {
     accessorKey: "month",
     header: "Month",
     size: 160,
-    // the dot makes the table the pie's legend
-    cell: ({ row }) => (
-      <span className="flex items-center gap-2">
-        <span
-          aria-hidden
-          className="size-2.5 rounded-full"
-          style={{ background: row.original.fill }}
-        />
-        {row.original.month}
-      </span>
-    ),
+    // the swatch makes the table the chart's legend
+    cell: ({ row }) => <MonthLabel month={row.original.month} />,
   },
   { accessorKey: "sales", header: "Sales", dataType: "currency", size: 160 },
   {
@@ -170,13 +199,13 @@ function SellerDetail({ seller }: { seller: Seller }) {
           month,
           sales,
           share: sales / total(seller),
-          fill: `var(--chart-${index + 1})`,
+          fill: `var(--color-${month})`,
         }
       }),
     [seller]
   )
   return (
-    <div className="flex flex-wrap items-center gap-6">
+    <div className="flex flex-wrap items-start gap-6">
       <DataGrid
         aria-label={`Monthly sales of ${seller.name}`}
         data={rows}
@@ -185,60 +214,125 @@ function SellerDetail({ seller }: { seller: Seller }) {
         className="min-w-96 flex-1"
         style={{ height: 40 + rows.length * 36 + 2 }}
       />
-      <MonthPie seller={seller} rows={rows} />
+      <MonthChart seller={seller} rows={rows} />
     </div>
   )
 }
 
-function MonthPie({ seller, rows }: { seller: Seller; rows: MonthSales[] }) {
+function MonthChart({ seller, rows }: { seller: Seller; rows: MonthSales[] }) {
+  const [activeMonth, setActiveMonth] = useState(months[0]!)
+  const activeIndex = months.indexOf(activeMonth)
+
+  const renderSector = ({
+    index,
+    outerRadius = 0,
+    ...props
+  }: PieSectorShapeProps) =>
+    index === activeIndex ? (
+      <g>
+        <Sector {...props} outerRadius={outerRadius + 6} />
+        <Sector
+          {...props}
+          innerRadius={outerRadius + 8}
+          outerRadius={outerRadius + 16}
+        />
+      </g>
+    ) : (
+      <Sector {...props} outerRadius={outerRadius} />
+    )
+
   return (
-    <figure
-      aria-label={`Share of ${seller.name}'s sales per month`}
-      className="h-64 w-80 flex-none text-xs"
-    >
-      <ResponsiveContainer>
-        <PieChart accessibilityLayer={false}>
-          <Pie
-            data={rows}
-            dataKey="sales"
-            nameKey="month"
-            startAngle={90}
-            endAngle={-270}
-            outerRadius={90}
-            stroke="var(--background)"
-            strokeWidth={2}
-            isAnimationActive={false}
-            labelLine={false}
-            label={({ x, y, textAnchor, index }) => (
-              <text
-                x={x}
-                y={y}
-                textAnchor={textAnchor}
-                dominantBaseline="central"
-                fill="var(--foreground)"
-              >
-                {rows[index ?? 0]?.month.slice(0, 3)}
-              </text>
-            )}
-          />
-          <Tooltip
-            content={({ active, payload }) => {
-              const month = payload?.[0]?.payload as MonthSales | undefined
-              if (!active || !month) return null
-              return (
-                <div className="rounded-lg border bg-popover px-2.5 py-1.5 text-popover-foreground shadow-md">
-                  <p className="font-medium">{month.month}</p>
-                  <p className="text-muted-foreground tabular-nums">
-                    {currency.format(month.sales)} (
-                    {percent.format(month.share)})
-                  </p>
-                </div>
-              )
-            }}
-          />
-        </PieChart>
-      </ResponsiveContainer>
-    </figure>
+    <Card size="sm" className="w-80 flex-none gap-2">
+      <CardHeader>
+        <CardTitle>Sales per month</CardTitle>
+        <CardDescription>January - June</CardDescription>
+        <CardAction>
+          <Select
+            value={activeMonth}
+            onValueChange={(month) => month && setActiveMonth(month)}
+          >
+            <SelectTrigger
+              size="sm"
+              className="w-32"
+              aria-label={`Month of ${seller.name}'s sales`}
+            >
+              <SelectValue>
+                {(month: string) => <MonthLabel month={month} />}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent align="end">
+              {months.map((month) => (
+                <SelectItem key={month} value={month}>
+                  <MonthLabel month={month} />
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </CardAction>
+      </CardHeader>
+      <CardContent>
+        <ChartContainer
+          config={chartConfig}
+          className="mx-auto aspect-square w-full max-w-52"
+        >
+          <PieChart>
+            <ChartTooltip
+              cursor={false}
+              content={
+                <ChartTooltipContent
+                  hideLabel
+                  formatter={(value, name) => (
+                    <>
+                      <MonthLabel month={String(name)} />
+                      <span className="ms-auto font-medium tabular-nums">
+                        {currency.format(Number(value))}
+                      </span>
+                    </>
+                  )}
+                />
+              }
+            />
+            <Pie
+              data={rows}
+              dataKey="sales"
+              nameKey="month"
+              innerRadius={52}
+              outerRadius={82}
+              stroke="var(--card)"
+              strokeWidth={2}
+              shape={renderSector}
+              onClick={(_, index) => setActiveMonth(months[index]!)}
+              isAnimationActive={false}
+            >
+              <Label
+                content={({ viewBox }) => {
+                  if (!viewBox || !("cx" in viewBox)) return null
+                  const { cx, cy = 0 } = viewBox
+                  return (
+                    <text x={cx} y={cy} textAnchor="middle">
+                      <tspan
+                        x={cx}
+                        y={cy + 2}
+                        className="fill-foreground text-xl font-bold"
+                      >
+                        {currency.format(rows[activeIndex]?.sales ?? 0)}
+                      </tspan>
+                      <tspan
+                        x={cx}
+                        y={cy + 20}
+                        className="fill-muted-foreground"
+                      >
+                        Sales
+                      </tspan>
+                    </text>
+                  )
+                }}
+              />
+            </Pie>
+          </PieChart>
+        </ChartContainer>
+      </CardContent>
+    </Card>
   )
 }
 
