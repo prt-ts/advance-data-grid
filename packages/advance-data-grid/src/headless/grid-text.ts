@@ -115,8 +115,7 @@ export const defaultDataGridText = {
   columnsPanelSearch: "Search columns",
   columnsPanelToggleAll: "All columns",
   columnsPanelNoMatches: "No matching columns",
-  columnsPanelMoveColumn: ({ column }: { column: string }) =>
-    `Move ${column}`,
+  columnsPanelMoveColumn: ({ column }: { column: string }) => `Move ${column}`,
   columnsPanelMoveInstructions:
     "To move a column, focus its drag handle and press space. Use the up and down arrow keys to choose its new place, then press space to drop it, or escape to cancel.",
   filtersPanelEmpty: "No active filters",

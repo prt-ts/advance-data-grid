@@ -27,19 +27,16 @@ export interface DataGridSidePanelDefinition<TData extends RowData = RowData> {
   id: string
   label: string
   icon?: ReactNode
-  content:
-    | ReactNode
-    | ((context: DataGridSidePanelContext<TData>) => ReactNode)
+  content: ReactNode | ((context: DataGridSidePanelContext<TData>) => ReactNode)
 }
 
 /** The built-in panels by name, or a custom panel. */
 export type DataGridSidePanelItem<TData extends RowData = RowData> =
-  | "columns"
-  | "filters"
-  | DataGridSidePanelDefinition<TData>
+  "columns" | "filters" | DataGridSidePanelDefinition<TData>
 
-export interface DataGridSidePanelProps<TData extends RowData = RowData>
-  extends Omit<ComponentProps<"div">, "children" | "defaultValue"> {
+export interface DataGridSidePanelProps<
+  TData extends RowData = RowData,
+> extends Omit<ComponentProps<"div">, "children" | "defaultValue"> {
   /** Needed outside `<DataGridRoot>`; inside it the root's grid is used. */
   grid?: DataGridInstance<TData, unknown>
   /** The panels in button order; `["columns", "filters"]` by default. */
@@ -153,7 +150,7 @@ export function DataGridSidePanel<TData extends RowData = RowData>({
           aria-labelledby={`${id}-title`}
           data-slot="data-grid-side-panel-content"
           data-panel={active.id}
-          className="flex w-64 min-h-0 flex-col rounded-lg border border-border bg-background text-foreground"
+          className="flex min-h-0 w-64 flex-col rounded-lg border border-border bg-background text-foreground"
         >
           <div className="flex items-center gap-2 border-b border-border px-3 py-2">
             <h2 id={`${id}-title`} className="flex-1 font-medium">

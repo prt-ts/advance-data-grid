@@ -29,8 +29,9 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
-export interface DataGridColumnsPanelProps<TData extends RowData = RowData>
-  extends ComponentProps<"div"> {
+export interface DataGridColumnsPanelProps<
+  TData extends RowData = RowData,
+> extends ComponentProps<"div"> {
   grid: DataGridInstance<TData, unknown>
 }
 
@@ -128,10 +129,10 @@ function ColumnList({ grid, search }: { grid: AnyGrid; search: string }) {
   )
   const ids = listed.map((column) => column.id)
   const at = (activeId: UniqueIdentifier, overId: UniqueIdentifier) => ({
-      column: columnLabel(grid.getColumn(String(activeId))),
-      position: ids.indexOf(String(overId)) + 1,
-      count: ids.length,
-    })
+    column: columnLabel(grid.getColumn(String(activeId))),
+    position: ids.indexOf(String(overId)) + 1,
+    count: ids.length,
+  })
   const announcements: Announcements = {
     onDragStart: ({ active }) => text.columnPickedUp(at(active.id, active.id)),
     onDragOver: ({ active, over }) =>

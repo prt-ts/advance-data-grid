@@ -12,8 +12,9 @@ import { Button } from "@/components/ui/button"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { cn } from "@/lib/utils"
 
-export interface DataGridFiltersPanelProps<TData extends RowData = RowData>
-  extends ComponentProps<"div"> {
+export interface DataGridFiltersPanelProps<
+  TData extends RowData = RowData,
+> extends ComponentProps<"div"> {
   grid: DataGridInstance<TData, unknown>
 }
 

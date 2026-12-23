@@ -1,7 +1,4 @@
-import {
-  DataGrid,
-  type DataGridColumnDef,
-} from "@prt-ts/advance-data-grid"
+import { DataGrid, type DataGridColumnDef } from "@prt-ts/advance-data-grid"
 import {
   functionalUpdate,
   type ColumnFiltersState,
@@ -157,10 +154,7 @@ test("the columns panel follows columns hidden elsewhere and can't hide locked c
 
 test("searching the columns panel narrows the list, and the all-columns box acts on the matches", async () => {
   await renderOrders({
-    columns: [
-      ...columns,
-      { accessorKey: "id", header: "Order price id" },
-    ],
+    columns: [...columns, { accessorKey: "id", header: "Order price id" }],
   })
   const panel = await openColumnsPanel()
   await panel.getByRole("searchbox", { name: "Search columns" }).fill("PRICE")
@@ -219,7 +213,9 @@ test("a column can be moved in the columns panel from the keyboard, and the grid
   await expect.poll(headerNames).toEqual(["Product", "Price", "Quantity"])
   expect(panelNames()).toEqual(["Product", "Price", "Quantity"])
   expect(orders_.at(-1)).toEqual(["product", "price", "quantity"])
-  await expect.element(page.getByRole("region", { name: "Columns" })).toBeVisible()
+  await expect
+    .element(page.getByRole("region", { name: "Columns" }))
+    .toBeVisible()
 })
 
 test("Escape during a columns panel drag cancels the move and keeps the panel open", async () => {
@@ -229,7 +225,9 @@ test("Escape during a columns panel drag cancels the move and keeps the panel op
   await userEvent.keyboard("{ArrowUp}")
   await userEvent.keyboard("{Escape}")
 
-  await expect.element(page.getByRole("region", { name: "Columns" })).toBeVisible()
+  await expect
+    .element(page.getByRole("region", { name: "Columns" }))
+    .toBeVisible()
   expect(headerNames()).toEqual(["Product", "Quantity", "Price"])
 })
 
@@ -243,9 +241,8 @@ test("a column can be dragged with the pointer in the columns panel; pinned colu
   // Rows slide while dragging, so aim at where each row started, within the still panel.
   const region = page.getByRole("region", { name: "Columns" })
   const panelBox = region.element().getBoundingClientRect()
-  const rows = Array.from(
-    region.element().querySelectorAll("li"),
-    (li) => li.getBoundingClientRect()
+  const rows = Array.from(region.element().querySelectorAll("li"), (li) =>
+    li.getBoundingClientRect()
   )
   const slot = (index: number) => ({
     target: region,
@@ -255,7 +252,10 @@ test("a column can be dragged with the pointer in the columns panel; pinned colu
     },
   })
   await userEvent.pointer([
-    { target: page.getByRole("button", { name: "Move Price" }), keys: "[MouseLeft>]" },
+    {
+      target: page.getByRole("button", { name: "Move Price" }),
+      keys: "[MouseLeft>]",
+    },
   ])
   await userEvent.pointer([slot(2)])
   await userEvent.pointer([slot(1)])
@@ -267,7 +267,10 @@ test("a column can be dragged with the pointer in the columns panel; pinned colu
   expect(panelNames()).toEqual(["Order id", "Price", "Product", "Quantity"])
 
   await userEvent.pointer([
-    { target: page.getByRole("button", { name: "Move Quantity" }), keys: "[MouseLeft>]" },
+    {
+      target: page.getByRole("button", { name: "Move Quantity" }),
+      keys: "[MouseLeft>]",
+    },
   ])
   await userEvent.pointer([slot(1)])
   await userEvent.pointer([slot(0)])
@@ -334,19 +337,27 @@ test("the filters panel lists the active filters with their filter UI and clears
   expect(panel.getByRole("group", { name: "Product" }).query()).toBeNull()
 
   // Filters set in the header show up here.
-  await page.getByRole("button", { name: "Filter Product", exact: true }).click()
+  await page
+    .getByRole("button", { name: "Filter Product", exact: true })
+    .click()
   await page
     .getByRole("dialog", { name: "Filter Product" })
     .getByRole("textbox", { name: "Value" })
     .fill("lamp")
   await userEvent.keyboard("{Escape}")
-  await expect.element(panel.getByRole("group", { name: "Product" })).toBeVisible()
+  await expect
+    .element(panel.getByRole("group", { name: "Product" }))
+    .toBeVisible()
   await expect.poll(products).toEqual(["Blue Lamp"])
 
   // Editing here filters the grid.
-  await quantity.getByRole("spinbutton", { name: "Value", exact: true }).fill("1")
+  await quantity
+    .getByRole("spinbutton", { name: "Value", exact: true })
+    .fill("1")
   await expect.poll(products).toEqual(["Red Lamp", "Blue Lamp"])
-  await quantity.getByRole("spinbutton", { name: "Value", exact: true }).fill("5")
+  await quantity
+    .getByRole("spinbutton", { name: "Value", exact: true })
+    .fill("5")
   await expect.poll(products).toEqual(["Blue Lamp"])
 
   await panel.getByRole("button", { name: "Clear Quantity filter" }).click()
@@ -360,7 +371,9 @@ test("the filters panel lists the active filters with their filter UI and clears
   await panel.getByRole("button", { name: "Clear filters" }).click()
   expect(received.at(-1)).toEqual([])
   await expect.element(panel.getByText("No active filters")).toBeVisible()
-  await expect.element(page.getByRole("searchbox", { name: "Search" })).toHaveValue("")
+  await expect
+    .element(page.getByRole("searchbox", { name: "Search" }))
+    .toHaveValue("")
   await expect.poll(products).toEqual(["Red Lamp", "Quiet Chair", "Blue Lamp"])
 })
 
@@ -392,7 +405,10 @@ test("the filters panel shows the filter UI a column declares", async () => {
         ...columns[0]!,
         filterFn: (row, id, value) => row.getValue(id) === value,
         filterUI: ({ column }) => (
-          <button type="button" onClick={() => column.setFilterValue("Blue Lamp")}>
+          <button
+            type="button"
+            onClick={() => column.setFilterValue("Blue Lamp")}
+          >
             Only Blue Lamp
           </button>
         ),
@@ -402,7 +418,9 @@ test("the filters panel shows the filter UI a column declares", async () => {
     ],
   })
   // The header filter button opens the same UI.
-  await page.getByRole("button", { name: "Filter Product", exact: true }).click()
+  await page
+    .getByRole("button", { name: "Filter Product", exact: true })
+    .click()
   await page
     .getByRole("dialog", { name: "Filter Product" })
     .getByRole("button", { name: "Only Blue Lamp" })
