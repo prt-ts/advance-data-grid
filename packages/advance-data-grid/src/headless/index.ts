@@ -306,6 +306,13 @@ export {
   type CellRangeSummary,
   type Table_CellRange,
 } from "@/headless/cell-range-feature"
+export {
+  fillHandleFeature,
+  type FillHandleCell,
+  type TableOptions_FillHandle,
+  type TableState_FillHandle,
+  type Table_FillHandle,
+} from "@/headless/fill-handle-feature"
 export type {
   CellSelectionBounds,
   CellSelectionRange,

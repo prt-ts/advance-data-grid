@@ -41,6 +41,11 @@ import {
   isCellControl,
   useCellRangeState,
 } from "@/components/data-grid/data-grid-cell-range"
+import {
+  FillHandle,
+  FillPreviewOutline,
+  useFillHandleState,
+} from "@/components/data-grid/data-grid-fill-handle"
 import { cn } from "@/lib/utils"
 
 export interface DataGridCellProps<
@@ -152,6 +157,8 @@ export function DataGridCell<TData extends RowData = RowData>({
   useCellFlash(cell, element)
   const findMatch = useFindMatch(cell)
   const range = useCellRangeState(grid, cell)
+  const fill = useFillHandleState(grid, cell)
+  const fillHandle = fill.handle && !editing
   const { column } = cell
   const align = column.getDataTypeDefinition().align
   const pinned = column.getIsPinned()
@@ -306,7 +313,7 @@ export function DataGridCell<TData extends RowData = RowData>({
         }),
         ...pinnedColumnStyle(column),
         ...(spansRows && pinned && { zIndex: 3 }),
-        ...((range || dirty) &&
+        ...((range || dirty || fillHandle || fill.preview) &&
           !pinned &&
           !spansRows && { position: "relative" }),
         ...style,
@@ -339,6 +346,8 @@ export function DataGridCell<TData extends RowData = RowData>({
       {range ? (
         <CellRangeOutline edges={range} rtl={grid.getDirection() === "rtl"} />
       ) : null}
+      {fill.preview ? <FillPreviewOutline edges={fill.preview} /> : null}
+      {fillHandle ? <FillHandle grid={grid} /> : null}
       {spansRows ? (
         <div
           data-slot="data-grid-cell-content"

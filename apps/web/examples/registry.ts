@@ -373,6 +373,13 @@ export const examples: readonly Example[] = [
     description:
       "Columns check edited values, instantly or with an async check. Invalid cells show their error, stay in the Draft and are left out of saves.",
   },
+  {
+    slug: "fill-handle",
+    group: "Editing",
+    title: "Fill Handle",
+    description:
+      "Drag the square on a Cell Range's corner to copy values or continue number and date series; locked cells are skipped and each fill undoes in one step.",
+  },
 ]
 
 export function examplesByGroup() {
