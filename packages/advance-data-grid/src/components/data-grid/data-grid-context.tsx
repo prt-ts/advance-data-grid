@@ -41,6 +41,10 @@ export interface RowPosition extends ColumnWindow {
   viewportWidth?: number
 }
 export const RowPositionContext = createContext<RowPosition | null>(null)
+/** Context, not a prop: React's dev build deep-diffs props and this holds every row. */
+export const SpanIndexContext = createContext<GridCellSpanIndex<RowData> | null>(
+  null
+)
 export const ColumnIndexContext = createContext<number>(-1)
 
 export interface CellSpan {

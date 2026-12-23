@@ -15,6 +15,7 @@ import type { DataGridInstance, GridColumn, GridRow } from "@/headless/features"
 import type { PinnedRowsLayout } from "@/headless/use-data-grid-virtualizer"
 import {
   RowPositionContext,
+  SpanIndexContext,
   useGridContext,
   useLayoutContext,
   type RowPosition,
@@ -139,7 +140,6 @@ export function DataGridBody<TData extends RowData = RowData>({
         measureElement={pinned.measureElement}
         minHeight={layout.estimatedRowHeight}
         isFirstRendered={false}
-        spanIndex={spanIndex}
         spanRowIndex={firstSpanIndex + i}
         getRowsHeight={getPinnedRowsHeight}
         stickyTop={headerBlockHeight}
@@ -175,126 +175,127 @@ export function DataGridBody<TData extends RowData = RowData>({
   )
 
   return (
-    <div
-      role="rowgroup"
-      data-slot="data-grid-body"
-      style={{ height: bodyHeight, isolation: "isolate", ...style }}
-      {...props}
-    >
-      {layout.loading ? null : renderEmptyState(grid, emptyState)}
-      {cellMenu}
-      {layout.topRows.length > 0 || grandTotal?.position === "top" ? (
-        <div
-          data-slot="data-grid-pinned-rows"
-          data-position="top"
-          className="bg-background shadow-sm"
-          style={{
-            position: "sticky",
-            top: headerBlockHeight,
-            // above the body's cell scale (merged 1, pinned 2, pinned merged 3)
-            zIndex: 4,
-            height: topHeight,
-          }}
-        >
-          {pinnedRows(
-            layout.topRows,
-            layout.topLayout,
-            layout.headerRowCount,
-            0,
-            getTopRowsHeight
-          )}
-          {grandTotalRow("top", centerStart)}
-        </div>
-      ) : null}
-      <SortableContext items={rowIds} strategy={verticalListSortingStrategy}>
-        {layout.virtualRows.map((virtualRow) => {
-          let row = layout.loading ? null : layout.rows[virtualRow.index]
-          if (row === undefined) {
-            if (!server) return null
-            if (grid.getServerRowState(virtualRow.index) === "failed") {
-              return null
-            }
-            row = null
-          }
-          const detailOpen = Boolean(renderDetail && row?.getIsDetailRowOpen())
-          return (
-            <RowSlot
-              key={row?.id ?? virtualRow.key}
-              row={row}
-              // re-renders the row when it expands or collapses
-              expanded={row?.getIsExpanded() ?? false}
-              // rows keep their identity when grouping changes their cells
-              grouping={grouping}
-              render={render}
-              renderDetail={row ? renderDetail : undefined}
-              detailOpen={detailOpen}
-              groupMeasureElement={layout.rowVirtualizer.measureElement}
-              rowHeight={layout.getRowHeight(virtualRow.index)}
-              autoHeight={layout.measureRows}
-              viewportWidth={detailOpen ? layout.viewportWidth : 0}
-              index={virtualRow.index}
-              ariaRowIndex={
-                centerStart +
-                virtualRow.index +
-                layout.getDetailRowsBefore(virtualRow.index) +
-                1
-              }
-              start={virtualRow.start}
-              size={virtualRow.size}
-              measureElement={measureElement}
-              minHeight={layout.estimatedRowHeight}
-              selected={row?.getIsSelected() ?? false}
-              isFirstRendered={virtualRow.index === firstRow}
-              spanIndex={spanIndex}
-              spanRowIndex={centerSpanStart + virtualRow.index}
-              getRowsHeight={getRowsHeight}
-              stickyTop={headerBlockHeight + topHeight}
-              spanLayout={spanLayout}
-              {...columnWindow}
-            />
-          )
-        })}
-      </SortableContext>
-      {server
-        ? failedBlocks(grid, layout.virtualRows).map(([startRow, endRow]) => (
-            <DataGridRowsError
-              key={`failed-${startRow}`}
-              startRow={startRow}
-              endRow={Math.min(endRow, layout.rows.length)}
-              ariaRowIndex={centerStart + startRow + 1}
-              stickyTop={headerBlockHeight + topHeight}
-            />
-          ))
-        : null}
-      {layout.bottomRows.length > 0 || grandTotal?.position === "bottom" ? (
-        <>
-          <div style={{ height: bodyHeight - topHeight - bottomHeight }} />
+    <SpanIndexContext value={spanIndex}>
+      <div
+        role="rowgroup"
+        data-slot="data-grid-body"
+        style={{ height: bodyHeight, isolation: "isolate", ...style }}
+        {...props}
+      >
+        {layout.loading ? null : renderEmptyState(grid, emptyState)}
+        {cellMenu}
+        {layout.topRows.length > 0 || grandTotal?.position === "top" ? (
           <div
             data-slot="data-grid-pinned-rows"
-            data-position="bottom"
+            data-position="top"
             className="bg-background shadow-sm"
             style={{
               position: "sticky",
-              bottom: 0,
+              top: headerBlockHeight,
+              // above the body's cell scale (merged 1, pinned 2, pinned merged 3)
               zIndex: 4,
-              height: bottomHeight,
+              height: topHeight,
             }}
           >
             {pinnedRows(
-              layout.bottomRows,
-              layout.bottomLayout,
-              bottomStart,
-              bottomSpanStart,
-              getBottomRowsHeight
+              layout.topRows,
+              layout.topLayout,
+              layout.headerRowCount,
+              0,
+              getTopRowsHeight
             )}
-            {grandTotalRow(
-              "bottom",
-              bottomStart + layout.bottomRows.length + 1
-            )}
+            {grandTotalRow("top", centerStart)}
           </div>
-        </>
-      ) : null}
-    </div>
+        ) : null}
+        <SortableContext items={rowIds} strategy={verticalListSortingStrategy}>
+          {layout.virtualRows.map((virtualRow) => {
+            let row = layout.loading ? null : layout.rows[virtualRow.index]
+            if (row === undefined) {
+              if (!server) return null
+              if (grid.getServerRowState(virtualRow.index) === "failed") {
+                return null
+              }
+              row = null
+            }
+            const detailOpen = Boolean(renderDetail && row?.getIsDetailRowOpen())
+            return (
+              <RowSlot
+                key={row?.id ?? virtualRow.key}
+                row={row}
+                // re-renders the row when it expands or collapses
+                expanded={row?.getIsExpanded() ?? false}
+                // rows keep their identity when grouping changes their cells
+                grouping={grouping}
+                render={render}
+                renderDetail={row ? renderDetail : undefined}
+                detailOpen={detailOpen}
+                groupMeasureElement={layout.rowVirtualizer.measureElement}
+                rowHeight={layout.getRowHeight(virtualRow.index)}
+                autoHeight={layout.measureRows}
+                viewportWidth={detailOpen ? layout.viewportWidth : 0}
+                index={virtualRow.index}
+                ariaRowIndex={
+                  centerStart +
+                  virtualRow.index +
+                  layout.getDetailRowsBefore(virtualRow.index) +
+                  1
+                }
+                start={virtualRow.start}
+                size={virtualRow.size}
+                measureElement={measureElement}
+                minHeight={layout.estimatedRowHeight}
+                selected={row?.getIsSelected() ?? false}
+                isFirstRendered={virtualRow.index === firstRow}
+                spanRowIndex={centerSpanStart + virtualRow.index}
+                getRowsHeight={getRowsHeight}
+                stickyTop={headerBlockHeight + topHeight}
+                spanLayout={spanLayout}
+                {...columnWindow}
+              />
+            )
+          })}
+        </SortableContext>
+        {server
+          ? failedBlocks(grid, layout.virtualRows).map(([startRow, endRow]) => (
+              <DataGridRowsError
+                key={`failed-${startRow}`}
+                startRow={startRow}
+                endRow={Math.min(endRow, layout.rows.length)}
+                ariaRowIndex={centerStart + startRow + 1}
+                stickyTop={headerBlockHeight + topHeight}
+              />
+            ))
+          : null}
+        {layout.bottomRows.length > 0 || grandTotal?.position === "bottom" ? (
+          <>
+            <div style={{ height: bodyHeight - topHeight - bottomHeight }} />
+            <div
+              data-slot="data-grid-pinned-rows"
+              data-position="bottom"
+              className="bg-background shadow-sm"
+              style={{
+                position: "sticky",
+                bottom: 0,
+                zIndex: 4,
+                height: bottomHeight,
+              }}
+            >
+              {pinnedRows(
+                layout.bottomRows,
+                layout.bottomLayout,
+                bottomStart,
+                bottomSpanStart,
+                getBottomRowsHeight
+              )}
+              {grandTotalRow(
+                "bottom",
+                bottomStart + layout.bottomRows.length + 1
+              )}
+            </div>
+          </>
+        ) : null}
+      </div>
+    </SpanIndexContext>
   )
 }
 
@@ -341,7 +342,7 @@ function renderedColumnSizes(
   return sizes.join()
 }
 
-interface RowSlotProps extends RowPosition {
+interface RowSlotProps extends Omit<RowPosition, "spanIndex"> {
   /** null draws a Loading Skeleton row. */
   row: GridRow<RowData> | null
   expanded: boolean
@@ -387,11 +388,11 @@ const RowSlot = memo(function RowSlot({
   trailingGap,
   selected: _selected,
   isFirstRendered,
-  spanIndex,
   spanRowIndex,
   getRowsHeight,
   stickyTop,
 }: RowSlotProps) {
+  const spanIndex = use(SpanIndexContext)!
   const position = useMemo(
     () => ({
       index,
