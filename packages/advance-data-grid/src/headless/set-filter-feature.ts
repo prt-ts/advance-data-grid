@@ -16,12 +16,14 @@ import type {
   DataTypeDefinition,
   DataTypeFormatContext,
 } from "@/headless/data-types"
+import type { AdvancedFilterModel } from "@/headless/advanced-filter"
 import type { DataGridText } from "@/headless/grid-text"
 import type { DataGridDataSource } from "@/headless/server-row-model-feature"
 import {
   compareSetFilterEntries,
   toSetFilterValues,
   type DataGridSetFilterValue,
+  type DataGridSetFilterValuesRequest,
   type SetFilterEntry,
   type SetFilterValue,
 } from "@/headless/set-filter"
@@ -51,6 +53,8 @@ export interface Table_SetFilter {
   /** For `useSyncExternalStore`: called when Data Source values arrive or fail. */
   subscribeSetFilterValues: (listener: () => void) => () => void
   getSetFilterValuesVersion: () => number
+  /** Drops the Data Source values; they load again when a Set Filter needs them. */
+  refreshSetFilterValues: () => void
 }
 
 /* eslint-disable @typescript-eslint/no-unused-vars -- merged interfaces repeat TanStack's type parameters */
@@ -91,11 +95,11 @@ type SetFilterTable = {
   getDataTypeDefinition: (name: string) => DataTypeDefinition
   options: { dataSource?: DataGridDataSource<RowData> }
   atoms: Record<string, { get: () => unknown } | undefined>
+  getActiveAdvancedFilter?: () => AdvancedFilterModel | null
 }
 
 interface ServerValues {
   key: string
-  dataSource: DataGridDataSource<RowData>
   state: DataGridSetFilterValuesState
   values: DataGridSetFilterValue[]
   controller?: AbortController
@@ -124,9 +128,10 @@ function notify(store: ServerValuesStore) {
 }
 
 function fetchValues(
+  grid: SetFilterTable,
   store: ServerValuesStore,
   record: ServerValues,
-  request: { columnId: string; columnFilters: ColumnFiltersState; quickSearch: string }
+  request: Omit<DataGridSetFilterValuesRequest, "signal">
 ) {
   record.controller?.abort()
   const controller = new AbortController()
@@ -135,7 +140,7 @@ function fetchValues(
   const current = () => record.controller === controller
   Promise.resolve()
     .then(() =>
-      record.dataSource.getSetFilterValues!({
+      grid.options.dataSource!.getSetFilterValues!({
         ...request,
         signal: controller.signal,
       })
@@ -168,15 +173,16 @@ function serverValuesOf(column: Column<TableFeatures, RowData>) {
       (grid.atoms.columnFilters?.get() ?? []) as ColumnFiltersState
     ).filter((filter) => filter.id !== column.id),
     quickSearch: String(grid.atoms.globalFilter?.get() ?? ""),
+    advancedFilter: grid.getActiveAdvancedFilter?.() ?? null,
   }
   const key = JSON.stringify(request)
   const store = storeOf(grid)
   let record = store.columns.get(column.id)
-  if (record?.key === key && record.dataSource === dataSource) return record
+  if (record?.key === key) return record
   record?.controller?.abort()
-  record = { key, dataSource, state: "loading", values: [] }
+  record = { key, state: "loading", values: [] }
   store.columns.set(column.id, record)
-  fetchValues(store, record, request)
+  fetchValues(grid, store, record, request)
   return record
 }
 
@@ -235,8 +241,7 @@ function collectEntries(
       found.set(value, {
         entry: {
           value,
-          label:
-            value === null ? "" : formatColumnValue(column, row, rawValue),
+          label: value === null ? "" : formatColumnValue(column, row, rawValue),
           count: 1,
         },
         raw: rawValue,
@@ -259,6 +264,16 @@ export const setFilterFeature: TableFeature = {
         },
       },
       table_getSetFilterValuesVersion: { fn: () => storeOf(table).version },
+      table_refreshSetFilterValues: {
+        fn: () => {
+          const store = storeOf(table)
+          for (const record of store.columns.values()) {
+            record.controller?.abort()
+          }
+          store.columns.clear()
+          notify(store)
+        },
+      },
     })
   },
   assignColumnPrototype: (prototype, table) => {
@@ -275,10 +290,12 @@ export const setFilterFeature: TableFeature = {
           const filterColumn = column as unknown as SetFilterColumn
           const grid = column.table as unknown as SetFilterTable
           const server = serverValuesOf(column)
-          const rows = server?.values ?? (
-            filterColumn.getFacetedRowModel?.() ??
-            grid.getPreFilteredRowModel()
-          ).flatRows
+          const rows =
+            server?.values ??
+            (
+              filterColumn.getFacetedRowModel?.() ??
+              grid.getPreFilteredRowModel()
+            ).flatRows
           const locale = grid.getLocale()
           const text = grid.getText()
           const cached = cache.get(column)
@@ -291,7 +308,10 @@ export const setFilterFeature: TableFeature = {
           }
           const entries = server
             ? toServerEntries(filterColumn, server.values)
-            : collectEntries(filterColumn, rows as Row<TableFeatures, RowData>[])
+            : collectEntries(
+                filterColumn,
+                rows as Row<TableFeatures, RowData>[]
+              )
           cache.set(column, { rows, locale, text, entries })
           return entries
         },
@@ -303,7 +323,12 @@ export const setFilterFeature: TableFeature = {
         fn: (column) => {
           const record = serverValuesOf(column)
           if (record?.state !== "failed") return
-          fetchValues(storeOf(column.table), record, JSON.parse(record.key))
+          fetchValues(
+            column.table as unknown as SetFilterTable,
+            storeOf(column.table),
+            record,
+            JSON.parse(record.key)
+          )
           notify(storeOf(column.table))
         },
       },

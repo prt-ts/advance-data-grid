@@ -203,9 +203,7 @@ export interface DataGridPivotResultColumn {
 }
 
 /** What a Server Row Model sends for Pivot Mode: its pivot and value columns and each value's Aggregation name. */
-export function pivotRequestOf(
-  table: object
-):
+export function pivotRequestOf(table: object):
   | {
       columns: string[]
       values: string[]
