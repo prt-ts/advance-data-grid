@@ -101,6 +101,13 @@ const categoryLabels = () =>
       .querySelectorAll(".recharts-xAxis-tick-labels text"),
   ].map((tick) => tick.textContent)
 
+// the legend's names; a lingering tooltip repeats them elsewhere in the chart
+const legendLabels = () =>
+  [
+    ...(chartElement().element().querySelector(".recharts-legend-wrapper")
+      ?.firstElementChild?.children ?? []),
+  ].map((item) => item.textContent)
+
 const fills = (selector: string) =>
   [...chartElement().element().querySelectorAll(selector)].map(
     (element) => getComputedStyle(element).fill
@@ -109,10 +116,8 @@ const fills = (selector: string) =>
 test("charts the selected Cell Range as bars, one series per number column, coloured from the chart tokens", async () => {
   await render(<ChartedGrid selection={range("s1", "region", "s3", "cost")} />)
 
-  const chart = chartElement()
   await expect.poll(categoryLabels).toEqual(["North", "South", "East"])
-  await expect.element(chart.getByText("Revenue")).toBeVisible()
-  await expect.element(chart.getByText("Cost")).toBeVisible()
+  await expect.poll(legendLabels).toEqual(["Revenue", "Cost"])
   await expect
     .poll(() => fills(".recharts-bar-rectangle path"))
     .toEqual([
