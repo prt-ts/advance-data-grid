@@ -108,6 +108,17 @@ export const defaultDataGridText = {
   columnMenuHide: "Hide column",
   columnMenuGroupBy: "Group by this column",
   columnMenuUngroup: "Ungroup",
+  columnMenuAggregation: "Aggregation",
+  aggregationNone: "None",
+  aggregationSum: "Sum",
+  aggregationAverage: "Average",
+  aggregationCount: "Count",
+  aggregationMin: "Min",
+  aggregationMax: "Max",
+  aggregationFirst: "First",
+  aggregationLast: "Last",
+  aggregationMedian: "Median",
+  grandTotal: "Total",
 }
 
 export type DataGridText = typeof defaultDataGridText

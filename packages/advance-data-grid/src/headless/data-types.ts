@@ -34,6 +34,8 @@ export interface DataTypeDefinition {
   skeleton?: DataGridSkeletonKind
   /** Default for the column's `enableSorting`; sortable when omitted. */
   enableSorting?: boolean
+  /** Aggregation names offered in the column menu; count, first and last when omitted. */
+  aggregations?: string[]
 }
 
 export type DataTypeRegistry = Record<string, DataTypeDefinition>
@@ -63,6 +65,7 @@ function numberType(defaults: FormatOptions): DataTypeDefinition {
     align: "end",
     filterType: "number",
     skeleton: "number",
+    aggregations: ["sum", "mean", "count", "min", "max", "first", "last"],
     format: (value, { locale, formatOptions }) => {
       if (isBlank(value)) return ""
       const number = Number(value)
@@ -84,6 +87,7 @@ function dateType(
 ): DataTypeDefinition {
   return {
     filterType,
+    aggregations: ["count", "min", "max", "first", "last"],
     format: (value, { locale, formatOptions }) => {
       if (isBlank(value)) return ""
       const date =

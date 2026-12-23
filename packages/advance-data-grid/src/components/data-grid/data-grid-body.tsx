@@ -21,6 +21,7 @@ import {
 } from "@/components/data-grid/data-grid-context"
 import { DataGridRow } from "@/components/data-grid/data-grid-row"
 import { DataGridDetailRow } from "@/components/data-grid/data-grid-detail-row"
+import { DataGridGrandTotalRow } from "@/components/data-grid/data-grid-grand-total-row"
 import { DataGridSkeletonRow } from "@/components/data-grid/data-grid-skeleton"
 import {
   renderEmptyState,
@@ -40,6 +41,8 @@ export interface DataGridBodyProps<
   emptyState?: (context: DataGridEmptyStateContext<TData>) => ReactNode
   /** Renders an open Detail Row; defaults to `<DataGridDetailRow row={row} />`. */
   detailRow?: (row: GridRow<TData>) => ReactNode
+  /** Replaces the grand-total row (shown with the `grandTotalRow` option); defaults to `<DataGridGrandTotalRow />`. */
+  grandTotalRow?: ReactNode
 }
 
 const renderRow = (row: GridRow<RowData>) => <DataGridRow row={row} />
@@ -51,6 +54,7 @@ export function DataGridBody<TData extends RowData = RowData>({
   children,
   emptyState,
   detailRow,
+  grandTotalRow: grandTotalSlot = <DataGridGrandTotalRow />,
   style,
   ...props
 }: DataGridBodyProps<TData>) {
@@ -72,12 +76,17 @@ export function DataGridBody<TData extends RowData = RowData>({
   const renderDetail = grid.getHasDetailRows()
     ? ((detailRow ?? renderDetailRow) as RowSlotProps["render"])
     : undefined
-  const grouping = grid.atoms.grouping.get().join("\n")
+  // Group Rows redraw when grouping or the chosen Aggregations change
+  const grouping = `${grid.atoms.grouping.get().join("\n")}\0${JSON.stringify(grid.atoms.columnAggregation.get())}`
   const headerBlockHeight = layout.headerHeight * layout.headerRowCount
   const topHeight = layout.topLayout.height
   const bottomHeight = layout.bottomLayout.height
   const bodyHeight = layout.totalHeight - headerBlockHeight
-  const centerStart = layout.headerRowCount + layout.topRows.length
+  const { grandTotal } = layout
+  const centerStart =
+    layout.headerRowCount +
+    layout.topRows.length +
+    (grandTotal?.position === "top" ? 1 : 0)
   const bottomStart = centerStart + layout.rows.length + layout.detailRowCount
   const firstRow = layout.virtualRows[0]?.index
   const spanIndex =
@@ -132,6 +141,27 @@ export function DataGridBody<TData extends RowData = RowData>({
         {...columnWindow}
       />
     ))
+  const grandTotalRow = (position: "top" | "bottom", ariaRowIndex: number) =>
+    grandTotal?.position === position ? (
+      <RowPositionContext
+        value={{
+          index: 0,
+          ariaRowIndex,
+          start: grandTotal.start,
+          size: grandTotal.size,
+          measureElement: undefined,
+          minHeight: grandTotal.size,
+          isFirstRendered: false,
+          spanIndex,
+          spanRowIndex: -1,
+          getRowsHeight: () => grandTotal.size,
+          stickyTop: headerBlockHeight,
+          ...columnWindow,
+        }}
+      >
+        {grandTotalSlot}
+      </RowPositionContext>
+    ) : null
   const canDragRows = use(RowDragContext).enabled
   const rowIds = useMemo(
     () => (canDragRows ? layout.rows.map((row) => rowDragId(row.id)) : []),
@@ -146,7 +176,7 @@ export function DataGridBody<TData extends RowData = RowData>({
       {...props}
     >
       {layout.loading ? null : renderEmptyState(grid, emptyState)}
-      {layout.topRows.length > 0 ? (
+      {layout.topRows.length > 0 || grandTotal?.position === "top" ? (
         <div
           data-slot="data-grid-pinned-rows"
           data-position="top"
@@ -166,6 +196,7 @@ export function DataGridBody<TData extends RowData = RowData>({
             0,
             getTopRowsHeight
           )}
+          {grandTotalRow("top", centerStart)}
         </div>
       ) : null}
       <SortableContext items={rowIds} strategy={verticalListSortingStrategy}>
@@ -211,7 +242,7 @@ export function DataGridBody<TData extends RowData = RowData>({
           )
         })}
       </SortableContext>
-      {layout.bottomRows.length > 0 ? (
+      {layout.bottomRows.length > 0 || grandTotal?.position === "bottom" ? (
         <>
           <div style={{ height: bodyHeight - topHeight - bottomHeight }} />
           <div
@@ -231,6 +262,10 @@ export function DataGridBody<TData extends RowData = RowData>({
               bottomStart,
               bottomSpanStart,
               getBottomRowsHeight
+            )}
+            {grandTotalRow(
+              "bottom",
+              bottomStart + layout.bottomRows.length + 1
             )}
           </div>
         </>

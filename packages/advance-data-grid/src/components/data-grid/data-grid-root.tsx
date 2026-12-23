@@ -111,7 +111,8 @@ export function DataGridRoot<TData extends RowData>({
         : layout.topRows.length +
           layout.rows.length +
           layout.detailRowCount +
-          layout.bottomRows.length)
+          layout.bottomRows.length +
+          (layout.grandTotal ? 1 : 0))
   const density = grid.getDensityMetrics()
   const anyGrid = grid as unknown as AnyDataGrid
   const selection = anyGrid.atoms.cellSelection

@@ -211,3 +211,24 @@ export {
   type ColumnGroupShow,
   type Column_ColumnGroup,
 } from "@/headless/column-group-feature"
+export {
+  aggregationFeature,
+  builtInAggregationFns,
+  createAggregatedGroupedRowModel,
+  defaultAggregationOptions,
+  type AggregationFnRegistry,
+  type BuiltInAggregationFn,
+  type ColumnAggregationState,
+  type ColumnDef_Aggregation,
+  type Column_Aggregation,
+  type DataGridAggregationFn,
+  type GrandTotalRowPosition,
+  type TableOptions_Aggregation,
+  type TableState_Aggregation,
+  type Table_Aggregation,
+} from "@/headless/aggregation-feature"
+export {
+  constructAggregationFn,
+  type AggregationContext,
+  type AggregationMergeContext,
+} from "@tanstack/react-table"

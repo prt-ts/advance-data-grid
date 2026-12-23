@@ -44,13 +44,22 @@ export interface PinnedRowsLayout {
   measureElement?: (node: Element | null) => void
 }
 
+/** Where the grand-total row sits: inside the top or bottom pinned area, after its pinned rows. */
+export interface GrandTotalRowLayout {
+  position: "top" | "bottom"
+  start: number
+  size: number
+}
+
 export interface DataGridVirtualizer<TData extends RowData> {
   /** The scrolling (centre) rows, in the row virtualizer's index order. */
   rows: GridRow<TData>[]
   topRows: GridRow<TData>[]
   bottomRows: GridRow<TData>[]
+  /** Pinned areas; their `height` includes the grand-total row. */
   topLayout: PinnedRowsLayout
   bottomLayout: PinnedRowsLayout
+  grandTotal: GrandTotalRowLayout | null
   columns: GridColumn<TData>[]
   /** While true, `virtualRows` index Loading Skeleton rows, not `rows`. */
   loading: boolean
@@ -116,8 +125,24 @@ export function useDataGridVirtualizer<TData extends RowData>(
     typeof rowHeight === "number" ? rowHeight : estimatedRowHeight
   const heightOf = (row: GridRow<TData>) =>
     typeof rowHeight === "function" ? rowHeight(row) : fixedRowHeight
-  const topLayout = usePinnedRowsLayout(topRows, heightOf, measureRows)
-  const bottomLayout = usePinnedRowsLayout(bottomRows, heightOf, measureRows)
+  const grandTotalPosition =
+    loading || grid.getEmptyReason() ? null : grid.getGrandTotalRowPosition()
+  const pinnedTop = usePinnedRowsLayout(topRows, heightOf, measureRows)
+  const pinnedBottom = usePinnedRowsLayout(bottomRows, heightOf, measureRows)
+  const grandTotalArea = grandTotalPosition === "top" ? pinnedTop : pinnedBottom
+  const grandTotal = grandTotalPosition
+    ? {
+        position: grandTotalPosition,
+        start: grandTotalArea.height,
+        size: fixedRowHeight,
+      }
+    : null
+  const withGrandTotal = (layout: PinnedRowsLayout, position: string) =>
+    grandTotal?.position === position
+      ? { ...layout, height: layout.height + grandTotal.size }
+      : layout
+  const topLayout = withGrandTotal(pinnedTop, "top")
+  const bottomLayout = withGrandTotal(pinnedBottom, "bottom")
   const startPadding = headerBlockHeight + topLayout.height
   const endPadding = bottomLayout.height
   const getRowHeight = (index: number) => {
@@ -222,6 +247,7 @@ export function useDataGridVirtualizer<TData extends RowData>(
     bottomRows,
     topLayout,
     bottomLayout,
+    grandTotal,
     columns,
     loading,
     virtualRows: rowVirtualizer.getVirtualItems(),
