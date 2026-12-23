@@ -309,3 +309,17 @@ test("figures from one column use its format, and Cell Ranges can be set from ou
     "Max: €40.00",
   ])
 })
+
+test("in right-to-left grids Shift+ArrowLeft extends towards the end and outlines mirror", async () => {
+  const screen = await render(<SalesGrid direction="rtl" />)
+  const grid = screen.getByRole("grid", { name: "Sales" })
+  const cell = (name: string) =>
+    grid.getByRole("gridcell", { name, exact: true })
+  await cell("North").click()
+  await userEvent.keyboard("{Shift>}{ArrowLeft}{/Shift}")
+
+  await expect.poll(() => selectedNames(grid)).toEqual(["North", "3"])
+  // North sits at the right: its outer (right) side is outlined
+  expect(outline(cell("North"))).toBe("2px 2px 2px 0px")
+  expect(outline(cell("3"))).toBe("2px 0px 2px 2px")
+})
