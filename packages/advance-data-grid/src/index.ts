@@ -88,6 +88,10 @@ export {
   type DataGridConditionFilterProps,
 } from "@/components/data-grid/data-grid-condition-filter"
 export {
+  DataGridColumnFilter,
+  type DataGridColumnFilterProps,
+} from "@/components/data-grid/data-grid-column-filter"
+export {
   DataGridHeaderFilter,
   type DataGridHeaderFilterProps,
 } from "@/components/data-grid/data-grid-header-filter"
