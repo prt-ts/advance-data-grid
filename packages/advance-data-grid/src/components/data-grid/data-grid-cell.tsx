@@ -30,6 +30,11 @@ import {
 } from "@/components/data-grid/column-window"
 import { DataGridRowExpander } from "@/components/data-grid/data-grid-row-expander"
 import { DataGridCellEditor } from "@/components/data-grid/data-grid-cell-editor"
+import {
+  CellRangeOutline,
+  isCellControl,
+  useCellRangeState,
+} from "@/components/data-grid/data-grid-cell-range"
 import { cn } from "@/lib/utils"
 
 export interface DataGridCellProps<
@@ -51,6 +56,8 @@ export function DataGridCell<TData extends RowData = RowData>({
   ref,
   onFocus,
   onDoubleClick,
+  onMouseDown,
+  onMouseEnter,
   ...props
 }: DataGridCellProps<TData>) {
   const grid = useGridContext("DataGridCell")
@@ -68,9 +75,11 @@ export function DataGridCell<TData extends RowData = RowData>({
   const span = use(CellSpanContext)
   const spansRows = !!span && span.rowSpan > 1
   const element = useRef<HTMLDivElement>(null)
+  const pointerFocus = useRef(false)
   useImperativeHandle(ref, () => element.current!, [])
   useCellFlash(cell, element)
   const findMatch = useFindMatch(cell)
+  const range = useCellRangeState(grid, cell)
   const { column } = cell
   const align = column.getDataTypeDefinition().align
   const pinned = column.getIsPinned()
@@ -123,7 +132,48 @@ export function DataGridCell<TData extends RowData = RowData>({
 
   const handleFocus = (event: FocusEvent<HTMLDivElement>) => {
     onFocus?.(event)
-    if (!isTabStop) grid.setFocusedCell(cell.row.id, cell.column.id)
+    // a click already set the selection (controlled state may not be back yet)
+    if (pointerFocus.current) return
+    if (!isTabStop && !cell.getIsFocused()) {
+      grid.setFocusedCell(cell.row.id, cell.column.id)
+    }
+  }
+
+  const handleMouseDown = (event: MouseEvent<HTMLDivElement>) => {
+    onMouseDown?.(event)
+    // an open Cell Editor keeps the pointer
+    if (editing) return
+    const node = event.currentTarget
+    if (event.defaultPrevented || event.button !== 0 || !cell.getCanSelect()) {
+      return
+    }
+    if (isCellControl(event.target as Element, node)) return
+    const { options } = cell.table
+    const extending =
+      options.enableCellRangeSelection !== false &&
+      !!options.isCellRangeSelectionEvent?.(event)
+    cell.getSelectionStartHandler()(event)
+    // no text selection while dragging; focus stays on the Focused Cell
+    event.preventDefault()
+    focus.setActive(true)
+    if (!extending) {
+      pointerFocus.current = true
+      node.focus({ preventScroll: true })
+      pointerFocus.current = false
+      return
+    }
+    const root = node.closest<HTMLElement>('[data-slot="data-grid"]')
+    if (root && !root.contains(document.activeElement)) {
+      const tabStop = root.querySelector<HTMLElement>(
+        '[role="gridcell"][tabindex="0"]'
+      )
+      ;(tabStop ?? root).focus({ preventScroll: true })
+    }
+  }
+
+  const handleMouseEnter = (event: MouseEvent<HTMLDivElement>) => {
+    onMouseEnter?.(event)
+    cell.getSelectionExtendHandler()(event)
   }
 
   const handleDoubleClick = (event: MouseEvent<HTMLDivElement>) => {
@@ -138,12 +188,14 @@ export function DataGridCell<TData extends RowData = RowData>({
       aria-colindex={columnIndex + 1}
       aria-rowspan={spansRows ? span.rowSpan : undefined}
       aria-colspan={span && span.colSpan > 1 ? span.colSpan : undefined}
+      aria-selected={range ? true : undefined}
       tabIndex={isTabStop ? 0 : -1}
       data-slot="data-grid-cell"
       data-merged={span ? "" : undefined}
       data-find-match={findMatch}
       data-editing={editing || undefined}
       data-column-id={column.id}
+      data-row-id={cell.row.id}
       data-pinned={pinned || undefined}
       data-pinned-edge={pinnedColumnEdge(column)}
       className={cn(
@@ -177,12 +229,18 @@ export function DataGridCell<TData extends RowData = RowData>({
         }),
         ...pinnedColumnStyle(column),
         ...(spansRows && pinned && { zIndex: 3 }),
+        ...(range && !pinned && !spansRows && { position: "relative" }),
         ...style,
       }}
       onFocus={handleFocus}
       onDoubleClick={handleDoubleClick}
+      onMouseDown={handleMouseDown}
+      onMouseEnter={handleMouseEnter}
       {...props}
     >
+      {range ? (
+        <CellRangeOutline edges={range} rtl={grid.getDirection() === "rtl"} />
+      ) : null}
       {spansRows ? (
         <div
           data-slot="data-grid-cell-content"

@@ -83,7 +83,7 @@ type AnyRow = Row<TableFeatures, RowData>
 type AnyColumn = Column<TableFeatures, RowData, unknown>
 type AnyPosition = FocusPosition<TableFeatures, RowData>
 
-type NavigationTable = {
+export type NavigationTable = {
   getRowModel: () => { rows: AnyRow[] }
   getTopRows?: () => AnyRow[]
   getCenterRows?: () => AnyRow[]
@@ -193,6 +193,22 @@ function dataJump(
   return index
 }
 
+// The cell at the given ids, in display order; `undefined` when it isn't shown.
+export function getCellPosition(
+  table: NavigationTable,
+  rowId: string,
+  columnId: string
+): AnyPosition | undefined {
+  const rows = getRows(table)
+  const row = rows.find((candidate) => candidate.id === rowId)
+  const rowIndex = row ? rowIndexOf(rows, row) : -1
+  const columnIndex = getColumns(table).findIndex(
+    (column) => column.id === columnId
+  )
+  if (rowIndex < 0 || columnIndex < 0) return undefined
+  return positionAt(rows, getColumns(table), rowIndex, columnIndex)
+}
+
 function moveFocus(
   table: NavigationTable,
   move: FocusMove,
@@ -200,6 +216,18 @@ function moveFocus(
 ): AnyPosition | undefined {
   const current = getFocusPosition(table)
   if (!current) return undefined
+  const next = stepFocus(table, current, move, options)
+  if (next) table.setFocusedCell(next.cell.row.id, next.cell.column.id)
+  return next
+}
+
+// Where `move` takes a cell, without moving the Focused Cell.
+export function stepFocus(
+  table: NavigationTable,
+  current: AnyPosition,
+  move: FocusMove,
+  options: FocusMoveOptions = {}
+): AnyPosition | undefined {
   const rows = getRows(table)
   const columns = getColumns(table)
   const lastRow = rows.length - 1
@@ -305,10 +333,7 @@ function moveFocus(
     columnIndex = to.minColumnIndex
   }
 
-  const next = positionAt(rows, columns, rowIndex, columnIndex)
-  if (!next) return undefined
-  table.setFocusedCell(next.cell.row.id, next.cell.column.id)
-  return next
+  return positionAt(rows, columns, rowIndex, columnIndex)
 }
 
 const arrowMoves: Record<string, [FocusMove, FocusMove]> = {

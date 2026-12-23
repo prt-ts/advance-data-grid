@@ -128,6 +128,12 @@ export const defaultDataGridText = {
   setFilterValues: "Values",
   setFilterNoMatches: "No matching values",
   editCell: ({ column }: { column: string }) => `Edit ${column}`,
+  statusBarLabel: "Selection summary",
+  statusBarCount: "Count",
+  statusBarSum: "Sum",
+  statusBarAverage: "Average",
+  statusBarMin: "Min",
+  statusBarMax: "Max",
 }
 
 export type DataGridText = typeof defaultDataGridText

@@ -247,6 +247,16 @@ export {
   type SetFilterValue,
 } from "@/headless/set-filter"
 export {
+  cellRangeFeature,
+  type CellRangeSummary,
+  type Table_CellRange,
+} from "@/headless/cell-range-feature"
+export type {
+  CellSelectionBounds,
+  CellSelectionRange,
+  CellSelectionState,
+} from "@tanstack/react-table"
+export {
   keyboardNavigationFeature,
   type FocusKeyEvent,
   type FocusMove,

@@ -21,6 +21,7 @@ import {
 import { DataGridGroupPanel } from "@/components/data-grid/data-grid-group-panel"
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
 import { DataGridQuickSearch } from "@/components/data-grid/data-grid-quick-search"
+import { DataGridStatusBar } from "@/components/data-grid/data-grid-status-bar"
 import {
   createRowDragColumn,
   rowDragColumnId,
@@ -62,6 +63,8 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     columnMenu?: (context: DataGridColumnMenuContext<TData>) => ReactNode
     /** Shows the Group Panel above the grid. */
     groupPanel?: boolean
+    /** Shows count, sum, average, min and max of the selected cells below the grid. */
+    statusBar?: boolean
   }
 
 export function DataGrid<TData extends RowData>({
@@ -79,6 +82,7 @@ export function DataGrid<TData extends RowData>({
   quickSearch,
   columnMenu,
   groupPanel,
+  statusBar,
   ...options
 }: DataGridProps<TData>) {
   const { columns, enableRowSelection, enableRowDragging } = options
@@ -117,21 +121,24 @@ export function DataGrid<TData extends RowData>({
       <DataGridBody<TData> emptyState={emptyState} />
     </DataGridRoot>
   )
-  if (!csvExport && !excelExport && !quickSearch) return root
+  if (!csvExport && !excelExport && !quickSearch && !statusBar) return root
   return (
     <>
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        {quickSearch ? <DataGridQuickSearch grid={grid} /> : null}
-        {csvExport || excelExport ? (
-          <DataGridExportMenu
-            grid={grid}
-            {...(typeof csvExport === "object" ? csvExport : {})}
-            csv={!!csvExport}
-            excel={excelExport}
-          />
-        ) : null}
-      </div>
+      {csvExport || excelExport || quickSearch ? (
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          {quickSearch ? <DataGridQuickSearch grid={grid} /> : null}
+          {csvExport || excelExport ? (
+            <DataGridExportMenu
+              grid={grid}
+              {...(typeof csvExport === "object" ? csvExport : {})}
+              csv={!!csvExport}
+              excel={excelExport}
+            />
+          ) : null}
+        </div>
+      ) : null}
       {root}
+      {statusBar ? <DataGridStatusBar grid={grid} /> : null}
     </>
   )
 }

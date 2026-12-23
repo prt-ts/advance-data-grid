@@ -35,6 +35,7 @@ import { DataGridDndContext } from "@/components/data-grid/data-grid-dnd"
 import { DataGridFind } from "@/components/data-grid/data-grid-find"
 import { emptyMessage } from "@/components/data-grid/data-grid-empty-state"
 import { FocusContext, GridFocus } from "@/components/data-grid/data-grid-focus"
+import { startCellRangeAutoScroll } from "@/components/data-grid/data-grid-cell-range"
 import { rowSelectionColumnId } from "@/components/data-grid/data-grid-row-selection"
 import { rowDragColumnId } from "@/components/data-grid/data-grid-row-drag"
 import { DataGridSortAnnouncer } from "@/components/data-grid/data-grid-sort-announcer"
@@ -128,6 +129,22 @@ export function DataGridRoot<TData extends RowData>({
     // the editing row stays rendered so its Cell Editor survives scrolling
     keepRowId: draggedRowId ?? editingCell?.rowId,
   })
+
+  const layoutRef = useRef(layout)
+  useLayoutEffect(() => {
+    layoutRef.current = layout
+  })
+  const rangeInsets = () => {
+    const current = layoutRef.current
+    return {
+      top:
+        current.headerHeight * current.headerRowCount +
+        current.topLayout.height,
+      bottom: current.bottomLayout.height,
+      start: current.startWidth,
+      end: current.endWidth,
+    }
+  }
 
   const emptyReason = grid.getEmptyReason()
   const rowCount =
@@ -398,6 +415,13 @@ export function DataGridRoot<TData extends RowData>({
         return
       }
     }
+    const extend = anyGrid.getCellRangeMoveForKey(event)
+    if (extend) {
+      event.preventDefault()
+      const corner = anyGrid.extendCellRange(extend, { pageSize: pageSize() })
+      if (corner) scrollIntoView(corner as AnyPosition)
+      return
+    }
     const startKey = editStartKey(event)
     if (
       startKey !== undefined &&
@@ -527,6 +551,16 @@ export function DataGridRoot<TData extends RowData>({
               onMouseDown={(event: MouseEvent<HTMLDivElement>) => {
                 pointerDown.current = true
                 onMouseDown?.(event)
+                if (anyGrid.getIsSelectingCellRange()) {
+                  startCellRangeAutoScroll(
+                    anyGrid,
+                    scrollRef,
+                    rangeInsets,
+                    () => {
+                      pointerDown.current = false
+                    }
+                  )
+                }
               }}
               onMouseUp={(event: MouseEvent<HTMLDivElement>) => {
                 pointerDown.current = false

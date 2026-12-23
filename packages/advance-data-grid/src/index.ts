@@ -116,6 +116,10 @@ export {
   type DataGridHeaderFilterProps,
 } from "@/components/data-grid/data-grid-header-filter"
 export {
+  DataGridStatusBar,
+  type DataGridStatusBarProps,
+} from "@/components/data-grid/data-grid-status-bar"
+export {
   DataGridQuickSearch,
   type DataGridQuickSearchProps,
 } from "@/components/data-grid/data-grid-quick-search"

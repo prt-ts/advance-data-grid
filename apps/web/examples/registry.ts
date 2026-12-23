@@ -101,6 +101,13 @@ export const examples: readonly Example[] = [
       "Drag a header edge to resize, double-click it to fit the content, and switch between compact, normal and comfortable density.",
   },
   {
+    slug: "cell-ranges",
+    group: "Selection and ranges",
+    title: "Cell Ranges",
+    description:
+      "Drag, Shift-click or Shift+arrows to select a Cell Range, Ctrl/Cmd to add more. The status bar sums up the selected cells; the ranges are held outside the Grid.",
+  },
+  {
     slug: "row-selection",
     group: "Selection and ranges",
     title: "Row selection",
