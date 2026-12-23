@@ -36,6 +36,10 @@ import { DataGridFind } from "@/components/data-grid/data-grid-find"
 import { emptyMessage } from "@/components/data-grid/data-grid-empty-state"
 import { FocusContext, GridFocus } from "@/components/data-grid/data-grid-focus"
 import { startCellRangeAutoScroll } from "@/components/data-grid/data-grid-cell-range"
+import {
+  getToggleCellEditor,
+  toggleCellValue,
+} from "@/components/data-grid/data-grid-cell-editors"
 import { rowSelectionColumnId } from "@/components/data-grid/data-grid-row-selection"
 import { rowDragColumnId } from "@/components/data-grid/data-grid-row-drag"
 import { DataGridSortAnnouncer } from "@/components/data-grid/data-grid-sort-announcer"
@@ -417,6 +421,10 @@ export function DataGridRoot<TData extends RowData>({
         focusedRow.toggleExpanded()
         return
       }
+      if (!event.shiftKey && toggleCellValue(position.cell)) {
+        event.preventDefault()
+        return
+      }
     }
     const historyAction = anyGrid.getEditHistoryActionForKey(event)
     if (historyAction) {
@@ -438,6 +446,7 @@ export function DataGridRoot<TData extends RowData>({
       startKey !== undefined &&
       position &&
       target === focusCellElement() &&
+      !getToggleCellEditor(position.cell) &&
       position.cell.startEditing(startKey ? { startKey } : undefined)
     ) {
       event.preventDefault()

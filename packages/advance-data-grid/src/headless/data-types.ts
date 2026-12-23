@@ -101,11 +101,75 @@ export function parseLocaleNumber(
   return Number.isFinite(number) ? number : undefined
 }
 
-function numberType(defaults: FormatOptions): DataTypeDefinition {
+const currencyMarks = new Map<string, RegExp>()
+const escapeRegExp = (text: string) =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+/** Reads an amount typed with or without the currency's symbol or code ("1.234,5 €" in de-DE). */
+export function parseLocaleCurrency(
+  text: string,
+  locale: string | undefined,
+  currency = "USD"
+): number | null | undefined {
+  const key = `${locale ?? ""}|${currency}`
+  let marks = currencyMarks.get(key)
+  if (!marks) {
+    const values = new Set([currency])
+    for (const currencyDisplay of ["symbol", "narrowSymbol", "code"] as const) {
+      for (const part of new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency,
+        currencyDisplay,
+      }).formatToParts(1)) {
+        if (part.type === "currency") values.add(part.value)
+      }
+    }
+    const sorted = [...values].sort((a, b) => b.length - a.length)
+    marks = new RegExp(sorted.map(escapeRegExp).join("|"), "gi")
+    currencyMarks.set(key, marks)
+  }
+  return parseLocaleNumber(text.replace(marks, ""), locale)
+}
+
+const percentSigns = new Map<string, string>()
+
+/** Reads a percentage: "25%" is 0.25, a bare number is taken as it is (like pasting into Excel). */
+export function parseLocalePercent(
+  text: string,
+  locale: string | undefined
+): number | null | undefined {
+  const key = locale ?? ""
+  let sign = percentSigns.get(key)
+  if (sign === undefined) {
+    sign =
+      new Intl.NumberFormat(locale, { style: "percent" })
+        .formatToParts(1)
+        .find((part) => part.type === "percentSign")?.value ?? "%"
+    percentSigns.set(key, sign)
+  }
+  const stripped = text.split(sign).join("").split("%").join("")
+  const number = parseLocaleNumber(stripped, locale)
+  if (stripped === text || number === null || number === undefined) {
+    return number
+  }
+  return Number((number / 100).toPrecision(15))
+}
+
+function numberType(
+  defaults: FormatOptions,
+  cellEditor = "number"
+): DataTypeDefinition {
   return {
     align: "end",
-    cellEditor: "number",
-    parse: (text, { locale }) => parseLocaleNumber(text, locale),
+    cellEditor,
+    parse: (text, { locale, formatOptions }) => {
+      const options = { ...defaults, ...formatOptions }
+      if (options.style === "currency") {
+        return parseLocaleCurrency(text, locale, options.currency)
+      }
+      if (options.style === "percent") return parseLocalePercent(text, locale)
+      return parseLocaleNumber(text, locale)
+    },
     filterType: "number",
     exportAs: "number",
     intlOptions: defaults,
@@ -198,11 +262,15 @@ export const builtInDataTypes: Record<BuiltInDataType, DataTypeDefinition> = {
     parse: (text) => (text === "" ? null : text),
   },
   number: numberType({}),
-  currency: numberType({ style: "currency", currency: "USD" }),
-  percent: numberType({ style: "percent", maximumFractionDigits: 2 }),
+  currency: numberType({ style: "currency", currency: "USD" }, "currency"),
+  percent: numberType(
+    { style: "percent", maximumFractionDigits: 2 },
+    "percent"
+  ),
   date: dateType({ dateStyle: "medium" }, "date"),
   datetime: dateType({ dateStyle: "medium", timeStyle: "short" }, "datetime"),
   boolean: {
+    cellEditor: "checkbox",
     filterType: "boolean",
     exportAs: "boolean",
     skeleton: "checkbox",

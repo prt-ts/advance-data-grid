@@ -70,6 +70,8 @@ export interface CellEditor<
   TValue extends CellData = CellData,
 > {
   component: ComponentType<CellEditorProps<TFeatures, TData, TValue>>
+  /** For editors that change the value in place (checkbox, switch): the cell always shows `component`, Space saves `toggle(value)`. */
+  toggle?: (value: TValue) => unknown
 }
 
 export interface ColumnDef_CellEditing<
@@ -79,7 +81,7 @@ export interface ColumnDef_CellEditing<
 > {
   /** Whether the column's cells can be edited; a function decides per cell. Off when omitted. */
   editable?: boolean | ((cell: Cell<TFeatures, TData, TValue>) => boolean)
-  /** A Cell Editor, or a built-in one by name (`"text"`, `"number"`); the data type's editor when omitted. */
+  /** A Cell Editor, or one by name (built-in or from `cellEditors`); the data type's editor when omitted. */
   cellEditor?: string | CellEditor<TFeatures, TData, TValue>
 }
 
@@ -87,7 +89,13 @@ export interface TableState_CellEditing {
   editingCell: EditingCellState | null
 }
 
-export interface TableOptions_CellEditing {
+export interface TableOptions_CellEditing<
+  TFeatures extends TableFeatures = TableFeatures,
+  TData extends RowData = RowData,
+> {
+  /** Cell Editors by name, for columns and data types to name; replaces a built-in editor of the same name. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- an editor may take any value type
+  cellEditors?: Record<string, CellEditor<TFeatures, TData, any>>
   onEditingCellChange?: OnChangeFn<EditingCellState | null>
   /** Receives each Edit Transaction; the host applies it to its rows (controlled ownership). */
   onEditTransaction?: (transaction: EditTransaction) => void
@@ -106,6 +114,8 @@ export interface Table_CellEditing<
     columnId: string,
     options?: { startKey?: string }
   ) => boolean
+  /** Saves one cell's value as an Edit Transaction (none when unchanged) without opening its editor; false when it can't be edited. */
+  saveCellValue: (rowId: string, columnId: string, value: unknown) => boolean
   /** Saves `value` into the editing cell as one Edit Transaction (none when unchanged) and closes the editor. */
   saveEdit: (value: unknown) => void
   cancelEdit: () => void
@@ -127,7 +137,6 @@ export interface Cell_CellEditing {
   startEditing: (options?: { startKey?: string }) => boolean
 }
 
-/* eslint-disable @typescript-eslint/no-unused-vars -- merged interfaces repeat TanStack's type parameters */
 declare module "@tanstack/table-core" {
   interface Plugins {
     cellEditingFeature: TableFeature
@@ -139,7 +148,7 @@ declare module "@tanstack/table-core" {
     TFeatures extends TableFeatures,
     TData extends RowData,
   > {
-    cellEditingFeature: TableOptions_CellEditing
+    cellEditingFeature: TableOptions_CellEditing<TFeatures, TData>
   }
   interface Table_FeatureMap<
     TFeatures extends TableFeatures,
@@ -164,7 +173,6 @@ declare module "@tanstack/table-core" {
     cellEditingFeature: Cell_CellEditing
   }
 }
-/* eslint-enable @typescript-eslint/no-unused-vars */
 
 type AnyCell = Cell<TableFeatures, RowData, CellData>
 type AnyColumnDef = ColumnDef_CellEditing<TableFeatures, RowData, CellData>
@@ -281,6 +289,19 @@ export const cellEditingFeature: TableFeature = {
               },
             ],
           })
+        },
+      },
+      table_saveCellValue: {
+        fn: (rowId: string, columnId: string, value: unknown) => {
+          const cell = findCell(table, rowId, columnId)
+          if (!cell?.getCanEdit()) return false
+          const oldValue = cell.getValue()
+          if (sameValue(oldValue, value)) return true
+          table.applyEditTransaction({
+            source: "edit",
+            changes: [{ rowId, columnId, oldValue, newValue: value }],
+          })
+          return true
         },
       },
       table_cancelEdit: { fn: close },

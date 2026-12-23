@@ -72,7 +72,7 @@ export function CellRangeOutline({
 }
 
 const controls =
-  'button, a, input, select, textarea, label, [contenteditable], [role="checkbox"], [role="button"]'
+  'button, a, input, select, textarea, label, [contenteditable], [role="checkbox"], [role="button"], [role="switch"], [role="slider"]'
 
 // Controls inside a cell keep their own pointer behaviour.
 export const isCellControl = (target: Element, cellElement: Element) => {

@@ -41,6 +41,7 @@ export default defineConfig({
       "@base-ui/react/popover",
       "@base-ui/react/radio",
       "@base-ui/react/radio-group",
+      "@base-ui/react/switch",
       "class-variance-authority",
       "lucide-react",
       "exceljs",

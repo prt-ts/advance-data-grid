@@ -69,6 +69,8 @@ export {
 export {
   builtInDataTypes,
   parseLocaleNumber,
+  parseLocaleCurrency,
+  parseLocalePercent,
   summarizeSparkline,
   type BuiltInDataType,
   type DataGridDataType,

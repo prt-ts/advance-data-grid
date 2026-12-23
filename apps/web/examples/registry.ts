@@ -282,6 +282,13 @@ export const examples: readonly Example[] = [
     description:
       "Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z or Ctrl+Y step through whole Edit Transactions, with buttons that call undo and redo from code and a settable history depth.",
   },
+  {
+    slug: "cell-editors",
+    group: "Editing",
+    title: "Cell Editors",
+    description:
+      "Currency, percent, checkbox, switch, rating and colour Cell Editors, and a custom editor registered by name.",
+  },
 ]
 
 export function examplesByGroup() {

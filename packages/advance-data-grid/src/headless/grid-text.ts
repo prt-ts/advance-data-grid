@@ -153,6 +153,9 @@ export const defaultDataGridText = {
   setFilterLoadFailed: "Couldn't load values",
   setFilterRetry: "Retry",
   editCell: ({ column }: { column: string }) => `Edit ${column}`,
+  ratingValue: ({ value, max }: { value: number; max: number }) =>
+    `${value} of ${max}`,
+  pickColour: "Pick a colour",
   statusBarLabel: "Selection summary",
   statusBarCount: "Count",
   statusBarSum: "Sum",
