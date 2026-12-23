@@ -1,5 +1,0 @@
----
-"@prt-ts/advance-data-grid": minor
----
-
-Server Row Grouping and Aggregations. With a `dataSource`, Row Grouping happens on the server: each `DataGridRowsRequest` now carries `grouping` (the row-group columns), `groupKeys` (the path of the Group Row whose children are asked for, empty for the top level) and `aggregations` (Aggregation name by column). Above the last grouping level the server returns Group Rows shaped like data rows (the group column holds the group value, value columns hold the Aggregations) plus optional `childCounts`. Opening a Group Row loads its children in blocks with Loading Skeleton rows meanwhile; closing and reopening it uses the cache until sort, filters, grouping or Aggregations change. A failed child block shows the error and Retry under its group. `createInMemoryDataSource` groups and aggregates (built-ins plus an `aggregations` option). New APIs `grid.getServerRows()` (display order, holes for rows not loaded) and `grid.getServerBlockRange(index)`; `getServerTotalRowCount()` is the laid-out total once every open level knows its count.

@@ -1,5 +1,0 @@
----
-"@prt-ts/advance-data-grid": minor
----
-
-Column menu: every header gets a ⋮ button (shown on hover and focus, always on touch screens) and a right-click menu with sort ascending/descending, add to sort, clear sort, pin to start/end, unpin, auto-size this or all columns, and hide. Clicking the header name still sorts. `columnMenuTrigger` (`"both"` default, `"button"`, `"contextmenu"`, `"none"`) on the Grid or a column picks where it opens from; a focused header opens it with Shift+F10, the Menu key or Alt+Down. `columnMenuItems(items, { column, table })` adds, removes or reorders items, and the `columnMenu` slot (ready-made) or `<DataGridHeader columnMenu>` (blocks) replaces the whole menu. New blocks: `DataGridColumnMenu`, `DataGridColumnMenuItems`, `DataGridColumnMenuButton`. Headless: `columnMenuFeature`, `column.getColumnMenuTrigger()`, `column.getColumnMenuItems()`, `fitColumnToContent`, `fitColumnsToContent`; features add items by defining `getColumnMenuItems`. Header cells are now labelled by their content (the ⋮ button doesn't join the column's name) and lay out with inline flex.

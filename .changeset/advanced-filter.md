@@ -1,5 +1,0 @@
----
-"@prt-ts/advance-data-grid": minor
----
-
-Add the Advanced Filter: one filter that combines conditions across many columns with nested AND and OR groups. `advancedFilter` on `DataGrid` shows an "Advanced filter" button that opens the builder (`DataGridAdvancedFilterButton`, or the `DataGridAdvancedFilter` builder on its own); add conditions and groups, pick a column, condition and value, and remove them again, all from the keyboard. The state is a plain JSON `AdvancedFilterModel` in `state.advancedFilter` / `onAdvancedFilterChange`, so it can be controlled, saved and restored. How it combines with other filters: a row shows only when it passes every column filter, Quick Search and the Advanced Filter; unfinished conditions and empty groups are ignored; "Clear filters" in the empty state clears all of them. `grid.getActiveAdvancedFilter()` gives the model without unfinished parts to send to a server with `manualFiltering`. Turn it off with `enableAdvancedFilter: false` on the grid or a column. It is part of the saved layout, listed in the side panel's filters panel, and sent to a Data Source as `advancedFilter` in `DataGridRowsRequest`.
