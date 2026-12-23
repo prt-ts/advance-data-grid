@@ -50,7 +50,9 @@ export interface TableOptions_ColumnDataType {
 }
 
 export interface Table_ColumnDataType {
+  /** The `locale` option. */
   getLocale: () => string | undefined
+  /** A data type's formatting, filter and editor. */
   getDataTypeDefinition: (name: DataGridDataType) => DataTypeDefinition
 }
 

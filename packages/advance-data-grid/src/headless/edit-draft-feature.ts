@@ -103,6 +103,7 @@ export interface Table_EditDraft {
   getDraftChanges: () => CellChange[]
   /** Saves the Draft (`onEditTransaction`, `onSaveDraft`); returns the invalid and pending cells, which stay. */
   saveDraft: () => CellValidationIssue[]
+  /** Drops every unsaved change. */
   discardDraft: () => void
   /** Draft cells that are invalid or still being checked. */
   getValidationIssues: () => CellValidationIssue[]

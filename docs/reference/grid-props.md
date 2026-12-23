@@ -23,10 +23,10 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 | `pageSizeOptions` | `number[]` | Rows-per-page choices of the page controls shown with `enablePagination` or `serverPaging`. |
 | `chart` | `DataGridChartComponent<NoInfer<TData>>` | Adds "Chart range" to the cell menu, e.g. `DataGridChart` from the `/charts` entry; the chart shows below the grid. |
 | `emptyState` | `(context: DataGridEmptyStateContext<TData>) => ReactNode` | Replaces the message shown when there are no rows or no rows match the filters. |
-| `rowHeight` | `DataGridRowHeight<TData>` |  |
-| `estimatedRowHeight` | `number` |  |
-| `estimatedDetailRowHeight` | `number` |  |
-| `headerHeight` | `number` |  |
+| `rowHeight` | `DataGridRowHeight<TData>` | Row height in pixels, a function per row, or automatic; the density's height when omitted. |
+| `estimatedRowHeight` | `number` | First guess of an automatic row height, in pixels. |
+| `estimatedDetailRowHeight` | `number` | First guess of a Detail Row's height, in pixels. |
+| `headerHeight` | `number` | Height of a header row in pixels; the density's when omitted. |
 | `animate` | `boolean` | Rows and columns glide when they move (filter, drags, expand, resize, pin; not sort); default true. Off with `prefers-reduced-motion`. |
 | `striped` | `DataGridStripes` | Tints every other column or row, in the `--data-grid-stripe` color. |
 
@@ -35,7 +35,7 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 | Prop | Type | What it does |
 | --- | --- | --- |
 | `enableAdvancedFilter` | `boolean` | Set `false` to turn the Advanced Filter off for every column. |
-| `onAdvancedFilterChange` | `OnChangeFn<AdvancedFilterModel \| null>` |  |
+| `onAdvancedFilterChange` | `OnChangeFn<AdvancedFilterModel \| null>` | Receives changes to the `advancedFilter` state. |
 
 ## Aggregation
 
@@ -43,21 +43,21 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 | --- | --- | --- |
 | `aggregationFns` | `AggregationFnRegistry` | Adds Aggregations or replaces built-in ones by name. |
 | `grandTotalRow` | `GrandTotalRowPosition \| false` | Shows a grand-total row pinned to the top or bottom. |
-| `onColumnAggregationChange` | `OnChangeFn<ColumnAggregationState>` |  |
+| `onColumnAggregationChange` | `OnChangeFn<ColumnAggregationState>` | Receives changes to the `columnAggregation` state. |
 
 ## Cell editing
 
 | Prop | Type | What it does |
 | --- | --- | --- |
 | `cellEditors` | `Record<string, CellEditor<TFeatures, TData, any>>` | Cell Editors by name, for columns and data types to name; replaces a built-in editor of the same name. |
-| `onEditingCellChange` | `OnChangeFn<EditingCellState \| null>` |  |
+| `onEditingCellChange` | `OnChangeFn<EditingCellState \| null>` | Receives changes to the `editingCell` state. |
 | `onEditTransaction` | `(transaction: EditTransaction) => void` | Receives each Edit Transaction when it is saved; with controlled ownership the host applies it to its rows. |
 
 ## Cell formula
 
 | Prop | Type | What it does |
 | --- | --- | --- |
-| `formulas` | `DataGridFormulas` |  |
+| `formulas` | `DataGridFormulas` | The formula engine, from `createGridFormulas` in the `/formulas` entry. |
 
 ## Cell menu
 
@@ -143,7 +143,7 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 | --- | --- | --- |
 | `editOwnership` | `EditOwnership` | `controlled` (default): the host applies saved Edit Transactions to `data`. `uncontrolled`: the Grid keeps them. |
 | `commitMode` | `CommitMode` | `immediate` (default) saves each Edit Transaction; `batch` collects them in the Draft until it is saved. |
-| `onEditDraftChange` | `OnChangeFn<EditDraftState>` |  |
+| `onEditDraftChange` | `OnChangeFn<EditDraftState>` | Receives changes to the `editDraft` state. |
 | `onSaveDraft` | `(changes: CellChange[]) => void` | Receives the Draft's changes each time it is saved. |
 
 ## Fill handle
@@ -151,7 +151,7 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 | Prop | Type | What it does |
 | --- | --- | --- |
 | `enableFillHandle` | `boolean` | Shows the Fill Handle on the last Cell Range. Off when omitted. |
-| `onFillPreviewChange` | `OnChangeFn<CellSelectionBounds \| null>` |  |
+| `onFillPreviewChange` | `OnChangeFn<CellSelectionBounds \| null>` | Receives changes to the `fillPreview` state. |
 
 ## Filter row
 
@@ -164,7 +164,7 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 | Prop | Type | What it does |
 | --- | --- | --- |
 | `enableFind` | `boolean` | Ctrl/Cmd+F opens find; true when omitted. |
-| `onFindChange` | `OnChangeFn<FindState>` |  |
+| `onFindChange` | `OnChangeFn<FindState>` | Receives changes to the `find` state. |
 
 ## Loading skeleton
 
@@ -183,7 +183,7 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 
 | Prop | Type | What it does |
 | --- | --- | --- |
-| `onPivotChange` | `OnChangeFn<PivotState>` |  |
+| `onPivotChange` | `OnChangeFn<PivotState>` | Receives changes to the `pivot` state. |
 | `pivotTotals` | `boolean` | Adds a total column per value column after the pivot columns (default true). |
 
 ## Row dragging
@@ -200,14 +200,14 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 | --- | --- | --- |
 | `editMode` | `EditMode` | `cell` (default) or `row`: Row Editing Mode. |
 | `validateRow` | `RowValidator<TData>` | Row Editing Mode: checked on save after every cell is valid. |
-| `onEditingRowChange` | `OnChangeFn<EditingRowState \| null>` |  |
+| `onEditingRowChange` | `OnChangeFn<EditingRowState \| null>` | Receives changes to the `editingRow` state. |
 
 ## Row selection
 
 | Prop | Type | What it does |
 | --- | --- | --- |
 | `rowSelectAllScope` | `RowSelectAllScope` | What the header checkbox selects; `"filtered"` when omitted. |
-| `onRowSelectAllChange` | `OnChangeFn<RowSelectAllState>` |  |
+| `onRowSelectAllChange` | `OnChangeFn<RowSelectAllState>` | Receives changes to the `rowSelectAll` state. |
 
 ## Saved layout
 
@@ -241,5 +241,5 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 
 | Prop | Type | What it does |
 | --- | --- | --- |
-| `onEditHistoryChange` | `OnChangeFn<EditHistoryState>` |  |
+| `onEditHistoryChange` | `OnChangeFn<EditHistoryState>` | Receives changes to the `editHistory` state. |
 | `editHistoryDepth` | `number` | How many Edit Transactions undo can go back; 0 turns undo and redo off. Default 100. |

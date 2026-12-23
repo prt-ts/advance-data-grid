@@ -50,17 +50,21 @@ export interface TableOptions_RowSelectAll {
 
 export interface Table_RowSelectAll {
   setRowSelectAll: (updater: Updater<RowSelectAllState>) => void
+  /** The `rowSelectAllScope` in use. */
   getRowSelectAllScope: () => RowSelectAllScope
   /** Selects exactly the selectable rows in the scope; with a Server Row Model, every row matching the filter, loaded or not. */
   selectAllRows: (scope?: RowSelectAllScope) => void
   /** Selects the rows the grid has loaded (all filtered rows without a Server Row Model). */
   selectLoadedRows: () => void
+  /** Unselects every row. */
   clearRowSelection: () => void
   /** Clears when every row in the scope is selected, otherwise selects them all. */
   toggleRowSelectAll: (scope?: RowSelectAllScope) => void
+  /** Whether all, some or none of the rows are selected. */
   getRowSelectAllCheckedState: (
     scope?: RowSelectAllScope
   ) => RowSelectAllCheckedState
+  /** The selection as row ids, or as "all rows except"; use it with a Data Source. */
   getRowSelectionModel: () => RowSelectionModel
 }
 

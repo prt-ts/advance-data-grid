@@ -93,6 +93,18 @@ const comment = (node) =>
     .map((doc) => ts.getTextOfJSDocComment(doc.comment) ?? "")
     .join(" ")
 
+// state setters all work the same way, so the source doesn't describe each
+function about(member) {
+  const text = comment(member)
+  if (text) return text
+  const [, on, key] = /^(on|set)([A-Z]\w*?)(?:Change)?$/.exec(member.name.getText()) ?? []
+  if (!key || !/(OnChangeFn|Updater)</.test(member.getText())) return ""
+  const state = `\`${key[0].toLowerCase()}${key.slice(1)}\``
+  return on === "on"
+    ? `Receives changes to the ${state} state.`
+    : `Sets the ${state} state.`
+}
+
 const declarations = new Map()
 for (const file of program.getSourceFiles()) {
   if (!file.fileName.startsWith(path.join(pkg, "src"))) continue
@@ -109,7 +121,7 @@ function membersTable(members, heading) {
       ? collapse(member.type.getText()).replace(/^\| /, "")
       : ""
     lines.push(
-      `| ${code(member.name.getText())} | ${code(type.replace(/\/\*\*.*?\*\/ ?/g, ""))} | ${cell(comment(member))} |`
+      `| ${code(member.name.getText())} | ${code(type.replace(/\/\*\*.*?\*\/ ?/g, ""))} | ${cell(about(member))} |`
     )
   }
   return lines.join("\n")
@@ -230,7 +242,7 @@ function exportTables() {
             ...rows.map(([text, about]) => `| ${code(text)} | ${cell(about)} |`),
           ].join("\n")
           return heading === "Types"
-            ? `<details>\n<summary>Types (${rows.length})</summary>\n\n${table}\n\n</details>`
+            ? `<details>\n<summary>Types (${rows.length})</summary>\n\n${rows.map(([text]) => code(text)).join(", ")}\n\n</details>`
             : `### ${heading}\n\n${table}`
         })
         .join("\n\n")

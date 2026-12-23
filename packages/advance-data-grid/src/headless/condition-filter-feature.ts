@@ -32,6 +32,7 @@ export interface TableOptions_ConditionFilter {
 }
 
 export interface Table_ConditionFilter {
+  /** A filter type's conditions and how they compare. */
   getFilterTypeDefinition: (name: string) => FilterTypeDefinition
 }
 

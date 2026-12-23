@@ -25,6 +25,7 @@ export interface TableOptions_RowDragging<TData extends RowData = RowData> {
 }
 
 export interface Table_RowDragging {
+  /** Whether rows can be dragged now. */
   getCanDragRows: () => boolean
   /** Moves a row into `targetRowId`'s place and reports it through `onRowMove`. */
   moveRow: (rowId: string, targetRowId: string) => void

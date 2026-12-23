@@ -67,6 +67,7 @@ export interface Table_Clipboard {
   cutCellRange: (options?: CopyOptions) => ClipboardData | undefined
   /** Forgets a pending cut, so pasting it no longer clears the source. */
   cancelCut: () => void
+  /** Whether cut cells are waiting to be pasted. */
   getHasPendingCut: () => boolean
   /** Pastes tab-separated text at the Cell Range as one Edit Transaction (source `paste`, or `cut`). */
   pasteText: (text: string) => PasteResult

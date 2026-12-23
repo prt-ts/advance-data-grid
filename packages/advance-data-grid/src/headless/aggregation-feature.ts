@@ -101,8 +101,11 @@ export interface ColumnDef_Aggregation {
 
 export interface Table_Aggregation {
   setColumnAggregation: (updater: Updater<ColumnAggregationState>) => void
+  /** The Aggregation registered under a name. */
   getAggregationFn: (name: string) => DataGridAggregationFn | undefined
+  /** An Aggregation's name as shown to users. */
   getAggregationLabel: (name: string) => string
+  /** Where the grand-total row is, or `null` without one. */
   getGrandTotalRowPosition: () => GrandTotalRowPosition | null
 }
 

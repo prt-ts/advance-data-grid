@@ -120,8 +120,11 @@ export interface Table_ServerRowModel<
   TFeatures extends TableFeatures = TableFeatures,
   TData extends RowData = RowData,
 > {
+  /** Whether rows come from a Data Source. */
   getIsServerRowModel: () => boolean
+  /** The `serverBlockSize` in use. */
   getServerBlockSize: () => number
+  /** Whether the Data Source loads one page at a time. */
   getIsServerPaging: () => boolean
   /** Page shown in page-number mode: `pagination.pageIndex`, or 0 once the sort or filters changed. */
   getServerPageIndex: () => number
@@ -135,6 +138,7 @@ export interface Table_ServerRowModel<
   getServerTotalRowCount: () => number | undefined
   /** Rows in display order (open Group Rows followed by their children); rows not loaded are holes. */
   getServerRows: () => Row<TFeatures, TData>[]
+  /** Whether the row at an index is loaded, loading or failed. */
   getServerRowState: (index: number) => DataGridServerRowState
   /** The rows `[start, end)` of the block holding the row at `index`, in display order. */
   getServerBlockRange: (index: number) => [number, number]
@@ -144,9 +148,11 @@ export interface Table_ServerRowModel<
   retryServerRows: () => void
   /** Clears the cache; the rows on screen load again. */
   refreshServerRows: () => void
+  /** Why the Data Source shows no rows, or `null` when it has rows. */
   getServerEmptyReason: () => DataGridEmptyReason | null
   /** For `useSyncExternalStore`: called when a block arrives or fails. */
   subscribeServerRows: (listener: () => void) => () => void
+  /** Goes up each time server rows change. */
   getServerRowsVersion: () => number
   /** In Pivot Mode: the result columns the Data Source last returned for the current pivot settings. */
   getServerPivotResultColumns: () => DataGridPivotResultColumn[] | undefined

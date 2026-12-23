@@ -18,6 +18,7 @@ export interface ColumnDef_FilterRow {
 }
 
 export interface Table_FilterRow {
+  /** Whether the Filter Row shows. */
   getHasFilterRow: () => boolean
 }
 

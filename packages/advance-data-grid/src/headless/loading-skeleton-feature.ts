@@ -45,7 +45,9 @@ export interface TableOptions_LoadingSkeleton {
 }
 
 export interface Table_LoadingSkeleton {
+  /** Whether the first rows are loading. */
   getIsLoading: () => boolean
+  /** How many Loading Skeleton rows show. */
   getSkeletonRowCount: () => number
   /** Why the grid shows no rows, or null when it shows rows or is loading. */
   getEmptyReason: () => DataGridEmptyReason | null

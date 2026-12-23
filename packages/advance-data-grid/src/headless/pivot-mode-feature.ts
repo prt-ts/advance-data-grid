@@ -71,9 +71,11 @@ export interface ColumnDef_PivotMode {
 
 export interface Table_PivotMode {
   setPivot: (updater: Updater<PivotState>) => void
+  /** Back to `initialState.pivot`, or to no pivot with `true`. */
   resetPivot: (defaultState?: boolean) => void
   /** True when Pivot Mode is on. */
   getIsPivotMode: () => boolean
+  /** Turns Pivot Mode on or off. */
   togglePivotMode: (value?: boolean) => void
 }
 

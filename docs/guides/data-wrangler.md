@@ -37,14 +37,13 @@ Keep `data`, `columns` and `operations` stable between renders.
 ```tsx
 import {
   applyWranglerSteps,
-  wranglerRecords,
   type WranglerStep,
 } from "@prt-ts/advance-data-grid/wrangler"
 
 const steps = JSON.parse(
   localStorage.getItem("steps") ?? "[]"
 ) as WranglerStep[]
-const clean = wranglerRecords(applyWranglerSteps(orders, steps))
+const clean = applyWranglerSteps(orders, steps)
 ```
 
 ## Get pandas code

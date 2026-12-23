@@ -62,9 +62,13 @@ export interface DataGridRootProps<TData extends RowData> extends Omit<
   "role"
 > {
   grid: DataGridInstance<TData, unknown>
+  /** Row height in pixels, a function per row, or automatic; the density's height when omitted. */
   rowHeight?: DataGridRowHeight<TData>
+  /** First guess of an automatic row height, in pixels. */
   estimatedRowHeight?: number
+  /** First guess of a Detail Row's height, in pixels. */
   estimatedDetailRowHeight?: number
+  /** Height of a header row in pixels; the density's when omitted. */
   headerHeight?: number
   /** Rendered above the scroll area, inside the grid's contexts (e.g. `<DataGridGroupPanel />`). */
   toolbar?: ReactNode

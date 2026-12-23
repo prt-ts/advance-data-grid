@@ -1,5 +1,11 @@
 # @prt-ts/advance-data-grid
 
+## 0.1.1
+
+### Patch Changes
+
+- 395c7ed: First version published to npm. It has the same features as 0.1.0, which was tagged but never published.
+
 ## 0.1.0
 
 ### Minor Changes

@@ -35,6 +35,7 @@ export interface ColumnDef_CellFormula {
 }
 
 export interface TableOptions_CellFormula {
+  /** The formula engine, from `createGridFormulas` in the `/formulas` entry. */
   formulas?: DataGridFormulas
 }
 

@@ -51,6 +51,7 @@ export interface TableOptions_GridLayout {
 }
 
 export interface Table_GridLayout {
+  /** The current layout as JSON-safe data, for `setLayout` or `initialLayout`. */
   getLayout: () => DataGridLayout
   /** Applies a saved layout through each slice's `on*Change`; unknown columns are ignored. */
   setLayout: (layout: DataGridLayout) => void

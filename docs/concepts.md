@@ -51,7 +51,7 @@ Set where a part of the state starts with `initialState`:
   columns={columns}
   initialState={{
     sorting: [{ id: "price", desc: true }],
-    columnPinning: { start: ["product"] },
+    columnPinning: { start: ["product"], end: [] },
   }}
 />
 ```

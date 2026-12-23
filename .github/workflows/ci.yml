@@ -19,6 +19,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run docs:check
       - run: npx playwright install --with-deps chromium
       - run: npx turbo build typecheck lint test --ui=stream
         env:

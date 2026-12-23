@@ -51,6 +51,7 @@ export type DataGridSetFilterValuesState = "loaded" | "loading" | "failed"
 export interface Table_SetFilter {
   /** For `useSyncExternalStore`: called when Data Source values arrive or fail. */
   subscribeSetFilterValues: (listener: () => void) => () => void
+  /** Goes up each time Set Filter values change. */
   getSetFilterValuesVersion: () => number
   /** Drops the Data Source values; they load again when a Set Filter needs them. */
   refreshSetFilterValues: () => void

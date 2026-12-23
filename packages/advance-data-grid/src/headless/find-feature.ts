@@ -47,11 +47,15 @@ export interface Table_Find<
   TData extends RowData,
 > {
   setFind: (updater: Updater<FindState>) => void
+  /** Whether find can open. */
   getCanFind: () => boolean
+  /** Whether the find bar is open. */
   getIsFindOpen: () => boolean
+  /** Opens the find bar. */
   openFind: () => void
   /** Closes find; its query is kept for the next time it opens. */
   closeFind: () => void
+  /** Sets the text to find. */
   setFindQuery: (query: string) => void
   /** Cells showing the query while find is open, in display order (row by row). */
   getFindMatches: () => FindMatch<TFeatures, TData>[]

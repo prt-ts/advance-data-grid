@@ -61,6 +61,7 @@ export interface Table_RowEditing {
   saveRowEdit: () => boolean
   /** Closes the row's editors and restores the row. */
   cancelRowEdit: () => void
+  /** Id of the row being edited in row edit mode. */
   getEditingRowId: () => string | undefined
   /** The row validator's error for the editing row. */
   getRowEditError: () => string | undefined

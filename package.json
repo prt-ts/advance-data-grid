@@ -10,6 +10,8 @@
     "typecheck": "turbo typecheck",
     "test": "turbo test",
     "benchmark": "turbo benchmark",
+    "docs": "node scripts/docs.mjs",
+    "docs:check": "node scripts/docs.mjs --check",
     "changeset": "changeset",
     "release": "./release.sh",
     "version-packages": "changeset version && npm install --package-lock-only"

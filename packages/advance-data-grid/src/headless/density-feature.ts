@@ -25,7 +25,9 @@ export interface TableOptions_Density {
 }
 
 export interface Table_Density {
+  /** The `density` in use. */
   getDensity: () => DataGridDensity
+  /** Row height, header height and cell padding of the density. */
   getDensityMetrics: () => DensityMetrics
 }
 

@@ -13,6 +13,7 @@ export interface TableOptions_GridText {
 }
 
 export interface Table_GridText {
+  /** The Grid's words, with the `text` option applied. */
   getText: () => DataGridText
 }
 

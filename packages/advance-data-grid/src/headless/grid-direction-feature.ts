@@ -13,6 +13,7 @@ export interface TableOptions_GridDirection {
 }
 
 export interface Table_GridDirection {
+  /** The `direction` in use. */
   getDirection: () => DataGridDirection
 }
 

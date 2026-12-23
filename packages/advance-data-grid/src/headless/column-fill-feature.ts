@@ -24,7 +24,9 @@ export interface TableOptions_ColumnFill {
 export interface Table_ColumnFill {
   /** Tells the Grid how wide its visible area is; the virtualizer calls it. */
   setAvailableWidth: (width: number) => void
+  /** Width in pixels the columns can fill. */
   getAvailableWidth: () => number
+  /** Calls `listener` when the available width changes; returns a function that stops it. */
   subscribeAvailableWidth: (listener: () => void) => () => void
   /** Keeps the current widths of the columns before this one while it is resized, so its edge stays under the pointer. */
   holdColumnsBefore: (columnId: string) => void

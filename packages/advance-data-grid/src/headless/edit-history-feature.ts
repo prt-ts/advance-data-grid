@@ -43,12 +43,15 @@ export interface TableOptions_EditHistory {
 
 export interface Table_EditHistory {
   setEditHistory: (updater: Updater<EditHistoryState>) => void
+  /** Whether there is an edit to undo. */
   getCanUndo: () => boolean
+  /** Whether there is an edit to redo. */
   getCanRedo: () => boolean
   /** Reverts the last Edit Transaction with a new one of source `undo`; returns it. */
   undo: () => EditTransaction | undefined
   /** Re-applies the last undone Edit Transaction with a new one of source `redo`; returns it. */
   redo: () => EditTransaction | undefined
+  /** Forgets every undo and redo step. */
   clearEditHistory: () => void
   /** Ctrl/Cmd+Z undoes; Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo. */
   getEditHistoryActionForKey: (

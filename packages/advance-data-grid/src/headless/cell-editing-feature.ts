@@ -129,6 +129,7 @@ export interface Table_CellEditing<
   saveCellValue: (rowId: string, columnId: string, value: unknown) => boolean
   /** Saves `value` into the editing cell as one Edit Transaction (none when unchanged) and closes the editor. */
   saveEdit: (value: unknown) => void
+  /** Closes the editor and drops its value. */
   cancelEdit: () => void
   /** Applies changes as one undo step and returns them as stored; paste and fill go through here too. */
   applyEditTransaction: (transaction: EditTransaction) => EditTransaction
