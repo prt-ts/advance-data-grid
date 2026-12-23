@@ -4,7 +4,9 @@ import type { RowData } from "@tanstack/react-table"
 import { useState, type ComponentProps } from "react"
 
 import type { GridColumn } from "@/headless/features"
+import type { DataGridText } from "@/headless/grid-text"
 import {
+  getConditionLabel,
   getOperandCount,
   isConditionComplete,
   isConditionFilterModel,
@@ -61,6 +63,7 @@ export function DataGridConditionFilter<TData extends RowData = RowData>({
 }: DataGridConditionFilterProps<TData>) {
   const filterType = column.getFilterTypeDefinition()
   const filterValue = column.getFilterValue()
+  const text = column.table.getText()
   const [draft, setDraft] = useState(() =>
     initialDraft(filterValue, filterType)
   )
@@ -98,14 +101,15 @@ export function DataGridConditionFilter<TData extends RowData = RowData>({
         <ConditionRow
           filterType={filterType}
           condition={first}
-          prefix=""
+          text={text}
+          second={false}
           onChange={(condition) => updateCondition(0, condition)}
         />
       ) : null}
       {firstComplete ? (
         <>
           <RadioGroup
-            aria-label="Join conditions"
+            aria-label={text.conditionFilterJoin}
             value={draft.join}
             onValueChange={(join) =>
               update({ ...draft, join: join as FilterJoin })
@@ -114,11 +118,11 @@ export function DataGridConditionFilter<TData extends RowData = RowData>({
           >
             <Label className="font-normal">
               <RadioGroupItem value="and" />
-              AND
+              {text.conditionFilterAnd}
             </Label>
             <Label className="font-normal">
               <RadioGroupItem value="or" />
-              OR
+              {text.conditionFilterOr}
             </Label>
           </RadioGroup>
           <ConditionRow
@@ -128,7 +132,8 @@ export function DataGridConditionFilter<TData extends RowData = RowData>({
                 condition: Object.keys(filterType.conditions)[0] ?? "",
               }
             }
-            prefix="Second "
+            text={text}
+            second
             onChange={(condition) => updateCondition(1, condition)}
           />
         </>
@@ -140,7 +145,7 @@ export function DataGridConditionFilter<TData extends RowData = RowData>({
         onClick={clear}
         disabled={!column.getIsFiltered()}
       >
-        Clear
+        {text.conditionFilterClear}
       </Button>
     </div>
   )
@@ -149,16 +154,23 @@ export function DataGridConditionFilter<TData extends RowData = RowData>({
 function ConditionRow({
   filterType,
   condition,
-  prefix,
+  text,
+  second,
   onChange,
 }: {
   filterType: FilterTypeDefinition
   condition: FilterCondition
-  prefix: string
+  text: DataGridText
+  second: boolean
   onChange: (condition: FilterCondition) => void
 }) {
   const count = getOperandCount(filterType, condition.condition)
-  const labels = count === 2 ? ["from", "to"] : ["value"]
+  const name = (label: string) =>
+    second ? text.conditionFilterSecond({ label }) : label
+  const labels =
+    count === 2
+      ? [text.conditionFilterFrom, text.conditionFilterTo]
+      : [text.conditionFilterValue]
   const values = condition.values ?? []
 
   function setValue(index: number, input: string) {
@@ -170,7 +182,7 @@ function ConditionRow({
   return (
     <div className="flex flex-col gap-2">
       <NativeSelect
-        aria-label={capitalize(`${prefix}condition`)}
+        aria-label={name(text.conditionFilterCondition)}
         size="sm"
         className="w-full"
         value={condition.condition}
@@ -180,7 +192,7 @@ function ConditionRow({
       >
         {Object.entries(filterType.conditions).map(([name, definition]) => (
           <NativeSelectOption key={name} value={name}>
-            {definition.label}
+            {getConditionLabel(definition, text)}
           </NativeSelectOption>
         ))}
       </NativeSelect>
@@ -189,7 +201,7 @@ function ConditionRow({
           {labels.slice(0, count).map((label, index) => (
             <Input
               key={label}
-              aria-label={capitalize(`${prefix}${label}`)}
+              aria-label={name(label)}
               type={filterType.inputType}
               className="h-7"
               value={values[index] == null ? "" : String(values[index])}
@@ -209,5 +221,3 @@ function toOperand(
   if (input === "") return null
   return filterType.inputType === "number" ? Number(input) : input
 }
-
-const capitalize = (text: string) => text[0]!.toUpperCase() + text.slice(1)

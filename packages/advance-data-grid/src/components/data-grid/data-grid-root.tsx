@@ -389,12 +389,15 @@ export function DataGridRoot<TData extends RowData>({
   const handleClipboard = (event: ClipboardEvent) => {
     const root = scrollRef.current
     const active = document.activeElement
-    if (!root || !event.clipboardData || !(active instanceof HTMLElement)) return
+    if (!root || !event.clipboardData || !(active instanceof HTMLElement))
+      return
     if (!root.contains(active) || inDetailRow(root, active)) return
     if (active !== root && !isCellKeyTarget(active)) return
     if (event.type === "paste") {
       event.preventDefault()
-      const result = anyGrid.pasteText(event.clipboardData.getData("text/plain"))
+      const result = anyGrid.pasteText(
+        event.clipboardData.getData("text/plain")
+      )
       const focused = anyGrid.getFocusPosition() as AnyPosition | undefined
       if (result.transaction && focused) scrollIntoView(focused)
       return

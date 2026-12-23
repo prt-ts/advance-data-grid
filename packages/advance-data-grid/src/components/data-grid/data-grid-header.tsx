@@ -289,7 +289,11 @@ function ColumnGroupHeaderCell<TData extends RowData>({
               tabIndex={-1}
               data-slot="data-grid-column-group-toggle"
               aria-expanded={!collapsed}
-              aria-label={`${collapsed ? "Expand" : "Collapse"} ${columnLabel(column as unknown as GridColumn<RowData>)}`}
+              aria-label={column.table
+                .getText()
+                [collapsed ? "expandColumnGroup" : "collapseColumnGroup"]({
+                  column: columnLabel(column as unknown as GridColumn<RowData>),
+                })}
               className="flex size-6 flex-none cursor-pointer items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
               onClick={column.getToggleGroupCollapsedHandler()}
             >
