@@ -385,6 +385,16 @@ export {
   type Table_EditDraft,
 } from "@/headless/edit-draft-feature"
 export {
+  clipboardFeature,
+  parseClipboardText,
+  type ClipboardData,
+  type CopyOptions,
+  type PasteRejection,
+  type PasteResult,
+  type TableOptions_Clipboard,
+  type Table_Clipboard,
+} from "@/headless/clipboard-feature"
+export {
   aggregationFeature,
   builtInAggregationFns,
   createAggregatedGroupedRowModel,

@@ -86,8 +86,14 @@ export function parseLocaleNumber(
   text: string,
   locale: string | undefined
 ): number | null | undefined {
-  const trimmed = text.trim()
+  let trimmed = text.trim()
   if (trimmed === "") return null
+  // Pasted spreadsheet text: "(1.5)" is negative, "25%" is 0.25, currency signs drop.
+  const negative = /^\(.*\)$/.test(trimmed)
+  if (negative) trimmed = trimmed.slice(1, -1)
+  const percent = /%$/.test(trimmed)
+  if (percent) trimmed = trimmed.slice(0, -1)
+  trimmed = trimmed.replace(/\p{Sc}/gu, "").trim()
   const key = locale ?? ""
   let marks = separators.get(key)
   if (!marks) {
@@ -104,8 +110,21 @@ export function parseLocaleNumber(
   if (!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(normalized)) {
     return undefined
   }
-  const number = Number(normalized)
-  return Number.isFinite(number) ? number : undefined
+  const number = Number(normalized) * (negative ? -1 : 1)
+  if (!Number.isFinite(number)) return undefined
+  return percent ? number / 100 : number
+}
+
+function parseBoolean(text: string, words: DataGridText) {
+  const value = text.trim().toLowerCase()
+  if (value === "") return null
+  if (["true", "yes", "1", words.booleanTrue.toLowerCase()].includes(value)) {
+    return true
+  }
+  if (["false", "no", "0", words.booleanFalse.toLowerCase()].includes(value)) {
+    return false
+  }
+  return undefined
 }
 
 const currencyMarks = new Map<string, RegExp>()
@@ -304,11 +323,13 @@ export const builtInDataTypes: Record<BuiltInDataType, DataTypeDefinition> = {
     filterType: "boolean",
     exportAs: "boolean",
     skeleton: "checkbox",
+    parse: (value, { text }) => parseBoolean(value, text),
     format: (value, { text }) =>
       isBlank(value) ? "" : value ? text.booleanTrue : text.booleanFalse,
   },
   select: {
     format: asText,
+    parse: (text) => (text === "" ? null : text),
     skeleton: "badge",
     filter: "set",
     cellEditor: "select",

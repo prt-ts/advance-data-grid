@@ -2,6 +2,7 @@
 
 import type { RowData } from "@tanstack/react-table"
 import {
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -372,6 +373,43 @@ export function DataGridRoot<TData extends RowData>({
     })
   })
 
+  // Ctrl/Cmd+C, X and V fire at the page, not the focused cell: listen there while the Grid has focus.
+  const handleClipboard = (event: ClipboardEvent) => {
+    const root = scrollRef.current
+    const active = document.activeElement
+    if (!root || !event.clipboardData || !(active instanceof HTMLElement)) return
+    if (!root.contains(active) || inDetailRow(root, active)) return
+    if (active !== root && !isCellKeyTarget(active)) return
+    if (event.type === "paste") {
+      event.preventDefault()
+      const result = anyGrid.pasteText(event.clipboardData.getData("text/plain"))
+      const focused = anyGrid.getFocusPosition() as AnyPosition | undefined
+      if (result.transaction && focused) scrollIntoView(focused)
+      return
+    }
+    const data =
+      event.type === "cut" ? anyGrid.cutCellRange() : anyGrid.copyCellRange()
+    if (!data) return
+    event.preventDefault()
+    event.clipboardData.setData("text/plain", data.text)
+    event.clipboardData.setData("text/html", data.html)
+  }
+  const clipboardRef = useRef(handleClipboard)
+  useLayoutEffect(() => {
+    clipboardRef.current = handleClipboard
+  })
+  useEffect(() => {
+    const listener = (event: ClipboardEvent) => clipboardRef.current(event)
+    for (const type of ["copy", "cut", "paste"] as const) {
+      document.addEventListener(type, listener)
+    }
+    return () => {
+      for (const type of ["copy", "cut", "paste"] as const) {
+        document.removeEventListener(type, listener)
+      }
+    }
+  }, [])
+
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(event)
     if (event.defaultPrevented) return
@@ -426,6 +464,10 @@ export function DataGridRoot<TData extends RowData>({
         event.preventDefault()
         return
       }
+    }
+    if (event.key === "Escape" && anyGrid.getHasPendingCut()) {
+      anyGrid.cancelCut()
+      return
     }
     const historyAction = anyGrid.getEditHistoryActionForKey(event)
     if (historyAction) {

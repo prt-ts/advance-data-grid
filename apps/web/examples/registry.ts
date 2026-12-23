@@ -380,6 +380,13 @@ export const examples: readonly Example[] = [
     description:
       "Drag the square on a Cell Range's corner to copy values or continue number and date series; locked cells are skipped and each fill undoes in one step.",
   },
+  {
+    slug: "clipboard",
+    group: "Editing",
+    title: "Copy, cut and paste",
+    description:
+      "Copy Cell Ranges as tab-separated text and HTML, paste from Excel or Google Sheets with type conversion, fill a selection from one value, and cut that clears the source on paste.",
+  },
 ]
 
 export function examplesByGroup() {
