@@ -56,7 +56,9 @@ export interface DataGridVirtualizer<TData extends RowData> {
   loading: boolean
   virtualRows: VirtualItem[]
   virtualColumns: VirtualItem[]
+  /** Column header rows plus the Filter Row when it is on. */
   headerRowCount: number
+  columnHeaderRowCount: number
   headerHeight: number
   measureRows: boolean
   estimatedRowHeight: number
@@ -120,7 +122,8 @@ export function useDataGridVirtualizer<TData extends RowData>(
   const endColumnCount = endColumns.length
   const startWidth = grid.getStartTotalSize()
   const endWidth = grid.getEndTotalSize()
-  const headerRowCount = grid.getHeaderGroups().length
+  const columnHeaderRowCount = grid.getHeaderGroups().length
+  const headerRowCount = columnHeaderRowCount + (grid.getHasFilterRow() ? 1 : 0)
   const headerBlockHeight = headerHeight * headerRowCount
   const measureRows = rowHeight === "auto"
   const fixedRowHeight =
@@ -247,6 +250,7 @@ export function useDataGridVirtualizer<TData extends RowData>(
     virtualRows,
     virtualColumns: columnVirtualizer.getVirtualItems(),
     headerRowCount,
+    columnHeaderRowCount,
     headerHeight,
     measureRows,
     estimatedRowHeight: fixedRowHeight,

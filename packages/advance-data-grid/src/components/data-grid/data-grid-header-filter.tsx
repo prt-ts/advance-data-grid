@@ -65,9 +65,11 @@ export function DataGridHeaderFilter<TData extends RowData = RowData>({
         align="start"
         className="w-64 p-3"
         finalFocus={(closeType) =>
-          (closeType === "keyboard" &&
-            trigger.current?.closest<HTMLElement>('[role="columnheader"]')) ||
-          true
+          closeType === "keyboard"
+            ? (trigger.current?.closest<HTMLElement>('[role="columnheader"]') ??
+              true)
+            : // a click elsewhere (e.g. another column's filter) keeps its focus
+              closeType === ""
         }
         onPointerDown={(event) => event.stopPropagation()}
       >

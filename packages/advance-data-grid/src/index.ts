@@ -120,6 +120,12 @@ export {
   type DataGridStatusBarProps,
 } from "@/components/data-grid/data-grid-status-bar"
 export {
+  DataGridFilterRow,
+  DataGridFilterRowCell,
+  type DataGridFilterRowCellProps,
+  type DataGridFilterRowProps,
+} from "@/components/data-grid/data-grid-filter-row"
+export {
   DataGridQuickSearch,
   type DataGridQuickSearchProps,
 } from "@/components/data-grid/data-grid-quick-search"

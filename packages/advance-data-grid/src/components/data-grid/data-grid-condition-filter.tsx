@@ -39,6 +39,20 @@ function initialDraft(
   }
 }
 
+// The model as applied: only complete conditions, the second only after a complete first.
+function applied(
+  model: ConditionFilterModel | undefined,
+  filterType: FilterTypeDefinition
+): ConditionFilterModel | undefined {
+  const [a, b] = model?.conditions ?? []
+  if (!model || !a || !isConditionComplete(filterType, a)) return undefined
+  const conditions = b && isConditionComplete(filterType, b) ? [a, b] : [a]
+  return { ...model, conditions }
+}
+
+const sameFilter = (a: unknown, b: unknown) =>
+  a === b || JSON.stringify(a) === JSON.stringify(b)
+
 /** The Condition Filter form for one column; changes apply as the user types. */
 export function DataGridConditionFilter<TData extends RowData = RowData>({
   column,
@@ -46,22 +60,21 @@ export function DataGridConditionFilter<TData extends RowData = RowData>({
   ...props
 }: DataGridConditionFilterProps<TData>) {
   const filterType = column.getFilterTypeDefinition()
+  const filterValue = column.getFilterValue()
   const [draft, setDraft] = useState(() =>
-    initialDraft(column.getFilterValue(), filterType)
+    initialDraft(filterValue, filterType)
   )
+  // follow filters set elsewhere (the Filter Row, the consumer)
+  const outside = isConditionFilterModel(filterValue) ? filterValue : undefined
+  if (!sameFilter(applied(draft, filterType), applied(outside, filterType))) {
+    setDraft(initialDraft(filterValue, filterType))
+  }
   const [first, second] = draft.conditions
   const firstComplete = !!first && isConditionComplete(filterType, first)
 
   function update(next: ConditionFilterModel) {
     setDraft(next)
-    const [a, b] = next.conditions
-    const applied =
-      a && isConditionComplete(filterType, a)
-        ? [a, ...(b && isConditionComplete(filterType, b) ? [b] : [])]
-        : []
-    column.setFilterValue(
-      applied.length ? { ...next, conditions: applied } : undefined
-    )
+    column.setFilterValue(applied(next, filterType))
   }
 
   function updateCondition(index: number, condition: FilterCondition) {

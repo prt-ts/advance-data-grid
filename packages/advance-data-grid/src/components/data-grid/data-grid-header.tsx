@@ -40,6 +40,7 @@ import {
   type ColumnDragData,
 } from "@/components/data-grid/data-grid-dnd"
 import { DataGridHeaderFilter } from "@/components/data-grid/data-grid-header-filter"
+import { DataGridFilterRow } from "@/components/data-grid/data-grid-filter-row"
 import {
   getHeaderLevel,
   type HeaderLevelItem,
@@ -57,6 +58,8 @@ export interface DataGridHeaderProps<
   children?: (header: GridHeader<TData>) => ReactNode
   /** The column menu; default `<DataGridColumnMenu />`, `null` for none. */
   columnMenu?: ReactNode
+  /** Drawn under the column headers when the grid's `enableFilterRow` is on; default `<DataGridFilterRow />`. */
+  filterRow?: ReactNode
 }
 
 const renderHeaderCell = (header: GridHeader<RowData>) => (
@@ -66,6 +69,7 @@ const renderHeaderCell = (header: GridHeader<RowData>) => (
 export function DataGridHeader<TData extends RowData = RowData>({
   children,
   columnMenu = <DataGridColumnMenu />,
+  filterRow = <DataGridFilterRow />,
   className,
   style,
   ...props
@@ -126,7 +130,7 @@ export function DataGridHeader<TData extends RowData = RowData>({
         items={sortableIds}
         strategy={horizontalListSortingStrategy}
       >
-        {Array.from({ length: layout.headerRowCount - 1 }, (_, level) => {
+        {Array.from({ length: layout.columnHeaderRowCount - 1 }, (_, level) => {
           const items = getHeaderLevel(grid, layout, columnWindow, level)
           return (
             <div
@@ -156,7 +160,7 @@ export function DataGridHeader<TData extends RowData = RowData>({
         })}
         <div
           role="row"
-          aria-rowindex={layout.headerRowCount}
+          aria-rowindex={layout.columnHeaderRowCount}
           className="border-b border-border"
           style={rowStyle}
         >
@@ -167,6 +171,7 @@ export function DataGridHeader<TData extends RowData = RowData>({
           })}
         </div>
       </SortableContext>
+      {grid.getHasFilterRow() ? filterRow : null}
       {columnMenu}
     </div>
   )
@@ -317,7 +322,7 @@ function LeafHeaderCell<TData extends RowData>({
   const grid = useGridContext("DataGridHeaderCell")
   const layout = useLayoutContext("DataGridHeaderCell")
   const { column } = header
-  const rowSpan = layout.headerRowCount - column.depth
+  const rowSpan = layout.columnHeaderRowCount - column.depth
   const align = column.getDataTypeDefinition().align
   const sorted = column.getIsSorted()
   const sortCount = grid.atoms.sorting.get().length

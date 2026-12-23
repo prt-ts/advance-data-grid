@@ -221,6 +221,13 @@ export {
   type FilterTypeRegistry,
 } from "@/headless/filter-types"
 export {
+  filterRowFeature,
+  type ColumnDef_FilterRow,
+  type Column_FilterRow,
+  type TableOptions_FilterRow,
+  type Table_FilterRow,
+} from "@/headless/filter-row-feature"
+export {
   quickSearchFeature,
   quickSearchFilterFn,
 } from "@/headless/quick-search-feature"

@@ -185,6 +185,13 @@ export const examples: readonly Example[] = [
       "Tick the values to keep. Each list shows its values with row counts after the other filters, with search, select-all for the matches and a (Blanks) entry. Long lists draw only what is in view.",
   },
   {
+    slug: "filter-row",
+    group: "Sorting and filtering",
+    title: "Filter Row",
+    description:
+      "Type under a header to filter 100,000 orders. Each input suits its column's data type, follows the column's filter menu, and stays lined up with pinned and scrolled columns.",
+  },
+  {
     slug: "keyboard-navigation",
     group: "Basics",
     title: "Keyboard navigation",
