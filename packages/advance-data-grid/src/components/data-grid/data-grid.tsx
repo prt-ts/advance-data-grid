@@ -23,6 +23,7 @@ import { DataGridHeader } from "@/components/data-grid/data-grid-header"
 import { DataGridQuickSearch } from "@/components/data-grid/data-grid-quick-search"
 import { DataGridStatusBar } from "@/components/data-grid/data-grid-status-bar"
 import { DataGridDraftActions } from "@/components/data-grid/data-grid-draft-actions"
+import { DataGridRowEditActions } from "@/components/data-grid/data-grid-row-edit-actions"
 import {
   createRowDragColumn,
   rowDragColumnId,
@@ -123,13 +124,16 @@ export function DataGrid<TData extends RowData>({
     </DataGridRoot>
   )
   const draftActions = options.commitMode === "batch"
-  if (!csvExport && !excelExport && !quickSearch && !statusBar && !draftActions)
+  const rowEditActions = options.editMode === "row"
+  const toolbar = draftActions || rowEditActions
+  if (!csvExport && !excelExport && !quickSearch && !statusBar && !toolbar)
     return root
   return (
     <>
-      {csvExport || excelExport || quickSearch || draftActions ? (
+      {csvExport || excelExport || quickSearch || toolbar ? (
         <div className="mb-2 flex flex-wrap items-center gap-2">
           {quickSearch ? <DataGridQuickSearch grid={grid} /> : null}
+          {rowEditActions ? <DataGridRowEditActions grid={grid} /> : null}
           {draftActions ? <DataGridDraftActions grid={grid} /> : null}
           {csvExport || excelExport ? (
             <DataGridExportMenu

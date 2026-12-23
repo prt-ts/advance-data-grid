@@ -63,11 +63,14 @@ export function DataGridCell<TData extends RowData = RowData>({
   const grid = useGridContext("DataGridCell")
   const columnIndex = useColumnIndex("DataGridCell")
   const { focus, isTabStop } = useIsTabStop(cell.id)
-  const editingCell = grid.atoms.editingCell
+  const { editingCell, editingRow } = grid.atoms
   const editing = useSyncExternalStore(
     (listener) => {
-      const subscription = editingCell.subscribe(() => listener())
-      return () => subscription.unsubscribe()
+      const subscriptions = [
+        editingCell.subscribe(() => listener()),
+        editingRow.subscribe(() => listener()),
+      ]
+      return () => subscriptions.forEach((s) => s.unsubscribe())
     },
     () => cell.getIsEditing(),
     () => cell.getIsEditing()

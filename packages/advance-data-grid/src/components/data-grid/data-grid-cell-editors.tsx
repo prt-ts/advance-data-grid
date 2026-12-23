@@ -61,7 +61,8 @@ function createInputEditor({
     return (
       <input
         ref={(input) => {
-          if (!input || input === document.activeElement) return
+          if (!input || !props.active || input === document.activeElement)
+            return
           input.focus({ preventScroll: true })
           input.setSelectionRange(input.value.length, input.value.length)
         }}

@@ -165,6 +165,12 @@ interface DraftTable extends Table_EditDraft {
 const draftOf = (table: DraftTable) =>
   table.atoms.editDraft?.get() ?? emptyEditDraft
 
+// row editing keeps the editing row's changes in the Draft until the row is saved
+const inEditingRow = (table: unknown, change: CellChange) =>
+  (
+    table as { atoms: { editingRow?: { get: () => { rowId: string } | null } } }
+  ).atoms.editingRow?.get()?.rowId === change.rowId
+
 const sameValue = (a: unknown, b: unknown) =>
   Object.is(a, b) ||
   (a instanceof Date && b instanceof Date && a.getTime() === b.getTime())
@@ -467,6 +473,7 @@ export function commitEditTransaction(
   })
   const stays = (change: CellChange) =>
     batch ||
+    inEditingRow(table, change) ||
     results.some((r) => r.change === change && r.check.kind !== "valid")
   const [toDraft, toSave] = splitTransactions([transaction], stays)
 
@@ -531,7 +538,7 @@ export function commitEditTransaction(
       const error = result || undefined
       const current = draftOf(table)
       const entry = current.cells[change.rowId]?.[change.columnId]
-      if (!error && !batch && entry) {
+      if (!error && !batch && entry && !inEditingRow(table, change)) {
         table.setEditDraft((prev) =>
           filterDraft(prev, (c) => cellKey(c) !== cellKey(change))
         )
@@ -546,4 +553,96 @@ export function commitEditTransaction(
     }
     check.result.then(finish, (error: unknown) => finish(errorText(error)))
   }
+}
+
+/** The editing row's part of the Draft when its row edit started. */
+export interface RowDraftSnapshot {
+  cells: Record<string, CellChange>
+  errors: Record<string, string>
+  transactionCount: number
+}
+
+export function snapshotRowDraft(
+  anyTable: unknown,
+  rowId: string
+): RowDraftSnapshot {
+  const draft = draftOf(anyTable as DraftTable)
+  return {
+    cells: draft.cells[rowId] ?? {},
+    errors: draft.errors?.[rowId] ?? {},
+    transactionCount: draft.transactions.length,
+  }
+}
+
+function withRow<T>(
+  values: CellValues<T> | undefined,
+  rowId: string,
+  row: Record<string, T> | undefined
+): CellValues<T> {
+  const next = { ...values }
+  if (row && Object.keys(row).length) next[rowId] = row
+  else delete next[rowId]
+  return next
+}
+
+/**
+ * Ends a row edit in the Draft. Saving sends the row's changes as one Edit Transaction (batch: one Draft transaction);
+ * cancelling puts the row's Draft back as it was.
+ */
+export function endRowDraft(
+  anyTable: unknown,
+  rowId: string,
+  start: RowDraftSnapshot,
+  save: boolean
+) {
+  const table = anyTable as DraftTable
+  const draft = draftOf(table)
+  const inRow = (change: CellChange) => change.rowId === rowId
+  for (const change of Object.values(draft.cells[rowId] ?? {})) {
+    abortCheck(table, change)
+  }
+  const [, laterOther] = splitTransactions(
+    draft.transactions.slice(start.transactionCount),
+    inRow
+  )
+  const earlier = draft.transactions.slice(0, start.transactionCount)
+  if (!save) {
+    table.setEditDraft((prev) => ({
+      ...prev,
+      cells: withRow(prev.cells, rowId, start.cells),
+      errors: withRow(prev.errors, rowId, start.errors),
+      pending: withRow(prev.pending, rowId, undefined),
+      transactions: [...earlier, ...laterOther],
+    }))
+    return
+  }
+  const now = draft.cells[rowId] ?? {}
+  if (table.options.commitMode === "batch") {
+    const columnIds = new Set([
+      ...Object.keys(start.cells),
+      ...Object.keys(now),
+    ])
+    const changes = [...columnIds].flatMap((columnId) => {
+      const before = start.cells[columnId]
+      const after = now[columnId]
+      const saved = (after ?? before)!.oldValue
+      const oldValue = before ? before.newValue : saved
+      const newValue = after ? after.newValue : saved
+      return sameValue(oldValue, newValue)
+        ? []
+        : [{ rowId, columnId, oldValue, newValue }]
+    })
+    table.setEditDraft((prev) => ({
+      ...prev,
+      transactions: [
+        ...earlier,
+        ...laterOther,
+        ...(changes.length ? [{ source: "edit" as const, changes }] : []),
+      ],
+    }))
+    return
+  }
+  table.setEditDraft((prev) => filterDraft(prev, (change) => !inRow(change)))
+  const changes = Object.values(now)
+  if (changes.length) saveNow(table, { source: "edit", changes })
 }

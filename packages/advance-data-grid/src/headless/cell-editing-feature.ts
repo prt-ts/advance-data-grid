@@ -59,6 +59,8 @@ export interface CellEditorProps<
   startKey?: string
   /** Accessible name for the editor's input. */
   label: string
+  /** Whether the editor should take focus; in Row Editing Mode only the active cell's editor does. */
+  active: boolean
   /** Reports the edited value; Enter and Tab save it, Escape drops it. */
   onValueChange: (value: unknown) => void
   save: (options?: CellEditorSaveOptions) => void
@@ -171,8 +173,12 @@ type AnyCell = Cell<TableFeatures, RowData, CellData>
 type AnyColumnDef = ColumnDef_CellEditing<TableFeatures, RowData, CellData>
 
 interface EditingTable extends Table_CellEditing<TableFeatures, RowData> {
-  options: TableOptions_CellEditing
-  atoms: { editingCell?: { get: () => EditingCellState | null } }
+  options: TableOptions_CellEditing & { editMode?: "cell" | "row" }
+  atoms: {
+    editingCell?: { get: () => EditingCellState | null }
+    editingRow?: { get: () => { rowId: string } | null }
+  }
+  startRowEditing: (rowId: string, columnId?: string) => boolean
   getRow: (
     rowId: string,
     searchAll?: boolean
@@ -257,6 +263,12 @@ export const cellEditingFeature: TableFeature = {
         ) => {
           const cell = findCell(table, rowId, columnId)
           if (!cell?.getCanEdit()) return false
+          if (
+            table.options.editMode === "row" &&
+            !table.startRowEditing(rowId, columnId)
+          ) {
+            return false
+          }
           if (table.getFocusedCell()?.id !== cell.id) {
             table.setFocusedCell(rowId, columnId)
           }
@@ -309,7 +321,11 @@ export const cellEditingFeature: TableFeature = {
       cell_getCanEdit: { fn: (cell) => canEdit(cell as unknown as AnyCell) },
       cell_getIsEditing: {
         fn: (cell) => {
-          const state = editingState(cell.table as unknown as EditingTable)
+          const table = cell.table as unknown as EditingTable
+          const state = editingState(table)
+          if (table.atoms.editingRow?.get()?.rowId === cell.row.id) {
+            return canEdit(cell as unknown as AnyCell)
+          }
           return (
             state?.rowId === cell.row.id && state?.columnId === cell.column.id
           )
