@@ -368,7 +368,15 @@ test("the filters panel lists the active filters with their filter UI and clears
   await page.getByRole("searchbox", { name: "Search" }).fill("blue")
   const search = panel.getByRole("group", { name: "Quick Search" })
   await expect.poll(() => search.query()?.textContent).toContain("“blue”")
-  await panel.getByRole("button", { name: "Clear filters" }).click()
+  const clear = panel.getByRole("button", { name: "Clear filters" })
+  await clear.hover()
+  await expect
+    .poll(
+      () => document.querySelector("[data-slot=tooltip-content]")?.textContent
+    )
+    .toBe("Clear filters")
+  await clear.click()
+  expect(clear.query()).toBeNull()
   expect(received.at(-1)).toEqual([])
   await expect.element(panel.getByText("No active filters")).toBeVisible()
   await expect

@@ -4,18 +4,25 @@ import type { RowData } from "@tanstack/react-table"
 import { Columns3Icon, ListFilterIcon, Table2Icon } from "lucide-react"
 import {
   use,
+  useEffect,
   useId,
+  useRef,
   useState,
   type ComponentProps,
   type KeyboardEvent,
   type ReactNode,
 } from "react"
+import type { PanelImperativeHandle } from "react-resizable-panels"
 
 import type { DataGridInstance } from "@/headless/features"
 import { DataGridColumnsPanel } from "@/components/data-grid/data-grid-columns-panel"
-import { GridContext } from "@/components/data-grid/data-grid-context"
+import {
+  GridContext,
+  ResizableAsideContext,
+} from "@/components/data-grid/data-grid-context"
 import { DataGridFiltersPanel } from "@/components/data-grid/data-grid-filters-panel"
 import { DataGridPivotPanel } from "@/components/data-grid/data-grid-pivot-panel"
+import { ResizableHandle, ResizablePanel } from "@/components/ui/resizable"
 import { cn } from "@/lib/utils"
 
 export interface DataGridSidePanelContext<TData extends RowData = RowData> {
@@ -46,6 +53,11 @@ export interface DataGridSidePanelProps<
   defaultOpenPanel?: string | null
   onOpenPanelChange?: (panel: string | null) => void
 }
+
+const closedWidth = "2.25rem"
+const defaultWidth = "18.25rem"
+const minWidth = "13rem"
+const maxWidth = "75%"
 
 const defaultPanels = ["columns", "filters"] as const
 
@@ -110,6 +122,18 @@ export function DataGridSidePanel<TData extends RowData = RowData>({
   )
   const active = definitions.find((panel) => panel.id === open)
 
+  const resizable = use(ResizableAsideContext)
+  const isOpen = !!active
+  const panelRef = useRef<PanelImperativeHandle>(null)
+  const openWidth = useRef<number | string>(defaultWidth)
+  // opening first shows the smallest width, which must not replace the remembered one
+  const widthRestored = useRef(false)
+  // not a layout effect: the group registers its panels in one, after this component's
+  useEffect(() => {
+    panelRef.current?.resize(isOpen ? openWidth.current : closedWidth)
+    widthRestored.current = isOpen
+  }, [isOpen])
+
   const setOpen = (next: string | null) => {
     if (openPanel === undefined) setUncontrolled(next)
     onOpenPanelChange?.(next)
@@ -120,12 +144,13 @@ export function DataGridSidePanel<TData extends RowData = RowData>({
     setOpen(null)
   }
 
-  return (
+  const sidePanel = (
     <div
       data-slot="data-grid-side-panel"
       dir={grid.getDirection()}
       className={cn(
-        "flex flex-none flex-row-reverse border-s border-border bg-background text-sm text-foreground",
+        "flex flex-row-reverse bg-background text-sm text-foreground",
+        resizable ? "min-w-0 flex-1" : "flex-none border-s border-border",
         className
       )}
       onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
@@ -165,7 +190,10 @@ export function DataGridSidePanel<TData extends RowData = RowData>({
           data-slot="data-grid-side-panel-content"
           data-panel={active.id}
           // takes the Grid's height instead of adding to it
-          className="flex h-0 min-h-full w-64 flex-col overflow-y-auto border-e border-border"
+          className={cn(
+            "flex h-0 min-h-full flex-col overflow-y-auto border-e border-border",
+            resizable ? "min-w-0 flex-1" : "w-64"
+          )}
         >
           <h2 className="sr-only">{active.label}</h2>
           {typeof active.content === "function"
@@ -174,5 +202,30 @@ export function DataGridSidePanel<TData extends RowData = RowData>({
         </section>
       ) : null}
     </div>
+  )
+
+  if (!resizable) return sidePanel
+  return (
+    <>
+      {active ? (
+        <ResizableHandle aria-label={text.sidePanelResize} />
+      ) : (
+        <div aria-hidden className="w-px flex-none bg-border" />
+      )}
+      <ResizablePanel
+        panelRef={panelRef}
+        className="flex"
+        groupResizeBehavior="preserve-pixel-size"
+        disabled={!active}
+        defaultSize={active ? defaultWidth : closedWidth}
+        minSize={active ? minWidth : closedWidth}
+        maxSize={active ? maxWidth : closedWidth}
+        onResize={({ inPixels }) => {
+          if (active && widthRestored.current) openWidth.current = inPixels
+        }}
+      >
+        {sidePanel}
+      </ResizablePanel>
+    </>
   )
 }

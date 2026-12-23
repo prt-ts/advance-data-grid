@@ -26,6 +26,7 @@ import { useDataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import {
   GridContext,
   LayoutContext,
+  ResizableAsideContext,
   type AnyDataGrid,
 } from "@/components/data-grid/data-grid-context"
 import {
@@ -49,6 +50,7 @@ import { rowSelectionColumnId } from "@/components/data-grid/data-grid-row-selec
 import { rowDragColumnId } from "@/components/data-grid/data-grid-row-drag"
 import { DataGridSortAnnouncer } from "@/components/data-grid/data-grid-sort-announcer"
 import { DataGridValidationAnnouncer } from "@/components/data-grid/data-grid-validation-announcer"
+import { ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
 import { cn } from "@/lib/utils"
 
 export interface DataGridRootProps<TData extends RowData> extends Omit<
@@ -62,7 +64,7 @@ export interface DataGridRootProps<TData extends RowData> extends Omit<
   headerHeight?: number
   /** Rendered above the scroll area, inside the grid's contexts (e.g. `<DataGridGroupPanel />`). */
   toolbar?: ReactNode
-  /** Rendered beside the scroll area at its end (e.g. `<DataGridSidePanel />`). */
+  /** Rendered beside the scroll area at its end (e.g. `<DataGridSidePanel />`, which must not be wrapped in another element). */
   aside?: ReactNode
   /** The find bar Ctrl/Cmd+F opens; `<DataGridFind />` when omitted, `null` for none. */
   find?: ReactNode
@@ -782,10 +784,16 @@ export function DataGridRoot<TData extends RowData>({
               find
             )}
             {aside ? (
-              <div data-slot="data-grid-main" className="flex min-h-0 flex-1">
-                {scrollArea}
-                {aside}
-              </div>
+              <ResizablePanelGroup
+                data-slot="data-grid-main"
+                className="min-h-0 flex-1"
+                resizeTargetMinimumSize={{ coarse: 20, fine: 6 }}
+              >
+                <ResizablePanel className="flex">{scrollArea}</ResizablePanel>
+                <ResizableAsideContext value={true}>
+                  {aside}
+                </ResizableAsideContext>
+              </ResizablePanelGroup>
             ) : (
               scrollArea
             )}

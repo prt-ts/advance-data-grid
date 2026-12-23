@@ -11,6 +11,11 @@ import { DataGridColumnFilter } from "@/components/data-grid/data-grid-column-fi
 import { columnLabel } from "@/components/data-grid/data-grid-dnd"
 import { Button } from "@/components/ui/button"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 import { getQuickSearch } from "@/headless/quick-search-feature"
 
@@ -102,17 +107,26 @@ function FilterList({ grid }: { grid: AnyGrid }) {
             </NativeSelectOption>
           ))}
         </NativeSelect>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={!hasFilters}
-          onClick={() => {
-            setKept([])
-            grid.clearAllFilters()
-          }}
-        >
-          {text.clearFilters}
-        </Button>
+        {hasFilters ? (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={text.clearFilters}
+                />
+              }
+              onClick={() => {
+                setKept([])
+                grid.clearAllFilters()
+              }}
+            >
+              <XIcon />
+            </TooltipTrigger>
+            <TooltipContent>{text.clearFilters}</TooltipContent>
+          </Tooltip>
+        ) : null}
       </div>
       {!hasFilters ? (
         <p className="text-muted-foreground">{text.filtersPanelEmpty}</p>

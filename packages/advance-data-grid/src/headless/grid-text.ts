@@ -267,6 +267,7 @@ export const defaultDataGridText = {
   formulaErrorCycle: "The formula refers back to its own cell",
   formulaErrorSyntax: "The formula could not be read",
   sidePanel: "Side panel",
+  sidePanelResize: "Resize side panel",
   sidePanelColumns: "Columns",
   sidePanelFilters: "Filters",
   columnsPanelSearch: "Search columns",
