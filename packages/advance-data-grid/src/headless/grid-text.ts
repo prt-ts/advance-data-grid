@@ -222,6 +222,15 @@ export const defaultDataGridText = {
     aggregation: string
     column: string
   }) => (aggregation ? `${aggregation} of ${column}` : column),
+  formulaErrorDivideByZero: "The formula divides by zero",
+  formulaErrorValue: "The formula uses a value of the wrong type",
+  formulaErrorReference: "The formula refers to a cell that no longer exists",
+  formulaErrorName: "The formula uses an unknown function or name",
+  formulaErrorNumber: "The formula's result is not a valid number",
+  formulaErrorNotAvailable:
+    "A function in the formula has the wrong number of arguments",
+  formulaErrorCycle: "The formula refers back to its own cell",
+  formulaErrorSyntax: "The formula could not be read",
   sidePanel: "Side panel",
   sidePanelColumns: "Columns",
   sidePanelFilters: "Filters",

@@ -84,6 +84,7 @@ function parseText(
 ) {
   if (parse) return parse(text, editFormat(props))
   const { cell } = props
+  if (cell.column.getCanUseFormulas() && text.startsWith("=")) return text
   const definition = cell.column.getDataTypeDefinition()
   if (!definition.parse) return text
   return definition.parse(text, {

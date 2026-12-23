@@ -1,4 +1,15 @@
 export { useDataGrid } from "@/headless/use-data-grid"
+export {
+  cellFormulaFeature,
+  type Cell_CellFormula,
+  type ColumnDef_CellFormula,
+  type Column_CellFormula,
+  type DataGridFormulaError,
+  type DataGridFormulaResult,
+  type DataGridFormulas,
+  type TableOptions_CellFormula,
+  type Table_CellFormula,
+} from "@/headless/cell-formula-feature"
 export { useCellFlash } from "@/headless/use-cell-flash"
 export {
   cellFlashFeature,

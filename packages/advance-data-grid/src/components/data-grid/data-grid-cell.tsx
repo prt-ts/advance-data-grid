@@ -123,6 +123,7 @@ export function DataGridCell<TData extends RowData = RowData>({
   const align = column.getDataTypeDefinition().align
   const pinned = column.getIsPinned()
   const toggle = editing ? undefined : getToggleCellEditor(cell)
+  const formulaError = editing ? undefined : cell.getFormulaError()
   const wraps = column.getWrapsText()
   const inner = editing
     ? defaultCellContent(cell, <DataGridCellEditor cell={cell} />)
@@ -220,6 +221,8 @@ export function DataGridCell<TData extends RowData = RowData>({
       data-merged={span ? "" : undefined}
       data-find-match={findMatch}
       data-editing={editing || undefined}
+      data-formula-error={formulaError?.code}
+      title={formulaError?.message}
       data-column-id={column.id}
       data-row-id={cell.row.id}
       data-dragging={dragged || undefined}
@@ -228,6 +231,7 @@ export function DataGridCell<TData extends RowData = RowData>({
       className={cn(
         "flex items-center overflow-hidden focus:outline-2 focus:-outline-offset-2 focus:outline-primary",
         editing && "outline-2 -outline-offset-2 outline-primary",
+        formulaError && "text-destructive",
         align === "end" && "justify-end text-end tabular-nums",
         wraps && "items-start py-2",
         pinned &&
