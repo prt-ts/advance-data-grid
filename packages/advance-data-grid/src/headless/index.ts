@@ -198,6 +198,14 @@ export {
   quickSearchFilterFn,
 } from "@/headless/quick-search-feature"
 export {
+  findFeature,
+  type Cell_Find,
+  type FindMatch,
+  type FindState,
+  type TableOptions_Find,
+  type Table_Find,
+} from "@/headless/find-feature"
+export {
   keyboardNavigationFeature,
   type FocusKeyEvent,
   type FocusMove,

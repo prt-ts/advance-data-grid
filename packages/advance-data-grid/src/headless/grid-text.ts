@@ -108,6 +108,17 @@ export const defaultDataGridText = {
   columnMenuHide: "Hide column",
   columnMenuGroupBy: "Group by this column",
   columnMenuUngroup: "Ungroup",
+  find: "Find",
+  findInGrid: "Find in grid",
+  findPlaceholder: "Find…",
+  findNext: "Next match",
+  findPrevious: "Previous match",
+  findClose: "Close find",
+  findNoMatches: "No matches",
+  findMatchCount: ({ count }: { count: number }) =>
+    count === 1 ? "1 match" : `${count} matches`,
+  findMatchPosition: ({ index, count }: { index: number; count: number }) =>
+    `${index} of ${count}`,
 }
 
 export type DataGridText = typeof defaultDataGridText

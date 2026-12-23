@@ -62,6 +62,10 @@ export {
   type DataGridCsvExportMenuProps,
 } from "@/components/data-grid/data-grid-csv-export-menu"
 export {
+  DataGridFind,
+  type DataGridFindProps,
+} from "@/components/data-grid/data-grid-find"
+export {
   DataGridGroupPanel,
   type DataGridGroupPanelProps,
 } from "@/components/data-grid/data-grid-group-panel"

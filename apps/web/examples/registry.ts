@@ -150,6 +150,13 @@ export const examples: readonly Example[] = [
       "Filter each column with conditions that suit its data type, join two with AND or OR, or search every column at once.",
   },
   {
+    slug: "find",
+    group: "Sorting and filtering",
+    title: "Find",
+    description:
+      "Press Ctrl/Cmd+F in the grid to find text in 100,000 orders, then step through the matches with Enter and Shift+Enter.",
+  },
+  {
     slug: "keyboard-navigation",
     group: "Basics",
     title: "Keyboard navigation",

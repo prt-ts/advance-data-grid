@@ -32,6 +32,7 @@ import {
   ColumnMenuControllerContext,
 } from "@/components/data-grid/data-grid-column-menu-controller"
 import { DataGridDndContext } from "@/components/data-grid/data-grid-dnd"
+import { DataGridFind } from "@/components/data-grid/data-grid-find"
 import { emptyMessage } from "@/components/data-grid/data-grid-empty-state"
 import { FocusContext, GridFocus } from "@/components/data-grid/data-grid-focus"
 import { rowSelectionColumnId } from "@/components/data-grid/data-grid-row-selection"
@@ -50,6 +51,8 @@ export interface DataGridRootProps<TData extends RowData> extends Omit<
   headerHeight?: number
   /** Rendered above the scroll area, inside the grid's contexts (e.g. `<DataGridGroupPanel />`). */
   toolbar?: ReactNode
+  /** The find bar Ctrl/Cmd+F opens; `<DataGridFind />` when omitted, `null` for none. */
+  find?: ReactNode
 }
 
 type AnyPosition = FocusPosition<DataGridFeatures, RowData>
@@ -77,6 +80,7 @@ export function DataGridRoot<TData extends RowData>({
   estimatedDetailRowHeight,
   headerHeight,
   toolbar,
+  find,
   className,
   style,
   children,
@@ -430,6 +434,11 @@ export function DataGridRoot<TData extends RowData>({
             onRowDragChange={setDraggedRowId}
           >
             {toolbar}
+            {find === undefined && anyGrid.getCanFind() ? (
+              <DataGridFind />
+            ) : (
+              find
+            )}
             <div
               ref={scrollRef}
               role={
