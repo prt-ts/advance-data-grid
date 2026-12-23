@@ -70,7 +70,7 @@ export const examples: readonly Example[] = [
     group: "Columns",
     title: "Column reordering and hiding",
     description:
-      "Drag a header, or focus it and press space then the arrow keys, to move a column. The Order column is locked. Tick boxes to show and hide columns.",
+      "Drag a header, or focus it and press space then the arrow keys, to move a column: the whole column moves under the pointer while the original stays dimmed. The Order column is locked. Tick boxes to show and hide columns.",
   },
   {
     slug: "cell-flash",

@@ -11,6 +11,7 @@ import {
   type ComponentProps,
   type FocusEvent,
   type MouseEvent,
+  type ReactNode,
 } from "react"
 
 import type { GridCell } from "@/headless/features"
@@ -18,6 +19,7 @@ import { useCellFlash } from "@/headless/use-cell-flash"
 import {
   CellSpanContext,
   cellPaddingInline,
+  ColumnDragContext,
   useColumnIndex,
   useGridContext,
 } from "@/components/data-grid/data-grid-context"
@@ -47,6 +49,34 @@ const formatCount = (
   count: number,
   grid: { getLocale: () => string | undefined }
 ) => new Intl.NumberFormat(grid.getLocale()).format(count)
+
+/** What a cell shows without custom children: the column's `cell` (or `aggregatedCell`) plus group and tree expanders. */
+export function defaultCellContent<TData extends RowData>(
+  cell: GridCell<TData>,
+  content: ReactNode = flexRender(cell.column.columnDef.cell, cell.getContext())
+): ReactNode {
+  if (cell.getIsGrouped()) {
+    return (
+      <DataGridRowExpander row={cell.row} indent={0}>
+        {content}{" "}
+        <span
+          data-slot="data-grid-group-count"
+          className="text-muted-foreground tabular-nums"
+        >
+          ({formatCount(cell.row.getGroupChildCount(), cell.table)})
+        </span>
+      </DataGridRowExpander>
+    )
+  }
+  if (cell.getIsAggregated()) {
+    return flexRender(cell.column.columnDef.aggregatedCell, cell.getContext())
+  }
+  if (cell.getIsPlaceholder() || cell.row.getIsGrouped()) return null
+  if (cell.getIsTreeCell() || cell.getIsDetailToggleCell()) {
+    return <DataGridRowExpander row={cell.row}>{content}</DataGridRowExpander>
+  }
+  return content
+}
 
 export function DataGridCell<TData extends RowData = RowData>({
   cell,
@@ -83,34 +113,13 @@ export function DataGridCell<TData extends RowData = RowData>({
   const { column } = cell
   const align = column.getDataTypeDefinition().align
   const pinned = column.getIsPinned()
-  const content = editing ? (
-    <DataGridCellEditor cell={cell} />
-  ) : (
-    (children ?? flexRender(column.columnDef.cell, cell.getContext()))
-  )
   const wraps = column.getWrapsText()
-  const inner =
-    children !== undefined && !editing ? (
-      children
-    ) : cell.getIsGrouped() ? (
-      <DataGridRowExpander row={cell.row} indent={0}>
-        {content}{" "}
-        <span
-          data-slot="data-grid-group-count"
-          className="text-muted-foreground tabular-nums"
-        >
-          ({formatCount(cell.row.getGroupChildCount(), cell.table)})
-        </span>
-      </DataGridRowExpander>
-    ) : cell.getIsAggregated() ? (
-      flexRender(column.columnDef.aggregatedCell, cell.getContext())
-    ) : cell.getIsPlaceholder() ||
-      cell.row.getIsGrouped() ? null : cell.getIsTreeCell() ||
-      cell.getIsDetailToggleCell() ? (
-      <DataGridRowExpander row={cell.row}>{content}</DataGridRowExpander>
-    ) : (
-      content
-    )
+  const inner = editing
+    ? defaultCellContent(cell, <DataGridCellEditor cell={cell} />)
+    : children !== undefined
+      ? children
+      : defaultCellContent(cell)
+  const dragged = use(ColumnDragContext)?.has(column.id) === true
 
   const cellRef = useCallback(
     (node: HTMLDivElement | null) => {
@@ -198,6 +207,7 @@ export function DataGridCell<TData extends RowData = RowData>({
       data-editing={editing || undefined}
       data-column-id={column.id}
       data-row-id={cell.row.id}
+      data-dragging={dragged || undefined}
       data-pinned={pinned || undefined}
       data-pinned-edge={pinnedColumnEdge(column)}
       className={cn(
@@ -209,6 +219,7 @@ export function DataGridCell<TData extends RowData = RowData>({
           "bg-background group-hover/row:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-background))] group-data-selected/row:bg-muted",
         spansRows && "items-start border-b border-border bg-background",
         "data-[find-match=active]:bg-(--data-grid-find-active) data-[find-match=match]:bg-(--data-grid-find-match)",
+        dragged && "opacity-50",
         pinnedEdgeClass,
         className
       )}

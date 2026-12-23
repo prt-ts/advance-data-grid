@@ -51,6 +51,9 @@ export interface CellSpan {
   rowHeight: number
   stickyTop: number
 }
+/** Ids of the columns (leaves and groups) being dragged; null when no column is dragged. */
+export const ColumnDragContext = createContext<ReadonlySet<string> | null>(null)
+
 export const CellSpanContext = createContext<CellSpan | null>(null)
 
 function required<T>(value: T | null, part: string): T {
