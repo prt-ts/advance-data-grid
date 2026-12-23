@@ -59,8 +59,11 @@ export {
 } from "@/components/data-grid/data-grid-row-selection"
 export {
   DataGridCsvExportMenu,
+  DataGridExportMenu,
   type DataGridCsvExportMenuProps,
-} from "@/components/data-grid/data-grid-csv-export-menu"
+  type DataGridExcelExport,
+  type DataGridExportMenuProps,
+} from "@/components/data-grid/data-grid-export-menu"
 export {
   DataGridFind,
   type DataGridFindProps,

@@ -143,6 +143,13 @@ export const examples: readonly Example[] = [
       "Export all, visible or selected rows to CSV, as displayed or raw, with or without hidden columns and Column Group headers. Preview the same export called from code.",
   },
   {
+    slug: "excel-export",
+    group: "Export and charts",
+    title: "Excel export",
+    description:
+      "Export to .xlsx with typed, formatted values, column widths, Column Groups as merged headers and Group Rows as outline levels. exceljs loads only when you export.",
+  },
+  {
     slug: "detail-rows",
     group: "Rows",
     title: "Detail Rows",

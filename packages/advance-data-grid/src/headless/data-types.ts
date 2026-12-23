@@ -36,6 +36,12 @@ export interface DataTypeDefinition {
   skeleton?: DataGridSkeletonKind
   /** Default for the column's `enableSorting`; sortable when omitted. */
   enableSorting?: boolean
+  /** The cell type exports write; formatted text when omitted. */
+  exportAs?: "number" | "date" | "boolean"
+  /** The `Intl` options `format` uses before the column's `formatOptions`, so exports can match it. */
+  intlOptions?: FormatOptions
+  /** Excel number format code, e.g. `"#,##0.00"`; derived from `intlOptions` when omitted. */
+  excelFormat?: string
 }
 
 export type DataTypeRegistry = Record<string, DataTypeDefinition>
@@ -64,6 +70,8 @@ function numberType(defaults: FormatOptions): DataTypeDefinition {
   return {
     align: "end",
     filterType: "number",
+    exportAs: "number",
+    intlOptions: defaults,
     skeleton: "number",
     format: (value, { locale, formatOptions }) => {
       if (isBlank(value)) return ""
@@ -86,6 +94,8 @@ function dateType(
 ): DataTypeDefinition {
   return {
     filterType,
+    exportAs: "date",
+    intlOptions: defaults,
     format: (value, { locale, formatOptions }) => {
       if (isBlank(value)) return ""
       const date =
@@ -151,6 +161,7 @@ export const builtInDataTypes: Record<BuiltInDataType, DataTypeDefinition> = {
   datetime: dateType({ dateStyle: "medium", timeStyle: "short" }, "datetime"),
   boolean: {
     filterType: "boolean",
+    exportAs: "boolean",
     skeleton: "checkbox",
     format: (value, { text }) =>
       isBlank(value) ? "" : value ? text.booleanTrue : text.booleanFalse,
