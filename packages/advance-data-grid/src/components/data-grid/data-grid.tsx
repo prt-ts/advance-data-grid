@@ -35,6 +35,7 @@ import {
 import { DataGridGroupPanel } from "@/components/data-grid/data-grid-group-panel"
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
 import { DataGridQuickSearch } from "@/components/data-grid/data-grid-quick-search"
+import { DataGridToolbar } from "@/components/data-grid/data-grid-toolbar"
 import { DataGridStatusBar } from "@/components/data-grid/data-grid-status-bar"
 import { DataGridPagination } from "@/components/data-grid/data-grid-pagination"
 import {
@@ -261,7 +262,7 @@ export function DataGrid<TData extends RowData>({
   return (
     <>
       {csvExport || excelExport || quickSearch || advancedFilter || toolbar ? (
-        <div className="mb-2 flex flex-wrap items-center gap-2">
+        <DataGridToolbar>
           {quickSearch ? <DataGridQuickSearch grid={grid} /> : null}
           {advancedFilter ? <DataGridAdvancedFilterButton grid={grid} /> : null}
           {rowEditActions ? <DataGridRowEditActions grid={grid} /> : null}
@@ -274,7 +275,7 @@ export function DataGrid<TData extends RowData>({
               excel={excelExport}
             />
           ) : null}
-        </div>
+        </DataGridToolbar>
       ) : null}
       {root}
       {chartPanel}

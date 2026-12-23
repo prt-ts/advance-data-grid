@@ -1,3 +1,4 @@
+export { DataGridToolbar } from "@/components/data-grid/data-grid-toolbar"
 export {
   DataGrid,
   type DataGridChartComponent,

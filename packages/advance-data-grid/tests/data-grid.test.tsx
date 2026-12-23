@@ -5,7 +5,9 @@ import {
   DataGridHeader,
   DataGridHeaderCell,
   DataGridRoot,
+  DataGridQuickSearch,
   DataGridRow,
+  DataGridToolbar,
   type DataGridColumnDef,
 } from "@prt-ts/advance-data-grid"
 import {
@@ -467,4 +469,45 @@ test("a consumer can leave capabilities out of the headless hook", async () => {
       .rows[0]?.getAllCells()[1]
       ?.getFormattedValue()
   ).toBe("3")
+})
+
+function ToolbarBlocks() {
+  const grid = useDataGrid({
+    data: orders,
+    columns: orderColumns,
+    getRowId: (order) => order.id,
+  })
+  return (
+    <>
+      <DataGridToolbar>
+        <DataGridQuickSearch grid={grid} />
+      </DataGridToolbar>
+      <DataGridRoot grid={grid} aria-label="Orders" style={{ height: 300 }}>
+        <DataGridHeader />
+        <DataGridBody />
+      </DataGridRoot>
+    </>
+  )
+}
+
+test("the toolbar building block matches the ready-made grid's toolbar", async () => {
+  const blocks = await render(<ToolbarBlocks />)
+  const toolbar = () =>
+    document.querySelector('[data-slot="data-grid-toolbar"]')!
+  await expect.element(blocks.getByRole("searchbox")).toBeVisible()
+  const blocksMarkup = markup(toolbar())
+  await blocks.unmount()
+
+  const ready = await render(
+    <DataGrid
+      aria-label="Orders"
+      data={orders}
+      columns={orderColumns}
+      getRowId={(order) => order.id}
+      quickSearch
+      style={{ height: 300 }}
+    />
+  )
+  await expect.element(ready.getByRole("searchbox")).toBeVisible()
+  expect(markup(toolbar())).toBe(blocksMarkup)
 })
