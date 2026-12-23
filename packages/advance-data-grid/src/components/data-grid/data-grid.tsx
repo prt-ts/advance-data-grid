@@ -1,7 +1,13 @@
 "use client"
 
-import type { RowData } from "@tanstack/react-table"
-import { useMemo, type ReactNode } from "react"
+import type { CellSelectionState, RowData } from "@tanstack/react-table"
+import {
+  useMemo,
+  useState,
+  type ComponentType,
+  type CSSProperties,
+  type ReactNode,
+} from "react"
 
 import type {
   DataGridColumnDef,
@@ -29,6 +35,7 @@ import {
 import { DataGridGroupPanel } from "@/components/data-grid/data-grid-group-panel"
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
 import { DataGridQuickSearch } from "@/components/data-grid/data-grid-quick-search"
+import { DataGridToolbar } from "@/components/data-grid/data-grid-toolbar"
 import { DataGridStatusBar } from "@/components/data-grid/data-grid-status-bar"
 import { DataGridPagination } from "@/components/data-grid/data-grid-pagination"
 import {
@@ -50,6 +57,14 @@ import {
   DataGridRoot,
   type DataGridRootProps,
 } from "@/components/data-grid/data-grid-root"
+import { Button } from "@/components/ui/button"
+
+/** A chart of Cell Ranges, e.g. `DataGridChart` from the `/charts` entry. */
+export type DataGridChartComponent<TData extends RowData> = ComponentType<{
+  grid: DataGridInstance<TData, unknown>
+  cellSelection: CellSelectionState
+  style?: CSSProperties
+}>
 
 export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
   Pick<
@@ -89,6 +104,8 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     sidePanel?: boolean | Omit<DataGridSidePanelProps<TData>, "grid">
     /** Rows-per-page choices of the page controls shown with `serverPaging`. */
     pageSizeOptions?: number[]
+    /** Adds "Chart range" to the cell menu, e.g. `DataGridChart` from the `/charts` entry; the chart shows below the grid. */
+    chart?: DataGridChartComponent<NoInfer<TData>>
   }
 
 export function DataGrid<TData extends RowData>({
@@ -111,8 +128,11 @@ export function DataGrid<TData extends RowData>({
   statusBar,
   sidePanel,
   pageSizeOptions,
+  chart: Chart,
   ...options
 }: DataGridProps<TData>) {
+  const [chartSelection, setChartSelection] =
+    useState<CellSelectionState | null>(null)
   const { columns, enableRowSelection, enableRowDragging } = options
   const gridColumns = useMemo(() => {
     const has = (id: string) => columns.some((column) => column.id === id)
@@ -126,28 +146,36 @@ export function DataGrid<TData extends RowData>({
     return added.length ? [...added, ...columns] : columns
   }, [columns, enableRowSelection, enableRowDragging])
   const { cellMenuItems } = options
-  const cellMenuWithExcel = useMemo<typeof cellMenuItems>(() => {
-    if (!excelExport) return cellMenuItems
+  const cellMenuWithAddOns = useMemo<typeof cellMenuItems>(() => {
+    if (!excelExport && !Chart) return cellMenuItems
     return (items, context) => {
-      const at = items.findIndex((item) => item.id === "exportCsv")
-      const excel = {
-        id: "exportExcel",
-        label: context.table.getText().excelExportHeading,
-        group: "export",
-        onSelect: () =>
-          excelExport(context.table as DataGridInstance<TData>, {
-            rows: "visible",
-          }),
+      const next = [...items]
+      const { table } = context
+      if (excelExport) {
+        const at = next.findIndex((item) => item.id === "exportCsv")
+        next.splice(at < 0 ? next.length : at + 1, 0, {
+          id: "exportExcel",
+          label: table.getText().excelExportHeading,
+          group: "export",
+          onSelect: () =>
+            excelExport(table as DataGridInstance<TData>, { rows: "visible" }),
+        })
       }
-      const withExcel = [...items]
-      withExcel.splice(at < 0 ? items.length : at + 1, 0, excel)
-      return cellMenuItems?.(withExcel, context) ?? withExcel
+      if (Chart && table.getHasCellRange()) {
+        next.push({
+          id: "chartRange",
+          label: table.getText().chartRange,
+          group: "chart",
+          onSelect: () => setChartSelection(table.atoms.cellSelection.get()),
+        })
+      }
+      return cellMenuItems?.(next, context) ?? next
     }
-  }, [cellMenuItems, excelExport])
+  }, [cellMenuItems, excelExport, Chart])
   const grid = useDataGrid({
     ...options,
     columns: gridColumns,
-    cellMenuItems: cellMenuWithExcel,
+    cellMenuItems: cellMenuWithAddOns,
   })
   const gridRoot = (
     <DataGridRoot
@@ -198,6 +226,27 @@ export function DataGrid<TData extends RowData>({
   const draftActions = options.commitMode === "batch"
   const rowEditActions = options.editMode === "row"
   const toolbar = draftActions || rowEditActions
+  const chartPanel =
+    Chart && chartSelection ? (
+      <div
+        data-slot="data-grid-chart-panel"
+        className="mt-2 flex flex-col gap-1"
+      >
+        <Button
+          variant="ghost"
+          size="sm"
+          className="self-end"
+          onClick={() => setChartSelection(null)}
+        >
+          {grid.getText().chartClose}
+        </Button>
+        <Chart
+          grid={grid as DataGridInstance<TData, unknown>}
+          cellSelection={chartSelection}
+          style={{ height: 280 }}
+        />
+      </div>
+    ) : null
   if (
     !csvExport &&
     !excelExport &&
@@ -205,14 +254,15 @@ export function DataGrid<TData extends RowData>({
     !advancedFilter &&
     !statusBar &&
     !paging &&
-    !toolbar
+    !toolbar &&
+    !chartPanel
   ) {
     return root
   }
   return (
     <>
       {csvExport || excelExport || quickSearch || advancedFilter || toolbar ? (
-        <div className="mb-2 flex flex-wrap items-center gap-2">
+        <DataGridToolbar>
           {quickSearch ? <DataGridQuickSearch grid={grid} /> : null}
           {advancedFilter ? <DataGridAdvancedFilterButton grid={grid} /> : null}
           {rowEditActions ? <DataGridRowEditActions grid={grid} /> : null}
@@ -225,9 +275,10 @@ export function DataGrid<TData extends RowData>({
               excel={excelExport}
             />
           ) : null}
-        </div>
+        </DataGridToolbar>
       ) : null}
       {root}
+      {chartPanel}
       {statusBar ? <DataGridStatusBar grid={grid} /> : null}
       {paging ? (
         <DataGridPagination grid={grid} pageSizeOptions={pageSizeOptions} />

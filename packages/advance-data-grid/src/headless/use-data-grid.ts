@@ -2,7 +2,7 @@ import { useTable, type RowData } from "@tanstack/react-table"
 import { use, useEffect, useMemo, useState, useSyncExternalStore } from "react"
 
 import {
-  dataGridFeatures,
+  resolveDataGridFeatures,
   type DataGridInstance,
   type DataGridOptions,
   type DataGridState,
@@ -11,6 +11,7 @@ import { getDetailRowStateContext } from "@/headless/detail-row-state"
 import {
   applyEditDraftToRows,
   emptyEditDraft,
+  rebaseSavedEdits,
   type EditDraftState,
 } from "@/headless/edit-draft-feature"
 import {
@@ -19,6 +20,8 @@ import {
 } from "@/headless/grid-layout-feature"
 
 const noRows: never[] = []
+const noSubscription = () => () => {}
+const noVersion = () => 0
 
 export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
   options: DataGridOptions<TData>,
@@ -30,24 +33,31 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
   const detailRowState = use(getDetailRowStateContext())
   const [slot] = useState(() => detailRowState?.claim())
   const saved = slot === undefined ? undefined : detailRowState?.get(slot)
-  const [layoutState] = useState(() =>
-    getInitialLayoutState(dataGridFeatures, options)
-  )
+  // the feature set is fixed when the table is built
+  const [features] = useState(() => resolveDataGridFeatures(options.features))
+  const [layoutState] = useState(() => getInitialLayoutState(features, options))
   // the hook owns the Draft (unless the host controls it) so `data` can show it
   const [ownDraft, setOwnDraft] = useState<EditDraftState>(
     () => saved?.editDraft ?? options.initialState?.editDraft ?? emptyEditDraft
   )
   const draftControlled = options.state?.editDraft !== undefined
   const draft = options.state?.editDraft ?? ownDraft
-  // a new `data` array is the new saved baseline
+  const { getRowId } = options
+  // a cell the host changed in a new `data` array drops its saved edit
   const [draftBase, setDraftBase] = useState(options.data)
   if (draftBase !== options.data) {
     setDraftBase(options.data)
     if (!draftControlled && Object.keys(ownDraft.saved).length) {
-      setOwnDraft((prev) => ({ ...prev, saved: {} }))
+      const saved = rebaseSavedEdits(
+        ownDraft.saved,
+        draftBase ?? noRows,
+        options.data ?? noRows,
+        options.columns,
+        getRowId && ((row, index) => getRowId(row, index))
+      )
+      if (saved !== ownDraft.saved) setOwnDraft((prev) => ({ ...prev, saved }))
     }
   }
-  const { getRowId } = options
   const data = useMemo(
     () =>
       applyEditDraftToRows(
@@ -86,18 +96,19 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
         ...layoutState,
         ...saved,
       },
-      features: dataGridFeatures,
+      features,
     },
     selector
   )
+  // optional calls: a consumer's `features` may leave a capability out
   useSyncExternalStore(
-    grid.subscribeServerRows,
-    grid.getServerRowsVersion,
-    grid.getServerRowsVersion
+    grid.subscribeServerRows ?? noSubscription,
+    grid.getServerRowsVersion ?? noVersion,
+    grid.getServerRowsVersion ?? noVersion
   )
   useEffect(() => {
     // after a new sort or filter, `pagination` follows the page shown
-    if (!grid.getIsServerPaging()) return
+    if (!grid.getIsServerPaging?.()) return
     const pageIndex = grid.getServerPageIndex()
     if (grid.atoms.pagination.get().pageIndex !== pageIndex) {
       grid.setPageIndex(pageIndex)

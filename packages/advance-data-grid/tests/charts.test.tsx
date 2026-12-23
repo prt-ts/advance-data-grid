@@ -1,6 +1,7 @@
 import "./host-theme.css"
 
 import {
+  DataGrid,
   DataGridBody,
   DataGridHeader,
   DataGridRoot,
@@ -364,4 +365,39 @@ test("chart text comes from the grid's text table", async () => {
         .getByText("Zellen mit Zahlen auswählen")
     )
     .toBeVisible()
+})
+
+test("with the chart add-on, the cell menu charts the selected Cell Range", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Sales"
+      data={sales}
+      columns={columns}
+      getRowId={(sale) => sale.id}
+      chart={DataGridChart}
+      style={{ height: 200, width: 400 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Sales" })
+  await grid.getByRole("gridcell", { name: "North", exact: true }).click()
+  await userEvent.keyboard("{Shift>}{ArrowRight}{ArrowDown}{/Shift}")
+  await grid
+    .getByRole("gridcell", { name: "South", exact: true })
+    .click({ button: "right" })
+  await page.getByRole("menuitem", { name: "Chart range" }).click()
+
+  const chart = page.getByRole("figure", {
+    name: "Chart of the selected cells",
+  })
+  await expect.element(chart).toBeVisible()
+  await expect
+    .poll(() =>
+      [
+        ...chart.element().querySelectorAll(".recharts-xAxis-tick-labels text"),
+      ].map((label) => label.textContent)
+    )
+    .toEqual(["North", "South"])
+
+  await page.getByRole("button", { name: "Close chart" }).click()
+  await expect.element(chart).not.toBeInTheDocument()
 })

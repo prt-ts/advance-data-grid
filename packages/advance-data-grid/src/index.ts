@@ -1,4 +1,9 @@
-export { DataGrid, type DataGridProps } from "@/components/data-grid/data-grid"
+export { DataGridToolbar } from "@/components/data-grid/data-grid-toolbar"
+export {
+  DataGrid,
+  type DataGridChartComponent,
+  type DataGridProps,
+} from "@/components/data-grid/data-grid"
 export {
   DataGridRoot,
   type DataGridRootProps,

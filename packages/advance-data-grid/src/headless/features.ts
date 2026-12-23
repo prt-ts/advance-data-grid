@@ -188,6 +188,19 @@ export type DataGridOptions<TData extends RowData> = Omit<
 > & {
   /** The rows of a Client Row Model; leave out when a `dataSource` supplies them. */
   data?: TableOptions<DataGridFeatures, TData>["data"]
+  /** The capabilities to register, read once; `dataGridFeatures` when omitted. Leave entries out to drop them (headless use: the building blocks expect the full set). */
+  features?: Partial<DataGridFeatures>
+}
+
+/** The registry to build a Grid with; `aggregationFeature` stays last. */
+export function resolveDataGridFeatures(
+  features: Partial<DataGridFeatures> = dataGridFeatures
+): DataGridFeatures {
+  if (features === dataGridFeatures) return dataGridFeatures
+  const { aggregationFeature: last, ...rest } = features
+  return (
+    last ? { ...rest, aggregationFeature: last } : rest
+  ) as DataGridFeatures
 }
 
 export type DataGridState = TableState<DataGridFeatures>
