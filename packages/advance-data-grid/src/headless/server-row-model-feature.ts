@@ -216,7 +216,8 @@ interface Layout {
 interface ServerCache {
   key: string
   groupingKey: string
-  dataSource?: DataGridDataSource<RowData>
+  /** Whether a Data Source was set; a new Data Source object alone doesn't refetch. */
+  hasDataSource: boolean
   blockSize: number
   paging: boolean
   /** Page-number mode: the page's first row. */
@@ -267,6 +268,7 @@ function cacheOf(table: AnyTable): ServerCache {
     cache = {
       key: "",
       groupingKey: "",
+      hasDataSource: false,
       blockSize: 100,
       paging: false,
       offset: 0,
@@ -362,10 +364,10 @@ function clearBlocks(cache: ServerCache) {
   cache.generation++
 }
 
-// Clears the cache when the request state, Data Source or block size changed.
+// Clears the cache when the request state or block size changed, or a Data Source came or went.
 function syncCache(table: ServerTable) {
   const cache = cacheOf(table)
-  const dataSource = table.options.dataSource
+  const hasDataSource = table.options.dataSource !== undefined
   const state = requestState(table)
   const blockSize = state.pageSize ?? table.options.serverBlockSize ?? 100
   const key = JSON.stringify(state)
@@ -373,7 +375,7 @@ function syncCache(table: ServerTable) {
   cache.offset = cache.paging ? (state.pageIndex ?? 0) * blockSize : 0
   if (
     cache.key === key &&
-    cache.dataSource === dataSource &&
+    cache.hasDataSource === hasDataSource &&
     cache.blockSize === blockSize
   ) {
     return cache
@@ -383,12 +385,15 @@ function syncCache(table: ServerTable) {
     state.grouping,
     state.pivot !== undefined,
   ])
-  if (cache.dataSource !== dataSource || cache.groupingKey !== groupingKey) {
+  if (
+    cache.hasDataSource !== hasDataSource ||
+    cache.groupingKey !== groupingKey
+  ) {
     cache.root.total = undefined
   }
   cache.key = key
   cache.groupingKey = groupingKey
-  cache.dataSource = dataSource
+  cache.hasDataSource = hasDataSource
   cache.blockSize = blockSize
   return cache
 }
@@ -529,7 +534,7 @@ function loadBlock(
   store: Store,
   index: number
 ) {
-  const dataSource = cache.dataSource
+  const dataSource = table.options.dataSource
   if (!dataSource) return
   const controller = new AbortController()
   const block: Block = { state: "loading", rows: [], controller }
@@ -746,7 +751,7 @@ export const serverRowModelFeature: TableFeature = {
       table_loadServerRows: {
         fn: (startRow: number, endRow: number) => {
           const current = syncCache(grid)
-          if (!current.dataSource) return
+          if (!current.hasDataSource) return
           const laidOut = layoutOf(grid, current)
           const { segments } = laidOut
           const end = Math.min(endRow, laidOut.size)

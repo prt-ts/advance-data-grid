@@ -11,6 +11,7 @@ import {
   type DataGridDataSource,
   type DataGridRowsRequest,
 } from "@prt-ts/advance-data-grid/headless"
+import { useState } from "react"
 import { expect, test } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
@@ -523,4 +524,44 @@ test("editing a row that isn't loaded does nothing, and an edit survives its row
   expect(grid.getEditingCell()).toBeUndefined()
   await pending[1]!.release()
   await expect.element(product1).toBeVisible()
+})
+
+test("an inline Data Source doesn't refetch when the host re-renders", async () => {
+  const source = createInMemoryDataSource(orders)
+  const requests: Request[] = []
+  function Host() {
+    const [clicks, setClicks] = useState(0)
+    return (
+      <>
+        <button onClick={() => setClicks(clicks + 1)}>Clicked {clicks}</button>
+        <DataGrid
+          aria-label="Orders"
+          columns={columns}
+          dataSource={{
+            getRows: (request) => {
+              const { signal: _signal, ...rest } = request
+              requests.push(rest)
+              return source.getRows(request)
+            },
+          }}
+          getRowId={(order) => order.id}
+          style={{ height: 300, width: 500 }}
+        />
+      </>
+    )
+  }
+  const screen = await render(<Host />)
+  const grid = screen.getByRole("grid", { name: "Orders" })
+  await expect
+    .element(grid.getByRole("gridcell", { name: "Product 1", exact: true }))
+    .toBeVisible()
+  await screen.getByRole("button", { name: "Clicked 0" }).click()
+  await screen.getByRole("button", { name: "Clicked 1" }).click()
+  await expect
+    .element(screen.getByRole("button", { name: "Clicked 2" }))
+    .toBeVisible()
+  await expect
+    .element(grid.getByRole("gridcell", { name: "Product 1", exact: true }))
+    .toBeVisible()
+  expect(requests).toHaveLength(1)
 })
