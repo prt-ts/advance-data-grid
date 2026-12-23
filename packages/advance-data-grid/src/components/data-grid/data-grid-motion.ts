@@ -26,7 +26,7 @@ export interface Motion {
   enabled: boolean
   /** True when a layout change may animate now: enabled, mounted, not scrolling, no reduced motion. */
   isActive: () => boolean
-  /** True shortly after the rows changed (sort, filter, expand, drop), not after a remeasure or scroll. */
+  /** True shortly after the rows changed (filter, expand, drop), not after a sort, remeasure or scroll. */
   rowsJustChanged: () => boolean
 }
 
@@ -45,13 +45,21 @@ export function prefersReducedMotion() {
 
 export function useMotion(
   enabled: boolean,
-  layout: DataGridVirtualizer<RowData>
+  layout: DataGridVirtualizer<RowData>,
+  grid: AnyDataGrid
 ): Motion {
   const ready = useRef(false)
   const rowsChangedAt = useRef(-Infinity)
+  const sortPending = useRef(false)
+  const sortKey = JSON.stringify(grid.atoms.sorting?.get() ?? [])
   // insertion effects run before the rows' layout effects in the same commit
   useInsertionEffect(() => {
-    rowsChangedAt.current = performance.now()
+    sortPending.current = true
+  }, [sortKey])
+  // sorted rows jump: moving every row at once is too much motion
+  useInsertionEffect(() => {
+    rowsChangedAt.current = sortPending.current ? -Infinity : performance.now()
+    sortPending.current = false
   }, [layout.rows])
   useEffect(() => {
     const frame = requestAnimationFrame(() => {

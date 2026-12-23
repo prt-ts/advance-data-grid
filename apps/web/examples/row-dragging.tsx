@@ -79,8 +79,7 @@ export function RowDraggingExample() {
         other rows step aside to show where it will land. Hold it near the top
         or bottom edge to scroll. From the keyboard, focus a handle, press space,
         use the up and down arrows, then press space again (Escape puts it
-        back). Rows can&apos;t be moved while the grid is sorted; sort and clear
-        the sort to see rows glide to their places.
+        back). Rows can&apos;t be moved while the grid is sorted.
       </p>
     </div>
   )

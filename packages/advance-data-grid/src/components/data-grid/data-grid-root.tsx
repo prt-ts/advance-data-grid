@@ -64,7 +64,7 @@ export interface DataGridRootProps<TData extends RowData> extends Omit<
   toolbar?: ReactNode
   /** The find bar Ctrl/Cmd+F opens; `<DataGridFind />` when omitted, `null` for none. */
   find?: ReactNode
-  /** Rows and columns glide when they move (sort, filter, drags, expand, resize, pin); default true. Off with `prefers-reduced-motion`. */
+  /** Rows and columns glide when they move (filter, drags, expand, resize, pin; not sort); default true. Off with `prefers-reduced-motion`. */
   animate?: boolean
 }
 

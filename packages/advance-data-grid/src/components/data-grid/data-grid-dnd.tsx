@@ -245,7 +245,7 @@ export function DataGridDndContext({
   const [columnDrag, setColumnDrag] = useState<ColumnDragData | null>(null)
   const [columnOverId, setColumnOverId] = useState<string | null>(null)
   const layout = useLayoutContext("DataGridDndContext")
-  const motion = useMotion(animate, layout)
+  const motion = useMotion(animate, layout, grid)
   const [groupPanels, setGroupPanels] = useState(0)
   const register = useCallback(() => {
     setGroupPanels((count) => count + 1)

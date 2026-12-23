@@ -204,10 +204,46 @@ test("while a column is moved from the keyboard, headers and cells already show 
   expect(shownHeaders(grid)).toEqual(["Quantity", "Product", "Price"])
 })
 
-test("rows glide to their new places after a sort, and animate={false} turns that off", async () => {
-  const { grid } = await renderHost()
+function renderReversible(animate?: boolean) {
+  function Host() {
+    const [rows, setRows] = useState(orders)
+    return (
+      <>
+        <button onClick={() => setRows((old) => [...old].reverse())}>
+          Reverse
+        </button>
+        <DataGrid
+          aria-label="Orders"
+          data={rows}
+          columns={columns}
+          getRowId={(order) => order.id}
+          animate={animate}
+          style={{ height: 260, width: 380 }}
+        />
+      </>
+    )
+  }
+  return render(<Host />).then((screen) => ({
+    grid: screen.getByRole("grid", { name: "Orders" }),
+    reverse: screen.getByRole("button", { name: "Reverse" }),
+  }))
+}
+
+test("sorted rows jump straight to their places, and later row changes still glide", async () => {
+  const { grid, reverse } = await renderReversible()
   await new Promise((resolve) => setTimeout(resolve, 50))
-  await grid.getByRole("button", { name: "Product" }).click()
+  const product = grid.getByRole("button", { name: "Product" })
+  for (const order of [
+    ["Blue Desk", "Quiet Chair", "Red Lamp"],
+    ["Red Lamp", "Quiet Chair", "Blue Desk"],
+    ["Red Lamp", "Quiet Chair", "Blue Desk"],
+  ]) {
+    await product.click()
+    expect(animations(grid)).toBe(0)
+    expect(shownProducts(grid)).toEqual(order)
+  }
+
+  await reverse.click()
   expect(animations(grid)).toBeGreaterThan(0)
   await expect
     .poll(() => shownProducts(grid))
@@ -216,9 +252,9 @@ test("rows glide to their new places after a sort, and animate={false} turns tha
 })
 
 test("with animate={false} rows jump straight to their new places", async () => {
-  const { grid } = await renderHost({ animate: false })
+  const { grid, reverse } = await renderReversible(false)
   await new Promise((resolve) => setTimeout(resolve, 50))
-  await grid.getByRole("button", { name: "Product" }).click()
+  await reverse.click()
   expect(animations(grid)).toBe(0)
   expect(shownProducts(grid)).toEqual(["Blue Desk", "Quiet Chair", "Red Lamp"])
 })
