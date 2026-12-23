@@ -297,6 +297,13 @@ export const examples: readonly Example[] = [
       "100,000 orders grouped on the server: each request names the grouping columns and the open group's path, and the server sends the Aggregations. Open a group to load its children; close and reopen it to see the cache at work.",
   },
   {
+    slug: "server-pivot",
+    group: "Server data",
+    title: "Server pivot",
+    description:
+      "100,000 orders pivoted on the server: requests carry the pivot and value columns, and the Grid builds its pivot columns from the result columns the server returns. Change the pivot to see the cache clear.",
+  },
+  {
     slug: "editing",
     group: "Editing",
     title: "Editing",

@@ -188,6 +188,48 @@ interface PivotTable extends Table_PivotMode {
   getDataTypeDefinition: (name: DataGridDataType) => DataTypeDefinition
   getAggregationFn: (name: string) => DataGridAggregationFn | undefined
   getAggregationLabel: (name: string) => string
+  getIsServerRowModel?: () => boolean
+  getServerPivotResultColumns?: () => DataGridPivotResultColumn[] | undefined
+}
+
+/** A pivot result column a Data Source returns with its rows. */
+export interface DataGridPivotResultColumn {
+  /** Values of the pivot columns this column holds, outermost first; `null` for a total column. */
+  keys: unknown[] | null
+  /** The value column it aggregates. */
+  valueColumnId: string
+  /** Field of each returned row that holds this column's value. */
+  field: string
+}
+
+/** What a Server Row Model sends for Pivot Mode: its pivot and value columns and each value's Aggregation name. */
+export function pivotRequestOf(
+  table: object
+):
+  | {
+      columns: string[]
+      values: string[]
+      aggregations: Record<string, string>
+    }
+  | undefined {
+  const grid = table as PivotTable
+  const pivot = grid.atoms.pivot?.get()
+  if (!pivot?.enabled) return undefined
+  const userColumns = userColumnsByTable.get(grid) ?? []
+  const valid = (ids: string[]) =>
+    ids.filter((id) => canPivotDef(findColumnDef(userColumns, id)))
+  const values = valid(pivot.values)
+  const aggregations: Record<string, string> = {}
+  for (const id of values) {
+    const name = valueAggregation(
+      grid,
+      findColumnDef(userColumns, id)!,
+      id,
+      () => undefined
+    ).name
+    if (name) aggregations[id] = name
+  }
+  return { columns: valid(pivot.columns), values, aggregations }
 }
 
 function columnDefId(def: UserColumnDef) {
@@ -298,7 +340,10 @@ function buildPivotColumns(
   if (!pivot?.enabled || building.has(table)) return userColumns
   building.add(table)
   try {
-    const rows = table.getCoreRowModel().flatRows
+    const server = table.getIsServerRowModel?.() ?? false
+    const rows = server
+      ? table.getServerPivotResultColumns?.()
+      : table.getCoreRowModel().flatRows
     const deps = [
       userColumns,
       pivot,
@@ -315,7 +360,13 @@ function buildPivotColumns(
     }
     const columns = [
       ...userColumns,
-      ...pivotResultColumns(table, userColumns, pivot, rows),
+      ...(server
+        ? serverPivotResultColumns(
+            table,
+            userColumns,
+            rows as DataGridPivotResultColumn[] | undefined
+          )
+        : pivotResultColumns(table, userColumns, pivot, rows as PivotRow[])),
     ]
     builtColumns.add(columns)
     builds.set(table, { deps, columns })
@@ -501,6 +552,94 @@ function pivotResultColumns(
   return result
 }
 
+// pivot columns built from the result columns a Data Source returned, in its order
+function serverPivotResultColumns(
+  table: PivotTable,
+  userColumns: UserColumnDef[],
+  results: DataGridPivotResultColumn[] | undefined
+): UserColumnDef[] {
+  const request = pivotRequestOf(table)
+  if (!request || !results?.length) return []
+  const text = table.getText()
+  const pivotDefs = request.columns.map((id) => findColumnDef(userColumns, id)!)
+  const formatValue = (depth: number, raw: unknown) => {
+    const value = toSetFilterValue(raw)
+    if (value === null) return text.pivotBlank
+    const def = pivotDefs[depth]
+    return table.getDataTypeDefinition(def?.dataType ?? "text").format(raw, {
+      locale: table.getLocale(),
+      formatOptions: def?.formatOptions,
+      text,
+    })
+  }
+  const valueColumn = (result: DataGridPivotResultColumn): PivotColumnDef => {
+    const id = result.valueColumnId
+    const def = findColumnDef(userColumns, id)!
+    const name = request.aggregations[id]
+    const values = result.keys?.map(toSetFilterValue) ?? null
+    return {
+      id: `pivot:${values ? JSON.stringify(values) : "total"}:${id}`,
+      header: text.pivotValueHeader({
+        aggregation: name ? table.getAggregationLabel(name) : "",
+        column: headerLabel(def, id),
+      }),
+      accessorFn: (original: unknown) =>
+        (original as Record<string, unknown> | undefined)?.[result.field],
+      dataType: def.dataType,
+      formatOptions: def.formatOptions,
+      aggregationFn: name,
+      aggregationOptions: [],
+      enablePivot: false,
+      enableColumnFilter: false,
+      enableGlobalFilter: false,
+      enableGrouping: false,
+      enableReordering: false,
+      enableSorting: false,
+      pivotResult: { values, valueColumnId: id },
+    } as PivotColumnDef
+  }
+  const known = results.filter(
+    (result) =>
+      request.values.includes(result.valueColumnId) &&
+      (result.keys === null || result.keys.length === pivotDefs.length)
+  )
+  const group = (
+    list: DataGridPivotResultColumn[],
+    depth: number
+  ): UserColumnDef[] => {
+    if (depth === pivotDefs.length) return list.map(valueColumn)
+    const children = new Map<string, DataGridPivotResultColumn[]>()
+    for (const result of list) {
+      const prefix = JSON.stringify(
+        result.keys!.slice(0, depth + 1).map(toSetFilterValue)
+      )
+      const members = children.get(prefix)
+      if (members) members.push(result)
+      else children.set(prefix, [result])
+    }
+    return [...children].map(([prefix, members]) => ({
+      id: `pivot:${prefix}`,
+      header: formatValue(depth, members[0]!.keys![depth]),
+      columns: group(members, depth + 1),
+    }))
+  }
+  const totals = known.filter((result) => result.keys === null)
+  const columns = group(
+    known.filter((result) => result.keys !== null),
+    0
+  )
+  if (totals.length === 0) return columns
+  if (pivotDefs.length === 0) return [...columns, ...totals.map(valueColumn)]
+  return [
+    ...columns,
+    {
+      id: "pivot:total",
+      header: text.pivotTotal,
+      columns: totals.map(valueColumn),
+    },
+  ]
+}
+
 function getIsPivotMode(table: PivotTable) {
   return table.atoms.pivot?.get().enabled ?? false
 }
@@ -531,7 +670,7 @@ export function createPivotGroupedRowModel<
       | undefined
     return () => {
       const source = getModel()
-      if (!getIsPivotMode(grid)) return source
+      if (!getIsPivotMode(grid) || grid.getIsServerRowModel?.()) return source
       if (last?.source === source) return last.model
       last = { source, model: pivotRowModel(table, source) }
       return last.model
