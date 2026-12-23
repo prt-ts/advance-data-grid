@@ -55,6 +55,8 @@ export interface RowPosition extends ColumnWindow {
   /** Height of `count` rows starting at row `index`. */
   getRowsHeight: (index: number, count: number) => number
   stickyTop: number
+  /** Set for the editing row that stays in view: its distance from the bottom of the visible area. */
+  stickyBottom?: number
   /** The row sits in flow inside its Detail Row group, which is positioned and measured instead. */
   inDetailGroup?: boolean
   /** Height follows content (with `minHeight`) even when this row isn't measured itself. */
@@ -64,6 +66,8 @@ export interface RowPosition extends ColumnWindow {
   /** Width of the visible area, given to rows with an open Detail Row. */
   viewportWidth?: number
 }
+/** Above the body's cell scale (merged 1, pinned 2, pinned merged 3), under the pinned rows. */
+export const stickyRowZIndex = 4
 export const RowPositionContext = createContext<RowPosition | null>(null)
 /** Context, not a prop: React's dev build deep-diffs props and this holds every row. */
 export const SpanIndexContext =

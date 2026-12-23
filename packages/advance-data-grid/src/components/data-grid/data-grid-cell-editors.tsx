@@ -383,7 +383,10 @@ export function createRatingCellEditor({
             data-slot="data-grid-rating-star"
             data-filled={index < rating || undefined}
             className="cursor-pointer text-muted-foreground data-filled:text-primary"
-            onClick={() => save({ value: index + 1 })}
+            onClick={() => {
+              setRating(index + 1)
+              save({ value: index + 1 })
+            }}
           >
             <StarIcon
               className="size-4"

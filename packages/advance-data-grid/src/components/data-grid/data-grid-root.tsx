@@ -151,6 +151,15 @@ export function DataGridRoot<TData extends RowData>({
     () => editingAtom.get(),
     () => editingAtom.get()
   )
+  const editingRowAtom = (grid as unknown as AnyDataGrid).atoms.editingRow
+  const editingRowId = useSyncExternalStore(
+    (listener) => {
+      const subscription = editingRowAtom.subscribe(() => listener())
+      return () => subscription.unsubscribe()
+    },
+    () => editingRowAtom.get()?.rowId,
+    () => editingRowAtom.get()?.rowId
+  )
   const layout = useDataGridVirtualizer(grid, {
     getScrollElement: () => scrollRef.current,
     rowHeight,
@@ -158,7 +167,7 @@ export function DataGridRoot<TData extends RowData>({
     estimatedDetailRowHeight,
     headerHeight,
     // the editing row stays rendered so its Cell Editor survives scrolling
-    keepRowId: draggedRowId ?? editingCell?.rowId,
+    keepRowId: draggedRowId ?? editingRowId ?? editingCell?.rowId,
   })
 
   const layoutRef = useRef(layout)
@@ -222,9 +231,24 @@ export function DataGridRoot<TData extends RowData>({
     focus.setTabStopCellId(tabStop)
   }, [focus, tabStop])
 
+  // A row with an open Detail Row is laid out as one tall item; the row alone being in view is enough.
+  const isAboveDetailInView = (index: number) => {
+    const element = scrollRef.current
+    const item = layout.rowVirtualizer.measurementsCache[index]
+    const height = layout.getRowHeight(index)
+    if (!element || !item || !layout.rows[index]?.getIsDetailRowOpen()) {
+      return false
+    }
+    const { top, bottom } = rangeInsets()
+    return (
+      item.start >= element.scrollTop + top &&
+      item.start + height <= element.scrollTop + element.clientHeight - bottom
+    )
+  }
+
   const scrollIntoView = (target: AnyPosition) => {
     const rowId = target.cell.row.id
-    // Pinned rows are always on screen; only centre rows scroll.
+    // Pinned rows and the sticky editing row are always on screen.
     const centerIndex = target.rowIndex - layout.topRows.length
     const rowIndex =
       layout.rows[centerIndex]?.id === rowId
@@ -233,7 +257,13 @@ export function DataGridRoot<TData extends RowData>({
           ? -1
           : layout.rows.findIndex((row) => row?.id === rowId)
     const columnIndex = columnIndexOf(target.cell.column.id)
-    if (rowIndex >= 0) layout.rowVirtualizer.scrollToIndex(rowIndex)
+    if (
+      rowIndex >= 0 &&
+      rowId !== layout.stickyRowId &&
+      !isAboveDetailInView(rowIndex)
+    ) {
+      layout.rowVirtualizer.scrollToIndex(rowIndex)
+    }
     if (columnIndex >= 0) layout.scrollToColumn(columnIndex)
   }
 

@@ -6,7 +6,10 @@ import {
   memo,
   use,
   useCallback,
+  useLayoutEffect,
   useMemo,
+  useRef,
+  useState,
   type ComponentProps,
   type ReactNode,
 } from "react"
@@ -16,6 +19,7 @@ import type { PinnedRowsLayout } from "@/headless/use-data-grid-virtualizer"
 import {
   RowPositionContext,
   SpanIndexContext,
+  stickyRowZIndex,
   useGridContext,
   useLayoutContext,
   type RowPosition,
@@ -172,6 +176,15 @@ export function DataGridBody<TData extends RowData = RowData>({
         {grandTotalSlot}
       </RowPositionContext>
     ) : null
+  // The sticky row is in flow after a spacer, as only then it can stick.
+  const stickyItem = layout.stickyRowId
+    ? layout.virtualRows.find(
+        ({ index }) => layout.rows[index]?.id === layout.stickyRowId
+      )
+    : undefined
+  const stickyOffset = stickyItem
+    ? stickyItem.start - headerBlockHeight - topHeight
+    : 0
   const canDragRows = use(RowDragContext).enabled
   const rowIds = useMemo(
     () => (canDragRows ? layout.rows.map((row) => rowDragId(row.id)) : []),
@@ -196,8 +209,7 @@ export function DataGridBody<TData extends RowData = RowData>({
             style={{
               position: "sticky",
               top: headerBlockHeight,
-              // above the body's cell scale (merged 1, pinned 2, pinned merged 3)
-              zIndex: 4,
+              zIndex: stickyRowZIndex + 1,
               height: topHeight,
             }}
           >
@@ -210,6 +222,9 @@ export function DataGridBody<TData extends RowData = RowData>({
             )}
             {grandTotalRow("top", centerStart)}
           </div>
+        ) : null}
+        {stickyItem ? (
+          <div aria-hidden style={{ height: stickyOffset }} />
         ) : null}
         <SortableContext items={rowIds} strategy={verticalListSortingStrategy}>
           {layout.virtualRows.map((virtualRow) => {
@@ -255,6 +270,9 @@ export function DataGridBody<TData extends RowData = RowData>({
                 spanRowIndex={centerSpanStart + virtualRow.index}
                 getRowsHeight={getRowsHeight}
                 stickyTop={headerBlockHeight + topHeight}
+                stickyBottom={
+                  virtualRow === stickyItem ? bottomHeight : undefined
+                }
                 spanLayout={spanLayout}
                 {...columnWindow}
               />
@@ -274,7 +292,16 @@ export function DataGridBody<TData extends RowData = RowData>({
           : null}
         {layout.bottomRows.length > 0 || grandTotal?.position === "bottom" ? (
           <>
-            <div style={{ height: bodyHeight - topHeight - bottomHeight }} />
+            <div
+              style={{
+                height:
+                  bodyHeight -
+                  topHeight -
+                  bottomHeight -
+                  stickyOffset -
+                  (stickyItem?.size ?? 0),
+              }}
+            />
             <div
               data-slot="data-grid-pinned-rows"
               data-position="bottom"
@@ -282,7 +309,7 @@ export function DataGridBody<TData extends RowData = RowData>({
               style={{
                 position: "sticky",
                 bottom: 0,
-                zIndex: 4,
+                zIndex: stickyRowZIndex + 1,
                 height: bottomHeight,
               }}
             >
@@ -397,6 +424,7 @@ const RowSlot = memo(function RowSlot({
   spanRowIndex,
   getRowsHeight,
   stickyTop,
+  stickyBottom,
 }: RowSlotProps) {
   const spanIndex = use(SpanIndexContext)!
   const cellsVersion = useMemo(
@@ -413,6 +441,7 @@ const RowSlot = memo(function RowSlot({
       spanIndex,
       spanRowIndex,
       stickyTop,
+      stickyBottom,
     ]
   )
   const position = useMemo(
@@ -435,6 +464,7 @@ const RowSlot = memo(function RowSlot({
       spanRowIndex,
       getRowsHeight,
       stickyTop,
+      stickyBottom,
       cellsVersion,
     }),
     [
@@ -456,6 +486,7 @@ const RowSlot = memo(function RowSlot({
       spanRowIndex,
       getRowsHeight,
       stickyTop,
+      stickyBottom,
       cellsVersion,
     ]
   )
@@ -483,6 +514,10 @@ const RowSlot = memo(function RowSlot({
       row={row}
       index={index}
       start={start}
+      size={size}
+      rowHeight={rowHeight ?? size}
+      stickyTop={stickyTop}
+      stickyBottom={stickyBottom}
       getRowsHeight={getRowsHeight}
       measureElement={groupMeasureElement}
     >
@@ -498,6 +533,10 @@ function RowGroup({
   row,
   index,
   start,
+  size,
+  rowHeight,
+  stickyTop,
+  stickyBottom,
   getRowsHeight,
   measureElement,
   children,
@@ -505,11 +544,24 @@ function RowGroup({
   row: GridRow<RowData>
   index: number
   start: number
+  size: number
+  rowHeight: number
+  stickyTop: number
+  stickyBottom: number | undefined
   getRowsHeight: RowPosition["getRowsHeight"]
   measureElement?: (node: Element | null) => void
   children: ReactNode
 }) {
   const rowDrag = use(RowDragContext)
+  const element = useRef<HTMLDivElement | null>(null)
+  const sticky = stickyBottom !== undefined
+  const [ownHeight, setOwnHeight] = useState(rowHeight)
+  useLayoutEffect(() => {
+    const row = element.current?.firstElementChild as HTMLElement | null
+    if (sticky && row) setOwnHeight(row.offsetHeight)
+  }, [sticky, size, rowHeight])
+  // An open Detail Row scrolls away past the edge; its row, sticky inside the group, stays.
+  const detailHeight = size - ownHeight
   const [setGlideRef, glideTransform] = useRowGlide(
     start,
     getRowDragShift(rowDrag, row, index, getRowsHeight),
@@ -517,6 +569,7 @@ function RowGroup({
   )
   const ref = useCallback(
     (node: HTMLDivElement | null) => {
+      element.current = node
       setGlideRef(node)
       measureElement?.(node)
     },
@@ -527,10 +580,13 @@ function RowGroup({
       ref={ref}
       data-index={index}
       data-slot="data-grid-row-group"
+      className={sticky ? "bg-background" : undefined}
       style={{
-        position: "absolute",
+        position: sticky ? "sticky" : "absolute",
         // top, not transform: keeps pinned and merged cells in one stacking context
-        top: start,
+        top: sticky ? stickyTop - detailHeight : start,
+        bottom: sticky ? stickyBottom - detailHeight : undefined,
+        zIndex: sticky ? stickyRowZIndex : undefined,
         insetInlineStart: 0,
         minWidth: "100%",
         transform: glideTransform,

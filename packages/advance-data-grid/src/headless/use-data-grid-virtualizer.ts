@@ -66,6 +66,8 @@ export interface DataGridVirtualizer<TData extends RowData> {
   /** While true, `virtualRows` index Loading Skeleton rows, not `rows`. */
   loading: boolean
   virtualRows: VirtualItem[]
+  /** The centre row that stays in view while the Grid scrolls: the editing row of Row Editing Mode. */
+  stickyRowId: string | undefined
   virtualColumns: VirtualItem[]
   /** Column header rows plus the Filter Row when it is on. */
   headerRowCount: number
@@ -290,8 +292,19 @@ export function useDataGridVirtualizer<TData extends RowData>(
   }, [rowVirtualizer, rowHeight, fixedRowHeight, startPadding, endPadding])
 
   const virtualRows = rowVirtualizer.getVirtualItems()
-  const firstRow = virtualRows[0]?.index
-  const lastRow = virtualRows.at(-1)?.index
+  // the kept row can be far from the view; the rows between them aren't needed
+  const viewRows = virtualRows.filter(({ index }) => index !== keepRowIndex)
+  const firstRow = viewRows[0]?.index
+  const lastRow = viewRows.at(-1)?.index
+  const editingRowId = grid.getEditingRowId()
+  const stickyRowId =
+    editingRowId !== undefined &&
+    !loading &&
+    virtualRows.some(({ index }) => rows[index]?.id === editingRowId) &&
+    // a row can't leave its place while cells merge across rows
+    Object.keys(grid.getCellSpanIndex().rowSpans).length === 0
+      ? editingRowId
+      : undefined
   useEffect(() => {
     if (server && !loading && firstRow !== undefined && lastRow !== undefined) {
       grid.loadServerRows(firstRow, lastRow + 1)
@@ -316,6 +329,7 @@ export function useDataGridVirtualizer<TData extends RowData>(
     columns,
     loading,
     virtualRows,
+    stickyRowId,
     virtualColumns: columnVirtualizer.getVirtualItems(),
     headerRowCount,
     columnHeaderRowCount,

@@ -17,6 +17,7 @@ import {
 } from "@/headless/merged-cells"
 import {
   CellSpanContext,
+  stickyRowZIndex,
   ColumnIndexContext,
   stripeClass,
   useRowPosition,
@@ -38,6 +39,10 @@ export interface DataGridRowProps<TData extends RowData = RowData> extends Omit<
   row: GridRow<TData>
   children?: (cell: GridCell<TData>) => ReactNode
 }
+
+// opaque: other rows scroll under it
+const stickyRowClass =
+  "bg-background shadow-md hover:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-background))]"
 
 const renderCell = (cell: GridCell<RowData>) => <DataGridCell cell={cell} />
 
@@ -98,6 +103,7 @@ export function DataGridRow<TData extends RowData = RowData>({
     !inGroup
   )
   const rowRef = useMergedRef(ref, measureElement, setGlideRef)
+  const sticky = position.stickyBottom !== undefined
   const autoHeight =
     measureElement !== undefined || position.autoHeight === true
   const selectable = row.getCanSelect()
@@ -124,20 +130,29 @@ export function DataGridRow<TData extends RowData = RowData>({
           data-index={measureElement ? position.index : undefined}
           data-slot="data-grid-row"
           data-striped={striped}
+          data-sticky={sticky || undefined}
           data-dragging={rowDrag.activeRowId === row.id || undefined}
           data-drop-position={dropPosition}
           // data-[selected], as shadcn's own data-selected variant only matches "true" and loses to hover
           className={cn(
             "group/row border-b border-border hover:bg-muted/50 data-[selected]:bg-muted",
             stripeClass,
+            sticky && stickyRowClass,
             rowDrag.activeRowId === row.id && "opacity-50",
             className
           )}
           style={{
             display: "flex",
-            position: inGroup ? "relative" : "absolute",
+            position: sticky ? "sticky" : inGroup ? "relative" : "absolute",
             // top, not transform: keeps pinned and merged cells in one stacking context
-            top: inGroup ? undefined : position.start,
+            top: sticky
+              ? position.stickyTop
+              : inGroup
+                ? undefined
+                : position.start,
+            // a Detail Row group sticks to the bottom itself
+            bottom: inGroup ? undefined : position.stickyBottom,
+            zIndex: sticky ? stickyRowZIndex : undefined,
             insetInlineStart: inGroup ? undefined : 0,
             minWidth: "100%",
             height: autoHeight ? undefined : position.size,

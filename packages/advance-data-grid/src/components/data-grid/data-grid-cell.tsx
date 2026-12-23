@@ -202,9 +202,20 @@ export function DataGridCell<TData extends RowData = RowData>({
 
   const handleMouseDown = (event: MouseEvent<HTMLDivElement>) => {
     onMouseDown?.(event)
-    // an open Cell Editor keeps the pointer
-    if (editing) return
     const node = event.currentTarget
+    if (editing) {
+      // an open Cell Editor keeps the pointer; elsewhere in the editing row's cell, a press opens its editor
+      if (
+        cell.table.options.editMode === "row" &&
+        event.button === 0 &&
+        !isCellControl(event.target as Element, node)
+      ) {
+        event.preventDefault()
+        grid.setFocusedCell(cell.row.id, column.id)
+        grid.setEditingCell({ rowId: cell.row.id, columnId: column.id })
+      }
+      return
+    }
     if (event.defaultPrevented || event.button !== 0 || !cell.getCanSelect()) {
       return
     }

@@ -382,3 +382,151 @@ test("a checkbox in the editing row shows each click, and Escape restores it", a
   await userEvent.keyboard("{Escape}")
   await expect.element(done).not.toBeChecked()
 })
+
+test("a star rating in the editing row shows the clicked value", async () => {
+  await render(
+    <DataGrid
+      aria-label="Tasks"
+      data={[{ id: "t1", rating: 1 }]}
+      columns={[
+        {
+          accessorKey: "rating",
+          header: "Rating",
+          cellEditor: "rating",
+          editable: true,
+        },
+      ]}
+      getRowId={(task) => task.id}
+      editOwnership="uncontrolled"
+      editMode="row"
+      style={{ height: 300 }}
+    />
+  )
+  await userEvent.dblClick(cell(1, 0))
+  const stars = () =>
+    document.querySelectorAll<HTMLElement>("[data-slot=data-grid-rating-star]")
+  await userEvent.click(stars()[3]!)
+  await expect
+    .element(page.getByRole("slider"))
+    .toHaveAttribute("aria-valuenow", "4")
+})
+
+interface Order {
+  id: string
+  customer: string
+  size: string
+  notes: string
+}
+
+const orders: Order[] = Array.from({ length: 200 }, (_, index) => ({
+  id: `o${index + 1}`,
+  customer: `Customer ${index + 1}`,
+  size: "S",
+  notes: "",
+}))
+
+const orderColumns: DataGridColumnDef<Order>[] = [
+  { accessorKey: "customer", header: "Customer", editable: true },
+  {
+    accessorKey: "size",
+    header: "Size",
+    editable: true,
+    cellEditor: "select",
+    editorOptions: ["S", "M"],
+  },
+  {
+    accessorKey: "notes",
+    header: "Notes",
+    editable: true,
+    cellEditor: "longText",
+  },
+]
+
+async function renderOrders(detail = false) {
+  await render(
+    <DataGrid
+      aria-label="Orders"
+      data={orders}
+      columns={orderColumns}
+      getRowId={(order) => order.id}
+      editOwnership="uncontrolled"
+      editMode="row"
+      style={{ height: 300 }}
+      {...(detail && {
+        renderDetailRow: () => <div style={{ height: 150 }}>Lines</div>,
+        initialState: { expanded: { o20: true } },
+      })}
+    />
+  )
+  const scroller = document.querySelector<HTMLElement>("[data-slot=data-grid]")!
+  const at = (id: string, column: string) =>
+    document.querySelector<HTMLElement>(
+      `[data-row-id="${id}"][data-column-id="${column}"]`
+    )
+  const scrollTo = async (top: number) => {
+    scroller.scrollTop = top
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+  return { scroller, at, scrollTo }
+}
+
+test("a press on a popup editor's cell in the editing row opens it, and a second press keeps typing", async () => {
+  const { at } = await renderOrders()
+  await userEvent.dblClick(at("o1", "customer")!)
+  await userEvent.click(at("o1", "size")!)
+  await userEvent.click(page.getByRole("option", { name: "M" }))
+  await userEvent.click(at("o1", "notes")!)
+  await expect.element(page.getByRole("dialog")).toBeVisible()
+  await userEvent.click(at("o1", "notes")!)
+  await userEvent.keyboard("Call first{Enter}")
+  await expect.element(page.getByRole("dialog")).not.toBeInTheDocument()
+  expect(at("o1", "size")!.textContent).toBe("M")
+  expect(at("o1", "notes")!.textContent).toBe("Call first")
+})
+
+test.each([false, true])(
+  "the editing row stays in view while the Grid scrolls (open Detail Row: %s)",
+  async (detail) => {
+    const { scroller, at, scrollTo } = await renderOrders(detail)
+    await scrollTo(600)
+    await userEvent.dblClick(at("o20", "customer")!)
+    const input = document.activeElement as HTMLInputElement
+    await userEvent.fill(input, "Edited")
+    const box = () => at("o20", "customer")!.getBoundingClientRect()
+    const height = box().height
+    const view = scroller.getBoundingClientRect()
+    const header = document
+      .querySelector("[role=columnheader]")!
+      .getBoundingClientRect()
+
+    await scrollTo(4000)
+    expect(Math.abs(box().top - header.bottom)).toBeLessThan(3)
+    expect(document.activeElement).toBe(input)
+
+    await scrollTo(0)
+    expect(Math.abs(box().bottom - view.bottom)).toBeLessThan(4)
+    expect(box().height).toBeCloseTo(height, 0)
+
+    await scrollTo(4000)
+    await userEvent.keyboard("{Tab}")
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(scroller.scrollTop).toBe(4000)
+
+    await userEvent.keyboard("{Escape}")
+    await expect.poll(() => at("o20", "customer")).toBeNull()
+    expect(scroller.scrollTop).toBe(4000)
+  }
+)
+
+test("a press on a row in view doesn't scroll to its open Detail Row", async () => {
+  const { scroller, at, scrollTo } = await renderOrders(true)
+  await scrollTo(520)
+  const top = scroller.scrollTop
+  const row = at("o20", "customer")!.getBoundingClientRect()
+  const view = scroller.getBoundingClientRect()
+  // the row is in view, its Detail Row only in part
+  expect(row.bottom).toBeLessThan(view.bottom)
+  expect(row.bottom + 150).toBeGreaterThan(view.bottom)
+  await userEvent.click(at("o20", "customer")!)
+  expect(scroller.scrollTop).toBe(top)
+})

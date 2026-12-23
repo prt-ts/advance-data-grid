@@ -2,12 +2,15 @@
 
 import {
   applyRowMove,
+  createAsyncPickerCellEditor,
   DataGrid,
   functionalUpdate,
   type DataGridColumnDef,
   type DataGridState,
   type EditMode,
   type EditTransaction,
+  type GridCellEditor,
+  type GridCellEditorProps,
 } from "@prt-ts/advance-data-grid"
 import { useMemo, useState, type CSSProperties } from "react"
 import { Label, Pie, PieChart, Sector } from "recharts"
@@ -48,6 +51,26 @@ const regions = [
   { country: "Brazil", language: "Portuguese" },
 ]
 const products = ["Desk", "Lamp", "Chair", "Monitor", "Kettle"]
+const channels = ["Online", "Retail", "Wholesale", "Marketplace"]
+const tags = ["priority", "seasonal", "trial", "export"]
+const plans = ["Basic", "Plus", "Pro"]
+const colours = ["#e11d48", "#2563eb", "#16a34a", "#f59e0b", "#7c3aed"]
+const managers = [
+  "Ada Lovelace",
+  "Alan Turing",
+  "Barbara Liskov",
+  "Frances Allen",
+  "Grace Hopper",
+  "Katherine Johnson",
+  "Margaret Hamilton",
+  "Radia Perlman",
+]
+const notes = [
+  "Prefers a call before every delivery.\nAsk for the warehouse manager and confirm the loading bay the day before.",
+  "Contract is up for renewal this year. Wants volume pricing on the two best-selling products and a longer payment term.",
+  "New storefront opens in spring.\nSend updated product photos and the price list.",
+  "",
+]
 
 interface Seller {
   id: string
@@ -55,8 +78,21 @@ interface Seller {
   language: string
   country: string
   product: string
+  channels: string[]
+  tags: string[]
+  colour: string
   active: boolean
+  featured: boolean
+  manager: string | null
+  plan: string
+  address: string
+  notes: string
+  joined: Date | null
+  lastContact: Date | null
+  callsFrom: string | null
   balance: number
+  commission: number
+  orders: number
   rating: number
   monthly: number[]
 }
@@ -76,6 +112,22 @@ function makeSellers(count: number): Seller[] {
     balance: 1_000 + next(90_000),
     rating: 1 + next(5),
     monthly: months.map(() => 5_000 + next(70_000)),
+    channels: channels.filter((_, channel) => (index + channel) % 3 === 0),
+    tags: index % 2 ? [tags[index % tags.length]!] : [],
+    colour: colours[index % colours.length]!,
+    featured: index % 4 === 0,
+    manager: index % 6 === 5 ? null : managers[index % managers.length]!,
+    plan: plans[index % plans.length]!,
+    address: `${10 + (index % 90)} Market Street\nUnit ${1 + (index % 12)}`,
+    notes: notes[index % notes.length]!,
+    joined: new Date(2020 + (index % 6), index % 12, 1 + (index % 28)),
+    lastContact:
+      index % 5 === 4
+        ? null
+        : new Date(2026, index % 12, 1 + (index % 28), 9 + (index % 8), 30),
+    callsFrom: `${String(8 + (index % 4)).padStart(2, "0")}:${index % 2 ? "30" : "00"}`,
+    commission: (index % 16) / 100,
+    orders: 5 + ((index * 37) % 400),
   }))
 }
 
@@ -103,6 +155,80 @@ const required = (value: unknown) =>
 const amount = (value: unknown) =>
   value == null || Number(value) < 0 ? "Enter 0 or more" : null
 
+const share = (value: unknown) =>
+  value == null || Number(value) < 0 || Number(value) > 1
+    ? "Enter 0% to 100%"
+    : null
+
+// A stand-in for a server search.
+function searchManagers(query: string, signal: AbortSignal) {
+  return new Promise<string[]>((resolve, reject) => {
+    const timer = setTimeout(
+      () =>
+        resolve(
+          managers.filter((name) =>
+            name.toLowerCase().includes(query.toLowerCase())
+          )
+        ),
+      300
+    )
+    signal.addEventListener("abort", () => {
+      clearTimeout(timer)
+      reject(signal.reason)
+    })
+  })
+}
+
+// A custom Cell Editor: the same props as the built-in ones.
+function PlanEditor({
+  value,
+  label,
+  onValueChange,
+}: GridCellEditorProps<Seller, string>) {
+  return (
+    <select
+      aria-label={label}
+      defaultValue={value}
+      onChange={(event) => onValueChange(event.target.value)}
+      className="h-full w-full bg-transparent outline-none"
+    >
+      {plans.map((plan) => (
+        <option key={plan}>{plan}</option>
+      ))}
+    </select>
+  )
+}
+
+const planEditor: GridCellEditor<Seller, string> = { component: PlanEditor }
+
+function Badges({ values }: { values: string[] }) {
+  return (
+    <span className="flex gap-1 overflow-hidden">
+      {values.map((value) => (
+        <span key={value} className="rounded-sm bg-muted px-1.5 text-xs">
+          {value}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+function Stars({ value }: { value: unknown }) {
+  const rating = Number(value ?? 0)
+  // a filled series can run past 5; the cell is then marked invalid
+  const filled = Math.min(5, Math.max(0, Math.round(rating) || 0))
+  return (
+    <span>
+      <span aria-hidden className="text-primary">
+        {"★".repeat(filled)}
+        <span className="text-muted-foreground">{"☆".repeat(5 - filled)}</span>
+      </span>
+      <span className="sr-only">{rating} of 5</span>
+    </span>
+  )
+}
+
+// Every kind of Cell Editor is used by at least one column.
 const columns: DataGridColumnDef<Seller>[] = [
   {
     id: "seller",
@@ -131,6 +257,15 @@ const columns: DataGridColumnDef<Seller>[] = [
         cellEditor: "select",
         editorOptions: regions.map(({ country }) => country),
       },
+      {
+        accessorKey: "manager",
+        header: "Manager",
+        size: 170,
+        editable: true,
+        cellEditor: createAsyncPickerCellEditor<Seller>({
+          loadOptions: (query, { signal }) => searchManagers(query, signal),
+        }),
+      },
     ],
   },
   {
@@ -146,11 +281,94 @@ const columns: DataGridColumnDef<Seller>[] = [
         editorOptions: products,
       },
       {
+        accessorKey: "channels",
+        header: "Channels",
+        size: 190,
+        editable: true,
+        cellEditor: "multiSelect",
+        editorOptions: channels,
+        cell: ({ getValue }) => <Badges values={getValue<string[]>()} />,
+      },
+      {
+        accessorKey: "tags",
+        header: "Tags",
+        size: 160,
+        editable: true,
+        cellEditor: "tags",
+        cell: ({ getValue }) => <Badges values={getValue<string[]>()} />,
+      },
+      {
+        accessorKey: "colour",
+        header: "Colour",
+        size: 130,
+        editable: true,
+        cellEditor: "colour",
+        cell: ({ getValue }) => (
+          <span className="flex items-center gap-2">
+            <span
+              aria-hidden
+              className="size-4 rounded-sm border border-border"
+              style={{ background: getValue<string>() }}
+            />
+            {getValue<string>()}
+          </span>
+        ),
+      },
+      {
         accessorKey: "active",
         header: "Active",
         dataType: "boolean",
         editable: true,
         size: 120,
+      },
+      {
+        accessorKey: "featured",
+        header: "Featured",
+        dataType: "boolean",
+        cellEditor: "switch",
+        editable: true,
+        size: 120,
+      },
+    ],
+  },
+  {
+    id: "contact",
+    header: "Contact",
+    columns: [
+      {
+        accessorKey: "notes",
+        header: "Notes",
+        size: 260,
+        editable: true,
+        cellEditor: "longText",
+      },
+      {
+        accessorKey: "address",
+        header: "Address",
+        size: 200,
+        editable: true,
+        cellEditor: "longText",
+      },
+      {
+        accessorKey: "joined",
+        header: "Joined",
+        dataType: "date",
+        size: 140,
+        editable: true,
+      },
+      {
+        accessorKey: "lastContact",
+        header: "Last contact",
+        dataType: "datetime",
+        size: 200,
+        editable: true,
+      },
+      {
+        accessorKey: "callsFrom",
+        header: "Calls from",
+        dataType: "time",
+        size: 130,
+        editable: true,
       },
     ],
   },
@@ -158,6 +376,13 @@ const columns: DataGridColumnDef<Seller>[] = [
     id: "performance",
     header: "Performance",
     columns: [
+      {
+        accessorKey: "plan",
+        header: "Plan",
+        size: 110,
+        editable: true,
+        cellEditor: "plan",
+      },
       {
         accessorKey: "balance",
         header: "Balance",
@@ -168,9 +393,29 @@ const columns: DataGridColumnDef<Seller>[] = [
         size: 150,
       },
       {
+        accessorKey: "commission",
+        header: "Commission",
+        dataType: "percent",
+        editable: true,
+        validate: share,
+        aggregationFn: "mean",
+        size: 140,
+      },
+      {
+        accessorKey: "orders",
+        header: "Orders",
+        dataType: "number",
+        editable: true,
+        validate: amount,
+        aggregationFn: "sum",
+        size: 120,
+      },
+      {
         accessorKey: "rating",
         header: "Rating",
         dataType: "number",
+        cellEditor: "rating",
+        cell: ({ getValue }) => <Stars value={getValue()} />,
         editable: true,
         validate: (value) =>
           [1, 2, 3, 4, 5].includes(Number(value)) ? null : "Rate from 1 to 5",
@@ -514,6 +759,7 @@ export function FullLayoutExample() {
         columns={columns}
         getRowId={(seller) => seller.id}
         editMode={editMode}
+        cellEditors={{ plan: planEditor }}
         enableFillHandle
         onEditTransaction={edit}
         state={{ editingRow }}
