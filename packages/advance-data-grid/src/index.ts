@@ -190,4 +190,8 @@ export {
   type DataGridAdvancedFilterButtonProps,
   type DataGridAdvancedFilterProps,
 } from "@/components/data-grid/data-grid-advanced-filter"
+export {
+  DataGridPivotPanel,
+  type DataGridPivotPanelProps,
+} from "@/components/data-grid/data-grid-pivot-panel"
 export * from "@/headless/index"

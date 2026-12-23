@@ -279,6 +279,34 @@ export const defaultDataGridText = {
   chartEmpty: "Select cells with numbers to chart them",
   chartTruncated: ({ shown, count }: { shown: string; count: string }) =>
     `Showing the first ${shown} of ${count} rows`,
+  sidePanelPivot: "Pivot",
+  pivotPanelMode: "Pivot Mode",
+  pivotPanelColumns: "Columns",
+  pivotPanelRowGroups: "Row groups",
+  pivotPanelColumnLabels: "Column labels",
+  pivotPanelValues: "Values",
+  pivotPanelAreaEmpty: "Drag columns here",
+  pivotPanelDragColumn: ({ column }: { column: string }) => `Drag ${column}`,
+  pivotPanelMoveColumn: ({ column }: { column: string }) => `Move ${column}`,
+  pivotPanelGroupBy: ({ column }: { column: string }) =>
+    `Group rows by ${column}`,
+  pivotPanelPivotBy: ({ column }: { column: string }) => `Pivot by ${column}`,
+  pivotPanelAddValue: ({ column }: { column: string }) =>
+    `Add ${column} to values`,
+  pivotPanelRemove: ({ column, area }: { column: string; area: string }) =>
+    `Remove ${column} from ${area}`,
+  pivotPanelAggregation: ({ column }: { column: string }) =>
+    `Aggregation for ${column}`,
+  pivotPanelMoveInstructions:
+    "To move a column, focus its drag handle and press space. Use the arrow keys to choose its new place, then press space to drop it, or escape to cancel.",
+  pivotPanelPickedUp: ({ column }: { column: string }) =>
+    `Picked up ${column}.`,
+  pivotPanelOver: ({ column, area }: { column: string; area: string }) =>
+    `${column} is over ${area}.`,
+  pivotPanelDropped: ({ column, area }: { column: string; area: string }) =>
+    `${column} was dropped in ${area}.`,
+  pivotPanelCancelled: ({ column }: { column: string }) =>
+    `Moving ${column} was cancelled.`,
 }
 
 export type DataGridText = typeof defaultDataGridText

@@ -1,7 +1,7 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import { Columns3Icon, ListFilterIcon, XIcon } from "lucide-react"
+import { Columns3Icon, ListFilterIcon, Table2Icon, XIcon } from "lucide-react"
 import {
   use,
   useId,
@@ -15,6 +15,7 @@ import type { DataGridInstance } from "@/headless/features"
 import { DataGridColumnsPanel } from "@/components/data-grid/data-grid-columns-panel"
 import { GridContext } from "@/components/data-grid/data-grid-context"
 import { DataGridFiltersPanel } from "@/components/data-grid/data-grid-filters-panel"
+import { DataGridPivotPanel } from "@/components/data-grid/data-grid-pivot-panel"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
@@ -30,9 +31,9 @@ export interface DataGridSidePanelDefinition<TData extends RowData = RowData> {
   content: ReactNode | ((context: DataGridSidePanelContext<TData>) => ReactNode)
 }
 
-/** The built-in panels by name, or a custom panel. */
+/** The built-in panels by name ("pivot" is not in the defaults), or a custom panel. */
 export type DataGridSidePanelItem<TData extends RowData = RowData> =
-  "columns" | "filters" | DataGridSidePanelDefinition<TData>
+  "columns" | "filters" | "pivot" | DataGridSidePanelDefinition<TData>
 
 export interface DataGridSidePanelProps<
   TData extends RowData = RowData,
@@ -55,6 +56,14 @@ function resolvePanel<TData extends RowData>(
 ): DataGridSidePanelDefinition<TData> {
   if (typeof item !== "string") return item
   const text = grid.getText()
+  if (item === "pivot") {
+    return {
+      id: "pivot",
+      label: text.sidePanelPivot,
+      icon: <Table2Icon />,
+      content: <DataGridPivotPanel grid={grid} />,
+    }
+  }
   return item === "columns"
     ? {
         id: "columns",
