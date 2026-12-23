@@ -132,6 +132,7 @@ export function FullLayoutExample() {
       onRowMove={(move) => setRows((old) => applyRowMove(old, move))}
       groupPanel
       quickSearch
+      advancedFilter
       statusBar
       sidePanel
     />

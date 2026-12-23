@@ -4,15 +4,12 @@ import type { RowData } from "@tanstack/react-table"
 import { Columns3Icon, ListFilterIcon, Table2Icon } from "lucide-react"
 import {
   use,
-  useEffect,
   useId,
-  useRef,
   useState,
   type ComponentProps,
   type KeyboardEvent,
   type ReactNode,
 } from "react"
-import type { PanelImperativeHandle } from "react-resizable-panels"
 
 import type { DataGridInstance } from "@/headless/features"
 import { DataGridColumnsPanel } from "@/components/data-grid/data-grid-columns-panel"
@@ -54,9 +51,8 @@ export interface DataGridSidePanelProps<
   onOpenPanelChange?: (panel: string | null) => void
 }
 
-const closedWidth = "2.25rem"
-const defaultWidth = "18.25rem"
-const minWidth = "13rem"
+const defaultWidth = "16rem"
+const minWidth = "11rem"
 const maxWidth = "75%"
 
 const defaultPanels = ["columns", "filters"] as const
@@ -123,16 +119,7 @@ export function DataGridSidePanel<TData extends RowData = RowData>({
   const active = definitions.find((panel) => panel.id === open)
 
   const resizable = use(ResizableAsideContext)
-  const isOpen = !!active
-  const panelRef = useRef<PanelImperativeHandle>(null)
-  const openWidth = useRef<number | string>(defaultWidth)
-  // opening first shows the smallest width, which must not replace the remembered one
-  const widthRestored = useRef(false)
-  // not a layout effect: the group registers its panels in one, after this component's
-  useEffect(() => {
-    panelRef.current?.resize(isOpen ? openWidth.current : closedWidth)
-    widthRestored.current = isOpen
-  }, [isOpen])
+  const [width, setWidth] = useState<number | string>(defaultWidth)
 
   const setOpen = (next: string | null) => {
     if (openPanel === undefined) setUncontrolled(next)
@@ -144,88 +131,111 @@ export function DataGridSidePanel<TData extends RowData = RowData>({
     setOpen(null)
   }
 
-  const sidePanel = (
-    <div
-      data-slot="data-grid-side-panel"
-      dir={grid.getDirection()}
-      className={cn(
-        "flex flex-row-reverse bg-background text-sm text-foreground",
-        resizable ? "min-w-0 flex-1" : "flex-none border-s border-border",
-        className
-      )}
-      onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
-        onKeyDown?.(event)
-        if (event.key !== "Escape" || event.defaultPrevented || !active) return
-        event.preventDefault()
-        close()
-      }}
-      {...props}
-    >
-      <div
-        role="toolbar"
-        aria-label={text.sidePanel}
-        aria-orientation="vertical"
-        className="flex w-9 flex-none flex-col bg-muted/50"
-      >
-        {definitions.map((panel) => (
-          <button
-            key={panel.id}
-            id={buttonId(panel.id)}
-            type="button"
-            aria-expanded={panel === active}
-            aria-controls={panel === active ? `${id}-panel` : undefined}
-            data-slot="data-grid-side-panel-button"
-            className="flex cursor-pointer items-center gap-2 border-b border-border px-2 py-4 text-muted-foreground outline-none [writing-mode:vertical-rl] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-expanded:bg-background aria-expanded:text-foreground [&_svg]:size-4"
-            onClick={() => setOpen(panel === active ? null : panel.id)}
-          >
-            {panel.icon}
-            {panel.label}
-          </button>
-        ))}
-      </div>
-      {active ? (
-        <section
-          id={`${id}-panel`}
-          aria-labelledby={buttonId(active.id)}
-          data-slot="data-grid-side-panel-content"
-          data-panel={active.id}
-          // takes the Grid's height instead of adding to it
-          className={cn(
-            "flex h-0 min-h-full flex-col overflow-y-auto border-e border-border",
-            resizable ? "min-w-0 flex-1" : "w-64"
-          )}
-        >
-          <h2 className="sr-only">{active.label}</h2>
-          {typeof active.content === "function"
-            ? active.content({ grid, close })
-            : active.content}
-        </section>
-      ) : null}
-    </div>
-  )
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    onKeyDown?.(event)
+    if (event.key !== "Escape" || event.defaultPrevented || !active) return
+    event.preventDefault()
+    close()
+  }
 
-  if (!resizable) return sidePanel
+  const content = active ? (
+    <section
+      id={`${id}-panel`}
+      aria-labelledby={buttonId(active.id)}
+      data-slot="data-grid-side-panel-content"
+      data-panel={active.id}
+      dir={grid.getDirection()}
+      // takes the Grid's height instead of adding to it
+      className={cn(
+        "flex h-0 min-h-full flex-col overflow-y-auto bg-background text-sm text-foreground",
+        resizable ? "min-w-0 flex-1" : "w-64 border-e border-border"
+      )}
+    >
+      <h2 className="sr-only">{active.label}</h2>
+      {typeof active.content === "function"
+        ? active.content({ grid, close })
+        : active.content}
+    </section>
+  ) : null
+
   return (
     <>
-      {active ? (
-        <ResizableHandle aria-label={text.sidePanelResize} />
-      ) : (
-        <div aria-hidden className="w-px flex-none bg-border" />
-      )}
-      <ResizablePanel
-        panelRef={panelRef}
-        className="flex"
-        groupResizeBehavior="preserve-pixel-size"
-        disabled={!active}
-        defaultSize={active ? defaultWidth : closedWidth}
-        minSize={active ? minWidth : closedWidth}
-        maxSize={active ? maxWidth : closedWidth}
-        onResize={({ inPixels }) => {
-          if (active && widthRestored.current) openWidth.current = inPixels
-        }}
+      {resizable && content ? (
+        <>
+          <ResizableHandle aria-label={text.sidePanelResize} />
+          <ResizableContent
+            width={width}
+            onWidthChange={setWidth}
+            onKeyDown={handleKeyDown}
+          >
+            {content}
+          </ResizableContent>
+        </>
+      ) : null}
+      <div
+        data-slot="data-grid-side-panel"
+        dir={grid.getDirection()}
+        className={cn(
+          "flex flex-none flex-row-reverse border-s border-border bg-background text-sm text-foreground",
+          className
+        )}
+        onKeyDown={handleKeyDown}
+        {...props}
       >
-        {sidePanel}
-      </ResizablePanel>
+        <div
+          role="toolbar"
+          aria-label={text.sidePanel}
+          aria-orientation="vertical"
+          className="flex w-9 flex-none flex-col bg-muted/50"
+        >
+          {definitions.map((panel) => (
+            <button
+              key={panel.id}
+              id={buttonId(panel.id)}
+              type="button"
+              aria-expanded={panel === active}
+              aria-controls={panel === active ? `${id}-panel` : undefined}
+              data-slot="data-grid-side-panel-button"
+              className="flex cursor-pointer items-center gap-2 border-b border-border px-2 py-4 text-muted-foreground outline-none [writing-mode:vertical-rl] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-expanded:bg-background aria-expanded:text-foreground [&_svg]:size-4"
+              onClick={() => setOpen(panel === active ? null : panel.id)}
+            >
+              {panel.icon}
+              {panel.label}
+            </button>
+          ))}
+        </div>
+        {resizable ? null : content}
+      </div>
     </>
+  )
+}
+
+/** Mounted while a panel is open; starts at `width` and reports resizes, so the next opening can start there. */
+function ResizableContent({
+  width,
+  onWidthChange,
+  onKeyDown,
+  children,
+}: {
+  width: number | string
+  onWidthChange: (width: number) => void
+  onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void
+  children: ReactNode
+}) {
+  const [defaultSize] = useState(width)
+  return (
+    <ResizablePanel
+      className="flex"
+      groupResizeBehavior="preserve-pixel-size"
+      defaultSize={defaultSize}
+      minSize={minWidth}
+      maxSize={maxWidth}
+      onKeyDown={onKeyDown}
+      onResize={({ inPixels }) => {
+        if (inPixels > 0) onWidthChange(inPixels)
+      }}
+    >
+      {children}
+    </ResizablePanel>
   )
 }

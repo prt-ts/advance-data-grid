@@ -204,7 +204,9 @@ export function DataGrid<TData extends RowData>({
         {groupPanel ? (
           <DataGridGroupPanel className="-my-1 min-h-9 flex-1 border-transparent px-0" />
         ) : null}
-        {advancedFilter ? <DataGridAdvancedFilterButton grid={grid} /> : null}
+        {advancedFilter && !quickSearch ? (
+          <DataGridAdvancedFilterButton grid={grid} />
+        ) : null}
         {rowEditActions ? <DataGridRowEditActions grid={grid} /> : null}
         {draftActions ? <DataGridDraftActions grid={grid} /> : null}
         {csvExport || excelExport ? (
@@ -217,6 +219,9 @@ export function DataGrid<TData extends RowData>({
         ) : null}
         {quickSearch ? (
           <DataGridQuickSearch grid={grid} className="ms-auto w-56" />
+        ) : null}
+        {advancedFilter && quickSearch ? (
+          <DataGridAdvancedFilterButton grid={grid} iconOnly />
         ) : null}
       </DataGridToolbar>
     ) : undefined

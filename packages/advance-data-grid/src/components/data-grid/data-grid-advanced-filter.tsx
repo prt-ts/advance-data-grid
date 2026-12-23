@@ -35,6 +35,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
 type Path = number[]
@@ -450,6 +455,8 @@ export interface DataGridAdvancedFilterButtonProps<
   grid?: DataGridInstance<TData, unknown>
   /** Replaces the popup's content; the Advanced Filter builder by default. */
   children?: ReactNode
+  /** Shows only the icon, with the label in a tooltip. */
+  iconOnly?: boolean
   className?: string
 }
 
@@ -457,6 +464,7 @@ export interface DataGridAdvancedFilterButtonProps<
 export function DataGridAdvancedFilterButton<TData extends RowData = RowData>({
   grid: gridProp,
   children,
+  iconOnly = false,
   className,
 }: DataGridAdvancedFilterButtonProps<TData>) {
   const grid = useGrid(gridProp, "DataGridAdvancedFilterButton")
@@ -466,30 +474,42 @@ export function DataGridAdvancedFilterButton<TData extends RowData = RowData>({
         const text = grid.getText()
         const filtered = grid.getIsAdvancedFiltered()
         const Icon = filtered ? FunnelIcon : ListFilterIcon
+        const label = filtered
+          ? text.advancedFilterFiltered
+          : text.advancedFilter
+        const trigger = (
+          <PopoverTrigger
+            render={
+              <Button
+                variant="outline"
+                size={iconOnly ? "icon" : "default"}
+                aria-label={label}
+                data-filtered={filtered || undefined}
+                data-slot="data-grid-advanced-filter-button"
+                className={cn("data-filtered:text-primary", className)}
+              />
+            }
+          >
+            <Icon
+              aria-hidden="true"
+              className={cn(filtered && "fill-current")}
+            />
+            {iconOnly ? null : text.advancedFilter}
+          </PopoverTrigger>
+        )
         return (
           <Popover>
-            <PopoverTrigger
-              render={
-                <Button
-                  variant="outline"
-                  aria-label={
-                    filtered ? text.advancedFilterFiltered : text.advancedFilter
-                  }
-                  data-filtered={filtered || undefined}
-                  data-slot="data-grid-advanced-filter-button"
-                  className={cn("data-filtered:text-primary", className)}
-                />
-              }
-            >
-              <Icon
-                aria-hidden="true"
-                className={cn(filtered && "fill-current")}
-              />
-              {text.advancedFilter}
-            </PopoverTrigger>
+            {iconOnly ? (
+              <Tooltip>
+                <TooltipTrigger render={trigger} />
+                <TooltipContent>{label}</TooltipContent>
+              </Tooltip>
+            ) : (
+              trigger
+            )}
             <PopoverContent
               aria-label={text.advancedFilter}
-              align="start"
+              align={iconOnly ? "end" : "start"}
               className="w-auto max-w-[calc(100vw-2rem)] p-3"
             >
               {children ?? <DataGridAdvancedFilter grid={grid} />}
