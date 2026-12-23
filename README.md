@@ -22,16 +22,21 @@ npm run changeset  # record a release note
 
 `.github/workflows/ci.yml` runs build, typecheck, lint and test on every pull request. The package tests pack the tarball and check that it holds only `dist`, that every entry point imports by name, and that `theme.css` resolves.
 
-On every push to `main`, after the checks pass, [Changesets](https://github.com/changesets/action) either opens or updates a "chore: release packages" pull request (when changesets are pending) or publishes `@prt-ts/advance-data-grid` publicly to npm (when that release pull request is merged).
+Record each change with `npm run changeset` in your pull request: pick a bump and describe the change for users.
 
-To release a change, run `npm run changeset` in your pull request, pick a bump and describe the change for users.
+To release, on an up-to-date `main`:
+
+```sh
+./release.sh
+```
+
+It takes the next version and the changelog from the pending changesets, asks you to confirm, then pushes a "Release x.y.z" commit and tag and creates a GitHub release. The release starts `.github/workflows/publish.yml`, which runs the package checks and publishes `@prt-ts/advance-data-grid` publicly to npm. If that job fails, re-run it, or run the workflow by hand on the release's tag.
 
 ### One-time setup
 
 1. npm: make sure the `@prt-ts` scope exists and your account can publish to it. Create a granular access token with read and write access to the `@prt-ts` scope (the package does not exist until its first publish). If the scope needs 2FA for publishing, allow the token to bypass it.
 2. GitHub, Settings > Secrets and variables > Actions: add a repository secret named `NPM_TOKEN` holding that token.
-3. GitHub, Settings > Actions > General: under Workflow permissions, tick "Allow GitHub Actions to create and approve pull requests".
-4. GitHub, Settings > Branches (or Rules): protect `main` and require the `check` status check (job `check` in the CI workflow), so failing pull requests cannot merge.
+3. GitHub, Settings > Branches (or Rules): protect `main` and require the `check` status check (job `check` in the CI workflow), so failing pull requests cannot merge. Let the people who release bypass it: `release.sh` pushes to `main`.
 
 ## Using the package
 

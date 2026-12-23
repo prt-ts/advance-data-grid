@@ -1,0 +1,47 @@
+name: Publish
+
+# release.sh creates the release. To retry, run this workflow by hand on the release's tag.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: publish
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      CI: "true"
+      PACKAGE: "@prt-ts/advance-data-grid"
+      TAG_NAME: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - name: Check that the tag is the package's version
+        run: |
+          version="$(node -p "require('./packages/advance-data-grid/package.json').version")"
+          if [ "$GITHUB_REF_TYPE" != "tag" ] || [ "$version" != "$TAG_NAME" ]; then
+            echo "::error::$GITHUB_REF_TYPE $TAG_NAME does not match package version $version"
+            exit 1
+          fi
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx turbo build typecheck lint test --filter="$PACKAGE" --ui=stream
+      - name: Publish to npm
+        run: |
+          case "$TAG_NAME" in
+            *-*) dist_tag=next ;;
+            *) dist_tag=latest ;;
+          esac
+          npm publish --workspace "$PACKAGE" --access public --tag "$dist_tag"
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

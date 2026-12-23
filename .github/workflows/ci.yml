@@ -41,27 +41,3 @@ jobs:
       - run: npx turbo benchmark --ui=stream
         env:
           CI: "true"
-
-  release:
-    needs: [check, benchmark]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          registry-url: https://registry.npmjs.org
-      - run: npm ci
-      - uses: changesets/action@v2
-        with:
-          version-script: npm run version-packages
-          publish-script: npm run release
-          pr-title: "chore: release packages"
-          commit-message: "chore: release packages"
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
