@@ -68,6 +68,7 @@ export {
 } from "@/headless/multi-sort-modifier-feature"
 export {
   builtInDataTypes,
+  parseLocaleNumber,
   summarizeSparkline,
   type BuiltInDataType,
   type DataGridDataType,
@@ -211,3 +212,22 @@ export {
   type ColumnGroupShow,
   type Column_ColumnGroup,
 } from "@/headless/column-group-feature"
+export {
+  applyEditTransactionToRows,
+  cellEditingFeature,
+  type CellChange,
+  type CellEditMove,
+  type CellEditor,
+  type CellEditorProps,
+  type CellEditorSaveOptions,
+  type Cell_CellEditing,
+  type GridCellEditor,
+  type GridCellEditorProps,
+  type ColumnDef_CellEditing,
+  type Column_CellEditing,
+  type EditSource,
+  type EditTransaction,
+  type EditingCellState,
+  type TableOptions_CellEditing,
+  type Table_CellEditing,
+} from "@/headless/cell-editing-feature"

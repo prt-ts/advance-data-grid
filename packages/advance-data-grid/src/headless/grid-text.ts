@@ -108,6 +108,7 @@ export const defaultDataGridText = {
   columnMenuHide: "Hide column",
   columnMenuGroupBy: "Group by this column",
   columnMenuUngroup: "Ungroup",
+  editCell: ({ column }: { column: string }) => `Edit ${column}`,
 }
 
 export type DataGridText = typeof defaultDataGridText

@@ -184,6 +184,13 @@ export const examples: readonly Example[] = [
     description:
       "Drag rows by their handle, or move them from the keyboard. The host keeps the new order; dragging is off while sorted or grouped.",
   },
+  {
+    slug: "editing",
+    group: "Editing",
+    title: "Editing",
+    description:
+      "Edit cells like Excel with text and number Cell Editors. Some cells are read-only; each edit reaches the host as one Edit Transaction.",
+  },
 ]
 
 export function examplesByGroup() {

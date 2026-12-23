@@ -34,6 +34,10 @@ export interface DataTypeDefinition {
   skeleton?: DataGridSkeletonKind
   /** Default for the column's `enableSorting`; sortable when omitted. */
   enableSorting?: boolean
+  /** Name of the type's Cell Editor; cells can't be edited when it has none. */
+  cellEditor?: string
+  /** Turns typed or pasted text into a value: `null` for empty text, `undefined` when invalid. */
+  parse?: (text: string, context: DataTypeFormatContext) => unknown
 }
 
 export type DataTypeRegistry = Record<string, DataTypeDefinition>
@@ -58,9 +62,40 @@ function cached<T extends Intl.NumberFormat | Intl.DateTimeFormat>(
 const isBlank = (value: unknown) =>
   value === null || value === undefined || value === ""
 
+const separators = new Map<string, { group: string; decimal: string }>()
+
+/** Reads a number typed in the locale's style ("1.234,5" in de-DE); `null` when empty, `undefined` when invalid. */
+export function parseLocaleNumber(
+  text: string,
+  locale: string | undefined
+): number | null | undefined {
+  const trimmed = text.trim()
+  if (trimmed === "") return null
+  const key = locale ?? ""
+  let marks = separators.get(key)
+  if (!marks) {
+    const parts = new Intl.NumberFormat(locale).formatToParts(12345.6)
+    marks = {
+      group: parts.find((part) => part.type === "group")?.value ?? ",",
+      decimal: parts.find((part) => part.type === "decimal")?.value ?? ".",
+    }
+    separators.set(key, marks)
+  }
+  let normalized = trimmed.replace(/[\s\u00a0\u202f]/g, "")
+  if (marks.group.trim()) normalized = normalized.split(marks.group).join("")
+  normalized = normalized.replace(marks.decimal, ".")
+  if (!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(normalized)) {
+    return undefined
+  }
+  const number = Number(normalized)
+  return Number.isFinite(number) ? number : undefined
+}
+
 function numberType(defaults: FormatOptions): DataTypeDefinition {
   return {
     align: "end",
+    cellEditor: "number",
+    parse: (text, { locale }) => parseLocaleNumber(text, locale),
     filterType: "number",
     skeleton: "number",
     format: (value, { locale, formatOptions }) => {
@@ -141,7 +176,11 @@ export function summarizeSparkline(
 const asText = (value: unknown) => (isBlank(value) ? "" : String(value))
 
 export const builtInDataTypes: Record<BuiltInDataType, DataTypeDefinition> = {
-  text: { format: asText },
+  text: {
+    format: asText,
+    cellEditor: "text",
+    parse: (text) => (text === "" ? null : text),
+  },
   number: numberType({}),
   currency: numberType({ style: "currency", currency: "USD" }),
   percent: numberType({ style: "percent", maximumFractionDigits: 2 }),

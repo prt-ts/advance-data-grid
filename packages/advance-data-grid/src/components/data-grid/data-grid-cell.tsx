@@ -7,8 +7,10 @@ import {
   useImperativeHandle,
   useLayoutEffect,
   useRef,
+  useSyncExternalStore,
   type ComponentProps,
   type FocusEvent,
+  type MouseEvent,
 } from "react"
 
 import type { GridCell } from "@/headless/features"
@@ -26,6 +28,7 @@ import {
   pinnedEdgeClass,
 } from "@/components/data-grid/column-window"
 import { DataGridRowExpander } from "@/components/data-grid/data-grid-row-expander"
+import { DataGridCellEditor } from "@/components/data-grid/data-grid-cell-editor"
 import { cn } from "@/lib/utils"
 
 export interface DataGridCellProps<
@@ -46,11 +49,21 @@ export function DataGridCell<TData extends RowData = RowData>({
   children,
   ref,
   onFocus,
+  onDoubleClick,
   ...props
 }: DataGridCellProps<TData>) {
   const grid = useGridContext("DataGridCell")
   const columnIndex = useColumnIndex("DataGridCell")
   const { focus, isTabStop } = useIsTabStop(cell.id)
+  const editingCell = grid.atoms.editingCell
+  const editing = useSyncExternalStore(
+    (listener) => {
+      const subscription = editingCell.subscribe(() => listener())
+      return () => subscription.unsubscribe()
+    },
+    () => cell.getIsEditing(),
+    () => cell.getIsEditing()
+  )
   const span = use(CellSpanContext)
   const spansRows = !!span && span.rowSpan > 1
   const element = useRef<HTMLDivElement>(null)
@@ -59,11 +72,14 @@ export function DataGridCell<TData extends RowData = RowData>({
   const { column } = cell
   const align = column.getDataTypeDefinition().align
   const pinned = column.getIsPinned()
-  const content =
-    children ?? flexRender(column.columnDef.cell, cell.getContext())
+  const content = editing ? (
+    <DataGridCellEditor cell={cell} />
+  ) : (
+    (children ?? flexRender(column.columnDef.cell, cell.getContext()))
+  )
   const wraps = column.getWrapsText()
   const inner =
-    children !== undefined ? (
+    children !== undefined && !editing ? (
       children
     ) : cell.getIsGrouped() ? (
       <DataGridRowExpander row={cell.row} indent={0}>
@@ -108,6 +124,11 @@ export function DataGridCell<TData extends RowData = RowData>({
     if (!isTabStop) grid.setFocusedCell(cell.row.id, cell.column.id)
   }
 
+  const handleDoubleClick = (event: MouseEvent<HTMLDivElement>) => {
+    onDoubleClick?.(event)
+    if (!event.defaultPrevented && !editing) cell.startEditing()
+  }
+
   return (
     <div
       ref={cellRef}
@@ -118,11 +139,13 @@ export function DataGridCell<TData extends RowData = RowData>({
       tabIndex={isTabStop ? 0 : -1}
       data-slot="data-grid-cell"
       data-merged={span ? "" : undefined}
+      data-editing={editing || undefined}
       data-column-id={column.id}
       data-pinned={pinned || undefined}
       data-pinned-edge={pinnedColumnEdge(column)}
       className={cn(
         "flex items-center overflow-hidden focus:outline-2 focus:-outline-offset-2 focus:outline-primary",
+        editing && "outline-2 -outline-offset-2 outline-primary",
         align === "end" && "justify-end text-end tabular-nums",
         wraps && "items-start py-2",
         pinned &&
@@ -153,6 +176,7 @@ export function DataGridCell<TData extends RowData = RowData>({
         ...style,
       }}
       onFocus={handleFocus}
+      onDoubleClick={handleDoubleClick}
       {...props}
     >
       {spansRows ? (
