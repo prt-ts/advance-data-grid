@@ -105,7 +105,7 @@ interface MergeBounds {
   maxColumnIndex: number
 }
 
-function getColumns(table: NavigationTable) {
+export function getColumns(table: NavigationTable) {
   const indexes = table.getCellSelectionColumnIndexes()
   const columns = (
     table.getVisibleLeafColumns?.() ?? table.getAllLeafColumns()

@@ -49,6 +49,7 @@ import { keyboardNavigationFeature } from "@/headless/keyboard-navigation-featur
 import { cellEditingFeature } from "@/headless/cell-editing-feature"
 import { editHistoryFeature } from "@/headless/edit-history-feature"
 import { cellRangeFeature } from "@/headless/cell-range-feature"
+import { fillHandleFeature } from "@/headless/fill-handle-feature"
 import { columnReorderingFeature } from "@/headless/column-reordering-feature"
 import { conditionFilterFeature } from "@/headless/condition-filter-feature"
 import { quickSearchFeature } from "@/headless/quick-search-feature"
@@ -115,6 +116,7 @@ export const dataGridFeatures = tableFeatures({
   cellEditingFeature,
   editHistoryFeature,
   cellRangeFeature,
+  fillHandleFeature,
   columnOrderingFeature,
   columnVisibilityFeature,
   columnReorderingFeature,

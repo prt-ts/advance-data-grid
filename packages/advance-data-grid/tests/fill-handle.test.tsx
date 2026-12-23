@@ -1,0 +1,228 @@
+import {
+  applyEditTransactionToRows,
+  DataGrid,
+  type DataGridColumnDef,
+  type EditTransaction,
+} from "@prt-ts/advance-data-grid"
+import { useState } from "react"
+import { expect, test } from "vitest"
+import { page, userEvent, type Locator } from "vitest/browser"
+import { render } from "vitest-browser-react"
+
+interface Task {
+  id: string
+  name: string
+  hours: number
+  due: Date
+  locked?: boolean
+}
+
+const tasks: Task[] = [
+  { id: "t1", name: "Plan", hours: 2, due: new Date(2026, 0, 31) },
+  { id: "t2", name: "Build", hours: 4, due: new Date(2026, 1, 28) },
+  { id: "t3", name: "Test", hours: 0, due: new Date(2026, 0, 1) },
+  { id: "t4", name: "Ship", hours: 0, due: new Date(2026, 0, 1), locked: true },
+  { id: "t5", name: "Rest", hours: 0, due: new Date(2026, 0, 1) },
+]
+
+const columns: DataGridColumnDef<Task>[] = [
+  { accessorKey: "name", header: "Name", size: 90 },
+  { accessorKey: "hours", header: "Hours", dataType: "number", size: 70 },
+  {
+    accessorKey: "due",
+    header: "Due",
+    dataType: "date",
+    cellEditor: "text",
+    size: 130,
+  },
+]
+
+function Tasks({
+  transactions,
+  data: initial = tasks,
+  enableFillHandle = true,
+}: {
+  transactions: EditTransaction[]
+  data?: Task[]
+  enableFillHandle?: boolean
+}) {
+  const [data, setData] = useState(initial)
+  return (
+    <DataGrid
+      aria-label="Tasks"
+      data={data}
+      columns={columns}
+      getRowId={(task) => task.id}
+      enableFillHandle={enableFillHandle}
+      defaultColumn={{ editable: (cell) => !cell.row.original.locked }}
+      onEditTransaction={(transaction) => {
+        transactions.push(transaction)
+        setData((rows) =>
+          applyEditTransactionToRows(rows, transaction, (row) => row.id)
+        )
+      }}
+      style={{ height: 300, width: 320 }}
+    />
+  )
+}
+
+const cell = (row: number, column: number) =>
+  page.getByRole("row").nth(row).getByRole("gridcell").nth(column)
+
+const handleCell = () =>
+  document
+    .querySelector('[data-slot="data-grid-fill-handle"]')
+    ?.closest('[role="gridcell"]')
+
+const fillHandle = () =>
+  page.elementLocator(
+    document.querySelector('[data-slot="data-grid-fill-handle"]')!
+  )
+
+async function drag(from: Locator, to: Locator) {
+  await userEvent.pointer([
+    { target: from, keys: "[MouseLeft>]" },
+    { target: to },
+    { target: to, keys: "[/MouseLeft]" },
+  ])
+}
+
+async function dragFillHandle(from: Locator, to: Locator) {
+  await expect.poll(handleCell).toBe(from.element())
+  await drag(fillHandle(), to)
+}
+
+test("the Fill Handle sits on the end corner of the last Cell Range and only when enabled", async () => {
+  const transactions: EditTransaction[] = []
+  await render(<Tasks transactions={transactions} />)
+  await cell(1, 1).click()
+  await expect.poll(handleCell).toBe(cell(1, 1).element())
+
+  await drag(cell(1, 0), cell(2, 1))
+  await expect.poll(handleCell).toBe(cell(2, 1).element())
+  expect(
+    document.querySelectorAll('[data-slot="data-grid-fill-handle"]')
+  ).toHaveLength(1)
+})
+
+test("no Fill Handle unless enableFillHandle is set", async () => {
+  await render(<Tasks transactions={[]} enableFillHandle={false} />)
+  await cell(1, 1).click()
+  await expect.element(cell(1, 1)).toHaveFocus()
+  expect(
+    document.querySelector('[data-slot="data-grid-fill-handle"]')
+  ).toBeNull()
+})
+
+test("dragging down continues a number series and copies text, as one undoable fill", async () => {
+  const transactions: EditTransaction[] = []
+  await render(<Tasks transactions={transactions} />)
+  await drag(cell(1, 0), cell(2, 1))
+  await dragFillHandle(cell(2, 1), cell(5, 1))
+
+  await expect.element(cell(3, 1)).toHaveTextContent("6")
+  await expect.element(cell(5, 1)).toHaveTextContent("10")
+  await expect.element(cell(3, 0)).toHaveTextContent("Plan")
+  await expect.element(cell(5, 0)).toHaveTextContent("Plan")
+  // the locked row is skipped, but the series still counts it
+  await expect.element(cell(4, 0)).toHaveTextContent("Ship")
+  await expect.element(cell(4, 1)).toHaveTextContent("0")
+
+  expect(transactions).toEqual([
+    {
+      source: "fill",
+      changes: [
+        { rowId: "t3", columnId: "name", oldValue: "Test", newValue: "Plan" },
+        { rowId: "t5", columnId: "name", oldValue: "Rest", newValue: "Plan" },
+        { rowId: "t3", columnId: "hours", oldValue: 0, newValue: 6 },
+        { rowId: "t5", columnId: "hours", oldValue: 0, newValue: 10 },
+      ],
+    },
+  ])
+  await expect.element(cell(5, 1)).toHaveAttribute("aria-selected", "true")
+
+  await userEvent.keyboard("{Control>}z{/Control}")
+  await expect.element(cell(3, 1)).toHaveTextContent("0")
+  await expect.element(cell(3, 0)).toHaveTextContent("Test")
+  await expect.element(cell(5, 0)).toHaveTextContent("Rest")
+  expect(transactions).toHaveLength(2)
+  expect(transactions[1]!.source).toBe("undo")
+})
+
+test("dates continue by month or by day when the source has a steady step", async () => {
+  const transactions: EditTransaction[] = []
+  const data: Task[] = [
+    { id: "a", name: "A", hours: 1, due: new Date(2026, 0, 15) },
+    { id: "b", name: "B", hours: 1, due: new Date(2026, 1, 15) },
+    { id: "c", name: "C", hours: 1, due: new Date(2026, 0, 1) },
+    { id: "d", name: "D", hours: 1, due: new Date(2026, 0, 1) },
+  ]
+  await render(<Tasks transactions={transactions} data={data} />)
+  await drag(cell(1, 2), cell(2, 2))
+  await dragFillHandle(cell(2, 2), cell(4, 2))
+
+  await expect.element(cell(3, 2)).toHaveTextContent("Mar 15, 2026")
+  await expect.element(cell(4, 2)).toHaveTextContent("Apr 15, 2026")
+  expect(transactions[0]!.changes.map((change) => change.newValue)).toEqual([
+    new Date(2026, 2, 15),
+    new Date(2026, 3, 15),
+  ])
+})
+
+test("dragging up, left and right fills in that direction; one value repeats", async () => {
+  const transactions: EditTransaction[] = []
+  await render(<Tasks transactions={transactions} />)
+
+  await cell(3, 1).click()
+  await dragFillHandle(cell(3, 1), cell(1, 1))
+  expect(transactions.at(-1)).toEqual({
+    source: "fill",
+    changes: [
+      { rowId: "t1", columnId: "hours", oldValue: 2, newValue: 0 },
+      { rowId: "t2", columnId: "hours", oldValue: 4, newValue: 0 },
+    ],
+  })
+  await expect.element(cell(1, 1)).toHaveTextContent("0")
+
+  await cell(5, 1).click()
+  await dragFillHandle(cell(5, 1), cell(5, 0))
+  expect(transactions.at(-1)).toEqual({
+    source: "fill",
+    changes: [{ rowId: "t5", columnId: "name", oldValue: "Rest", newValue: 0 }],
+  })
+
+  await cell(2, 0).click()
+  await dragFillHandle(cell(2, 0), cell(2, 1))
+  expect(transactions.at(-1)).toEqual({
+    source: "fill",
+    changes: [
+      { rowId: "t2", columnId: "hours", oldValue: 0, newValue: "Build" },
+    ],
+  })
+})
+
+test("Escape cancels a Fill Handle drag", async () => {
+  const transactions: EditTransaction[] = []
+  await render(<Tasks transactions={transactions} />)
+  await cell(1, 1).click()
+  await expect.poll(handleCell).toBe(cell(1, 1).element())
+  await userEvent.pointer([
+    { target: fillHandle(), keys: "[MouseLeft>]" },
+    { target: cell(3, 1) },
+  ])
+  await expect
+    .poll(
+      () =>
+        document.querySelectorAll('[data-slot="data-grid-fill-preview"]').length
+    )
+    .toBe(3)
+  await userEvent.keyboard("{Escape}")
+  await userEvent.pointer([{ target: cell(3, 1), keys: "[/MouseLeft]" }])
+  await expect
+    .poll(
+      () =>
+        document.querySelectorAll('[data-slot="data-grid-fill-preview"]').length
+    )
+    .toBe(0)
+  expect(transactions).toEqual([])
+})

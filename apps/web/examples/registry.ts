@@ -254,6 +254,13 @@ export const examples: readonly Example[] = [
     description:
       "Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z or Ctrl+Y step through whole Edit Transactions, with buttons that call undo and redo from code and a settable history depth.",
   },
+  {
+    slug: "fill-handle",
+    group: "Editing",
+    title: "Fill Handle",
+    description:
+      "Drag the square on a Cell Range's corner to copy values or continue number and date series; locked cells are skipped and each fill undoes in one step.",
+  },
 ]
 
 export function examplesByGroup() {
