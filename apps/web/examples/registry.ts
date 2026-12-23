@@ -387,6 +387,13 @@ export const examples: readonly Example[] = [
     description:
       "Copy Cell Ranges as tab-separated text and HTML, paste from Excel or Google Sheets with type conversion, fill a selection from one value, and cut that clears the source on paste.",
   },
+  {
+    slug: "cell-menu",
+    group: "Cells",
+    title: "Cell menu",
+    description:
+      "Right-click a cell, or press Shift+F10 or the Menu key, to copy, cut, paste, export, pin the row or auto-size. The host adds its own item and can hide the built-ins.",
+  },
 ]
 
 export function examplesByGroup() {

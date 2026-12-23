@@ -124,6 +124,14 @@ export {
   type TableOptions_ColumnMenu,
 } from "@/headless/column-menu-feature"
 export {
+  cellMenuFeature,
+  type CellMenuContext,
+  type CellMenuItem,
+  type CellMenuItemProvider,
+  type Cell_CellMenu,
+  type TableOptions_CellMenu,
+} from "@/headless/cell-menu-feature"
+export {
   fitColumnToContent,
   fitColumnsToContent,
 } from "@/headless/fit-column-to-content"
@@ -387,6 +395,7 @@ export {
 export {
   clipboardFeature,
   parseClipboardText,
+  writeClipboardData,
   type ClipboardData,
   type CopyOptions,
   type PasteRejection,

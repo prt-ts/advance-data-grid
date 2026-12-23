@@ -33,6 +33,7 @@ import {
   type ColumnWindow,
 } from "@/components/data-grid/column-window"
 import { rowDragId, RowDragContext } from "@/components/data-grid/data-grid-dnd"
+import { DataGridCellMenu } from "@/components/data-grid/data-grid-cell-menu"
 
 export interface DataGridBodyProps<
   TData extends RowData = RowData,
@@ -44,6 +45,8 @@ export interface DataGridBodyProps<
   detailRow?: (row: GridRow<TData>) => ReactNode
   /** Replaces the grand-total row (shown with the `grandTotalRow` option); defaults to `<DataGridGrandTotalRow />`. */
   grandTotalRow?: ReactNode
+  /** The cell right-click menu; default `<DataGridCellMenu />`, `null` for the browser's menu. */
+  cellMenu?: ReactNode
 }
 
 const renderRow = (row: GridRow<RowData>) => <DataGridRow row={row} />
@@ -56,6 +59,7 @@ export function DataGridBody<TData extends RowData = RowData>({
   emptyState,
   detailRow,
   grandTotalRow: grandTotalSlot = <DataGridGrandTotalRow />,
+  cellMenu = <DataGridCellMenu />,
   style,
   ...props
 }: DataGridBodyProps<TData>) {
@@ -178,6 +182,7 @@ export function DataGridBody<TData extends RowData = RowData>({
       {...props}
     >
       {layout.loading ? null : renderEmptyState(grid, emptyState)}
+      {cellMenu}
       {layout.topRows.length > 0 || grandTotal?.position === "top" ? (
         <div
           data-slot="data-grid-pinned-rows"

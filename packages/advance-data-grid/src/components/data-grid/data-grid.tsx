@@ -3,7 +3,11 @@
 import type { RowData } from "@tanstack/react-table"
 import { useMemo, type ReactNode } from "react"
 
-import type { DataGridColumnDef, DataGridOptions } from "@/headless/features"
+import type {
+  DataGridColumnDef,
+  DataGridInstance,
+  DataGridOptions,
+} from "@/headless/features"
 import { useDataGrid } from "@/headless/use-data-grid"
 import {
   DataGridBody,
@@ -18,6 +22,10 @@ import {
   DataGridColumnMenu,
   type DataGridColumnMenuContext,
 } from "@/components/data-grid/data-grid-column-menu"
+import {
+  DataGridCellMenu,
+  type DataGridCellMenuContext,
+} from "@/components/data-grid/data-grid-cell-menu"
 import { DataGridGroupPanel } from "@/components/data-grid/data-grid-group-panel"
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
 import { DataGridQuickSearch } from "@/components/data-grid/data-grid-quick-search"
@@ -70,6 +78,8 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     advancedFilter?: boolean
     /** Replaces the column menu's content. */
     columnMenu?: (context: DataGridColumnMenuContext<TData>) => ReactNode
+    /** Replaces the cell menu's content. */
+    cellMenu?: (context: DataGridCellMenuContext<TData>) => ReactNode
     /** Shows the Group Panel above the grid. */
     groupPanel?: boolean
     /** Shows count, sum, average, min and max of the selected cells below the grid. */
@@ -95,6 +105,7 @@ export function DataGrid<TData extends RowData>({
   quickSearch,
   advancedFilter,
   columnMenu,
+  cellMenu,
   groupPanel,
   statusBar,
   sidePanel,
@@ -113,7 +124,30 @@ export function DataGrid<TData extends RowData>({
     }
     return added.length ? [...added, ...columns] : columns
   }, [columns, enableRowSelection, enableRowDragging])
-  const grid = useDataGrid({ ...options, columns: gridColumns })
+  const { cellMenuItems } = options
+  const cellMenuWithExcel = useMemo<typeof cellMenuItems>(() => {
+    if (!excelExport) return cellMenuItems
+    return (items, context) => {
+      const at = items.findIndex((item) => item.id === "exportCsv")
+      const excel = {
+        id: "exportExcel",
+        label: context.table.getText().excelExportHeading,
+        group: "export",
+        onSelect: () =>
+          excelExport(context.table as DataGridInstance<TData>, {
+            rows: "visible",
+          }),
+      }
+      const withExcel = [...items]
+      withExcel.splice(at < 0 ? items.length : at + 1, 0, excel)
+      return cellMenuItems?.(withExcel, context) ?? withExcel
+    }
+  }, [cellMenuItems, excelExport])
+  const grid = useDataGrid({
+    ...options,
+    columns: gridColumns,
+    cellMenuItems: cellMenuWithExcel,
+  })
   const gridRoot = (
     <DataGridRoot
       grid={grid}
@@ -134,7 +168,14 @@ export function DataGrid<TData extends RowData>({
           ) : undefined
         }
       />
-      <DataGridBody<TData> emptyState={emptyState} />
+      <DataGridBody<TData>
+        emptyState={emptyState}
+        cellMenu={
+          cellMenu ? (
+            <DataGridCellMenu<TData>>{cellMenu}</DataGridCellMenu>
+          ) : undefined
+        }
+      />
     </DataGridRoot>
   )
   const root = sidePanel ? (
