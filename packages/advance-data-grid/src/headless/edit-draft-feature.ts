@@ -106,10 +106,7 @@ export interface Table_EditDraft {
   setEditDraft: (updater: Updater<EditDraftState>) => void
   /** The Draft's changes: each Dirty Cell with its saved and its Draft value. */
   getDraftChanges: () => CellChange[]
-  /**
-   * Saves the Draft: its Edit Transactions go to `onEditTransaction`, its changes to `onSaveDraft`.
-   * Invalid and pending cells stay in the Draft; returns them.
-   */
+  /** Saves the Draft (`onEditTransaction`, `onSaveDraft`); returns the invalid and pending cells, which stay. */
   saveDraft: () => CellValidationIssue[]
   discardDraft: () => void
   /** Draft cells that are invalid or still being checked. */
@@ -795,10 +792,7 @@ function withRow<T>(
   return next
 }
 
-/**
- * Ends a row edit in the Draft. Saving sends the row's changes as one Edit Transaction (batch: one Draft transaction);
- * cancelling puts the row's Draft back as it was.
- */
+/** Ends a row edit: save makes the row's changes one Edit Transaction, cancel restores the row's Draft. */
 export function endRowDraft(
   anyTable: unknown,
   rowId: string,

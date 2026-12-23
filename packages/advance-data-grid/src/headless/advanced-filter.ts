@@ -51,10 +51,7 @@ export function isAdvancedFilterModel(
   )
 }
 
-/**
- * Compiles a model into a row matcher, or `null` when nothing would be filtered.
- * Incomplete conditions, unknown columns and empty groups are ignored.
- */
+/** A row matcher for the model, or `null` when nothing is filtered; incomplete parts are ignored. */
 export function compileAdvancedFilter(
   model: AdvancedFilterNode | null | undefined,
   resolveColumn: AdvancedFilterColumnResolver

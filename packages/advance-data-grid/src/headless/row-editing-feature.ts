@@ -56,10 +56,7 @@ export interface Table_RowEditing {
   setEditingRow: (updater: Updater<EditingRowState | null>) => void
   /** Opens editors for every editable cell of the row; saves the row being edited first. */
   startRowEditing: (rowId: string, columnId?: string) => boolean
-  /**
-   * Saves the editing row as one Edit Transaction. Blocked (returns false) while a cell of the row is invalid or
-   * being checked, or the row validator returns an error. Reads the Draft, so write the cell values first.
-   */
+  /** Saves the editing row as one Edit Transaction; false while a cell or the row rule blocks it. */
   saveRowEdit: () => boolean
   /** Closes the row's editors and restores the row. */
   cancelRowEdit: () => void
