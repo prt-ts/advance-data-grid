@@ -212,7 +212,10 @@ test("a row dragged past the edge scrolls the grid and can drop on a row that wa
   await userEvent.pointer([
     { target: grid, coords: { x: 20, y: box.height - 4 } },
   ])
-  await expect.poll(() => scroller.scrollTop).toBeGreaterThan(400)
+  // scrolls a step per frame, so slow machines need more than the default second
+  await expect
+    .poll(() => scroller.scrollTop, { timeout: 10_000 })
+    .toBeGreaterThan(400)
   await userEvent.pointer([
     { target: grid, coords: { x: 20, y: box.height / 2 } },
   ])
@@ -326,6 +329,8 @@ test("a header dropped on the Group Panel still groups when rows can be dragged,
   await expect
     .element(tree.getByRole("row", { name: /Red Lamp \(1\)/ }))
     .toBeVisible()
+  // dnd-kit swallows clicks for 50ms after a drag
+  await new Promise((resolve) => setTimeout(resolve, 100))
   await screen
     .getByRole("group", { name: "Row grouping" })
     .getByRole("button", { name: "Expand all" })
