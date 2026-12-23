@@ -359,6 +359,13 @@ export function DataGridRoot<TData extends RowData>({
         return
       }
     }
+    const extend = anyGrid.getCellRangeMoveForKey(event)
+    if (extend) {
+      event.preventDefault()
+      const corner = anyGrid.extendCellRange(extend, { pageSize: pageSize() })
+      if (corner) scrollIntoView(corner as AnyPosition)
+      return
+    }
     const move = anyGrid.getFocusMoveForKey(event)
     if (!move) return
     const row = position?.cell.row

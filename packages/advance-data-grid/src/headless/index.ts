@@ -198,6 +198,16 @@ export {
   quickSearchFilterFn,
 } from "@/headless/quick-search-feature"
 export {
+  cellRangeFeature,
+  type CellRangeSummary,
+  type Table_CellRange,
+} from "@/headless/cell-range-feature"
+export type {
+  CellSelectionBounds,
+  CellSelectionRange,
+  CellSelectionState,
+} from "@tanstack/react-table"
+export {
   keyboardNavigationFeature,
   type FocusKeyEvent,
   type FocusMove,
