@@ -22,6 +22,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
 } from "@/components/ui/dropdown-menu"
+import { ChangeEmitter } from "@/lib/change-emitter"
 
 export interface CellMenuState {
   rowId: string
@@ -32,18 +33,12 @@ export interface CellMenuState {
   keyboard: boolean
 }
 
-export class CellMenuController {
+export class CellMenuController extends ChangeEmitter {
   state: CellMenuState | null = null
-  private listeners = new Set<() => void>()
   private menus = 0
 
-  constructor(readonly gridRef: RefObject<HTMLElement | null>) {}
-
-  subscribe = (listener: () => void) => {
-    this.listeners.add(listener)
-    return () => {
-      this.listeners.delete(listener)
-    }
+  constructor(readonly gridRef: RefObject<HTMLElement | null>) {
+    super()
   }
 
   getSnapshot = () => this.state
@@ -93,7 +88,7 @@ export class CellMenuController {
 
   private set(state: CellMenuState) {
     this.state = state
-    for (const listener of this.listeners) listener()
+    this.notify()
   }
 }
 

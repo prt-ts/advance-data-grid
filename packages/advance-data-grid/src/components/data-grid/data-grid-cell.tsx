@@ -186,7 +186,7 @@ export function DataGridCell<TData extends RowData = RowData>({
       if (!node) return
       return () => {
         element.current = null
-        if (node.contains(document.activeElement)) focus.park()
+        if (node.contains(document.activeElement)) focus.holdFocus()
       }
     },
     [focus]

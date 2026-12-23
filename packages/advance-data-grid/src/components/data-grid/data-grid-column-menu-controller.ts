@@ -1,6 +1,7 @@
 "use client"
 
 import { createContext, use, useSyncExternalStore, type RefObject } from "react"
+import { ChangeEmitter } from "@/lib/change-emitter"
 
 export interface ColumnMenuState {
   columnId: string
@@ -11,17 +12,11 @@ export interface ColumnMenuState {
   keyboard: boolean
 }
 
-export class ColumnMenuController {
+export class ColumnMenuController extends ChangeEmitter {
   state: ColumnMenuState | null = null
-  private listeners = new Set<() => void>()
 
-  constructor(readonly gridRef: RefObject<HTMLElement | null>) {}
-
-  subscribe = (listener: () => void) => {
-    this.listeners.add(listener)
-    return () => {
-      this.listeners.delete(listener)
-    }
+  constructor(readonly gridRef: RefObject<HTMLElement | null>) {
+    super()
   }
 
   getSnapshot = () => this.state
@@ -51,7 +46,7 @@ export class ColumnMenuController {
 
   private set(state: ColumnMenuState) {
     this.state = state
-    for (const listener of this.listeners) listener()
+    this.notify()
   }
 }
 

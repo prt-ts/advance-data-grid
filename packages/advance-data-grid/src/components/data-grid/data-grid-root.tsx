@@ -206,7 +206,7 @@ export function DataGridRoot<TData extends RowData>({
 
   useLayoutEffect(() => {
     focus.attach(scrollRef.current)
-    focus.setTabStop(tabStop)
+    focus.setTabStopCellId(tabStop)
   }, [focus, tabStop])
 
   const scrollIntoView = (target: AnyPosition) => {
@@ -660,7 +660,7 @@ export function DataGridRoot<TData extends RowData>({
       }
       return
     }
-    if (focus.isParking() || pointerDown.current || !position) return
+    if (focus.getIsHoldingFocus() || pointerDown.current || !position) return
     focus.setActive(true)
     scrollIntoView(position)
     scrollRef.current

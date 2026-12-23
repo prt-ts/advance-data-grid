@@ -3,6 +3,7 @@
 import { createContext, use, useSyncExternalStore } from "react"
 
 import type { FocusMove } from "@/headless/keyboard-navigation-feature"
+import { ChangeEmitter } from "@/lib/change-emitter"
 
 // A header to focus once rendered: the one over leaf column `index` in header row `level` (aria-rowindex).
 export interface HeaderRequest {
@@ -11,22 +12,14 @@ export interface HeaderRequest {
 }
 
 // Which cell holds the tab stop, and whether the Grid should keep DOM focus on it.
-export class GridFocus {
-  tabStop: string | undefined = undefined
+export class GridFocus extends ChangeEmitter {
+  tabStopCellId: string | undefined = undefined
   private active = false
-  private parking = false
+  private holdingFocus = false
   private root: HTMLElement | null = null
   private header: HeaderRequest | undefined = undefined
-  private listeners = new Set<() => void>()
   private navigator: (move: FocusMove) => void = () => {}
   private revealer: () => void = () => {}
-
-  subscribe = (listener: () => void) => {
-    this.listeners.add(listener)
-    return () => {
-      this.listeners.delete(listener)
-    }
-  }
 
   attach(root: HTMLElement | null) {
     this.root = root
@@ -68,22 +61,22 @@ export class GridFocus {
     return header
   }
 
-  isParking() {
-    return this.parking
+  getIsHoldingFocus() {
+    return this.holdingFocus
   }
 
-  setTabStop(cellId: string | undefined) {
-    if (this.tabStop === cellId) return
-    this.tabStop = cellId
-    for (const listener of this.listeners) listener()
+  setTabStopCellId(cellId: string | undefined) {
+    if (this.tabStopCellId === cellId) return
+    this.tabStopCellId = cellId
+    this.notify()
   }
 
   // The focused cell is leaving the page: keep keyboard input in the Grid.
-  park() {
+  holdFocus() {
     if (!this.root) return
-    this.parking = true
+    this.holdingFocus = true
     this.root.focus({ preventScroll: true })
-    this.parking = false
+    this.holdingFocus = false
   }
 }
 
@@ -95,8 +88,8 @@ export function useIsTabStop(cellId: string) {
   const focus = use(FocusContext) ?? detachedFocus
   const isTabStop = useSyncExternalStore(
     focus.subscribe,
-    () => focus.tabStop === cellId,
-    () => focus.tabStop === cellId
+    () => focus.tabStopCellId === cellId,
+    () => focus.tabStopCellId === cellId
   )
   return { focus, isTabStop }
 }
