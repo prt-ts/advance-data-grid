@@ -95,6 +95,7 @@ export const defaultDataGridText = {
   csvExportAllRows: "All rows",
   csvExportVisibleRows: "Visible rows",
   csvExportSelectedRows: "Selected rows",
+  excelExportHeading: "Export to Excel",
   columnMenuButton: "Column menu",
   columnMenuSortAscending: "Sort ascending",
   columnMenuSortDescending: "Sort descending",

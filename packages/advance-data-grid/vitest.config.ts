@@ -42,6 +42,7 @@ export default defineConfig({
       "@base-ui/react/radio-group",
       "class-variance-authority",
       "lucide-react",
+      "exceljs",
     ],
   },
   test: {

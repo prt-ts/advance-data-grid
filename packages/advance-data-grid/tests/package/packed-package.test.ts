@@ -77,3 +77,34 @@ test("theme.css resolves by package name and defines the shadcn tokens", () => {
   expect(theme).toContain("--background:")
   expect(theme).toContain("--primary:")
 })
+
+test("only calling the Excel export loads exceljs", () => {
+  const blockExcelJs = `data:text/javascript,${encodeURIComponent(`
+    import { register } from "node:module"
+    register("data:text/javascript," + encodeURIComponent(
+      "export async function resolve(specifier, context, next) {" +
+      "  if (specifier === 'exceljs') throw new Error('exceljs was loaded');" +
+      "  return next(specifier, context) }"
+    ))
+  `)}`
+  const run = (script: string) =>
+    execFileSync(
+      "node",
+      ["--import", blockExcelJs, "--input-type=module", "-e", script],
+      { cwd: consumerDir, encoding: "utf8", stdio: "pipe" }
+    )
+
+  expect(
+    run(`
+      const main = await import("@prt-ts/advance-data-grid")
+      const excel = await import("@prt-ts/advance-data-grid/excel")
+      console.log(typeof main.DataGrid, typeof excel.exportToExcel)
+    `).trim()
+  ).toBe("function function")
+  expect(() =>
+    run(`
+      const excel = await import("@prt-ts/advance-data-grid/excel")
+      await excel.exportToExcel({})
+    `)
+  ).toThrow(/exceljs was loaded/)
+})

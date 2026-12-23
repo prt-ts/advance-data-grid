@@ -6,6 +6,7 @@ import {
   type ExportOptions,
   type ExportValue,
 } from "@/headless/export-table"
+import { downloadFile } from "@/headless/download-file"
 import type { DataGridInstance } from "@/headless/features"
 
 export interface CsvExportOptions extends ExportOptions {
@@ -92,13 +93,5 @@ export function downloadCsv<TData extends RowData, TSelected>(
   const blob = new Blob([byteOrderMark ? `\uFEFF${csv}` : csv], {
     type: "text/csv;charset=utf-8",
   })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement("a")
-  link.href = url
-  link.download = fileName
-  link.style.display = "none"
-  document.body.append(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 0)
+  downloadFile(blob, fileName)
 }

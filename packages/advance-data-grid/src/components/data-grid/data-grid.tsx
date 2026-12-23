@@ -10,9 +10,10 @@ import {
   type DataGridBodyProps,
 } from "@/components/data-grid/data-grid-body"
 import {
-  DataGridCsvExportMenu,
-  type DataGridCsvExportMenuProps,
-} from "@/components/data-grid/data-grid-csv-export-menu"
+  DataGridExportMenu,
+  type DataGridExcelExport,
+  type DataGridExportMenuProps,
+} from "@/components/data-grid/data-grid-export-menu"
 import {
   DataGridColumnMenu,
   type DataGridColumnMenuContext,
@@ -48,7 +49,13 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
   Pick<DataGridBodyProps<TData>, "emptyState"> & {
     /** Shows a CSV export menu above the grid; an object sets its export options. */
     csvExport?:
-      boolean | Omit<DataGridCsvExportMenuProps<TData>, "grid" | "children">
+      | boolean
+      | Omit<
+          DataGridExportMenuProps<TData>,
+          "grid" | "children" | "csv" | "excel"
+        >
+    /** Adds Excel downloads to the export menu, e.g. `downloadExcel` from the `/excel` entry. */
+    excelExport?: DataGridExcelExport<TData>
     /** Shows a quick search box above the grid. */
     quickSearch?: boolean
     /** Replaces the column menu's content. */
@@ -68,6 +75,7 @@ export function DataGrid<TData extends RowData>({
   headerHeight,
   emptyState,
   csvExport,
+  excelExport,
   quickSearch,
   columnMenu,
   groupPanel,
@@ -109,15 +117,17 @@ export function DataGrid<TData extends RowData>({
       <DataGridBody<TData> emptyState={emptyState} />
     </DataGridRoot>
   )
-  if (!csvExport && !quickSearch) return root
+  if (!csvExport && !excelExport && !quickSearch) return root
   return (
     <>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         {quickSearch ? <DataGridQuickSearch grid={grid} /> : null}
-        {csvExport ? (
-          <DataGridCsvExportMenu
+        {csvExport || excelExport ? (
+          <DataGridExportMenu
             grid={grid}
-            {...(csvExport === true ? {} : csvExport)}
+            {...(typeof csvExport === "object" ? csvExport : {})}
+            csv={!!csvExport}
+            excel={excelExport}
           />
         ) : null}
       </div>
