@@ -255,6 +255,16 @@ export const defaultDataGridText = {
     `Clear ${column} filter`,
   clearQuickSearch: "Clear quick search",
   clearAdvancedFilter: "Clear advanced filter",
+  chart: "Chart of the selected cells",
+  chartType: "Chart type",
+  chartTypeBar: "Bar",
+  chartTypeLine: "Line",
+  chartTypeArea: "Area",
+  chartTypePie: "Pie",
+  chartTypeScatter: "Scatter",
+  chartEmpty: "Select cells with numbers to chart them",
+  chartTruncated: ({ shown, count }: { shown: string; count: string }) =>
+    `Showing the first ${shown} of ${count} rows`,
 }
 
 export type DataGridText = typeof defaultDataGridText

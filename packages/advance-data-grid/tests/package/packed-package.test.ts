@@ -48,9 +48,11 @@ test("every entry point imports by package name and ships its types", () => {
   const exported = JSON.parse(
     importInConsumer(`
       const names = ${JSON.stringify(entryPoints)}
-      const modules = await Promise.all(
-        names.map((name) => import("@prt-ts/advance-data-grid" + name))
-      )
+      // one at a time: Node 22.14 crashes when recharts' require(esm) races a parallel import
+      const modules = []
+      for (const name of names) {
+        modules.push(await import("@prt-ts/advance-data-grid" + name))
+      }
       console.log(JSON.stringify(modules.map((m) => Object.keys(m))))
     `)
   )
@@ -107,4 +109,32 @@ test("only calling the Excel export loads exceljs", () => {
       await excel.exportToExcel({})
     `)
   ).toThrow(/exceljs was loaded/)
+})
+
+test("only the /charts entry loads recharts", () => {
+  const blockRecharts = `data:text/javascript,${encodeURIComponent(`
+    import { register } from "node:module"
+    register("data:text/javascript," + encodeURIComponent(
+      "export async function resolve(specifier, context, next) {" +
+      "  if (specifier === 'recharts') throw new Error('recharts was loaded');" +
+      "  return next(specifier, context) }"
+    ))
+  `)}`
+  const run = (script: string) =>
+    execFileSync(
+      "node",
+      ["--import", blockRecharts, "--input-type=module", "-e", script],
+      { cwd: consumerDir, encoding: "utf8", stdio: "pipe" }
+    )
+
+  expect(
+    run(`
+      const main = await import("@prt-ts/advance-data-grid")
+      const headless = await import("@prt-ts/advance-data-grid/headless")
+      console.log(typeof main.DataGrid, typeof headless.useDataGrid)
+    `).trim()
+  ).toBe("function function")
+  expect(() => run(`await import("@prt-ts/advance-data-grid/charts")`)).toThrow(
+    /recharts was loaded/
+  )
 })
