@@ -3,12 +3,17 @@
 import {
   applyRowMove,
   DataGrid,
+  functionalUpdate,
   type DataGridColumnDef,
+  type DataGridState,
+  type EditMode,
+  type EditTransaction,
 } from "@prt-ts/advance-data-grid"
-import { useMemo, useState } from "react"
+import { useMemo, useState, type CSSProperties } from "react"
 import { Label, Pie, PieChart, Sector } from "recharts"
 import type { PieSectorShapeProps } from "recharts/types/polar/Pie"
 
+import { Button } from "@/components/ui/button"
 import {
   Card,
   CardAction,
@@ -77,25 +82,74 @@ function makeSellers(count: number): Seller[] {
 const total = (seller: Seller) =>
   seller.monthly.reduce((sum, value) => sum + value, 0)
 
+// Month columns are named after their month; the rest after their field.
+function applyEdit(rows: Seller[], { changes }: EditTransaction): Seller[] {
+  const edited = new Set(changes.map((change) => change.rowId))
+  return rows.map((seller) => {
+    if (!edited.has(seller.id)) return seller
+    const next = { ...seller, monthly: [...seller.monthly] }
+    for (const { rowId, columnId, newValue } of changes) {
+      if (rowId !== seller.id) continue
+      const month = months.indexOf(columnId)
+      if (month >= 0) next.monthly[month] = Number(newValue)
+      else Object.assign(next, { [columnId]: newValue })
+    }
+    return next
+  })
+}
+
+const required = (value: unknown) =>
+  String(value ?? "").trim() === "" ? "Enter a value" : null
+const amount = (value: unknown) =>
+  value == null || Number(value) < 0 ? "Enter 0 or more" : null
+
 const columns: DataGridColumnDef<Seller>[] = [
   {
     id: "seller",
     header: "Seller",
     columns: [
-      { accessorKey: "name", header: "Name", size: 170 },
-      { accessorKey: "language", header: "Language", size: 140 },
-      { accessorKey: "country", header: "Country", size: 140 },
+      {
+        accessorKey: "name",
+        header: "Name",
+        size: 170,
+        editable: true,
+        validate: required,
+      },
+      {
+        accessorKey: "language",
+        header: "Language",
+        size: 140,
+        editable: true,
+        cellEditor: "select",
+        editorOptions: [...new Set(regions.map(({ language }) => language))],
+      },
+      {
+        accessorKey: "country",
+        header: "Country",
+        size: 140,
+        editable: true,
+        cellEditor: "select",
+        editorOptions: regions.map(({ country }) => country),
+      },
     ],
   },
   {
     id: "sells",
     header: "Sells",
     columns: [
-      { accessorKey: "product", header: "Product", size: 140 },
+      {
+        accessorKey: "product",
+        header: "Product",
+        size: 140,
+        editable: true,
+        cellEditor: "select",
+        editorOptions: products,
+      },
       {
         accessorKey: "active",
         header: "Active",
         dataType: "boolean",
+        editable: true,
         size: 120,
       },
     ],
@@ -108,6 +162,8 @@ const columns: DataGridColumnDef<Seller>[] = [
         accessorKey: "balance",
         header: "Balance",
         dataType: "currency",
+        editable: true,
+        validate: amount,
         aggregationFn: "mean",
         size: 150,
       },
@@ -115,6 +171,9 @@ const columns: DataGridColumnDef<Seller>[] = [
         accessorKey: "rating",
         header: "Rating",
         dataType: "number",
+        editable: true,
+        validate: (value) =>
+          [1, 2, 3, 4, 5].includes(Number(value)) ? null : "Rate from 1 to 5",
         aggregationFn: "mean",
         size: 130,
       },
@@ -136,6 +195,8 @@ const columns: DataGridColumnDef<Seller>[] = [
       header: month,
       accessorFn: (seller) => seller.monthly[index],
       dataType: "currency",
+      editable: true,
+      validate: amount,
       size: 140,
     })),
   },
@@ -153,10 +214,20 @@ const currency = new Intl.NumberFormat("en-US", {
   currency: "USD",
   maximumFractionDigits: 0,
 })
+// One blue per month, light to dark; every step stays visible on its background.
+const monthColors = [
+  { light: "#84b9f3", dark: "#cce3fd" },
+  { light: "#5ba2ef", dark: "#9dc8f7" },
+  { light: "#338ced", dark: "#6aabf1" },
+  { light: "#2370cd", dark: "#338ced" },
+  { light: "#1757ac", dark: "#2370cd" },
+  { light: "#0e3d7e", dark: "#1757ac" },
+]
+
 const chartConfig: ChartConfig = Object.fromEntries(
   months.map((month, index) => [
     month,
-    { label: month, color: `var(--chart-${index + 1})` },
+    { label: month, theme: monthColors[index]! },
   ])
 )
 
@@ -165,8 +236,13 @@ function MonthLabel({ month }: { month: string }) {
     <span className="flex items-center gap-2">
       <span
         aria-hidden
-        className="size-3 shrink-0 rounded-xs"
-        style={{ background: chartConfig[month]?.color }}
+        className="size-3 shrink-0 rounded-xs bg-(--light) dark:bg-(--dark)"
+        style={
+          {
+            "--light": monthColors[months.indexOf(month)]?.light,
+            "--dark": monthColors[months.indexOf(month)]?.dark,
+          } as CSSProperties
+        }
       />
       {month}
     </span>
@@ -181,7 +257,14 @@ const monthColumns: DataGridColumnDef<MonthSales>[] = [
     // the swatch makes the table the chart's legend
     cell: ({ row }) => <MonthLabel month={row.original.month} />,
   },
-  { accessorKey: "sales", header: "Sales", dataType: "currency", size: 160 },
+  {
+    accessorKey: "sales",
+    header: "Sales",
+    dataType: "currency",
+    size: 160,
+    editable: true,
+    validate: amount,
+  },
   {
     accessorKey: "share",
     header: "Share of total",
@@ -190,7 +273,19 @@ const monthColumns: DataGridColumnDef<MonthSales>[] = [
   },
 ]
 
-function SellerDetail({ seller }: { seller: Seller }) {
+interface SellerDetailProps {
+  seller: Seller
+  month: string
+  onMonthChange: (month: string) => void
+  onEdit: (transaction: EditTransaction) => void
+}
+
+function SellerDetail({
+  seller,
+  month: activeMonth,
+  onMonthChange,
+  onEdit,
+}: SellerDetailProps) {
   const rows = useMemo(
     () =>
       months.map((month, index): MonthSales => {
@@ -198,7 +293,7 @@ function SellerDetail({ seller }: { seller: Seller }) {
         return {
           month,
           sales,
-          share: sales / total(seller),
+          share: sales / (total(seller) || 1),
           fill: `var(--color-${month})`,
         }
       }),
@@ -211,16 +306,41 @@ function SellerDetail({ seller }: { seller: Seller }) {
         data={rows}
         columns={monthColumns}
         getRowId={(row) => row.month}
+        // a month's row here is a month's column of the seller
+        onEditTransaction={(transaction) =>
+          onEdit({
+            ...transaction,
+            changes: transaction.changes.map((change) => ({
+              ...change,
+              rowId: seller.id,
+              columnId: change.rowId,
+            })),
+          })
+        }
         className="min-w-96 flex-1"
         style={{ height: 40 + rows.length * 36 + 2 }}
       />
-      <MonthChart seller={seller} rows={rows} />
+      <MonthChart
+        seller={seller}
+        rows={rows}
+        activeMonth={activeMonth}
+        onMonthChange={onMonthChange}
+      />
     </div>
   )
 }
 
-function MonthChart({ seller, rows }: { seller: Seller; rows: MonthSales[] }) {
-  const [activeMonth, setActiveMonth] = useState(months[0]!)
+function MonthChart({
+  seller,
+  rows,
+  activeMonth,
+  onMonthChange,
+}: {
+  seller: Seller
+  rows: MonthSales[]
+  activeMonth: string
+  onMonthChange: (month: string) => void
+}) {
   const activeIndex = months.indexOf(activeMonth)
 
   const renderSector = ({
@@ -249,7 +369,7 @@ function MonthChart({ seller, rows }: { seller: Seller; rows: MonthSales[] }) {
         <CardAction>
           <Select
             value={activeMonth}
-            onValueChange={(month) => month && setActiveMonth(month)}
+            onValueChange={(month) => month && onMonthChange(month)}
           >
             <SelectTrigger
               size="sm"
@@ -301,7 +421,7 @@ function MonthChart({ seller, rows }: { seller: Seller; rows: MonthSales[] }) {
               stroke="var(--card)"
               strokeWidth={2}
               shape={renderSector}
-              onClick={(_, index) => setActiveMonth(months[index]!)}
+              onClick={(_, index) => onMonthChange(months[index]!)}
               isAnimationActive={false}
             >
               <Label
@@ -336,25 +456,86 @@ function MonthChart({ seller, rows }: { seller: Seller; rows: MonthSales[] }) {
   )
 }
 
+const editModes: { mode: EditMode; label: string; hint: string }[] = [
+  {
+    mode: "cell",
+    label: "Cell",
+    hint: "Double-click a cell or press Enter to edit it.",
+  },
+  {
+    mode: "row",
+    label: "Row",
+    hint: "Double-click a cell or press Enter to edit its whole row, then save or cancel the row.",
+  },
+]
+
 export function FullLayoutExample() {
-  const sellers = useMemo(() => makeSellers(1_000), [])
-  const [rows, setRows] = useState(sellers)
+  const [rows, setRows] = useState(() => makeSellers(1_000))
+  const [editMode, setEditMode] = useState<EditMode>("cell")
+  const [editingRow, setEditingRow] =
+    useState<DataGridState["editingRow"]>(null)
+  // the month each seller's chart shows, kept while its Detail Row is closed
+  const [chartMonths, setChartMonths] = useState<Record<string, string>>({})
+  const edit = (transaction: EditTransaction) =>
+    setRows((old) => applyEdit(old, transaction))
   return (
-    <DataGrid
-      aria-label="Sellers"
-      className="min-h-96 flex-1"
-      data={rows}
-      columns={columns}
-      getRowId={(seller) => seller.id}
-      enableRowSelection
-      enableRowDragging
-      onRowMove={(move) => setRows((old) => applyRowMove(old, move))}
-      renderDetailRow={({ row }) => <SellerDetail seller={row.original} />}
-      groupPanel
-      quickSearch
-      advancedFilter
-      statusBar
-      sidePanel
-    />
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <div
+          role="group"
+          aria-label="Edit by"
+          className="flex items-center gap-1"
+        >
+          <span className="me-1 font-medium">Edit by</span>
+          {editModes.map(({ mode, label }) => (
+            <Button
+              key={mode}
+              size="sm"
+              variant={mode === editMode ? "secondary" : "ghost"}
+              aria-pressed={mode === editMode}
+              // the open row is saved or cancelled first
+              disabled={editingRow !== null}
+              onClick={() => setEditMode(mode)}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+        <p className="text-muted-foreground">
+          {editModes.find(({ mode }) => mode === editMode)?.hint}
+        </p>
+      </div>
+      <DataGrid
+        aria-label="Sellers"
+        className="min-h-96 flex-1"
+        data={rows}
+        columns={columns}
+        getRowId={(seller) => seller.id}
+        editMode={editMode}
+        onEditTransaction={edit}
+        state={{ editingRow }}
+        onEditingRowChange={(updater) =>
+          setEditingRow((old) => functionalUpdate(updater, old))
+        }
+        enableRowSelection
+        enableRowDragging
+        onRowMove={(move) => setRows((old) => applyRowMove(old, move))}
+        renderDetailRow={({ row }) => (
+          <SellerDetail
+            seller={row.original}
+            month={chartMonths[row.id] ?? months[0]!}
+            onMonthChange={(month) =>
+              setChartMonths((old) => ({ ...old, [row.id]: month }))
+            }
+            onEdit={edit}
+          />
+        )}
+        groupPanel
+        quickSearch
+        advancedFilter
+        statusBar
+        sidePanel
+      />
+    </div>
   )
 }
