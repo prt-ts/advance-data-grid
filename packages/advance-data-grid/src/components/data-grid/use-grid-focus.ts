@@ -1,6 +1,7 @@
 import type { RowData } from "@tanstack/react-table"
-import { useLayoutEffect, type RefObject } from "react"
+import { useLayoutEffect, useRef, type RefObject } from "react"
 
+import { getGridRowModel } from "@/headless/grid-row-model"
 import type { FocusMove } from "@/headless/keyboard-navigation-feature"
 import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import type { AnyDataGrid } from "@/components/data-grid/data-grid-context"
@@ -82,9 +83,31 @@ export function useGridFocus(
 
   // reads the Focused Cell anew: the caller may just have moved it
   const reveal = () => {
+    const cell = grid.getFocusedCell()
+    if (cell) grid.showRowPage(cell.row.id)
     const focused = grid.getFocusPosition() as GridFocusPosition | undefined
     if (focused) scrollTo(focused)
   }
+
+  // A new page starts at its top, unless it was opened to show a cell.
+  const pageIndex = getGridRowModel(grid).getPage()?.pageIndex
+  const shownPage = useRef(pageIndex)
+  const cornerToShow = useRef<GridFocusPosition | undefined>(undefined)
+  useLayoutEffect(() => {
+    if (shownPage.current === pageIndex) return
+    shownPage.current = pageIndex
+    const corner = cornerToShow.current
+    cornerToShow.current = undefined
+    const focusedRowId = grid.getFocusedCell()?.row.id
+    if (corner) scrollTo(corner)
+    else if (
+      position &&
+      position.cell.row.id === focusedRowId &&
+      focusedRowId !== layout.stickyRowId
+    ) {
+      scrollTo(position)
+    } else scrollRef.current?.scrollTo({ top: 0 })
+  })
 
   const getCellElement = () =>
     scrollRef.current?.querySelector<HTMLElement>(
@@ -220,7 +243,13 @@ export function useGridFocus(
     },
     extendRange: (move: FocusMove) => {
       const corner = grid.extendCellRange(move, { pageSize: pageSize() })
-      if (corner) scrollTo(corner as GridFocusPosition)
+      if (!corner) return
+      const target = corner as GridFocusPosition
+      const rowId = target.cell.row.id
+      if (centerIndexOf(target) < 0 && !isPinnedRow(rowId)) {
+        cornerToShow.current = target
+        grid.showRowPage(rowId)
+      } else scrollTo(target)
     },
     getHeaderPlace,
     /** Focuses the header at the place again once it has been redrawn. */

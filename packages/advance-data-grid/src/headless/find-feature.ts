@@ -13,6 +13,7 @@ import {
 } from "@tanstack/react-table"
 
 import { searchText } from "@/headless/quick-search-feature"
+import { isClientPaging } from "@/headless/client-paging-feature"
 import { getColumns } from "@/headless/keyboard-navigation-feature"
 
 export interface FindState {
@@ -107,6 +108,7 @@ type FindTable = {
   }
   atoms: { find?: { get: () => FindState } }
   getRowModel: () => { rows: AnyRow[] }
+  getRowsInDisplayOrder: () => AnyRow[]
   getTopRows?: () => AnyRow[]
   getCenterRows?: () => AnyRow[]
   getBottomRows?: () => AnyRow[]
@@ -157,9 +159,11 @@ function createMatcher(table: FindTable) {
   const inputs = () => {
     const { open, query } = findState(table)
     const { locale, dataTypes, columns, text } = table.options
+    const paged = isClientPaging(table)
     return [
       open,
       query,
+      paged && table.getRowsInDisplayOrder(),
       table.getTopRows?.(),
       table.getCenterRows?.() ?? table.getRowModel().rows,
       table.getBottomRows?.(),
@@ -176,11 +180,14 @@ function createMatcher(table: FindTable) {
     const needle = query.toLocaleLowerCase()
     const matches: AnyMatch[] = []
     if (!open || !needle) return { matches, rows: [], columns: [] }
-    const rows = [
-      ...(table.getTopRows?.() ?? []),
-      ...(table.getCenterRows?.() ?? table.getRowModel().rows),
-      ...(table.getBottomRows?.() ?? []),
-    ]
+    // find looks through every page
+    const rows = isClientPaging(table)
+      ? table.getRowsInDisplayOrder()
+      : [
+          ...(table.getTopRows?.() ?? []),
+          ...(table.getCenterRows?.() ?? table.getRowModel().rows),
+          ...(table.getBottomRows?.() ?? []),
+        ]
     const columns = getColumns(table)
     rows.forEach((row, rowIndex) => {
       columns.forEach((column, columnIndex) => {

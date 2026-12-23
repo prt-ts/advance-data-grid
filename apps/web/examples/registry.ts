@@ -29,7 +29,7 @@ export const examples: readonly Example[] = [
     group: "Basics",
     title: "Full layout",
     description:
-      "Everything in one frame: Group Panel, undo and redo, quick search and advanced filter on top, side tabs for columns and filters, cell and row editing with every kind of Cell Editor and a Fill Handle, columns selected by clicking their header, Detail Rows with a table and pie chart of monthly sales, and a status bar. Columns widen to fill the space.",
+      "Everything in one frame: Group Panel, undo and redo, quick search and advanced filter on top, side tabs for columns and filters, cell and row editing with every kind of Cell Editor and a Fill Handle, columns selected by clicking their header, Detail Rows with a table and pie chart of monthly sales, and a status bar and page controls at the bottom. Columns widen to fill the space.",
   },
   {
     slug: "basic-grid",
@@ -44,6 +44,13 @@ export const examples: readonly Example[] = [
     title: "Virtual scrolling",
     description:
       "100,000 rows × 100 columns. Only the rows and columns on screen are drawn.",
+  },
+  {
+    slug: "client-paging",
+    group: "Basics",
+    title: "Pagination",
+    description:
+      "10,000 orders in numbered pages. Ticked rows, columns and Cell Ranges stay selected from page to page: Shift-click on another page to extend a range. Search, find and the status bar totals cover every page.",
   },
   {
     slug: "sorting",

@@ -1,8 +1,18 @@
 import type { RowData } from "@tanstack/react-table"
 
+import { isClientPaging } from "@/headless/client-paging-feature"
 import type { DataGridInstance, GridRow } from "@/headless/features"
 import type { DataGridEmptyReason } from "@/headless/loading-skeleton-feature"
 import type { DataGridServerRowState } from "@/headless/server-row-model-feature"
+
+export interface GridPage {
+  pageIndex: number
+  /** Index, over all pages, of the page's first row. Pages count top-level rows. */
+  offset: number
+  rowCount: number
+  /** Rows on all pages; undefined when not known. */
+  total: number | undefined
+}
 
 /** What laying out and counting rows needs from a Row Model, whichever kind it is. */
 export interface GridRowModel<TData extends RowData = RowData> {
@@ -17,6 +27,8 @@ export interface GridRowModel<TData extends RowData = RowData> {
   getIsRowCountKnown: () => boolean
   /** Rows after and before filtering; undefined when not known. */
   getRowCounts: () => { shown: number; total: number } | undefined
+  /** The page shown; undefined when the rows aren't in pages. */
+  getPage: () => GridPage | undefined
   /** Why there are no rows; `null` when there are some, or they are still loading. */
   getEmptyReason: () => DataGridEmptyReason | null
 }
@@ -33,6 +45,19 @@ const clientRowModel = <TData extends RowData>(
     shown: grid.getFilteredRowModel().flatRows.length,
     total: grid.getCoreRowModel().flatRows.length,
   }),
+  getPage: () => {
+    if (!isClientPaging(grid)) return undefined
+    const { pageSize } = grid.atoms.pagination.get()
+    const pageIndex = grid.getClientPageIndex()
+    const total = grid.getRowCount()
+    const offset = pageIndex * pageSize
+    return {
+      pageIndex,
+      offset,
+      rowCount: Math.min(pageSize, total - offset),
+      total,
+    }
+  },
   getEmptyReason: () => {
     if (grid.getRowModel().rows.length > 0) return null
     return grid.getCoreRowModel().rows.length > 0 ? "no-matches" : "no-rows"
@@ -53,6 +78,15 @@ const serverRowModel = <TData extends RowData>(
     const total = grid.getServerTotalRowCount()
     return total === undefined ? undefined : { shown: total, total }
   },
+  getPage: () =>
+    grid.getIsServerPaging()
+      ? {
+          pageIndex: grid.getServerPageIndex(),
+          offset: grid.getServerRowOffset(),
+          rowCount: grid.getServerPageRowCount(),
+          total: grid.getServerTotalRowCount(),
+        }
+      : undefined,
   getEmptyReason: () => grid.getServerEmptyReason(),
 })
 

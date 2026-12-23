@@ -807,6 +807,8 @@ export function FullLayoutExample() {
         quickSearch
         advancedFilter
         statusBar
+        enablePagination
+        initialState={{ pagination: { pageIndex: 0, pageSize: 50 } }}
         sidePanel
       />
     </div>

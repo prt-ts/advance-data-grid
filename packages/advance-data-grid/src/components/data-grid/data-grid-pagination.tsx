@@ -10,6 +10,7 @@ import {
 import { use, useId, useSyncExternalStore, type ComponentProps } from "react"
 
 import type { DataGridInstance } from "@/headless/features"
+import { getGridRowModel } from "@/headless/grid-row-model"
 import {
   GridContext,
   type AnyDataGrid,
@@ -51,7 +52,7 @@ function pageButtons(pageIndex: number, pageCount: number) {
   return buttons
 }
 
-/** Page controls for a Server Row Model in page-number mode (`serverPaging`). */
+/** Page controls for `enablePagination`, or `serverPaging` with a Data Source. */
 export function DataGridPagination<TData extends RowData = RowData>({
   grid: gridProp,
   pageSizeOptions = defaultPageSizeOptions,
@@ -83,11 +84,10 @@ export function DataGridPagination<TData extends RowData = RowData>({
   const text = grid.getText()
   const number = new Intl.NumberFormat(grid.getLocale())
   const rtl = grid.getDirection() === "rtl"
-  const pageIndex = grid.getServerPageIndex()
+  const page = getGridRowModel(grid).getPage()
+  if (!page) return null
+  const { pageIndex, offset, rowCount, total } = page
   const pageCount = grid.getPageCount()
-  const total = grid.getServerTotalRowCount()
-  const offset = grid.getServerRowOffset()
-  const rows = grid.getServerPageRowCount()
   const sizes = [...new Set([...pageSizeOptions, pageSize])].sort(
     (a, b) => a - b
   )
@@ -143,8 +143,8 @@ export function DataGridPagination<TData extends RowData = RowData>({
         className="whitespace-nowrap text-muted-foreground tabular-nums"
       >
         {text.paginationRange({
-          first: number.format(rows > 0 ? offset + 1 : 0),
-          last: number.format(offset + rows),
+          first: number.format(rowCount > 0 ? offset + 1 : 0),
+          last: number.format(offset + rowCount),
           count: total === undefined ? undefined : number.format(total),
         })}
       </span>

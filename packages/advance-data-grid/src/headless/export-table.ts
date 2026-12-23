@@ -1,5 +1,6 @@
 import type { RowData } from "@tanstack/react-table"
 
+import { isClientPaging } from "@/headless/client-paging-feature"
 import type { DataGridInstance, GridColumn, GridRow } from "@/headless/features"
 
 /** `"all"`: every row, including rows hidden by filters or collapsed parents, in data order; `"visible"`: the rows the user can scroll to, in display order (top pinned, centre, bottom pinned); `"selected"`: the selected rows. */
@@ -42,6 +43,8 @@ export interface ExportTable<TData extends RowData> {
 function getDisplayedRows<TData extends RowData, TSelected>(
   grid: DataGridInstance<TData, TSelected>
 ): GridRow<TData>[] {
+  // a paged Grid exports every page
+  if (isClientPaging(grid)) return grid.getRowsInDisplayOrder()
   return [
     ...grid.getTopRows(),
     ...grid.getCenterRows(),

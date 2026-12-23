@@ -1,12 +1,15 @@
 import {
   assignTableAPIs,
   type Cell,
+  type CellSelectionState,
   type Column,
   type Row,
   type RowData,
   type TableFeature,
   type TableFeatures,
 } from "@tanstack/react-table"
+
+import { isClientPaging } from "@/headless/client-paging-feature"
 
 /** Where a key press moves the Focused Cell. `data*` moves jump like Excel's Ctrl+arrow. */
 export type FocusMove =
@@ -95,6 +98,7 @@ export type NavigationTable = ColumnOrderTable & {
   getTopRows?: () => AnyRow[]
   getCenterRows?: () => AnyRow[]
   getBottomRows?: () => AnyRow[]
+  atoms: { cellSelection?: { get: () => CellSelectionState } }
   getFocusedCell: () => AnyCell | undefined
   setFocusedCell: (rowId: string, columnId: string) => void
   getCellSelectionMergeBounds?: () => MergeBounds[]
@@ -174,7 +178,13 @@ function getFocusPosition(table: NavigationTable): AnyPosition | undefined {
       return positionAt(rows, columns, rowIndex, columnIndex)
     }
   }
-  return positionAt(rows, columns, 0, 0)
+  // the Focused Cell can be on another page than the Cell Range's corner
+  const range = isClientPaging(table)
+    ? table.atoms.cellSelection?.get().at(-1)
+    : undefined
+  const corner =
+    range && getCellPosition(table, range.focusRowId, range.focusColumnId, rows)
+  return corner ?? positionAt(rows, columns, 0, 0)
 }
 
 const isEmpty = (value: unknown) =>
@@ -202,9 +212,9 @@ function dataJump(
 export function getCellPosition(
   table: NavigationTable,
   rowId: string,
-  columnId: string
+  columnId: string,
+  rows = getRows(table)
 ): AnyPosition | undefined {
-  const rows = getRows(table)
   const row = rows.find((candidate) => candidate.id === rowId)
   const rowIndex = row ? rowIndexOf(rows, row) : -1
   const columnIndex = getColumns(table).findIndex(
@@ -231,9 +241,9 @@ export function stepFocus(
   table: NavigationTable,
   current: AnyPosition,
   move: FocusMove,
-  options: FocusMoveOptions = {}
+  options: FocusMoveOptions = {},
+  rows = getRows(table)
 ): AnyPosition | undefined {
-  const rows = getRows(table)
   const columns = getColumns(table)
   const lastRow = rows.length - 1
   const lastColumn = columns.length - 1

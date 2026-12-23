@@ -155,6 +155,12 @@ export {
   type Table_ServerRowModel,
   type TableOptions_ServerRowModel,
 } from "@/headless/server-row-model-feature"
+export {
+  clientPagingFeature,
+  createClientPagedRowModel,
+  type Table_ClientPaging,
+  type TableOptions_ClientPaging,
+} from "@/headless/client-paging-feature"
 export { serverPagingFeature } from "@/headless/server-paging-feature"
 export {
   createInMemoryDataSource,

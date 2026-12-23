@@ -12,6 +12,7 @@ import {
   type Updater,
 } from "@tanstack/react-table"
 
+import { isClientPaging } from "@/headless/client-paging-feature"
 import {
   getCellPosition,
   stepFocus,
@@ -140,6 +141,13 @@ type RangeTable = NavigationTable & {
   getBottomRows?: () => AnyRow[]
 }
 
+function getFocusStart(table: RangeTable, rows: AnyRow[] | undefined) {
+  const position = table.getFocusPosition()
+  if (!position || !rows) return position
+  const { row, column } = position.cell
+  return getCellPosition(table, row.id, column.id, rows)
+}
+
 function extendCellRange(
   table: RangeTable,
   move: FocusMove,
@@ -147,11 +155,13 @@ function extendCellRange(
 ) {
   const ranges = table.atoms.cellSelection.get()
   const active = ranges[ranges.length - 1]
+  // a Cell Range runs on over the pages
+  const rows = isClientPaging(table) ? table.getRowsInDisplayOrder() : undefined
   const from = active
-    ? getCellPosition(table, active.focusRowId, active.focusColumnId)
-    : table.getFocusPosition()
+    ? getCellPosition(table, active.focusRowId, active.focusColumnId, rows)
+    : getFocusStart(table, rows)
   if (!from) return undefined
-  const next = stepFocus(table, from, move, options)
+  const next = stepFocus(table, from, move, options, rows)
   if (!next) return undefined
   const corner = {
     focusRowId: next.cell.row.id,
@@ -426,6 +436,16 @@ function pinnedDisplayOrder(table: RangeTable) {
     rows: AnyRow[]
   }
   let stamped: AnyRow[] | undefined
+  let unpinnedCache: { deps: AnyRow[][]; rows: AnyRow[] } | undefined
+  // the centre rows of every page
+  const unpinned = (...deps: [AnyRow[], AnyRow[], AnyRow[]]) => {
+    if (!unpinnedCache || deps.some((d, i) => d !== unpinnedCache!.deps[i])) {
+      const [all, top, bottom] = deps
+      const pinned = new Set([...top, ...bottom].map((row) => row.id))
+      unpinnedCache = { deps, rows: all.filter((row) => !pinned.has(row.id)) }
+    }
+    return unpinnedCache.rows
+  }
   const stamp = (rows: AnyRow[]) => {
     if (rows === stamped) return rows
     for (let i = 0; i < rows.length; i++) {
@@ -440,8 +460,10 @@ function pinnedDisplayOrder(table: RangeTable) {
     const pinning = table.atoms.rowPinning?.get()
     if (!pinning?.top.length && !pinning?.bottom.length) return stamp(stock())
     const top = table.getTopRows?.() ?? []
-    const center = table.getCenterRows?.() ?? []
     const bottom = table.getBottomRows?.() ?? []
+    const center = isClientPaging(table)
+      ? unpinned(stock(), top, bottom)
+      : (table.getCenterRows?.() ?? [])
     if (
       cache?.top !== top ||
       cache.center !== center ||

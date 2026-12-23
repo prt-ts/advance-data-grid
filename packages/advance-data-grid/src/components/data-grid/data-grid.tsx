@@ -112,7 +112,7 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     statusBar?: boolean
     /** Shows the side panel beside the grid; an object sets its panels and open state. */
     sidePanel?: boolean | Omit<DataGridSidePanelProps<TData>, "grid">
-    /** Rows-per-page choices of the page controls shown with `serverPaging`. */
+    /** Rows-per-page choices of the page controls shown with `enablePagination` or `serverPaging`. */
     pageSizeOptions?: number[]
     /** Adds "Chart range" to the cell menu, e.g. `DataGridChart` from the `/charts` entry; the chart shows below the grid. */
     chart?: DataGridChartComponent<NoInfer<TData>>
@@ -190,7 +190,7 @@ export function DataGrid<TData extends RowData>({
     columns: gridColumns,
     cellMenuItems: cellMenuWithAddOns,
   })
-  const paging = grid.getIsServerPaging()
+  const paging = grid.getIsServerPaging() || grid.getIsClientPaging()
   const draftActions = options.commitMode === "batch"
   const rowEditActions = options.editMode === "row"
   const controls = Boolean(
@@ -300,15 +300,18 @@ export function DataGrid<TData extends RowData>({
           />
         </div>
       ) : null}
-      {statusBar ? (
-        <DataGridStatusBar grid={grid} className="border-t border-border" />
-      ) : null}
-      {paging ? (
-        <DataGridPagination
-          grid={grid}
-          pageSizeOptions={pageSizeOptions}
-          className="flex-none border-t border-border"
-        />
+      {statusBar || paging ? (
+        <div
+          data-slot="data-grid-footer"
+          className="flex flex-none flex-wrap items-center justify-end border-t border-border"
+        >
+          {statusBar ? (
+            <DataGridStatusBar grid={grid} className="min-w-64 flex-1" />
+          ) : null}
+          {paging ? (
+            <DataGridPagination grid={grid} pageSizeOptions={pageSizeOptions} />
+          ) : null}
+        </div>
       ) : null}
     </DataGridFrame>
   )

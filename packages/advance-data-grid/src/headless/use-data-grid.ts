@@ -26,6 +26,7 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
 ): DataGridInstance<TData, TSelected> {
   const treeData = Boolean(options.getSubRows ?? options.getDataPath)
   const server = options.dataSource !== undefined
+  const clientPaging = options.enablePagination === true && !server
   // a Grid inside a Detail Row picks up the state it had when the row last closed
   const detailRowState = use(getDetailRowStateContext())
   const [slot] = useState(() => detailRowState?.claim())
@@ -79,6 +80,8 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
       manualFiltering: server,
       manualGrouping: server,
       manualPagination: server,
+      // a page holds whole groups and tree branches
+      ...(clientPaging && { paginateExpandedRows: false }),
       ...(!draftControlled && { onEditDraftChange: setOwnDraft }),
       ...options,
       state: draftControlled
@@ -86,7 +89,7 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
         : { ...options.state, editDraft: ownDraft },
       data,
       initialState: {
-        ...(options.serverPaging && {
+        ...((options.serverPaging || clientPaging) && {
           pagination: { pageIndex: 0, pageSize: 100 },
         }),
         ...options.initialState,
@@ -104,9 +107,13 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
     grid.getServerRowsVersion ?? noVersion
   )
   useEffect(() => {
-    // after a new sort or filter, `pagination` follows the page shown
-    if (!grid.getIsServerPaging?.()) return
-    const pageIndex = grid.getServerPageIndex()
+    // `pagination` follows the page shown: after a new sort or filter, or when there are fewer pages
+    const pageIndex = grid.getIsServerPaging?.()
+      ? grid.getServerPageIndex()
+      : grid.getIsClientPaging?.()
+        ? grid.getClientPageIndex()
+        : undefined
+    if (pageIndex === undefined) return
     if (grid.atoms.pagination.get().pageIndex !== pageIndex) {
       grid.setPageIndex(pageIndex)
     }

@@ -89,6 +89,10 @@ import {
   createServerCoreRowModel,
   serverRowModelFeature,
 } from "@/headless/server-row-model-feature"
+import {
+  clientPagingFeature,
+  createClientPagedRowModel,
+} from "@/headless/client-paging-feature"
 import { serverPagingFeature } from "@/headless/server-paging-feature"
 import {
   aggregationFeature,
@@ -167,6 +171,9 @@ export const dataGridFeatures = tableFeatures({
   coreRowModel: createServerCoreRowModel(createTreeDataCoreRowModel()),
   rowPaginationFeature,
   serverPagingFeature,
+  // after cellSelectionFeature: it extends setFocusedCell
+  clientPagingFeature,
+  paginatedRowModel: createClientPagedRowModel(),
   columnGroupingFeature,
   groupedRowModel: createPivotGroupedRowModel(
     createAggregatedGroupedRowModel()
