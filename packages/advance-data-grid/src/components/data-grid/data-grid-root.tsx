@@ -224,6 +224,34 @@ export function DataGridRoot<TData extends RowData>({
     if (columnIndex >= 0) layout.scrollToColumn(columnIndex)
   }
 
+  // a Server Row Model's rows not loaded yet are holes: stop at the first one and load it
+  const waitForServerRow = (from: AnyPosition, move: string) => {
+    if (!anyGrid.getIsServerRowModel()) return false
+    const step =
+      move === "down"
+        ? 1
+        : move === "up"
+          ? -1
+          : move === "pageDown"
+            ? (pageSize() ?? 10)
+            : move === "pageUp"
+              ? -(pageSize() ?? 10)
+              : 0
+    if (!step) return false
+    const rowId = from.cell.row.id
+    const start = layout.rows.findIndex((row) => row?.id === rowId)
+    if (start < 0) return false
+    const end = Math.min(layout.rows.length - 1, Math.max(0, start + step))
+    for (let i = start; i !== end;) {
+      i += Math.sign(step)
+      if (layout.rows[i] === undefined) {
+        layout.rowVirtualizer.scrollToIndex(i)
+        return true
+      }
+    }
+    return false
+  }
+
   const pageSize = () => {
     const element = scrollRef.current
     const size = layout.rowVirtualizer.options.estimateSize(0)
@@ -557,6 +585,10 @@ export function DataGridRoot<TData extends RowData>({
     if (move === "up" && position?.rowIndex === 0) {
       event.preventDefault()
       focusHeader(columnIndexOf(position.cell.column.id))
+      return
+    }
+    if (position && waitForServerRow(position, move)) {
+      event.preventDefault()
       return
     }
     const next = anyGrid.moveFocus(move, { pageSize: pageSize() }) as
