@@ -15,6 +15,7 @@ import {
 import { isClientPaging } from "@/headless/client-paging-feature"
 import {
   getCellPosition,
+  getColumns,
   stepFocus,
   type FocusKeyEvent,
   type FocusMove,
@@ -23,10 +24,12 @@ import {
   type NavigationTable,
 } from "@/headless/keyboard-navigation-feature"
 import {
+  allowsCellRange,
   getBoundsOf,
   getLoadedRowSpan,
   getRangeCells,
   isWholeColumns,
+  trimBounds,
 } from "@/headless/range-cells"
 
 /** Count, sum, average, min and max of the cells in the Cell Ranges. */
@@ -148,6 +151,17 @@ function getFocusStart(table: RangeTable, rows: AnyRow[] | undefined) {
   return getCellPosition(table, row.id, column.id, rows)
 }
 
+// The column nearest to `to` a Cell Range can end on, looking back towards `from`.
+function getCornerColumn(table: RangeTable, from: number, to: number) {
+  const columns = getColumns(table)
+  const step = Math.sign(from - to)
+  for (let index = to; ; index += step) {
+    const column = columns[index]
+    if (column && allowsCellRange(column)) return column
+    if (index === from || !column) return undefined
+  }
+}
+
 function extendCellRange(
   table: RangeTable,
   move: FocusMove,
@@ -161,7 +175,11 @@ function extendCellRange(
     ? getCellPosition(table, active.focusRowId, active.focusColumnId, rows)
     : getFocusStart(table, rows)
   if (!from) return undefined
-  const next = stepFocus(table, from, move, options, rows)
+  const step = stepFocus(table, from, move, options, rows)
+  if (!step) return undefined
+  const column = getCornerColumn(table, from.columnIndex, step.columnIndex)
+  const next =
+    column && getCellPosition(table, step.cell.row.id, column.id, rows)
   if (!next) return undefined
   const corner = {
     focusRowId: next.cell.row.id,
@@ -199,12 +217,9 @@ function getCellRangeMoveForKey(table: RangeTable, event: FocusKeyEvent) {
 
 function getCanSelectLeaf(column: AnyColumn) {
   const { options } = column.table as unknown as RangeTable
-  const { enableCellSelection } = column.columnDef as {
-    enableCellSelection?: boolean
-  }
   return (
     !!column.accessorFn &&
-    enableCellSelection !== false &&
+    allowsCellRange(column) &&
     options.enableCellSelection !== false &&
     options.enableCellRangeSelection !== false
   )
@@ -358,9 +373,17 @@ function toggleCellRangeColumns(table: RangeTable) {
 function wholeColumnBounds(table: RangeTable) {
   const stock = table.getCellSelectionBounds
   let cache: { deps: unknown[]; bounds: CellSelectionBounds[] } | undefined
+  let trimmed:
+    { from: CellSelectionBounds[]; bounds: CellSelectionBounds[] } | undefined
   return () => {
     const ranges = table.atoms.cellSelection?.get() ?? []
-    if (!ranges.some(isWholeColumns)) return stock()
+    if (!ranges.some(isWholeColumns)) {
+      const from = stock()
+      if (trimmed?.from !== from) {
+        trimmed = { from, bounds: trimBounds(table, from) }
+      }
+      return trimmed.bounds
+    }
     const deps = [
       ranges,
       table.getRowsInDisplayOrder(),

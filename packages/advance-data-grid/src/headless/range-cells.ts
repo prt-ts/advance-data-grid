@@ -96,6 +96,34 @@ function resolveWholeColumns(ranges: CellSelectionState, rows: AnyRow[]) {
   )
 }
 
+/** False for columns of controls, like drag handles and checkboxes: they take focus but no Cell Range. */
+export const allowsCellRange = (column: AnyColumn) =>
+  (column.columnDef as { enableCellSelection?: boolean })
+    .enableCellSelection !== false
+
+/** Cuts the columns that allow no Cell Range off both sides. */
+export function trimBounds(anyTable: unknown, bounds: CellSelectionBounds[]) {
+  if (!bounds.length) return bounds
+  const columns = getColumns(anyTable as RangeCellsTable)
+  if (columns.every(allowsCellRange)) return bounds
+  const allowed = (index: number) => {
+    const column = columns[index]
+    return !column || allowsCellRange(column)
+  }
+  return bounds.flatMap((bound) => {
+    let { minColumnIndex, maxColumnIndex } = bound
+    while (minColumnIndex <= maxColumnIndex && !allowed(minColumnIndex)) {
+      minColumnIndex++
+    }
+    while (maxColumnIndex >= minColumnIndex && !allowed(maxColumnIndex)) {
+      maxColumnIndex--
+    }
+    return minColumnIndex <= maxColumnIndex
+      ? [{ ...bound, minColumnIndex, maxColumnIndex }]
+      : []
+  })
+}
+
 /** The bounds of the given Cell Ranges instead of the Grid's own selection. */
 export function getBoundsOf(
   anyTable: unknown,
@@ -107,8 +135,11 @@ export function getBoundsOf(
     table.getRowsInDisplayOrder()
   )
   const atoms = { ...table.atoms, cellSelection: { get: () => ranges } }
-  return table_getCellSelectionBounds(
-    Object.create(table, { atoms: { value: atoms } }) as BoundsTable
+  return trimBounds(
+    table,
+    table_getCellSelectionBounds(
+      Object.create(table, { atoms: { value: atoms } }) as BoundsTable
+    )
   )
 }
 

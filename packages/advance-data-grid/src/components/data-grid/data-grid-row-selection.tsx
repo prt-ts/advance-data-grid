@@ -176,6 +176,7 @@ export function createRowSelectionColumn<
     enableColumnFilter: false,
     enableHiding: false,
     enableReordering: false,
+    enableCellSelection: false,
     columnMenuTrigger: "none",
     header: SelectAllHeader,
     cell: RowCheckboxCell as DataGridColumnDef<TData>["cell"],

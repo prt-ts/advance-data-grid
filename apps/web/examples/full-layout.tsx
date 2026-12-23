@@ -207,11 +207,30 @@ function PlanEditor({
 
 const planEditor: GridCellEditor<Seller, string> = { component: PlanEditor }
 
+const badgeColors: Record<string, string> = {
+  Online: "var(--chart-1)",
+  Retail: "var(--chart-7)",
+  Wholesale: "var(--chart-3)",
+  Marketplace: "var(--chart-2)",
+  priority: "var(--chart-8)",
+  seasonal: "var(--chart-4)",
+  trial: "var(--chart-5)",
+  export: "var(--chart-6)",
+}
+
 function Badges({ values }: { values: string[] }) {
   return (
     <span className="flex gap-1 overflow-hidden">
       {values.map((value) => (
-        <span key={value} className="rounded-sm bg-muted px-1.5 text-xs">
+        <span
+          key={value}
+          className="flex items-center gap-1.5 rounded-md border border-border bg-background px-1.5 py-0.5 text-xs font-medium"
+        >
+          <span
+            aria-hidden
+            className="size-1.5 rounded-full"
+            style={{ background: badgeColors[value] ?? "var(--primary)" }}
+          />
           {value}
         </span>
       ))}
@@ -225,7 +244,7 @@ function Stars({ value }: { value: unknown }) {
   const filled = Math.min(5, Math.max(0, Math.round(rating) || 0))
   return (
     <span>
-      <span aria-hidden className="text-primary">
+      <span aria-hidden className="text-(--chart-4)">
         {"★".repeat(filled)}
         <span className="text-muted-foreground">{"☆".repeat(5 - filled)}</span>
       </span>
@@ -802,6 +821,7 @@ export function FullLayoutExample() {
             sellers={row.table}
           />
         )}
+        // striped="rows"
         groupPanel
         undoRedo
         quickSearch
