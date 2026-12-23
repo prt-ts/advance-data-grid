@@ -11,6 +11,7 @@ import { getDetailRowStateContext } from "@/headless/detail-row-state"
 import {
   applyEditDraftToRows,
   emptyEditDraft,
+  rebaseSavedEdits,
   type EditDraftState,
 } from "@/headless/edit-draft-feature"
 import {
@@ -39,15 +40,22 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
   )
   const draftControlled = options.state?.editDraft !== undefined
   const draft = options.state?.editDraft ?? ownDraft
-  // a new `data` array is the new saved baseline
+  const { getRowId } = options
+  // a cell the host changed in a new `data` array drops its saved edit
   const [draftBase, setDraftBase] = useState(options.data)
   if (draftBase !== options.data) {
     setDraftBase(options.data)
     if (!draftControlled && Object.keys(ownDraft.saved).length) {
-      setOwnDraft((prev) => ({ ...prev, saved: {} }))
+      const saved = rebaseSavedEdits(
+        ownDraft.saved,
+        draftBase ?? noRows,
+        options.data ?? noRows,
+        options.columns,
+        getRowId && ((row, index) => getRowId(row, index))
+      )
+      if (saved !== ownDraft.saved) setOwnDraft((prev) => ({ ...prev, saved }))
     }
   }
-  const { getRowId } = options
   const data = useMemo(
     () =>
       applyEditDraftToRows(

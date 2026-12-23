@@ -460,6 +460,75 @@ function saveNow(table: DraftTable, transaction: EditTransaction) {
   }
 }
 
+interface AccessorDef {
+  id?: string
+  accessorKey?: unknown
+  accessorFn?: (row: never, index: number) => unknown
+  columns?: AccessorDef[]
+}
+
+type Accessor = (row: unknown, index: number) => unknown
+
+function findAccessor(
+  columns: readonly AccessorDef[],
+  columnId: string
+): Accessor | undefined {
+  for (const def of columns) {
+    const key =
+      def.accessorKey === undefined ? undefined : String(def.accessorKey)
+    if ((def.id ?? key?.replaceAll(".", "_")) === columnId) {
+      if (def.accessorFn) return def.accessorFn as Accessor
+      if (key) {
+        return (row: unknown) =>
+          key
+            .split(".")
+            .reduce<unknown>(
+              (value, part) => (value as Record<string, unknown>)?.[part],
+              row
+            )
+      }
+    }
+    const found = def.columns && findAccessor(def.columns, columnId)
+    if (found) return found
+  }
+  return undefined
+}
+
+/** Keeps the saved edits of cells whose value the host's new `data` left unchanged. */
+export function rebaseSavedEdits<TData extends RowData>(
+  saved: EditDraftState["saved"],
+  previous: ReadonlyArray<TData>,
+  next: ReadonlyArray<TData>,
+  columns: readonly unknown[],
+  getRowId: (row: TData, index: number) => string = (_, index) => String(index)
+): EditDraftState["saved"] {
+  const indexed = (rows: ReadonlyArray<TData>) =>
+    new Map(rows.map((row, index) => [getRowId(row, index), { row, index }]))
+  const before = indexed(previous)
+  const after = indexed(next)
+  const result: EditDraftState["saved"] = {}
+  let changed = false
+  for (const [rowId, values] of Object.entries(saved)) {
+    const kept: Record<string, unknown> = {}
+    for (const [columnId, value] of Object.entries(values)) {
+      const read =
+        findAccessor(columns as AccessorDef[], columnId) ??
+        ((row: unknown) => (row as Record<string, unknown>)[columnId])
+      const old = before.get(rowId)
+      const now = after.get(rowId)
+      if (
+        old &&
+        now &&
+        sameValue(read(old.row, old.index), read(now.row, now.index))
+      ) {
+        kept[columnId] = value
+      } else changed = true
+    }
+    if (Object.keys(kept).length) result[rowId] = kept
+  }
+  return changed ? result : saved
+}
+
 const draftValues = Symbol("draftValues")
 
 /** Writes the saved values and the Draft over `data`; any accessor reads them through `row.getValue`. */
