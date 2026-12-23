@@ -154,4 +154,10 @@ export {
   DataGridFiltersPanel,
   type DataGridFiltersPanelProps,
 } from "@/components/data-grid/data-grid-filters-panel"
+export {
+  DataGridAdvancedFilter,
+  DataGridAdvancedFilterButton,
+  type DataGridAdvancedFilterButtonProps,
+  type DataGridAdvancedFilterProps,
+} from "@/components/data-grid/data-grid-advanced-filter"
 export * from "@/headless/index"

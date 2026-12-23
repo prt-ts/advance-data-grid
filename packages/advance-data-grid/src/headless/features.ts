@@ -17,7 +17,6 @@ import {
   createFacetedMinMaxValues,
   createFacetedRowModel,
   createFacetedUniqueValues,
-  createFilteredRowModel,
   rowAggregationFeature,
   createSortedRowModel,
   globalFilteringFeature,
@@ -50,6 +49,10 @@ import { cellEditingFeature } from "@/headless/cell-editing-feature"
 import { cellRangeFeature } from "@/headless/cell-range-feature"
 import { columnReorderingFeature } from "@/headless/column-reordering-feature"
 import { conditionFilterFeature } from "@/headless/condition-filter-feature"
+import {
+  advancedFilterFeature,
+  createAdvancedFilteredRowModel,
+} from "@/headless/advanced-filter-feature"
 import { quickSearchFeature } from "@/headless/quick-search-feature"
 import { findFeature } from "@/headless/find-feature"
 import { setFilterFeature } from "@/headless/set-filter-feature"
@@ -122,8 +125,9 @@ export const dataGridFeatures = tableFeatures({
   cellFlashFeature,
   columnFilteringFeature,
   globalFilteringFeature,
-  filteredRowModel: createFilteredRowModel(),
+  filteredRowModel: createAdvancedFilteredRowModel(),
   conditionFilterFeature,
+  advancedFilterFeature,
   quickSearchFeature,
   findFeature,
   columnFacetingFeature,

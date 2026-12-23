@@ -228,6 +228,27 @@ export {
   type Table_FilterRow,
 } from "@/headless/filter-row-feature"
 export {
+  advancedFilterFeature,
+  createAdvancedFilteredRowModel,
+  type ColumnDef_AdvancedFilter,
+  type Column_AdvancedFilter,
+  type TableOptions_AdvancedFilter,
+  type TableState_AdvancedFilter,
+  type Table_AdvancedFilter,
+} from "@/headless/advanced-filter-feature"
+export {
+  compileAdvancedFilter,
+  createAdvancedFilterGroup,
+  getActiveAdvancedFilter,
+  isAdvancedFilterModel,
+  type AdvancedFilterColumnResolver,
+  type AdvancedFilterCondition,
+  type AdvancedFilterGroup,
+  type AdvancedFilterMatcher,
+  type AdvancedFilterModel,
+  type AdvancedFilterNode,
+} from "@/headless/advanced-filter"
+export {
   quickSearchFeature,
   quickSearchFilterFn,
 } from "@/headless/quick-search-feature"

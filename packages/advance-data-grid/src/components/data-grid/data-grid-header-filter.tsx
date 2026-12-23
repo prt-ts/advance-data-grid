@@ -67,8 +67,8 @@ export function DataGridHeaderFilter<TData extends RowData = RowData>({
           closeType === "keyboard"
             ? (trigger.current?.closest<HTMLElement>('[role="columnheader"]') ??
               true)
-            : // a click elsewhere (e.g. another column's filter) keeps its focus
-              closeType === ""
+            : // Don't take focus back from another popup opened by the same press.
+              document.activeElement === document.body
         }
         onPointerDown={(event) => event.stopPropagation()}
       >

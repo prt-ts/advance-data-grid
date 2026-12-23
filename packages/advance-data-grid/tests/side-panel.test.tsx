@@ -484,3 +484,40 @@ test("the Filter Row and the filters panel stay in sync", async () => {
     .toHaveValue("")
   await expect.poll(products).toEqual(["Red Lamp", "Quiet Chair", "Blue Lamp"])
 })
+
+test("the filters panel lists the Advanced Filter with its builder and clears it", async () => {
+  await renderOrders({
+    advancedFilter: true,
+    initialState: {
+      advancedFilter: {
+        kind: "group",
+        join: "and",
+        children: [
+          {
+            kind: "condition",
+            columnId: "quantity",
+            condition: "greaterThan",
+            values: [5],
+          },
+        ],
+      },
+    },
+  })
+  await expect.poll(products).toEqual(["Quiet Chair", "Blue Lamp"])
+  const panel = await openFiltersPanel()
+  const advanced = panel
+    .getByRole("group", { name: "Advanced filter" })
+    .first()
+  await expect.element(advanced).toBeVisible()
+  await advanced
+    .getByRole("spinbutton", { name: "Value", exact: true })
+    .fill("10")
+  await expect.poll(products).toEqual(["Quiet Chair"])
+
+  await advanced.getByRole("button", { name: "Clear advanced filter" }).click()
+  expect(
+    panel.getByRole("group", { name: "Advanced filter" }).elements()
+  ).toHaveLength(0)
+  await expect.element(panel.getByText("No active filters")).toBeVisible()
+  await expect.poll(products).toEqual(["Red Lamp", "Quiet Chair", "Blue Lamp"])
+})

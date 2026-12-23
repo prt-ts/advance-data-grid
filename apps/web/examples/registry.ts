@@ -192,6 +192,13 @@ export const examples: readonly Example[] = [
       "Type under a header to filter 100,000 orders. Each input suits its column's data type, follows the column's filter menu, and stays lined up with pinned and scrolled columns.",
   },
   {
+    slug: "advanced-filter",
+    group: "Sorting and filtering",
+    title: "Advanced Filter",
+    description:
+      "Combine conditions across columns with nested AND and OR groups. The state is held outside the Grid and can be saved and restored.",
+  },
+  {
     slug: "keyboard-navigation",
     group: "Basics",
     title: "Keyboard navigation",

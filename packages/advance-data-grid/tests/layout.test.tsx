@@ -222,3 +222,54 @@ test("the chosen Aggregations are saved and come back with the layout", async ()
     .poll(() => restored.at(-1)?.columnAggregation)
     .toEqual({ quantity: "max", price: "sum" })
 })
+
+test("the Advanced Filter is saved and comes back with the layout, without columns that no longer exist", async () => {
+  const price = {
+    kind: "condition" as const,
+    columnId: "price",
+    condition: "greaterThan",
+    values: [100],
+  }
+  const quantity = {
+    kind: "condition" as const,
+    columnId: "quantity",
+    condition: "lessThan",
+    values: [5],
+  }
+  const advancedFilter = {
+    kind: "group" as const,
+    join: "or" as const,
+    children: [price, quantity],
+  }
+  const layouts: DataGridLayout[] = []
+  const { screen, grid } = await renderOrders({
+    initialState: { advancedFilter },
+    onLayoutChange: (layout) => layouts.push(layout),
+  })
+  await expect
+    .poll(() => firstColumnValues(grid))
+    .toEqual(["Red Lamp", "Blue Desk"])
+  await userEvent.click(
+    grid.getByRole("button", { name: "Quantity", exact: true })
+  )
+  await expect
+    .poll(() => layouts.at(-1)?.advancedFilter)
+    .toEqual(advancedFilter)
+  await screen.unmount()
+
+  const restored: DataGridLayout[] = []
+  const gone = { ...price, columnId: "gone" }
+  const next = await renderOrders({
+    initialLayout: {
+      advancedFilter: { ...advancedFilter, children: [quantity, gone] },
+    },
+    onLayoutChange: (layout) => restored.push(layout),
+  })
+  await expect.poll(() => firstColumnValues(next.grid)).toEqual(["Red Lamp"])
+  await userEvent.click(
+    next.grid.getByRole("button", { name: "Quantity", exact: true })
+  )
+  await expect
+    .poll(() => restored.at(-1)?.advancedFilter)
+    .toEqual({ ...advancedFilter, children: [quantity] })
+})

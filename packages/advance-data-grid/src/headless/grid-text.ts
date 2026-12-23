@@ -90,6 +90,25 @@ export const defaultDataGridText = {
   clearFilters: "Clear filters",
   rowsLoadFailed: "Couldn't load these rows",
   retryLoadingRows: "Retry",
+  advancedFilter: "Advanced filter",
+  advancedFilterFiltered: "Advanced filter (filtered)",
+  advancedFilterMatch: "Match",
+  advancedFilterAnd: "All (AND)",
+  advancedFilterOr: "Any (OR)",
+  advancedFilterCondition: ({ index }: { index: number }) =>
+    `Condition ${index}`,
+  advancedFilterGroup: ({ index }: { index: number }) => `Group ${index}`,
+  advancedFilterColumn: "Column",
+  advancedFilterOperator: "Condition",
+  advancedFilterValue: "Value",
+  advancedFilterFrom: "From",
+  advancedFilterTo: "To",
+  advancedFilterAddCondition: "Add condition",
+  advancedFilterAddGroup: "Add group",
+  advancedFilterRemoveCondition: "Remove condition",
+  advancedFilterRemoveGroup: "Remove group",
+  advancedFilterClear: "Clear",
+  advancedFilterEmpty: "No conditions yet",
   expandRow: "Expand",
   collapseRow: "Collapse",
   csvExport: "Export",
@@ -181,6 +200,7 @@ export const defaultDataGridText = {
   clearColumnFilter: ({ column }: { column: string }) =>
     `Clear ${column} filter`,
   clearQuickSearch: "Clear quick search",
+  clearAdvancedFilter: "Clear advanced filter",
 }
 
 export type DataGridText = typeof defaultDataGridText

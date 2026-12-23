@@ -1,3 +1,4 @@
+import { compileAdvancedFilter } from "@/headless/advanced-filter"
 import {
   builtInFilterTypes,
   isConditionFilterModel,
@@ -50,8 +51,14 @@ export function createInMemoryDataSource<TData>(
     sorting,
     columnFilters,
     quickSearch,
+    advancedFilter = null,
   }: DataGridRowsRequest): TData[] => {
-    const key = JSON.stringify([sorting, columnFilters, quickSearch])
+    const key = JSON.stringify([
+      sorting,
+      columnFilters,
+      quickSearch,
+      advancedFilter,
+    ])
     if (last?.key === key) return last.rows
     let result = rows.filter((row) =>
       columnFilters.every(({ id, value: filter }) => {
@@ -68,6 +75,16 @@ export function createInMemoryDataSource<TData>(
           .includes(String(filter ?? "").toLowerCase())
       })
     )
+    const advanced = compileAdvancedFilter(
+      advancedFilter,
+      (columnId) =>
+        builtInFilterTypes[filterTypeOf(columnId)] as FilterTypeDefinition
+    )
+    if (advanced) {
+      result = result.filter((row) =>
+        advanced((columnId) => getValue(row, columnId))
+      )
+    }
     const search = quickSearch.trim().toLowerCase()
     if (search) {
       result = result.filter((row) =>

@@ -13,9 +13,10 @@ import {
   type TableFeatures,
 } from "@tanstack/react-table"
 
+import type { AdvancedFilterModel } from "@/headless/advanced-filter"
 import type { DataGridEmptyReason } from "@/headless/loading-skeleton-feature"
 
-/** What the Grid asks a Data Source for: a row range plus the current sort, filters and Quick Search. */
+/** What the Grid asks a Data Source for: a row range plus the current sort, filters, Quick Search and Advanced Filter. */
 export interface DataGridRowsRequest {
   /** First row, inclusive. */
   startRow: number
@@ -25,6 +26,8 @@ export interface DataGridRowsRequest {
   /** Column filters as set in the grid; Condition Filters are `ConditionFilterModel`s. */
   columnFilters: ColumnFiltersState
   quickSearch: string
+  /** The Advanced Filter without incomplete conditions; `null` when it filters nothing. */
+  advancedFilter: AdvancedFilterModel | null
   /** Aborted when the request is no longer wanted (sort or filters changed, cache cleared). */
   signal: AbortSignal
 }
@@ -116,6 +119,7 @@ interface ServerCache {
 type ServerTable = AnyTable & {
   options: TableOptions_ServerRowModel<RowData>
   atoms: Record<string, { get: () => unknown } | undefined>
+  getActiveAdvancedFilter?: () => AdvancedFilterModel | null
 }
 
 const caches = new WeakMap<object, ServerCache>()
@@ -143,6 +147,7 @@ function requestState(table: ServerTable) {
     columnFilters: (table.atoms.columnFilters?.get() ??
       []) as ColumnFiltersState,
     quickSearch: String(table.atoms.globalFilter?.get() ?? ""),
+    advancedFilter: table.getActiveAdvancedFilter?.() ?? null,
   }
 }
 

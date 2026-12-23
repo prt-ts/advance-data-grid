@@ -71,6 +71,7 @@ test("the grid shows the first block of rows from the Data Source", async () => 
       sorting: [],
       columnFilters: [],
       quickSearch: "",
+      advancedFilter: null,
     },
   ])
 })
@@ -239,6 +240,56 @@ test("filtering clears the cache and the Data Source receives the filter", async
     sorting: [],
     columnFilters: [{ id: "product", value: filter }],
     quickSearch: "",
+    advancedFilter: null,
+  })
+})
+
+test("the Data Source receives the Advanced Filter without its unfinished conditions", async () => {
+  const { dataSource, requests } = recording(createInMemoryDataSource(orders))
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      columns={columns}
+      dataSource={dataSource}
+      getRowId={(order) => order.id}
+      style={{ height: 300, width: 500 }}
+      initialState={{
+        advancedFilter: {
+          kind: "group",
+          join: "and",
+          children: [
+            {
+              kind: "condition",
+              columnId: "product",
+              condition: "equals",
+              values: ["Product 42"],
+            },
+            {
+              kind: "condition",
+              columnId: "quantity",
+              condition: "greaterThan",
+            },
+          ],
+        },
+      }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Orders" })
+  await expect
+    .element(grid.getByRole("gridcell", { name: "Product 42", exact: true }))
+    .toBeVisible()
+  await expect.element(grid).toHaveAttribute("aria-rowcount", "2")
+  expect(requests.at(-1)?.advancedFilter).toEqual({
+    kind: "group",
+    join: "and",
+    children: [
+      {
+        kind: "condition",
+        columnId: "product",
+        condition: "equals",
+        values: ["Product 42"],
+      },
+    ],
   })
 })
 

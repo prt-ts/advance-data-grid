@@ -6,6 +6,7 @@ import { useId, useState, type ComponentProps, type ReactNode } from "react"
 
 import { isColumnFilterActive } from "@/headless/condition-filter-feature"
 import type { DataGridInstance, GridColumn } from "@/headless/features"
+import { DataGridAdvancedFilter } from "@/components/data-grid/data-grid-advanced-filter"
 import { DataGridColumnFilter } from "@/components/data-grid/data-grid-column-filter"
 import { columnLabel } from "@/components/data-grid/data-grid-dnd"
 import { Button } from "@/components/ui/button"
@@ -37,6 +38,7 @@ export function DataGridFiltersPanel<TData extends RowData = RowData>({
         selector={(state) => ({
           columnFilters: state.columnFilters,
           globalFilter: state.globalFilter,
+          advancedFilter: state.advancedFilter,
         })}
       >
         {() => <FilterList grid={grid as unknown as AnyGrid} />}
@@ -74,7 +76,8 @@ function FilterList({ grid }: { grid: AnyGrid }) {
         column.getHasFilterUI() && !listed.some(({ id }) => id === column.id)
     )
   const search = String(grid.atoms.globalFilter.get() ?? "")
-  const hasFilters = listed.length > 0 || search !== ""
+  const advanced = !!grid.atoms.advancedFilter.get()?.children.length
+  const hasFilters = listed.length > 0 || search !== "" || advanced
 
   return (
     <>
@@ -120,6 +123,15 @@ function FilterList({ grid }: { grid: AnyGrid }) {
           onClear={() => grid.setGlobalFilter(undefined)}
         >
           <p className="truncate text-muted-foreground">“{search}”</p>
+        </FilterEntry>
+      ) : null}
+      {advanced ? (
+        <FilterEntry
+          label={text.advancedFilter}
+          clearLabel={text.clearAdvancedFilter}
+          onClear={() => grid.resetAdvancedFilter(true)}
+        >
+          <DataGridAdvancedFilter grid={grid} />
         </FilterEntry>
       ) : null}
       {listed.map((column) => {
