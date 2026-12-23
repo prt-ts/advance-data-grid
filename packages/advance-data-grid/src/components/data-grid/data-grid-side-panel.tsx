@@ -5,7 +5,6 @@ import { Columns3Icon, ListFilterIcon, XIcon } from "lucide-react"
 import {
   use,
   useId,
-  useRef,
   useState,
   type ComponentProps,
   type KeyboardEvent,
@@ -97,7 +96,7 @@ export function DataGridSidePanel<TData extends RowData = RowData>({
   }
   const text = grid.getText()
   const id = useId()
-  const buttons = useRef(new Map<string, HTMLButtonElement>())
+  const buttonId = (panelId: string) => `${id}-${panelId}-button`
   const [uncontrolled, setUncontrolled] = useState(defaultOpenPanel)
   const open = openPanel === undefined ? uncontrolled : openPanel
   const definitions = panels.map((item) => resolvePanel(item, grid))
@@ -109,7 +108,7 @@ export function DataGridSidePanel<TData extends RowData = RowData>({
   }
   const close = () => {
     if (!active) return
-    buttons.current.get(active.id)?.focus()
+    document.getElementById(buttonId(active.id))?.focus()
     setOpen(null)
   }
 
@@ -135,10 +134,7 @@ export function DataGridSidePanel<TData extends RowData = RowData>({
         {definitions.map((panel) => (
           <Button
             key={panel.id}
-            ref={(node: HTMLButtonElement | null) => {
-              if (node) buttons.current.set(panel.id, node)
-              else buttons.current.delete(panel.id)
-            }}
+            id={buttonId(panel.id)}
             variant="ghost"
             size="icon"
             aria-label={panel.label}

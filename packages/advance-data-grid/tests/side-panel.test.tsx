@@ -2,7 +2,11 @@ import {
   DataGrid,
   type DataGridColumnDef,
 } from "@prt-ts/advance-data-grid"
-import { functionalUpdate, type VisibilityState } from "@tanstack/react-table"
+import {
+  functionalUpdate,
+  type ColumnFiltersState,
+  type ColumnVisibilityState,
+} from "@tanstack/react-table"
 import { useState } from "react"
 import { beforeEach, expect, test } from "vitest"
 import { page, userEvent } from "vitest/browser"
@@ -89,9 +93,9 @@ async function openColumnsPanel() {
 }
 
 test("the columns panel hides and shows columns, in sync with the grid", async () => {
-  const visibility: VisibilityState[] = []
+  const visibility: ColumnVisibilityState[] = []
   function Orders() {
-    const [state, setState] = useState<VisibilityState>({})
+    const [state, setState] = useState<ColumnVisibilityState>({})
     return (
       <DataGrid
         aria-label="Orders"
@@ -269,4 +273,148 @@ test("a column can be dragged with the pointer in the columns panel; pinned colu
   await userEvent.pointer([slot(0)])
   await userEvent.pointer([{ ...slot(0), keys: "[/MouseLeft]" }])
   expect(headerNames()).toEqual(["Order id", "Price", "Product", "Quantity"])
+})
+
+async function openFiltersPanel() {
+  await page.getByRole("button", { name: "Filters" }).click()
+  const panel = page.getByRole("region", { name: "Filters" })
+  await expect.element(panel).toBeVisible()
+  return panel
+}
+
+function products() {
+  const grid = page.getByRole("grid", { name: "Orders" }).element()
+  return Array.from(
+    grid.querySelectorAll('[role="row"] [aria-colindex="1"][role="gridcell"]'),
+    (cell) => cell.textContent
+  )
+}
+
+test("the filters panel lists the active filters with their filter UI and clears them", async () => {
+  const received: ColumnFiltersState[] = []
+  function Orders() {
+    const [filters, setFilters] = useState<ColumnFiltersState>([
+      {
+        id: "quantity",
+        value: {
+          kind: "condition",
+          join: "and",
+          conditions: [{ condition: "greaterThan", values: [5] }],
+        },
+      },
+    ])
+    return (
+      <DataGrid
+        aria-label="Orders"
+        data={orders}
+        columns={columns}
+        getRowId={(order) => order.id}
+        style={{ height: 300 }}
+        sidePanel
+        quickSearch
+        state={{ columnFilters: filters }}
+        onColumnFiltersChange={(updater) => {
+          const next = functionalUpdate(updater, filters)
+          received.push(next)
+          setFilters(next)
+        }}
+      />
+    )
+  }
+  await render(<Orders />)
+  const panel = await openFiltersPanel()
+  const quantity = panel.getByRole("group", { name: "Quantity" })
+  await expect.element(quantity).toBeVisible()
+  await expect
+    .element(quantity.getByRole("combobox", { name: "Condition", exact: true }))
+    .toHaveValue("greaterThan")
+  await expect
+    .element(quantity.getByRole("spinbutton", { name: "Value", exact: true }))
+    .toHaveValue(5)
+  expect(panel.getByRole("group", { name: "Product" }).query()).toBeNull()
+
+  // Filters set in the header show up here.
+  await page.getByRole("button", { name: "Filter Product", exact: true }).click()
+  await page
+    .getByRole("dialog", { name: "Filter Product" })
+    .getByRole("textbox", { name: "Value" })
+    .fill("lamp")
+  await userEvent.keyboard("{Escape}")
+  await expect.element(panel.getByRole("group", { name: "Product" })).toBeVisible()
+  await expect.poll(products).toEqual(["Blue Lamp"])
+
+  // Editing here filters the grid.
+  await quantity.getByRole("spinbutton", { name: "Value", exact: true }).fill("1")
+  await expect.poll(products).toEqual(["Red Lamp", "Blue Lamp"])
+  await quantity.getByRole("spinbutton", { name: "Value", exact: true }).fill("5")
+  await expect.poll(products).toEqual(["Blue Lamp"])
+
+  await panel.getByRole("button", { name: "Clear Quantity filter" }).click()
+  expect(panel.getByRole("group", { name: "Quantity" }).query()).toBeNull()
+  expect(received.at(-1)?.map((filter) => filter.id)).toEqual(["product"])
+  await expect.poll(products).toEqual(["Red Lamp", "Blue Lamp"])
+
+  await page.getByRole("searchbox", { name: "Search" }).fill("blue")
+  const search = panel.getByRole("group", { name: "Quick Search" })
+  await expect.poll(() => search.query()?.textContent).toContain("“blue”")
+  await panel.getByRole("button", { name: "Clear filters" }).click()
+  expect(received.at(-1)).toEqual([])
+  await expect.element(panel.getByText("No active filters")).toBeVisible()
+  await expect.element(page.getByRole("searchbox", { name: "Search" })).toHaveValue("")
+  await expect.poll(products).toEqual(["Red Lamp", "Quiet Chair", "Blue Lamp"])
+})
+
+test("a filter can be added from the filters panel, and stays listed while it is edited", async () => {
+  await renderOrders()
+  const panel = await openFiltersPanel()
+  await panel
+    .getByRole("combobox", { name: "Add filter" })
+    .selectOptions("Price")
+  const price = panel.getByRole("group", { name: "Price" })
+  await price
+    .getByRole("combobox", { name: "Condition", exact: true })
+    .selectOptions("Greater than")
+  const value = price.getByRole("spinbutton", { name: "Value", exact: true })
+  await value.fill("30")
+  await expect.poll(products).toEqual(["Quiet Chair", "Blue Lamp"])
+  await value.fill("")
+  await expect.poll(products).toEqual(["Red Lamp", "Quiet Chair", "Blue Lamp"])
+  await expect.element(price).toBeVisible()
+  await expect
+    .element(page.getByRole("button", { name: "Filter Price", exact: true }))
+    .toBeVisible()
+})
+
+test("the filters panel shows the filter UI a column declares", async () => {
+  await renderOrders({
+    columns: [
+      {
+        ...columns[0]!,
+        filterFn: (row, id, value) => row.getValue(id) === value,
+        filterUI: ({ column }) => (
+          <button type="button" onClick={() => column.setFilterValue("Blue Lamp")}>
+            Only Blue Lamp
+          </button>
+        ),
+      },
+      columns[1]!,
+      columns[2]!,
+    ],
+  })
+  // The header filter button opens the same UI.
+  await page.getByRole("button", { name: "Filter Product", exact: true }).click()
+  await page
+    .getByRole("dialog", { name: "Filter Product" })
+    .getByRole("button", { name: "Only Blue Lamp" })
+    .click()
+  await expect.poll(products).toEqual(["Blue Lamp"])
+  await userEvent.keyboard("{Escape}")
+
+  const panel = await openFiltersPanel()
+  const product = panel.getByRole("group", { name: "Product" })
+  await expect
+    .element(product.getByRole("button", { name: "Only Blue Lamp" }))
+    .toBeVisible()
+  await product.getByRole("button", { name: "Clear Product filter" }).click()
+  await expect.poll(products).toEqual(["Red Lamp", "Quiet Chair", "Blue Lamp"])
 })

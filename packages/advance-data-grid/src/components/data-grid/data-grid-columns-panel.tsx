@@ -20,7 +20,7 @@ import {
 import { CSS } from "@dnd-kit/utilities"
 import { Subscribe, type RowData } from "@tanstack/react-table"
 import { GripVerticalIcon } from "lucide-react"
-import { useId, useMemo, useState, type ComponentProps } from "react"
+import { useId, useState, type ComponentProps } from "react"
 
 import { reorderColumnIds } from "@/headless/column-reordering-feature"
 import type { DataGridInstance, GridColumn } from "@/headless/features"
@@ -127,26 +127,24 @@ function ColumnList({ grid, search }: { grid: AnyGrid; search: string }) {
     })
   )
   const ids = listed.map((column) => column.id)
-  const announcements = useMemo<Announcements>(() => {
-    const at = (activeId: UniqueIdentifier, overId: UniqueIdentifier) => ({
+  const at = (activeId: UniqueIdentifier, overId: UniqueIdentifier) => ({
       column: columnLabel(grid.getColumn(String(activeId))),
       position: ids.indexOf(String(overId)) + 1,
       count: ids.length,
     })
-    return {
-      onDragStart: ({ active }) => text.columnPickedUp(at(active.id, active.id)),
-      onDragOver: ({ active, over }) =>
-        over
-          ? text.columnOver(at(active.id, over.id))
-          : text.columnNotOver(at(active.id, active.id)),
-      onDragEnd: ({ active, over }) =>
-        over
-          ? text.columnMoved(at(active.id, over.id))
-          : text.columnNotOver(at(active.id, active.id)),
-      onDragCancel: ({ active }) =>
-        text.columnMoveCancelled(at(active.id, active.id)),
-    }
-  }, [grid, ids, text])
+  const announcements: Announcements = {
+    onDragStart: ({ active }) => text.columnPickedUp(at(active.id, active.id)),
+    onDragOver: ({ active, over }) =>
+      over
+        ? text.columnOver(at(active.id, over.id))
+        : text.columnNotOver(at(active.id, active.id)),
+    onDragEnd: ({ active, over }) =>
+      over
+        ? text.columnMoved(at(active.id, over.id))
+        : text.columnNotOver(at(active.id, active.id)),
+    onDragCancel: ({ active }) =>
+      text.columnMoveCancelled(at(active.id, active.id)),
+  }
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     setDragging(false)

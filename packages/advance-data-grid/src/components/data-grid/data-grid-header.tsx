@@ -345,7 +345,7 @@ function LeafHeaderCell<TData extends RowData>({
     })
 
   const ownContent = children === undefined && !header.isPlaceholder
-  const hasFilter = ownContent && column.getCanConditionFilter()
+  const hasFilter = ownContent && column.getHasFilterUI()
   return (
     <div
       ref={(node) => {

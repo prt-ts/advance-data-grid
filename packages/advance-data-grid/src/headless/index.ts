@@ -198,6 +198,12 @@ export {
   quickSearchFilterFn,
 } from "@/headless/quick-search-feature"
 export {
+  columnFilterUIFeature,
+  type ColumnDef_ColumnFilterUI,
+  type ColumnFilterUIContext,
+  type Column_ColumnFilterUI,
+} from "@/headless/column-filter-ui-feature"
+export {
   keyboardNavigationFeature,
   type FocusKeyEvent,
   type FocusMove,
