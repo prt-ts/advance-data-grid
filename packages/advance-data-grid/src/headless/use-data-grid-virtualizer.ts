@@ -66,7 +66,7 @@ export interface DataGridVirtualizer<TData extends RowData> {
   /** While true, `virtualRows` index Loading Skeleton rows, not `rows`. */
   loading: boolean
   virtualRows: VirtualItem[]
-  /** The centre row that stays in view while the Grid scrolls: the editing row of Row Editing Mode. */
+  /** The centre row that stays in view while the Grid scrolls: the row being edited, or holding the cell being edited. */
   stickyRowId: string | undefined
   virtualColumns: VirtualItem[]
   /** Column header rows plus the Filter Row when it is on. */
@@ -255,17 +255,34 @@ export function useDataGridVirtualizer<TData extends RowData>(
   })
 
   const centerEnd = columns.length - endColumnCount
+  const editingColumnId = grid.atoms.editingCell.get()?.columnId
+  const keepColumnIndex =
+    editingColumnId === undefined
+      ? -1
+      : columns.findIndex((column) => column.id === editingColumnId)
   const columnRange = useCallback(
     (range: Range) => {
       const indexes: number[] = []
       for (let i = 0; i < startColumnCount; i++) indexes.push(i)
-      for (const i of defaultRangeExtractor(range)) {
-        if (i >= startColumnCount && i < centerEnd) indexes.push(i)
+      const center = defaultRangeExtractor(range).filter(
+        (i) => i >= startColumnCount && i < centerEnd
+      )
+      let first = center[0] ?? 0
+      let last = center.at(-1) ?? -1
+      // centre columns render as one run, so it grows to reach the open Cell Editor
+      if (
+        center.length > 0 &&
+        keepColumnIndex >= startColumnCount &&
+        keepColumnIndex < centerEnd
+      ) {
+        first = Math.min(first, keepColumnIndex)
+        last = Math.max(last, keepColumnIndex)
       }
+      for (let i = first; i <= last; i++) indexes.push(i)
       for (let i = centerEnd; i < range.count; i++) indexes.push(i)
       return indexes
     },
-    [startColumnCount, centerEnd]
+    [startColumnCount, centerEnd, keepColumnIndex]
   )
 
   const columnVirtualizer = useVirtualizer<HTMLElement, Element>({
@@ -296,7 +313,8 @@ export function useDataGridVirtualizer<TData extends RowData>(
   const viewRows = virtualRows.filter(({ index }) => index !== keepRowIndex)
   const firstRow = viewRows[0]?.index
   const lastRow = viewRows.at(-1)?.index
-  const editingRowId = grid.getEditingRowId()
+  const editingRowId =
+    grid.getEditingRowId() ?? grid.atoms.editingCell.get()?.rowId
   const stickyRowId =
     editingRowId !== undefined &&
     !loading &&

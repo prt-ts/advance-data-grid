@@ -3,6 +3,7 @@ import {
   DataGrid,
   type CellChange,
   type DataGridColumnDef,
+  type EditMode,
   type EditTransaction,
   type RowValidator,
 } from "@prt-ts/advance-data-grid"
@@ -442,7 +443,7 @@ const orderColumns: DataGridColumnDef<Order>[] = [
   },
 ]
 
-async function renderOrders(detail = false) {
+async function renderOrders(detail = false, editMode: EditMode = "row") {
   await render(
     <DataGrid
       aria-label="Orders"
@@ -450,7 +451,7 @@ async function renderOrders(detail = false) {
       columns={orderColumns}
       getRowId={(order) => order.id}
       editOwnership="uncontrolled"
-      editMode="row"
+      editMode={editMode}
       style={{ height: 300 }}
       {...(detail && {
         renderDetailRow: () => <div style={{ height: 150 }}>Lines</div>,
@@ -530,3 +531,63 @@ test("a press on a row in view doesn't scroll to its open Detail Row", async () 
   await userEvent.click(at("o20", "customer")!)
   expect(scroller.scrollTop).toBe(top)
 })
+
+test.each(["customer", "notes"])(
+  "the cell being edited stays in view while the Grid scrolls (%s)",
+  async (column) => {
+    const { scroller, at, scrollTo } = await renderOrders(false, "cell")
+    await scrollTo(600)
+    await userEvent.dblClick(at("o20", column)!)
+    const input = document.activeElement as HTMLInputElement
+    await userEvent.fill(input, "Edited")
+    const box = () => at("o20", column)!.getBoundingClientRect()
+    const view = scroller.getBoundingClientRect()
+    const header = document
+      .querySelector("[role=columnheader]")!
+      .getBoundingClientRect()
+
+    await scrollTo(4000)
+    expect(Math.abs(box().top - header.bottom)).toBeLessThan(3)
+    expect(document.activeElement).toBe(input)
+
+    await scrollTo(0)
+    expect(Math.abs(box().bottom - view.bottom)).toBeLessThan(4)
+
+    await userEvent.keyboard("{Enter}")
+    await expect.poll(() => at("o20", column)?.textContent).toBe("Edited")
+  }
+)
+
+test.each(["cell", "row"] as const)(
+  "scrolling sideways keeps the open Cell Editor and its text (%s mode)",
+  async (editMode) => {
+    const names = Array.from({ length: 30 }, (_, index) => `c${index}`)
+    await render(
+      <DataGrid
+        aria-label="Wide"
+        data={[Object.fromEntries(names.map((name) => [name, name]))]}
+        columns={names.map((name) => ({
+          accessorKey: name,
+          header: name,
+          size: 150,
+          editable: true,
+        }))}
+        editOwnership="uncontrolled"
+        editMode={editMode}
+        style={{ height: 300, width: 500 }}
+      />
+    )
+    await userEvent.dblClick(cell(1, 0))
+    const input = document.activeElement as HTMLInputElement
+    await userEvent.fill(input, "Edited")
+    const scroller = document.querySelector("[data-slot=data-grid]")!
+    scroller.scrollLeft = 3000
+    await expect
+      .poll(() => document.querySelector("[data-column-id=c22]"))
+      .not.toBeNull()
+    expect(document.activeElement).toBe(input)
+    await userEvent.keyboard("{Enter}")
+    scroller.scrollLeft = 0
+    await expect.element(cell(1, 0)).toHaveTextContent("Edited")
+  }
+)
