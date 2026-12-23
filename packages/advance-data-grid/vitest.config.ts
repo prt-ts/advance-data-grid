@@ -43,6 +43,7 @@ export default defineConfig({
       "class-variance-authority",
       "lucide-react",
       "exceljs",
+      "recharts",
     ],
   },
   test: {

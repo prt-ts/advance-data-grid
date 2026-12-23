@@ -157,6 +157,13 @@ export const examples: readonly Example[] = [
       "Export to .xlsx with typed, formatted values, column widths, Column Groups as merged headers and Group Rows as outline levels. exceljs loads only when you export.",
   },
   {
+    slug: "charts",
+    group: "Export and charts",
+    title: "Charts",
+    description:
+      "Select a Cell Range to chart it as bar, line, area, pie or scatter. The first text column names the points, each number column is a series, colours come from the chart tokens. recharts loads only from the /charts entry.",
+  },
+  {
     slug: "detail-rows",
     group: "Rows",
     title: "Detail Rows",
