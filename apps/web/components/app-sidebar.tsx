@@ -72,7 +72,8 @@ function matches(example: Example, query: string) {
 }
 
 export function AppSidebar() {
-  const pathname = usePathname()
+  // GitHub Pages adds a trailing slash
+  const pathname = usePathname().replace(/(.)\/$/, "$1")
   const router = useRouter()
   const { setOpenMobile } = useSidebar()
   const filterId = useId()
