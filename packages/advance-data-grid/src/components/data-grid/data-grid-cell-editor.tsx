@@ -24,6 +24,7 @@ import type {
   CellEditorSaveOptions,
 } from "@/headless/cell-editing-feature"
 import type { GridCell } from "@/headless/features"
+import { sameValue } from "@/headless/same-value"
 import { useGridContext } from "@/components/data-grid/data-grid-context"
 import { FocusContext } from "@/components/data-grid/data-grid-focus"
 import { resolveCellEditor } from "@/components/data-grid/data-grid-cell-editors"
@@ -33,10 +34,6 @@ import { cn } from "@/lib/utils"
 export interface DataGridCellEditorProps<TData extends RowData = RowData> {
   cell: GridCell<TData>
 }
-
-const sameValue = (a: unknown, b: unknown) =>
-  Object.is(a, b) ||
-  (a instanceof Date && b instanceof Date && a.getTime() === b.getTime())
 
 // The edited value between renders; `close` succeeds once.
 class EditSession {
@@ -57,12 +54,11 @@ class EditSession {
   setValue(value: unknown) {
     this.value = value
   }
-  // the change to write to the Draft, if the value moved since the last one
-  takeChange() {
-    if (sameValue(this.value, this.committed)) return undefined
-    const change = { oldValue: this.committed, newValue: this.value }
+  // whether the value moved since it was last written to the Draft
+  takeMoved() {
+    const moved = !sameValue(this.value, this.committed)
     this.committed = this.value
-    return change
+    return moved
   }
   close() {
     if (this.closed) return false
@@ -96,6 +92,8 @@ export function DataGridCellEditor<TData extends RowData = RowData>({
       isActive(state, cell as GridCell<RowData>) ? state?.startKey : undefined
     )
   })
+  // Row Editing Mode: the cell's value as last stored; a formula's differs from its edit text
+  const stored = useRef(cell.getValue() as unknown)
   const editor = resolveCellEditor(cell.column)
   // the cell the user is typing in; every editor of the row is open in Row Editing Mode
   const active = useSyncExternalStore(
@@ -114,12 +112,19 @@ export function DataGridCellEditor<TData extends RowData = RowData>({
   }, [active])
 
   const commit = () => {
-    const change = session.takeChange()
-    if (!change) return
-    grid.applyEditTransaction({
+    if (!session.takeMoved()) return
+    const { changes } = grid.applyEditTransaction({
       source: "edit",
-      changes: [{ rowId: cell.row.id, columnId: cell.column.id, ...change }],
+      changes: [
+        {
+          rowId: cell.row.id,
+          columnId: cell.column.id,
+          oldValue: stored.current,
+          newValue: session.getValue(),
+        },
+      ],
     })
+    stored.current = changes[0]?.newValue
   }
 
   const gridCell = () =>

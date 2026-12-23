@@ -378,10 +378,10 @@ export {
   type TableState_EditHistory,
   type Table_EditHistory,
 } from "@/headless/edit-history-feature"
+export { applyEditDraftToRows } from "@/headless/edited-rows"
+export { emptyEditDraft } from "@/headless/grid-edits"
 export {
-  applyEditDraftToRows,
   editDraftFeature,
-  emptyEditDraft,
   type Cell_EditDraft,
   type CellValidationContext,
   type CellValidationIssue,

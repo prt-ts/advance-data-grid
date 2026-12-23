@@ -1,6 +1,5 @@
 import {
   assignTableAPIs,
-  type Cell,
   type CellSelectionBounds,
   type CellSelectionState,
   type Column,
@@ -20,6 +19,7 @@ import {
   type FocusPosition,
   type NavigationTable,
 } from "@/headless/keyboard-navigation-feature"
+import { getRangeCells } from "@/headless/range-cells"
 
 /** Count, sum, average, min and max of the cells in the Cell Ranges. */
 export interface CellRangeSummary {
@@ -67,7 +67,6 @@ declare module "@tanstack/table-core" {
 }
 
 type AnyRow = Row<TableFeatures, RowData>
-type AnyCell = Cell<TableFeatures, RowData, unknown>
 type AnyColumn = Column<TableFeatures, RowData, unknown>
 
 type RangeTable = NavigationTable & {
@@ -128,34 +127,20 @@ function getCellRangeMoveForKey(table: RangeTable, event: FocusKeyEvent) {
 const isEmpty = (value: unknown) =>
   value === null || value === undefined || value === ""
 
-function getCellRangeSummary(
-  table: RangeTable,
-  bounds: CellSelectionBounds[],
-  rows: AnyRow[],
-  columnIndexes: Record<string, number>
-): CellRangeSummary | undefined {
+function getCellRangeSummary(table: RangeTable): CellRangeSummary | undefined {
   if (table.getSelectedCellCount() < 2) return undefined
-  const columns: AnyColumn[] = []
-  for (const column of table.getVisibleLeafColumns?.() ??
-    table.getAllLeafColumns()) {
-    const index = columnIndexes[column.id]
-    if (index !== undefined) columns[index] = column
-  }
+  const cells = getRangeCells(table)
   let count = 0
   let numericCount = 0
   let sum = 0
   let min = Infinity
   let max = -Infinity
   let column: AnyColumn | undefined | null = null
-  for (const bound of bounds) {
+  for (const bound of table.getCellSelectionBounds()) {
     for (let r = bound.minRowIndex; r <= bound.maxRowIndex; r++) {
-      const cells = rows[r]?.getAllCellsByColumnId()
-      if (!cells) continue
       for (let c = bound.minColumnIndex; c <= bound.maxColumnIndex; c++) {
-        const id = columns[c]?.id
-        const cell = (id ? cells[id] : undefined) as
-          (AnyCell & { getIsCovered?: () => boolean }) | undefined
-        if (!cell || !cell.getCanSelect() || cell.getIsCovered?.()) continue
+        const cell = cells.shownCellAt(r, c)
+        if (!cell?.getCanSelect()) continue
         const value = cell.getValue()
         if (isEmpty(value)) continue
         count++
@@ -258,11 +243,7 @@ export const cellRangeFeature: TableFeature = {
           extendCellRange(grid, move, options),
       },
       table_getCellRangeSummary: {
-        fn: (
-          bounds: CellSelectionBounds[],
-          rows: AnyRow[],
-          columnIndexes: Record<string, number>
-        ) => getCellRangeSummary(grid, bounds, rows, columnIndexes),
+        fn: () => getCellRangeSummary(grid),
         memoDeps: () => [
           grid.getCellSelectionBounds(),
           grid.getRowsInDisplayOrder(),

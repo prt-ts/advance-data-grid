@@ -1,10 +1,8 @@
 import {
   assignTableAPIs,
   makeStateUpdater,
-  type Cell,
   type CellSelectionBounds,
   type CellSelectionState,
-  type Column,
   type OnChangeFn,
   type Row,
   type RowData,
@@ -13,14 +11,18 @@ import {
   type Updater,
 } from "@tanstack/react-table"
 
-import type {
-  CellChange,
-  EditTransaction,
-} from "@/headless/cell-editing-feature"
+import type { EditTransaction } from "@/headless/cell-editing-feature"
 import {
   getColumns,
   type NavigationTable,
 } from "@/headless/keyboard-navigation-feature"
+import {
+  canWriteCell,
+  getRangeCells,
+  writeCells,
+  type CellWrite,
+  type RangeCells,
+} from "@/headless/range-cells"
 
 export interface FillHandleCell {
   rowId: string
@@ -89,11 +91,6 @@ declare module "@tanstack/table-core" {
 /* eslint-enable @typescript-eslint/no-unused-vars */
 
 type AnyRow = Row<TableFeatures, RowData>
-type AnyColumn = Column<TableFeatures, RowData, unknown>
-type FillCell = Cell<TableFeatures, RowData, unknown> & {
-  getCanEdit?: () => boolean
-  getIsCovered?: () => boolean
-}
 
 type FillTable = NavigationTable & {
   options: TableOptions_FillHandle & { enableCellSelection?: boolean }
@@ -101,7 +98,6 @@ type FillTable = NavigationTable & {
   getCellSelectionBounds: () => CellSelectionBounds[]
   getRowsInDisplayOrder: () => AnyRow[]
   setCellSelection: (updater: Updater<CellSelectionState>) => void
-  applyEditTransaction: (transaction: EditTransaction) => void
 }
 
 const isDate = (value: unknown): value is Date =>
@@ -202,9 +198,6 @@ function createFillSeries(values: unknown[]): (index: number) => unknown {
   return copy
 }
 
-const sameValue = (a: unknown, b: unknown) =>
-  isDate(a) && isDate(b) ? a.getTime() === b.getTime() : Object.is(a, b)
-
 function lastBounds(table: FillTable) {
   if (table.options.enableFillHandle !== true) return undefined
   if (table.options.enableCellSelection === false) return undefined
@@ -252,18 +245,11 @@ function fillToCell(table: FillTable, rowId: string, columnId: string) {
   const source = lastBounds(table)
   const target = getFillBounds(table, rowId, columnId)
   if (!source || !target) return undefined
-  const rows = table.getRowsInDisplayOrder()
-  const columns = getColumns(table)
-  const cellAt = (r: number, c: number) => {
-    const column = columns[c]
-    return (
-      column ? rows[r]?.getAllCellsByColumnId()[column.id] : undefined
-    ) as FillCell | undefined
-  }
+  const cells = getRangeCells(table)
   const vertical =
     target.minRowIndex !== source.minRowIndex ||
     target.maxRowIndex !== source.maxRowIndex
-  const changes: CellChange[] = []
+  const writes: CellWrite[] = []
   const lines = vertical
     ? [source.minColumnIndex, source.maxColumnIndex]
     : [source.minRowIndex, source.maxRowIndex]
@@ -274,76 +260,49 @@ function fillToCell(table: FillTable, rowId: string, columnId: string) {
     ? [target.minRowIndex, target.maxRowIndex]
     : [target.minColumnIndex, target.maxColumnIndex]
   for (let line = lines[0]!; line <= lines[1]!; line++) {
-    const at = (step: number) =>
-      vertical ? cellAt(step, line) : cellAt(line, step)
+    const position = (step: number): [number, number] =>
+      vertical ? [step, line] : [line, step]
     const values: unknown[] = []
-    for (let step = from; step <= to; step++) values.push(at(step)?.getValue())
+    for (let step = from; step <= to; step++) {
+      values.push(cells.cellAt(...position(step))?.getValue())
+    }
     const series = createFillSeries(values)
     for (let step = targetFrom; step <= targetTo; step++) {
       if (step >= from && step <= to) continue
-      const cell = at(step)
-      if (!cell || cell.getIsCovered?.() || !cell.getCanEdit?.()) continue
-      const oldValue = cell.getValue()
-      const newValue = series(step - from)
-      if (sameValue(oldValue, newValue)) continue
-      changes.push({
-        rowId: cell.row.id,
-        columnId: cell.column.id,
-        oldValue,
-        newValue,
-      })
+      const cell = cells.shownCellAt(...position(step))
+      if (cell && canWriteCell(cell)) {
+        writes.push({ cell, value: series(step - from) })
+      }
     }
   }
-  selectFilled(table, rows, columns, target)
-  if (!changes.length) return undefined
-  const transaction: EditTransaction = { source: "fill", changes }
-  table.applyEditTransaction(transaction)
-  return transaction
+  selectFilled(table, cells, target)
+  return writeCells(table, "fill", writes)
 }
 
 function fillCellRange(table: FillTable, direction: FillDirection) {
   const range = lastBounds(table)
   if (!range) return undefined
-  const rows = table.getRowsInDisplayOrder()
-  const columns = getColumns(table)
-  const cellAt = (r: number, c: number) => {
-    const column = columns[c]
-    return (
-      column ? rows[r]?.getAllCellsByColumnId()[column.id] : undefined
-    ) as FillCell | undefined
-  }
-  const changes: CellChange[] = []
+  const cells = getRangeCells(table)
+  const writes: CellWrite[] = []
   for (let r = range.minRowIndex; r <= range.maxRowIndex; r++) {
     for (let c = range.minColumnIndex; c <= range.maxColumnIndex; c++) {
       const source =
         direction === "down"
-          ? cellAt(range.minRowIndex, c)
-          : cellAt(r, range.minColumnIndex)
-      const cell = cellAt(r, c)
-      if (!cell || !source || cell === source) continue
-      if (cell.getIsCovered?.() || !cell.getCanEdit?.()) continue
-      const oldValue = cell.getValue()
-      const newValue = source.getValue()
-      if (sameValue(oldValue, newValue)) continue
-      changes.push({
-        rowId: cell.row.id,
-        columnId: cell.column.id,
-        oldValue,
-        newValue,
-      })
+          ? cells.cellAt(range.minRowIndex, c)
+          : cells.cellAt(r, range.minColumnIndex)
+      const cell = cells.shownCellAt(r, c)
+      if (cell && source && cell !== source && canWriteCell(cell)) {
+        writes.push({ cell, value: source.getValue() })
+      }
     }
   }
-  if (!changes.length) return undefined
-  const transaction: EditTransaction = { source: "fill", changes }
-  table.applyEditTransaction(transaction)
-  return transaction
+  return writeCells(table, "fill", writes)
 }
 
 // The last Cell Range grows over the filled cells; the Focused Cell stays when it is a corner.
 function selectFilled(
   table: FillTable,
-  rows: AnyRow[],
-  columns: AnyColumn[],
+  { rows, columns }: RangeCells,
   target: CellSelectionBounds
 ) {
   table.setCellSelection((ranges) => {

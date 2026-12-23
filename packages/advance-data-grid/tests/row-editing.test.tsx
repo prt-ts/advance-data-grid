@@ -591,3 +591,60 @@ test.each(["cell", "row"] as const)(
     await expect.element(cell(1, 0)).toHaveTextContent("Edited")
   }
 )
+
+const undoKeys = "{Control>}z{/Control}"
+
+test("undo reverts a saved row edit as one step", async () => {
+  const transactions: EditTransaction[] = []
+  await render(<Products onTransaction={(t) => transactions.push(t)} />)
+
+  await cell(1, 1).dblClick()
+  await enter("Lantern", "{Tab}")
+  await enter("7", "{Enter}")
+  await expect.element(cell(1, 2)).toHaveFocus()
+
+  await userEvent.keyboard(undoKeys)
+  await expect.element(cell(1, 1)).toHaveTextContent("Lamp")
+  await expect.element(cell(1, 2)).toHaveTextContent("3")
+  expect(transactions).toHaveLength(2)
+  expect(transactions[1]!.source).toBe("undo")
+  expect(transactions[1]!.changes).toHaveLength(2)
+
+  await userEvent.keyboard("{Control>}y{/Control}")
+  await expect.element(cell(1, 1)).toHaveTextContent("Lantern")
+  await expect.element(cell(1, 2)).toHaveTextContent("7")
+})
+
+test("in batch Commit Mode undo reverts a saved row edit as one step", async () => {
+  await render(<Products commitMode="batch" onTransaction={() => {}} />)
+
+  await cell(1, 1).dblClick()
+  await enter("Lantern", "{Tab}")
+  await enter("7", "{Enter}")
+  await expect.element(cell(1, 2)).toHaveFocus()
+
+  await userEvent.keyboard(undoKeys)
+  await expect.element(cell(1, 1)).toHaveTextContent("Lamp")
+  await expect.element(cell(1, 2)).toHaveTextContent("3")
+  await expect.element(cell(1, 1)).not.toHaveAttribute("data-dirty")
+})
+
+test("a cancelled row edit leaves nothing to undo", async () => {
+  const transactions: EditTransaction[] = []
+  await render(<Products onTransaction={(t) => transactions.push(t)} />)
+
+  await cell(2, 1).dblClick()
+  await enter("Bench", "{Enter}")
+  await expect.element(cell(2, 1)).toHaveTextContent("Bench")
+
+  await cell(1, 1).dblClick()
+  await enter("Lantern", "{Tab}")
+  await enter("7", "{Escape}")
+  await expect.element(cell(1, 2)).toHaveFocus()
+
+  // undo reaches the edit before the cancelled one
+  await userEvent.keyboard(undoKeys)
+  await expect.element(cell(2, 1)).toHaveTextContent("Chair")
+  await expect.element(cell(1, 1)).toHaveTextContent("Lamp")
+  expect(transactions).toHaveLength(2)
+})

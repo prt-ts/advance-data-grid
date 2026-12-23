@@ -8,12 +8,9 @@ import {
   type DataGridState,
 } from "@/headless/features"
 import { getDetailRowStateContext } from "@/headless/detail-row-state"
-import {
-  applyEditDraftToRows,
-  emptyEditDraft,
-  rebaseSavedEdits,
-  type EditDraftState,
-} from "@/headless/edit-draft-feature"
+import type { EditDraftState } from "@/headless/edit-draft-feature"
+import { applyEditDraftToRows, rebaseSavedEdits } from "@/headless/edited-rows"
+import { emptyEditDraft } from "@/headless/grid-edits"
 import {
   getInitialLayoutState,
   subscribeToLayoutChanges,

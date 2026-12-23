@@ -6,7 +6,14 @@ import {
   type MouseEvent,
 } from "react"
 
-import type { AnyDataGrid } from "@/components/data-grid/data-grid-context"
+import {
+  trackCellDrag,
+  type DraggedCell,
+} from "@/components/data-grid/data-grid-cell-drag"
+import {
+  useLayoutContext,
+  type AnyDataGrid,
+} from "@/components/data-grid/data-grid-context"
 import { sharedSubscribe } from "@/lib/shared-subscribe"
 
 interface FillCell {
@@ -99,79 +106,44 @@ const handleStyle: CSSProperties = {
   zIndex: 2,
 }
 
-function cellAt(root: Element, x: number, y: number) {
-  const target = document.elementFromPoint(x, y)?.closest('[role="gridcell"]')
-  if (!target || target.closest('[data-slot="data-grid"]') !== root) return
-  const rowId = target.getAttribute("data-row-id")
-  const columnId = target.getAttribute("data-column-id")
-  return rowId === null || columnId === null ? undefined : { rowId, columnId }
-}
-
 // The square on the last Cell Range's end corner; dragging it fills the cells it passes.
 export function FillHandle({ grid }: { grid: AnyDataGrid }) {
+  const layout = useLayoutContext("FillHandle")
   const handleMouseDown = (event: MouseEvent<HTMLSpanElement>) => {
     if (event.button !== 0) return
     // the cell under it would start a new Cell Range
     event.preventDefault()
     event.stopPropagation()
-    const root = event.currentTarget.closest('[data-slot="data-grid"]')
+    const root = event.currentTarget.closest<HTMLElement>(
+      '[data-slot="data-grid"]'
+    )
     if (!root) return
-    let target: { rowId: string; columnId: string } | undefined
-    let pointer: { x: number; y: number } | undefined
-    let frame = 0
-    const aim = (x: number, y: number) => {
-      const cell = cellAt(root, x, y)
-      if (!cell) return
-      target = cell
-      grid.setFillPreview(grid.getFillBounds(cell.rowId, cell.columnId) ?? null)
-    }
-    // past the edge the Grid scrolls and the fill follows the edge cell
-    const tick = () => {
-      frame = 0
-      if (!pointer) return
-      const rect = root.getBoundingClientRect()
-      const header = root.querySelector('[data-slot="data-grid-header"]')
-      const top = rect.top + (header?.getBoundingClientRect().height ?? 0)
-      const bottom = rect.top + root.clientHeight
-      const left = rect.left
-      const right = rect.left + root.clientWidth
-      const speed = (distance: number) =>
-        Math.min(40, Math.ceil(distance / 2) + 4)
-      const { x, y } = pointer
-      const dx = x < left ? -speed(left - x) : x > right ? speed(x - right) : 0
-      const dy = y < top ? -speed(top - y) : y > bottom ? speed(y - bottom) : 0
-      if (!dx && !dy) return
-      root.scrollBy({ left: dx, top: dy })
-      const edgeX = Math.min(Math.max(x, left + 1), right - 1)
-      const edgeY = Math.min(Math.max(y, top + 1), bottom - 1)
-      requestAnimationFrame(() => aim(edgeX, edgeY))
-      frame = requestAnimationFrame(tick)
-    }
-    const onMove = (move: globalThis.MouseEvent) => {
-      pointer = { x: move.clientX, y: move.clientY }
-      aim(move.clientX, move.clientY)
-      if (!frame) frame = requestAnimationFrame(tick)
-    }
-    const stop = () => {
-      document.removeEventListener("mousemove", onMove)
-      document.removeEventListener("mouseup", onUp)
+    let target: DraggedCell | undefined
+    const finish = () => {
       document.removeEventListener("keydown", onKey, true)
-      cancelAnimationFrame(frame)
-      pointer = undefined
       grid.setFillPreview(null)
     }
-    const onUp = () => {
-      stop()
-      if (target) grid.fillToCell(target.rowId, target.columnId)
-    }
+    const cancel = trackCellDrag(root, {
+      getInsets: () => layout.insets,
+      rtl: grid.getDirection() === "rtl",
+      onCell: (cell) => {
+        target = cell
+        grid.setFillPreview(
+          grid.getFillBounds(cell.rowId, cell.columnId) ?? null
+        )
+      },
+      onEnd: () => {
+        finish()
+        if (target) grid.fillToCell(target.rowId, target.columnId)
+      },
+    })
     const onKey = (key: KeyboardEvent) => {
       if (key.key !== "Escape") return
       key.preventDefault()
       key.stopPropagation()
-      stop()
+      cancel()
+      finish()
     }
-    document.addEventListener("mousemove", onMove)
-    document.addEventListener("mouseup", onUp)
     document.addEventListener("keydown", onKey, true)
   }
 

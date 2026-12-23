@@ -11,7 +11,7 @@ import {
 } from "@tanstack/react-table"
 
 import type { AdvancedFilterModel } from "@/headless/advanced-filter"
-import { getQuickSearch } from "@/headless/quick-search-feature"
+import { getCurrentFilters } from "@/headless/current-filters"
 
 /** `"all"`: every row; `"filtered"`: every row matching the current filters. */
 export type RowSelectAllScope = "all" | "filtered"
@@ -110,7 +110,6 @@ type SelectAllTable = Table_RowSelectAll & {
   getFilteredRowModel?: () => RowModelLike
   setRowSelection: (updater: Updater<RowSelectionState>) => void
   getIsServerRowModel?: () => boolean
-  getActiveAdvancedFilter?: () => AdvancedFilterModel | null
   getServerTotalRowCount?: () => number | undefined
   subscribeServerRows?: (listener: () => void) => () => void
 }
@@ -128,21 +127,13 @@ const subscribed = new WeakSet<object>()
 const isServer = (table: SelectAllTable) =>
   table.getIsServerRowModel?.() === true
 
-function currentFilter(table: SelectAllTable): RowSelectionFilter {
-  return {
-    columnFilters: table.atoms.columnFilters?.get() ?? [],
-    quickSearch: getQuickSearch(table),
-    advancedFilter: table.getActiveAdvancedFilter?.() ?? null,
-  }
-}
-
 // The select-all in force, unless it was cleared or the filter has changed since.
 function activeServerSelectAll(table: SelectAllTable) {
   const selectAll = serverSelectAlls.get(table)
   if (!selectAll || !isServer(table) || !table.atoms.rowSelectAll?.get()) {
     return undefined
   }
-  return selectAll.key === JSON.stringify(currentFilter(table))
+  return selectAll.key === JSON.stringify(getCurrentFilters(table))
     ? selectAll
     : undefined
 }
@@ -290,7 +281,7 @@ export const rowSelectAllFeature: TableFeature = {
       table_selectAllRows: {
         fn: (scope?: RowSelectAllScope) => {
           if (isServer(table)) {
-            const filter = currentFilter(table)
+            const filter = getCurrentFilters(table)
             const rows = scopeRows(table, "all")
             serverSelectAlls.set(table, {
               filter,

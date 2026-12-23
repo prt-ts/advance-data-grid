@@ -59,7 +59,9 @@ const formulas = createGridFormulas({
   },
 })
 
-type HostOptions = Partial<Pick<DataGridOptions<Line>, "state" | "text">>
+type HostOptions = Partial<
+  Pick<DataGridOptions<Line>, "state" | "text" | "editMode">
+>
 
 function Lines({
   transactions,
@@ -180,7 +182,9 @@ test("columns without enableFormulas keep text starting with = as text", async (
 })
 
 test("references follow rows by row id through sorting", async () => {
-  const sorted: HostOptions = { state: { sorting: [{ id: "price", desc: true }] } }
+  const sorted: HostOptions = {
+    state: { sorting: [{ id: "price", desc: true }] },
+  }
   const transactions: EditTransaction[] = []
   const screen = await render(
     <Lines transactions={transactions} options={sorted} />
@@ -249,4 +253,70 @@ test("custom functions registered with createGridFormulas can be used", async ()
   await typeInto(totalOf("Ink"), "=DOUBLE(B3)")
 
   await expect.element(totalOf("Ink")).toHaveTextContent("20")
+})
+
+test("pasting a formula stores references by column id and row id", async () => {
+  const transactions: EditTransaction[] = []
+  await render(
+    <DataGrid
+      aria-label="Notes"
+      data={[{ id: "a", price: 4, note: "" }]}
+      columns={[
+        { accessorKey: "price", header: "Price", dataType: "number" },
+        {
+          accessorKey: "note",
+          header: "Note",
+          editable: true,
+          enableFormulas: true,
+        },
+      ]}
+      formulas={formulas}
+      getRowId={(note) => note.id}
+      onEditTransaction={(transaction) => transactions.push(transaction)}
+      style={{ height: 300, width: 400 }}
+    />
+  )
+  const note = page.getByRole("gridcell").nth(1)
+  await note.click()
+  await expect.element(note).toHaveFocus()
+
+  const data = new DataTransfer()
+  data.setData("text/plain", "=A1*2")
+  document.activeElement!.dispatchEvent(
+    new ClipboardEvent("paste", {
+      clipboardData: data,
+      bubbles: true,
+      cancelable: true,
+    })
+  )
+
+  await expect.poll(() => transactions.length).toBe(1)
+  expect(transactions[0]!.changes[0]!.newValue).toBe(`=${ref("price", "a")}*2`)
+})
+
+test("Row Editing Mode stores a typed formula's references by id", async () => {
+  const { transactions } = await renderLines({ editMode: "row" })
+  const input = page.getByRole("textbox", { name: "Edit Total" })
+
+  await totalOf("Pens").dblClick()
+  await expect.element(input).toHaveFocus()
+  await expect.element(input).toHaveValue("=B1*C1")
+  await userEvent.fill(input, "=B1*C1+1")
+  await userEvent.keyboard("{Enter}")
+
+  await expect.element(totalOf("Pens")).toHaveTextContent("7")
+  const stored = `=${ref("price", "a")}*${ref("quantity", "a")}`
+  expect(transactions).toEqual([
+    {
+      source: "edit",
+      changes: [
+        {
+          rowId: "a",
+          columnId: "total",
+          oldValue: stored,
+          newValue: `${stored}+1`,
+        },
+      ],
+    },
+  ])
 })

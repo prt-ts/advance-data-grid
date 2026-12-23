@@ -15,7 +15,12 @@ import {
 } from "react"
 
 import type { DataGridInstance, GridColumn, GridRow } from "@/headless/features"
-import type { PinnedRowsLayout } from "@/headless/use-data-grid-virtualizer"
+import { getGridRowModel, type GridRowModel } from "@/headless/grid-row-model"
+import {
+  placeRows,
+  type PlacedRow,
+  type RowPlacement,
+} from "@/headless/row-placement"
 import {
   RowPositionContext,
   SpanIndexContext,
@@ -78,113 +83,61 @@ export function DataGridBody<TData extends RowData = RowData>({
   >
   const render = (children ?? renderRow) as RowSlotProps["render"]
   const layout = useLayoutContext("DataGridBody")
-  const window = getColumnWindow(layout)
-  const columnWindow = {
-    columns: layout.columns,
-    ...window,
-    columnSizes: renderedColumnSizes(window, layout.columns),
-  }
-  const measureElement = layout.measureRows
-    ? layout.rowVirtualizer.measureElement
-    : undefined
+  const placed = placeRows(layout)
+  const columnWindow = getColumnWindow(layout)
+  const columnSizes = renderedColumnSizes(columnWindow, layout.columns)
   const renderDetail = grid.getHasDetailRows()
     ? ((detailRow ?? renderDetailRow) as RowSlotProps["render"])
     : undefined
   // Group Rows redraw when grouping or the chosen Aggregations change
   const grouping = `${grid.atoms.grouping.get().join("\n")}\0${JSON.stringify(grid.atoms.columnAggregation.get())}`
-  const server = grid.getIsServerRowModel()
-  const headerBlockHeight = layout.headerHeight * layout.headerRowCount
+  const rowModel = getGridRowModel(grid)
   const topHeight = layout.topLayout.height
   const bottomHeight = layout.bottomLayout.height
-  const bodyHeight = layout.totalHeight - headerBlockHeight
+  const bodyHeight = layout.totalHeight - layout.headerBlockHeight
   const { grandTotal } = layout
-  const centerStart =
-    layout.headerRowCount +
-    layout.topRows.length +
-    (grandTotal?.position === "top" ? 1 : 0)
-  const bottomStart = centerStart + layout.rows.length + layout.detailRowCount
-  const firstRow = layout.virtualRows[0]?.index
   const spanIndex =
     grid.getCellSpanIndex() as unknown as RowPosition["spanIndex"]
-  // positions in the span index run top rows, then centre rows, then bottom rows
-  const centerSpanStart = layout.topRows.length
-  const bottomSpanStart = centerSpanStart + layout.rows.length
-  const { rowVirtualizer } = layout
-  const getRowsHeight = useCallback(
-    (index: number, count: number) => {
-      const measured = rowVirtualizer.measurementsCache
-      const top = measured[index]
-      const bottom = measured[index + count - 1]
-      return top && bottom ? bottom.end - top.start : 0
-    },
-    [rowVirtualizer]
-  )
-  const getTopRowsHeight = usePinnedRowsHeight(layout.topLayout)
-  const getBottomRowsHeight = usePinnedRowsHeight(layout.bottomLayout)
   const spanLayout =
     layout.measureRows && Object.keys(spanIndex.rowSpans).length > 0
       ? layout.totalHeight
       : 0
 
-  const pinnedRows = (
-    rows: GridRow<RowData>[],
-    pinned: PinnedRowsLayout,
-    firstAriaIndex: number,
-    firstSpanIndex: number,
-    getPinnedRowsHeight: RowPosition["getRowsHeight"]
-  ) =>
-    rows.map((row, i) => (
+  const slotProps = {
+    grouping,
+    render,
+    columns: layout.columns,
+    columnWindow,
+    columnSizes,
+    spanLayout,
+  }
+  const pinnedRows = (rows: PlacedRow[]) =>
+    rows.map(({ key, row, placement }) => (
       <RowSlot
-        key={row.id}
+        key={key}
         row={row}
-        expanded={row.getIsExpanded()}
-        selected={row.getIsSelected()}
-        grouping={grouping}
-        render={render}
-        index={i}
-        ariaRowIndex={firstAriaIndex + i + 1}
-        start={pinned.starts[i] ?? 0}
-        size={pinned.sizes[i] ?? 0}
-        measureElement={pinned.measureElement}
-        minHeight={layout.estimatedRowHeight}
-        isFirstRendered={false}
-        spanRowIndex={firstSpanIndex + i}
-        getRowsHeight={getPinnedRowsHeight}
-        stickyTop={headerBlockHeight}
-        spanLayout={spanLayout}
-        {...columnWindow}
+        expanded={row?.getIsExpanded() ?? false}
+        selected={row?.getIsSelected() ?? false}
+        placement={placement}
+        {...slotProps}
       />
     ))
-  const grandTotalRow = (position: "top" | "bottom", ariaRowIndex: number) =>
-    grandTotal?.position === position ? (
+  const grandTotalRow = (position: "top" | "bottom") =>
+    placed.grandTotal && grandTotal?.position === position ? (
       <RowPositionContext
         value={{
-          index: 0,
-          ariaRowIndex,
-          start: grandTotal.start,
-          size: grandTotal.size,
-          measureElement: undefined,
-          minHeight: grandTotal.size,
-          isFirstRendered: false,
-          spanIndex,
-          spanRowIndex: -1,
-          getRowsHeight: () => grandTotal.size,
-          stickyTop: headerBlockHeight,
+          ...placed.grandTotal,
           ...columnWindow,
+          columns: layout.columns,
+          spanIndex,
         }}
       >
         {grandTotalSlot}
       </RowPositionContext>
     ) : null
   // The sticky row is in flow after a spacer, as only then it can stick.
-  const stickyItem = layout.stickyRowId
-    ? layout.virtualRows.find(
-        ({ index }) => layout.rows[index]?.id === layout.stickyRowId
-      )
-    : undefined
-  const stickyOffset = stickyItem
-    ? stickyItem.start - headerBlockHeight - topHeight
-    : 0
+  const { sticky } = placed
+  const stickyOffset = sticky ? sticky.start - layout.insets.top : 0
   const canDragRows = use(RowDragContext).enabled
   const rowIds = useMemo(
     () => (canDragRows ? layout.rows.map((row) => rowDragId(row.id)) : []),
@@ -208,88 +161,57 @@ export function DataGridBody<TData extends RowData = RowData>({
             className="bg-background shadow-sm"
             style={{
               position: "sticky",
-              top: headerBlockHeight,
+              top: layout.headerBlockHeight,
               zIndex: stickyRowZIndex + 1,
               height: topHeight,
             }}
           >
-            {pinnedRows(
-              layout.topRows,
-              layout.topLayout,
-              layout.headerRowCount,
-              0,
-              getTopRowsHeight
-            )}
-            {grandTotalRow("top", centerStart)}
+            {pinnedRows(placed.top)}
+            {grandTotalRow("top")}
           </div>
         ) : null}
-        {stickyItem ? (
-          <div aria-hidden style={{ height: stickyOffset }} />
-        ) : null}
+        {sticky ? <div aria-hidden style={{ height: stickyOffset }} /> : null}
         <SortableContext items={rowIds} strategy={verticalListSortingStrategy}>
-          {layout.virtualRows.map((virtualRow) => {
-            let row = layout.loading ? null : layout.rows[virtualRow.index]
-            if (row === undefined) {
-              if (!server) return null
-              if (grid.getServerRowState(virtualRow.index) === "failed") {
+          {placed.center.map(({ key, row, placement }) => {
+            const { index } = placement
+            if (!row && !layout.loading) {
+              const missing = index >= layout.rows.length
+              if (missing || rowModel.getRowState(index) === "failed") {
                 return null
               }
-              row = null
             }
             const detailOpen = Boolean(
               renderDetail && row?.getIsDetailRowOpen()
             )
             return (
               <RowSlot
-                key={row?.id ?? virtualRow.key}
+                key={key}
                 row={row}
                 // re-renders the row when it expands or collapses
                 expanded={row?.getIsExpanded() ?? false}
-                // rows keep their identity when grouping changes their cells
-                grouping={grouping}
-                render={render}
+                selected={row?.getIsSelected() ?? false}
+                placement={placement}
                 renderDetail={row ? renderDetail : undefined}
                 detailOpen={detailOpen}
                 groupMeasureElement={layout.rowVirtualizer.measureElement}
-                rowHeight={layout.getRowHeight(virtualRow.index)}
                 autoHeight={layout.measureRows}
                 viewportWidth={detailOpen ? layout.viewportWidth : 0}
-                index={virtualRow.index}
-                ariaRowIndex={
-                  centerStart +
-                  virtualRow.index +
-                  layout.getDetailRowsBefore(virtualRow.index) +
-                  1
-                }
-                start={virtualRow.start}
-                size={virtualRow.size}
-                measureElement={measureElement}
-                minHeight={layout.estimatedRowHeight}
-                selected={row?.getIsSelected() ?? false}
-                isFirstRendered={virtualRow.index === firstRow}
-                spanRowIndex={centerSpanStart + virtualRow.index}
-                getRowsHeight={getRowsHeight}
-                stickyTop={headerBlockHeight + topHeight}
-                stickyBottom={
-                  virtualRow === stickyItem ? bottomHeight : undefined
-                }
-                spanLayout={spanLayout}
-                {...columnWindow}
+                {...slotProps}
               />
             )
           })}
         </SortableContext>
-        {server
-          ? failedBlocks(grid, layout.virtualRows).map(([startRow, endRow]) => (
-              <DataGridRowsError
-                key={`failed-${startRow}`}
-                startRow={startRow}
-                endRow={Math.min(endRow, layout.rows.length)}
-                ariaRowIndex={centerStart + startRow + 1}
-                stickyTop={headerBlockHeight + topHeight}
-              />
-            ))
-          : null}
+        {failedBlocks(rowModel, layout.virtualRows).map(
+          ([startRow, endRow]) => (
+            <DataGridRowsError
+              key={`failed-${startRow}`}
+              startRow={startRow}
+              endRow={Math.min(endRow, layout.rows.length)}
+              ariaRowIndex={placed.getAriaRowIndex(startRow)}
+              stickyTop={layout.insets.top}
+            />
+          )
+        )}
         {layout.bottomRows.length > 0 || grandTotal?.position === "bottom" ? (
           <>
             <div
@@ -299,7 +221,7 @@ export function DataGridBody<TData extends RowData = RowData>({
                   topHeight -
                   bottomHeight -
                   stickyOffset -
-                  (stickyItem?.size ?? 0),
+                  (sticky?.size ?? 0),
               }}
             />
             <div
@@ -313,17 +235,8 @@ export function DataGridBody<TData extends RowData = RowData>({
                 height: bottomHeight,
               }}
             >
-              {pinnedRows(
-                layout.bottomRows,
-                layout.bottomLayout,
-                bottomStart,
-                bottomSpanStart,
-                getBottomRowsHeight
-              )}
-              {grandTotalRow(
-                "bottom",
-                bottomStart + layout.bottomRows.length + 1
-              )}
+              {pinnedRows(placed.bottom)}
+              {grandTotalRow("bottom")}
             </div>
           </>
         ) : null}
@@ -332,35 +245,18 @@ export function DataGridBody<TData extends RowData = RowData>({
   )
 }
 
-// Failed Server Row Model blocks touching the rendered rows, as [startRow, endRow).
+// Failed blocks touching the rendered rows, as [startRow, endRow).
 function failedBlocks(
-  grid: Pick<
-    DataGridInstance<RowData, unknown>,
-    "getServerBlockRange" | "getServerRowState"
-  >,
+  rowModel: Pick<GridRowModel, "getRowState" | "getBlockRange">,
   virtualRows: { index: number }[]
 ) {
   const blocks: [number, number][] = []
   for (const { index } of virtualRows) {
-    if (grid.getServerRowState(index) !== "failed") continue
-    const range = grid.getServerBlockRange(index)
+    if (rowModel.getRowState(index) !== "failed") continue
+    const range = rowModel.getBlockRange(index)
     if (blocks.at(-1)?.[0] !== range[0]) blocks.push(range)
   }
   return blocks
-}
-
-function usePinnedRowsHeight(
-  pinned: PinnedRowsLayout
-): RowPosition["getRowsHeight"] {
-  const sizes = pinned.sizes.join()
-  return useMemo(() => {
-    const heights = sizes ? sizes.split(",").map(Number) : []
-    return (index, count) => {
-      let total = 0
-      for (let i = index; i < index + count; i++) total += heights[i] ?? 0
-      return total
-    }
-  }, [sizes])
 }
 
 function renderedColumnSizes(
@@ -375,61 +271,81 @@ function renderedColumnSizes(
   return sizes.join()
 }
 
-interface RowSlotProps extends Omit<RowPosition, "spanIndex"> {
-  /** null draws a Loading Skeleton row. */
-  row: GridRow<RowData> | null
+interface RowSlotProps {
+  /** Undefined draws a Loading Skeleton row. */
+  row: GridRow<RowData> | undefined
+  placement: RowPlacement
+  columns: GridColumn<RowData>[]
+  columnWindow: ColumnWindow
   expanded: boolean
+  // Busts the memo only; row objects keep identity across selection changes.
+  selected: boolean
+  // rows keep their identity when grouping changes their cells
   grouping: string
   render: (row: GridRow<RowData>) => ReactNode
   // re-renders the row when a visible column is resized
   columnSizes: string
-  // Busts the memo only; row objects keep identity across selection changes.
-  selected: boolean
   // re-renders rows drawing merged cells when measured row heights change
   spanLayout: number
   /** Set in grids with Detail Rows: the row and its open Detail Row are positioned and measured as a group. */
   renderDetail?: (row: GridRow<RowData>) => ReactNode
   detailOpen?: boolean
   groupMeasureElement?: (node: Element | null) => void
-  rowHeight?: number
   autoHeight?: boolean
+  viewportWidth?: number
+}
+
+function shallowEqual(a: object, b: object) {
+  const keys = Object.keys(a) as (keyof typeof a)[]
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => Object.is(a[key], b[key]))
+  )
+}
+
+// a scroll places every row anew: compare the values, so only moved rows redraw
+function sameSlot(previous: RowSlotProps, next: RowSlotProps) {
+  const { placement, columnWindow, ...rest } = previous
+  const { placement: nextPlacement, columnWindow: nextWindow, ...now } = next
+  return (
+    shallowEqual(rest, now) &&
+    shallowEqual(placement, nextPlacement) &&
+    shallowEqual(columnWindow, nextWindow)
+  )
 }
 
 const RowSlot = memo(function RowSlot({
   row,
+  placement,
+  columns,
+  columnWindow,
   expanded,
+  selected,
   grouping,
   render,
   renderDetail,
   detailOpen,
   groupMeasureElement,
-  rowHeight,
   autoHeight,
   viewportWidth,
-  index,
-  ariaRowIndex,
-  start,
-  size,
-  measureElement,
-  minHeight,
-  columns,
-  startCount,
-  endCount,
-  firstCenter,
-  lastCenter,
-  leadingGap,
-  trailingGap,
-  selected,
-  isFirstRendered,
-  spanRowIndex,
-  getRowsHeight,
-  stickyTop,
-  stickyBottom,
 }: RowSlotProps) {
   const spanIndex = use(SpanIndexContext)!
+  const { spanRowIndex, stickyTop, stickyBottom } = placement
+  // everything the cells show besides their size and place
   const cellsVersion = useMemo(
-    () => ({}),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- everything the cells show besides their size and place
+    () => ({
+      row,
+      expanded,
+      selected,
+      grouping,
+      render,
+      detailOpen,
+      columns,
+      spanIndex,
+      spanRowIndex,
+      stickyTop,
+      stickyBottom,
+    }),
     [
       row,
       expanded,
@@ -444,64 +360,13 @@ const RowSlot = memo(function RowSlot({
       stickyBottom,
     ]
   )
-  const position = useMemo(
-    () => ({
-      index,
-      ariaRowIndex,
-      start,
-      size,
-      measureElement,
-      minHeight,
-      columns,
-      startCount,
-      endCount,
-      firstCenter,
-      lastCenter,
-      leadingGap,
-      trailingGap,
-      isFirstRendered,
-      spanIndex,
-      spanRowIndex,
-      getRowsHeight,
-      stickyTop,
-      stickyBottom,
-      cellsVersion,
-    }),
-    [
-      index,
-      ariaRowIndex,
-      start,
-      size,
-      measureElement,
-      minHeight,
-      columns,
-      startCount,
-      endCount,
-      firstCenter,
-      lastCenter,
-      leadingGap,
-      trailingGap,
-      isFirstRendered,
-      spanIndex,
-      spanRowIndex,
-      getRowsHeight,
-      stickyTop,
-      stickyBottom,
-      cellsVersion,
-    ]
-  )
-  const groupPosition = useMemo(
-    () => ({
-      ...position,
-      start: 0,
-      size: rowHeight ?? size,
-      measureElement: undefined,
-      inDetailGroup: true,
-      autoHeight,
-      viewportWidth,
-    }),
-    [position, rowHeight, size, autoHeight, viewportWidth]
-  )
+  const position: RowPosition = {
+    ...placement,
+    ...columnWindow,
+    columns,
+    spanIndex,
+    cellsVersion,
+  }
   if (!row || !renderDetail) {
     return (
       <RowPositionContext value={position}>
@@ -512,46 +377,39 @@ const RowSlot = memo(function RowSlot({
   return (
     <RowGroup
       row={row}
-      index={index}
-      start={start}
-      size={size}
-      rowHeight={rowHeight ?? size}
-      stickyTop={stickyTop}
-      stickyBottom={stickyBottom}
-      getRowsHeight={getRowsHeight}
+      placement={placement}
       measureElement={groupMeasureElement}
     >
-      <RowPositionContext value={groupPosition}>
+      <RowPositionContext
+        value={{
+          ...position,
+          start: 0,
+          size: placement.rowHeight,
+          measureElement: undefined,
+          inDetailGroup: true,
+          autoHeight,
+          viewportWidth,
+        }}
+      >
         {render(row)}
         {detailOpen ? renderDetail(row) : null}
       </RowPositionContext>
     </RowGroup>
   )
-})
+}, sameSlot)
 
 function RowGroup({
   row,
-  index,
-  start,
-  size,
-  rowHeight,
-  stickyTop,
-  stickyBottom,
-  getRowsHeight,
+  placement,
   measureElement,
   children,
 }: {
   row: GridRow<RowData>
-  index: number
-  start: number
-  size: number
-  rowHeight: number
-  stickyTop: number
-  stickyBottom: number | undefined
-  getRowsHeight: RowPosition["getRowsHeight"]
+  placement: RowPlacement
   measureElement?: (node: Element | null) => void
   children: ReactNode
 }) {
+  const { index, start, size, rowHeight, stickyTop, stickyBottom } = placement
   const rowDrag = use(RowDragContext)
   const element = useRef<HTMLDivElement | null>(null)
   const sticky = stickyBottom !== undefined
@@ -564,7 +422,7 @@ function RowGroup({
   const detailHeight = size - ownHeight
   const [setGlideRef, glideTransform] = useRowGlide(
     start,
-    getRowDragShift(rowDrag, row, index, getRowsHeight),
+    getRowDragShift(rowDrag, row, index, placement.getRowsHeight),
     true
   )
   const ref = useCallback(

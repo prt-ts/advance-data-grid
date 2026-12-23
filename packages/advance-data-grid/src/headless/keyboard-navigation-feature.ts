@@ -83,14 +83,18 @@ type AnyRow = Row<TableFeatures, RowData>
 type AnyColumn = Column<TableFeatures, RowData, unknown>
 type AnyPosition = FocusPosition<TableFeatures, RowData>
 
-export type NavigationTable = {
+/** What `getColumns` reads. */
+export interface ColumnOrderTable {
+  getAllLeafColumns: () => AnyColumn[]
+  getVisibleLeafColumns?: () => AnyColumn[]
+  getCellSelectionColumnIndexes: () => Record<string, number>
+}
+
+export type NavigationTable = ColumnOrderTable & {
   getRowModel: () => { rows: AnyRow[] }
   getTopRows?: () => AnyRow[]
   getCenterRows?: () => AnyRow[]
   getBottomRows?: () => AnyRow[]
-  getAllLeafColumns: () => AnyColumn[]
-  getVisibleLeafColumns?: () => AnyColumn[]
-  getCellSelectionColumnIndexes: () => Record<string, number>
   getFocusedCell: () => AnyCell | undefined
   setFocusedCell: (rowId: string, columnId: string) => void
   getCellSelectionMergeBounds?: () => MergeBounds[]
@@ -105,7 +109,8 @@ interface MergeBounds {
   maxColumnIndex: number
 }
 
-export function getColumns(table: NavigationTable) {
+/** The columns Cell Ranges can cover, in display order: a column's place is its selection index. */
+export function getColumns(table: ColumnOrderTable) {
   const indexes = table.getCellSelectionColumnIndexes()
   const columns = (
     table.getVisibleLeafColumns?.() ?? table.getAllLeafColumns()

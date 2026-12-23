@@ -129,10 +129,7 @@ test("batch Commit Mode sends the collected Edit Transactions on Save", async ()
 
   await page.getByRole("button", { name: "Save" }).click()
   expect(saves).toEqual([
-    [
-      edit("p1", "name", "Product 1", "Lantern"),
-      edit("p2", "stock", 2, 40),
-    ],
+    [edit("p1", "name", "Product 1", "Lantern"), edit("p2", "stock", 2, 40)],
   ])
   await expect.element(cell(2, 1)).not.toHaveAttribute("data-dirty")
   await expect.element(cell(1, 0)).toHaveTextContent("Lantern")
@@ -182,9 +179,7 @@ test("per-cell failures mark those cells and keep their Draft values for the nex
   expect(saves[1]).toEqual([
     {
       source: "edit",
-      changes: [
-        { rowId: "p2", columnId: "stock", oldValue: 2, newValue: 900 },
-      ],
+      changes: [{ rowId: "p2", columnId: "stock", oldValue: 2, newValue: 900 }],
     },
   ])
   await expect.element(cell(2, 1)).not.toHaveAttribute("data-save-error")
@@ -318,7 +313,10 @@ test("editing a grouped Server Row Model saves the leaf row and shows the new va
     />
   )
   const grid = screen.getByRole("treegrid", { name: "Items" })
-  await grid.getByRole("button", { name: /Expand/ }).first().click()
+  await grid
+    .getByRole("button", { name: /Expand/ })
+    .first()
+    .click()
   const saw = grid.getByRole("gridcell", { name: "Saw", exact: true })
   await saw.click()
   await userEvent.keyboard("Jigsaw{Enter}")
@@ -329,4 +327,61 @@ test("editing a grouped Server Row Model saves the leaf row and shows the new va
   await expect
     .element(grid.getByRole("gridcell", { name: "Jigsaw", exact: true }))
     .not.toHaveAttribute("data-dirty")
+})
+
+interface Person {
+  id: string
+  name: { first: string }
+  city: string
+}
+
+const people: Person[] = [
+  { id: "a", name: { first: "Ada" }, city: "london" },
+  { id: "b", name: { first: "Bo" }, city: "paris" },
+]
+
+const personColumns: DataGridColumnDef<Person>[] = [
+  { accessorKey: "name.first", header: "First name", editable: true },
+  {
+    id: "city",
+    accessorFn: (person) => person.city.toUpperCase(),
+    header: "City",
+    editable: true,
+  },
+]
+
+test("Draft and saved values show in nested accessorKey and accessorFn columns", async () => {
+  const source = createInMemoryDataSource(people)
+  const dataSource: DataGridDataSource<Person> = {
+    getRows: (request) => source.getRows(request),
+    save: async () => ({}),
+  }
+  await render(
+    <DataGrid
+      aria-label="People"
+      columns={personColumns}
+      dataSource={dataSource}
+      getRowId={(person) => person.id}
+      commitMode="batch"
+      style={{ height: 300, width: 400 }}
+    />
+  )
+  await expect.element(cell(1, 0)).toHaveTextContent("Ada")
+
+  await typeInto(1, 0, "Grace")
+  await typeInto(1, 1, "ROME")
+  await expect.element(cell(1, 0)).toHaveTextContent("Grace")
+  await expect.element(cell(1, 1)).toHaveTextContent("ROME")
+
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect.element(cell(1, 0)).not.toHaveAttribute("data-dirty")
+  await expect.element(cell(1, 0)).toHaveTextContent("Grace")
+  await expect.element(cell(1, 1)).toHaveTextContent("ROME")
+
+  // a later save of one cell keeps the other's saved value
+  await typeInto(1, 0, "Edith")
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect.element(cell(1, 0)).not.toHaveAttribute("data-dirty")
+  await expect.element(cell(1, 0)).toHaveTextContent("Edith")
+  await expect.element(cell(1, 1)).toHaveTextContent("ROME")
 })

@@ -10,12 +10,13 @@ import {
 } from "@tanstack/react-table"
 
 import type { CellChange } from "@/headless/cell-editing-feature"
+import type { CellValidationResult } from "@/headless/edit-draft-feature"
 import {
-  endRowDraft,
-  snapshotRowDraft,
-  type CellValidationResult,
+  cancelRowEdit,
+  saveRowEdit,
+  startRowEdit,
   type RowDraftSnapshot,
-} from "@/headless/edit-draft-feature"
+} from "@/headless/grid-edits"
 
 /** `cell` edits one cell at a time; `row` opens every editable cell of the row and saves the row at once. */
 export type EditMode = "cell" | "row"
@@ -99,14 +100,8 @@ declare module "@tanstack/table-core" {
 /* eslint-enable @typescript-eslint/no-unused-vars */
 
 interface RowEditingTable extends Table_RowEditing {
-  options: TableOptions_RowEditing & {
-    onEditingCellChange?: OnChangeFn<null>
-  }
+  options: TableOptions_RowEditing
   atoms: { editingRow?: { get: () => EditingRowState | null } }
-  getRow: (rowId: string, searchAll?: boolean) => { original: RowData }
-  getValidationIssues: () => { rowId: string }[]
-  getDraftChanges: () => CellChange[]
-  setEditingCell: (updater: null) => void
 }
 
 const editingRowOf = (table: RowEditingTable) =>
@@ -122,71 +117,16 @@ export const rowEditingFeature: TableFeature = {
   }),
   constructTableAPIs: (anyTable) => {
     const table = anyTable as unknown as RowEditingTable
-    const close = () => {
-      table.setEditingRow(null)
-      table.setEditingCell(null)
-    }
     assignTableAPIs("rowEditingFeature", anyTable, {
       table_setEditingRow: {
         fn: (updater: Updater<EditingRowState | null>) =>
           table.options.onEditingRowChange?.(updater),
       },
       table_startRowEditing: {
-        fn: (rowId: string) => {
-          const current = editingRowOf(table)
-          if (current?.rowId === rowId) return true
-          if (current && !table.saveRowEdit()) return false
-          table.setEditingRow({
-            rowId,
-            start: snapshotRowDraft(table, rowId),
-          })
-          return true
-        },
+        fn: (rowId: string) => startRowEdit(table, rowId),
       },
-      table_saveRowEdit: {
-        fn: () => {
-          const state = editingRowOf(table)
-          if (!state) return true
-          const { rowId } = state
-          if (table.getValidationIssues().some((i) => i.rowId === rowId)) {
-            if (state.error) table.setEditingRow({ ...state, error: undefined })
-            return false
-          }
-          const { validateRow } = table.options
-          if (validateRow) {
-            let row: RowData = {}
-            try {
-              row = table.getRow(rowId, true).original
-            } catch {
-              // row left the model
-            }
-            const changes = table
-              .getDraftChanges()
-              .filter((change) => change.rowId === rowId)
-            let error: CellValidationResult
-            try {
-              error = validateRow(row, { rowId, changes })
-            } catch (thrown) {
-              error = thrown instanceof Error ? thrown.message : String(thrown)
-            }
-            if (error) {
-              table.setEditingRow({ ...state, error })
-              return false
-            }
-          }
-          endRowDraft(table, rowId, state.start, true)
-          close()
-          return true
-        },
-      },
-      table_cancelRowEdit: {
-        fn: () => {
-          const state = editingRowOf(table)
-          if (!state) return
-          endRowDraft(table, state.rowId, state.start, false)
-          close()
-        },
-      },
+      table_saveRowEdit: { fn: () => saveRowEdit(table) },
+      table_cancelRowEdit: { fn: () => cancelRowEdit(table) },
       table_getEditingRowId: { fn: () => editingRowOf(table)?.rowId },
       table_getRowEditError: { fn: () => editingRowOf(table)?.error },
     })

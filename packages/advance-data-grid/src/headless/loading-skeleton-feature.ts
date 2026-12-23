@@ -14,6 +14,8 @@ import type {
   DataGridSkeletonKind,
   DataTypeDefinition,
 } from "@/headless/data-types"
+import type { DataGridInstance } from "@/headless/features"
+import { getGridRowModel } from "@/headless/grid-row-model"
 
 export type DataGridEmptyReason = "no-rows" | "no-matches"
 
@@ -95,8 +97,6 @@ type AnyLoadingTable = {
   getDataTypeDefinition: (name: DataGridDataType) => DataTypeDefinition
   resetColumnFilters?: (defaultState?: boolean) => void
   resetGlobalFilter?: (defaultState?: boolean) => void
-  getIsServerRowModel?: () => boolean
-  getServerEmptyReason?: () => DataGridEmptyReason | null
   resetAdvancedFilter?: (defaultState?: boolean) => void
 }
 
@@ -111,13 +111,9 @@ export const loadingSkeletonFeature: TableFeature = {
       table_getEmptyReason: {
         fn: () => {
           if (grid.options.loading) return null
-          if (grid.getIsServerRowModel?.()) {
-            return grid.getServerEmptyReason?.() ?? null
-          }
-          if (grid.getRowModel().rows.length > 0) return null
-          return grid.getCoreRowModel().rows.length > 0
-            ? "no-matches"
-            : "no-rows"
+          return getGridRowModel(
+            table as unknown as DataGridInstance<RowData, unknown>
+          ).getEmptyReason()
         },
       },
       table_clearAllFilters: {

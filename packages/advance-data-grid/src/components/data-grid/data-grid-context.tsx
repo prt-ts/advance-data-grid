@@ -6,6 +6,7 @@ import { createContext, use } from "react"
 import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import type { DataGridInstance, GridColumn } from "@/headless/features"
 import type { GridCellSpanIndex } from "@/headless/merged-cells"
+import type { RowPlacement } from "@/headless/row-placement"
 import type { ColumnWindow } from "@/components/data-grid/column-window"
 
 export const cellPaddingInline = "var(--data-grid-cell-padding-inline, 12px)"
@@ -39,24 +40,9 @@ export const LayoutContext = createContext<DataGridVirtualizer<RowData> | null>(
   null
 )
 
-export interface RowPosition extends ColumnWindow {
-  index: number
-  ariaRowIndex: number
-  start: number
-  size: number
-  /** Set when rows are measured from content; `size` is then the last measurement. */
-  measureElement: ((node: Element | null) => void) | undefined
-  minHeight: number
+export interface RowPosition extends RowPlacement, ColumnWindow {
   columns: GridColumn<RowData>[]
-  isFirstRendered: boolean
   spanIndex: GridCellSpanIndex<RowData>
-  /** This row's position in `spanIndex.rows`. */
-  spanRowIndex: number
-  /** Height of `count` rows starting at row `index`. */
-  getRowsHeight: (index: number, count: number) => number
-  stickyTop: number
-  /** Set for the editing row that stays in view: its distance from the bottom of the visible area. */
-  stickyBottom?: number
   /** The row sits in flow inside its Detail Row group, which is positioned and measured instead. */
   inDetailGroup?: boolean
   /** Height follows content (with `minHeight`) even when this row isn't measured itself. */

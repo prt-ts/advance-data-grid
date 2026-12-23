@@ -19,6 +19,7 @@ import {
   toSetFilterValues,
   type SetFilterValue,
 } from "@/headless/set-filter"
+import { sameValue } from "@/headless/same-value"
 
 export interface InMemoryDataSourceOptions<TData> {
   /** Milliseconds each request takes, or a function of the request. */
@@ -350,10 +351,6 @@ export function createInMemoryDataSource<TData>(
   }
 }
 
-const sameValue = (a: unknown, b: unknown) =>
-  a instanceof Date && b instanceof Date
-    ? a.getTime() === b.getTime()
-    : Object.is(a, b)
 const ids = ({ rowId, columnId }: CellChange) => ({ rowId, columnId })
 
 const collator = new Intl.Collator(undefined, { numeric: true })

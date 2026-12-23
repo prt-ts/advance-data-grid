@@ -10,6 +10,7 @@ import {
   type AnyDataGrid,
 } from "@/components/data-grid/data-grid-context"
 import { cn } from "@/lib/utils"
+import { getGridRowModel } from "@/headless/grid-row-model"
 
 export interface DataGridStatusBarProps<
   TData extends RowData = RowData,
@@ -33,19 +34,6 @@ function formatFigure(grid: AnyDataGrid, summary: CellRangeSummary) {
   }
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
   return (value: number) => number.format(value)
-}
-
-// Rows after and before filtering; undefined when a server hasn't said.
-function rowCounts(grid: AnyDataGrid) {
-  if (grid.getIsServerRowModel()) {
-    if (grid.getIsServerPaging() || grid.getIsRowGrouping()) return undefined
-    const total = grid.getServerTotalRowCount()
-    return total === undefined ? undefined : { shown: total, total }
-  }
-  return {
-    shown: grid.getFilteredRowModel().flatRows.length,
-    total: grid.getCoreRowModel().flatRows.length,
-  }
 }
 
 /** The number of rows, and count, sum, average, min and max of the cells in the Cell Ranges. */
@@ -76,7 +64,7 @@ export function DataGridStatusBar<TData extends RowData = RowData>({
     grid.getServerRowsVersion
   )
   const summary = grid.getCellRangeSummary()
-  const counts = rowCounts(grid)
+  const counts = getGridRowModel(grid).getRowCounts()
   const number = new Intl.NumberFormat(grid.getLocale())
   const text = grid.getText()
   const items: [string, string][] = []

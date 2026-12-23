@@ -3,7 +3,6 @@ import {
   assignTableAPIs,
   type CellData,
   type Column,
-  type ColumnFiltersState,
   type Row,
   type RowData,
   type RowModel,
@@ -16,7 +15,6 @@ import type {
   DataTypeDefinition,
   DataTypeFormatContext,
 } from "@/headless/data-types"
-import type { AdvancedFilterModel } from "@/headless/advanced-filter"
 import type { DataGridText } from "@/headless/grid-text"
 import type { DataGridDataSource } from "@/headless/server-row-model-feature"
 import {
@@ -27,7 +25,7 @@ import {
   type SetFilterEntry,
   type SetFilterValue,
 } from "@/headless/set-filter"
-import { getQuickSearch } from "@/headless/quick-search-feature"
+import { getCurrentFilters } from "@/headless/current-filters"
 
 /** The built-in filter a column's header opens. */
 export type DataGridFilterKind = "condition" | "set"
@@ -96,7 +94,6 @@ type SetFilterTable = {
   getDataTypeDefinition: (name: string) => DataTypeDefinition
   options: { dataSource?: DataGridDataSource<RowData> }
   atoms: Record<string, { get: () => unknown } | undefined>
-  getActiveAdvancedFilter?: () => AdvancedFilterModel | null
 }
 
 interface ServerValues {
@@ -168,13 +165,11 @@ function serverValuesOf(column: Column<TableFeatures, RowData>) {
   const grid = column.table as unknown as SetFilterTable
   const dataSource = grid.options.dataSource
   if (!dataSource?.getSetFilterValues) return undefined
+  const filters = getCurrentFilters(grid)
   const request = {
     columnId: column.id,
-    columnFilters: (
-      (grid.atoms.columnFilters?.get() ?? []) as ColumnFiltersState
-    ).filter((filter) => filter.id !== column.id),
-    quickSearch: getQuickSearch(grid),
-    advancedFilter: grid.getActiveAdvancedFilter?.() ?? null,
+    ...filters,
+    columnFilters: filters.columnFilters.filter(({ id }) => id !== column.id),
   }
   const key = JSON.stringify(request)
   const store = storeOf(grid)

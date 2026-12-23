@@ -6,7 +6,8 @@ import { defineConfig } from "vitest/config"
 const src = (path: string) =>
   fileURLToPath(new URL(`./src/${path}`, import.meta.url))
 
-const serverTests = "tests/formulas/**"
+// run in node, without a page
+const serverTests = ["tests/formulas/**", "tests/headless/**"]
 
 export default defineConfig({
   plugins: [tailwindcss()],
@@ -56,7 +57,7 @@ export default defineConfig({
         test: {
           name: "browser",
           include: ["tests/**/*.test.{ts,tsx}"],
-          exclude: ["tests/package/**", serverTests],
+          exclude: ["tests/package/**", ...serverTests],
           browser: {
             enabled: true,
             headless: true,
@@ -69,7 +70,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "server",
-          include: [`${serverTests}/*.test.ts`],
+          include: serverTests.map((path) => `${path}/*.test.ts`),
           environment: "node",
         },
       },

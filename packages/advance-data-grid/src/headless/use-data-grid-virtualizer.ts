@@ -18,6 +18,7 @@ import {
 } from "react"
 
 import type { DataGridInstance, GridColumn, GridRow } from "@/headless/features"
+import { getGridRowModel } from "@/headless/grid-row-model"
 
 /** A fixed height, a height per row, or `"auto"` to measure each row's content. */
 export type DataGridRowHeight<TData extends RowData = RowData> =
@@ -42,6 +43,8 @@ export interface PinnedRowsLayout {
   starts: number[]
   sizes: number[]
   height: number
+  /** Height of `count` rows starting at row `index`. */
+  getRowsHeight: (index: number, count: number) => number
   /** Set when rows measure their own height (`rowHeight: "auto"`). */
   measureElement?: (node: Element | null) => void
 }
@@ -73,6 +76,10 @@ export interface DataGridVirtualizer<TData extends RowData> {
   headerRowCount: number
   columnHeaderRowCount: number
   headerHeight: number
+  /** Height of the whole header. */
+  headerBlockHeight: number
+  /** What the header and the pinned rows and columns cover at each edge of the visible area. */
+  insets: { top: number; bottom: number; start: number; end: number }
   measureRows: boolean
   estimatedRowHeight: number
   totalHeight: number
@@ -81,6 +88,8 @@ export interface DataGridVirtualizer<TData extends RowData> {
   viewportWidth: number
   /** Height of the row itself, without its Detail Row (the guess when rows are measured). */
   getRowHeight: (index: number) => number
+  /** Laid-out height of `count` centre rows starting at `index`, with their Detail Rows. */
+  getRowsHeight: (index: number, count: number) => number
   /** Open Detail Rows in total, and above the row at `index`. */
   detailRowCount: number
   getDetailRowsBefore: (index: number) => number
@@ -142,10 +151,8 @@ export function useDataGridVirtualizer<TData extends RowData>(
     []
   )
   const loading = grid.getIsLoading()
-  const centerRows = grid.getCenterRows()
-  const server = grid.getIsServerRowModel()
-  // a Server Row Model lays out every row; rows not loaded yet are holes
-  const rows = server ? grid.getServerRows() : centerRows
+  const rowModel = getGridRowModel(grid)
+  const rows = rowModel.getRows()
   const topRows = loading ? noPinnedRows : grid.getTopRows()
   const bottomRows = loading ? noPinnedRows : grid.getBottomRows()
   const rowCount = loading ? grid.getSkeletonRowCount() : rows.length
@@ -324,10 +331,20 @@ export function useDataGridVirtualizer<TData extends RowData>(
       ? editingRowId
       : undefined
   useEffect(() => {
-    if (server && !loading && firstRow !== undefined && lastRow !== undefined) {
-      grid.loadServerRows(firstRow, lastRow + 1)
+    if (!loading && firstRow !== undefined && lastRow !== undefined) {
+      rowModel.loadRows(firstRow, lastRow + 1)
     }
   })
+
+  const getRowsHeight = useCallback(
+    (index: number, count: number) => {
+      const measured = rowVirtualizer.measurementsCache
+      const top = measured[index]
+      const bottom = measured[index + count - 1]
+      return top && bottom ? bottom.end - top.start : 0
+    },
+    [rowVirtualizer]
+  )
 
   const scrollToColumn = useCallback(
     (index: number, options?: ScrollToOptions) => {
@@ -352,12 +369,20 @@ export function useDataGridVirtualizer<TData extends RowData>(
     headerRowCount,
     columnHeaderRowCount,
     headerHeight,
+    headerBlockHeight,
+    insets: {
+      top: startPadding,
+      bottom: endPadding,
+      start: startWidth,
+      end: endWidth,
+    },
     measureRows,
     estimatedRowHeight: fixedRowHeight,
     totalHeight: rowVirtualizer.getTotalSize(),
     totalWidth,
     viewportWidth: rowVirtualizer.scrollRect?.width ?? 0,
     getRowHeight,
+    getRowsHeight,
     detailRowCount: detailRowsBefore?.[rows.length] ?? 0,
     getDetailRowsBefore,
     startColumnCount,
@@ -417,10 +442,20 @@ function usePinnedRowsLayout<TData extends RowData>(
     sizes.push(size)
     height += size
   }
+  // stable while no size changes, so scrolling doesn't redraw the pinned rows
+  const sizeKey = sizes.join()
+  const getRowsHeight = useMemo(() => {
+    const heights = sizeKey ? sizeKey.split(",").map(Number) : []
+    return (index: number, count: number) =>
+      heights
+        .slice(index, index + count)
+        .reduce((total, size) => total + size, 0)
+  }, [sizeKey])
   return {
     starts,
     sizes,
     height,
+    getRowsHeight,
     measureElement: observer ? measureElement : undefined,
   }
 }

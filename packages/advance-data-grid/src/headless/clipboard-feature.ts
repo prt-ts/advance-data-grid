@@ -11,10 +11,7 @@ import {
   type Updater,
 } from "@tanstack/react-table"
 
-import type {
-  CellChange,
-  EditTransaction,
-} from "@/headless/cell-editing-feature"
+import type { EditTransaction } from "@/headless/cell-editing-feature"
 import type {
   CellMenuContext,
   CellMenuItem,
@@ -22,6 +19,13 @@ import type {
 } from "@/headless/cell-menu-feature"
 import type { DataTypeDefinition, FormatOptions } from "@/headless/data-types"
 import type { DataGridText } from "@/headless/grid-text"
+import {
+  canWriteCell,
+  getRangeCells,
+  writeCells,
+  type CellWrite,
+  type RangeCells,
+} from "@/headless/range-cells"
 
 /** What a copy or cut puts on the clipboard. */
 export interface ClipboardData {
@@ -113,7 +117,6 @@ interface ClipboardTable extends Table_Clipboard {
   getVisibleLeafColumns: () => AnyColumn[]
   getFocusedCell: () => AnyCell | undefined
   setCellSelection: (updater: Updater<CellSelectionState>) => void
-  applyEditTransaction: (transaction: EditTransaction) => void
 }
 
 interface Copied extends ClipboardData {
@@ -124,21 +127,6 @@ interface Copied extends ClipboardData {
   values: unknown[][]
   dataTypes: string[]
   cells: { rowId: string; columnId: string }[]
-}
-
-const sameValue = (a: unknown, b: unknown) =>
-  Object.is(a, b) ||
-  (a instanceof Date && b instanceof Date && a.getTime() === b.getTime())
-
-// Columns without a value (row selection, drag handles) take no clipboard column.
-function dataColumns(table: ClipboardTable) {
-  const indexes = table.getCellSelectionColumnIndexes()
-  const columns: (AnyColumn | undefined)[] = []
-  for (const column of table.getVisibleLeafColumns()) {
-    const index = indexes[column.id]
-    if (index !== undefined) columns[index] = column
-  }
-  return columns
 }
 
 function selectionBounds(
@@ -181,6 +169,12 @@ const headerLabel = (column: AnyColumn) => {
   return typeof header === "string" ? header : column.id
 }
 
+// Columns without a value (row selection, drag handles) take no clipboard column.
+const valueColumns = (grid: RangeCells, from: number, to: number) =>
+  grid.columns.flatMap((column, index) =>
+    column.accessorFn && index >= from && index <= to ? [index] : []
+  )
+
 function copy(
   table: ClipboardTable,
   options: CopyOptions,
@@ -188,27 +182,28 @@ function copy(
 ): Copied | undefined {
   const bounds = selectionBounds(table)
   if (!bounds) return undefined
-  const rows = table.getRowsInDisplayOrder()
-  const columns = dataColumns(table)
-    .slice(bounds.minColumnIndex, bounds.maxColumnIndex + 1)
-    .filter((column): column is AnyColumn => !!column?.accessorFn)
-  if (!columns.length) return undefined
+  const grid = getRangeCells(table)
+  const columnIndexes = valueColumns(
+    grid,
+    bounds.minColumnIndex,
+    bounds.maxColumnIndex
+  )
+  if (!columnIndexes.length) return undefined
+  const columns = columnIndexes.map((c) => grid.columns[c] as AnyColumn)
   const texts: string[][] = []
   const values: unknown[][] = []
   const cells: Copied["cells"] = []
   for (let r = bounds.minRowIndex; r <= bounds.maxRowIndex; r++) {
-    const row = rows[r]
+    const row = grid.rows[r]
     if (!row) continue
-    const byId = row.getAllCellsByColumnId() as Record<string, AnyCell>
     const rowTexts: string[] = []
     const rowValues: unknown[] = []
-    for (const column of columns) {
-      const cell = byId[column.id]
-      const covered = !cell || cell.getIsCovered?.()
-      rowTexts.push(covered ? "" : cell.getFormattedValue())
-      rowValues.push(covered ? null : cell.getValue())
-      if (cell) cells.push({ rowId: row.id, columnId: column.id })
-    }
+    columnIndexes.forEach((c, index) => {
+      const cell = grid.shownCellAt(r, c) as AnyCell | undefined
+      rowTexts.push(cell ? cell.getFormattedValue() : "")
+      rowValues.push(cell ? cell.getValue() : null)
+      cells.push({ rowId: row.id, columnId: columns[index]!.id })
+    })
     texts.push(rowTexts)
     values.push(rowValues)
   }
@@ -285,15 +280,6 @@ export function parseClipboardText(text: string): string[][] {
   return rows
 }
 
-function canPaste(cell: AnyCell) {
-  const { column, row } = cell
-  if (!column.accessorFn) return false
-  if (column.getCellEditor()) return cell.getCanEdit()
-  if (row.getIsGrouped?.() || cell.getIsPlaceholder?.()) return false
-  const editable = (column.columnDef as { editable?: unknown }).editable
-  return typeof editable === "function" ? !!editable(cell) : !!editable
-}
-
 const normalizeText = (text: string) => text.replace(/\r\n?/g, "\n")
 
 function paste(
@@ -311,14 +297,12 @@ function paste(
     copied && normalizeText(copied.text) === normalizeText(text)
       ? copied
       : undefined
-  const rows = table.getRowsInDisplayOrder()
-  const allColumns = dataColumns(table)
-  const columnsFrom = allColumns
-    .slice(bounds.minColumnIndex)
-    .filter((column): column is AnyColumn => !!column?.accessorFn)
-  const selectedColumnCount = allColumns
-    .slice(bounds.minColumnIndex, bounds.maxColumnIndex + 1)
-    .filter((column) => column?.accessorFn).length
+  const grid = getRangeCells(table)
+  const { rows } = grid
+  const columnsFrom = valueColumns(grid, bounds.minColumnIndex, Infinity)
+  const selectedColumnCount = columnsFrom.filter(
+    (index) => index <= bounds.maxColumnIndex
+  ).length
   const selectedRowCount = bounds.maxRowIndex - bounds.minRowIndex + 1
   // Excel: one value or an exact multiple fills the selection, else paste the block at its corner.
   const tiles =
@@ -331,20 +315,21 @@ function paste(
     : Math.min(width, columnsFrom.length)
 
   const context = { locale: table.getLocale(), text: table.getText() }
-  const changes: CellChange[] = []
+  const writes: CellWrite[] = []
   const rejected: PasteRejection[] = []
   const targets = new Set<string>()
   for (let r = 0; r < rowCount; r++) {
-    const row = rows[bounds.minRowIndex + r]
+    const rowIndex = bounds.minRowIndex + r
+    const row = rows[rowIndex]
     if (!row) continue
-    const byId = row.getAllCellsByColumnId() as Record<string, AnyCell>
     for (let c = 0; c < columnCount; c++) {
-      const column = columnsFrom[c]
-      const cell = column && byId[column.id]
-      if (!cell) continue
+      const columnIndex = columnsFrom[c]!
+      const column = grid.columns[columnIndex] as AnyColumn
       targets.add(`${row.id}\u0000${column.id}`)
+      const cell = grid.shownCellAt(rowIndex, columnIndex)
+      if (!cell) continue
       const source = matrix[r % height]?.[c % width] ?? ""
-      if (!canPaste(cell)) {
+      if (!canWriteCell(cell)) {
         rejected.push({
           rowId: row.id,
           columnId: column.id,
@@ -377,14 +362,7 @@ function paste(
         })
         continue
       }
-      const oldValue = cell.getValue()
-      if (sameValue(oldValue, value)) continue
-      changes.push({
-        rowId: row.id,
-        columnId: column.id,
-        oldValue,
-        newValue: value,
-      })
+      writes.push({ cell, value })
     }
   }
 
@@ -392,25 +370,19 @@ function paste(
   if (cut) {
     for (const source of own.cells) {
       if (targets.has(`${source.rowId}\u0000${source.columnId}`)) continue
+      // hidden cells are cleared too, or a cut merged value would show again
       const cell = rows
-        .find((row) => row.id === source.rowId)
-        ?.getAllCellsByColumnId()[source.columnId] as AnyCell | undefined
-      if (!cell || !canPaste(cell)) continue
-      const oldValue = cell.getValue()
-      if (oldValue === null) continue
-      changes.push({ ...source, oldValue, newValue: null })
+        .find((row) => row?.id === source.rowId)
+        ?.getAllCellsByColumnId()[source.columnId]
+      if (cell && canWriteCell(cell)) writes.push({ cell, value: null })
     }
   }
-
-  const transaction: EditTransaction | undefined = changes.length
-    ? { source: cut ? "cut" : "paste", changes }
-    : undefined
-  if (transaction) table.applyEditTransaction(transaction)
+  const transaction = writeCells(table, cut ? "cut" : "paste", writes)
 
   const first = rows[bounds.minRowIndex]
   const last = rows[bounds.minRowIndex + rowCount - 1]
-  const firstColumn = columnsFrom[0]
-  const lastColumn = columnsFrom[columnCount - 1]
+  const firstColumn = grid.columns[columnsFrom[0]!]
+  const lastColumn = grid.columns[columnsFrom[columnCount - 1]!]
   if (!tiles && first && last && firstColumn && lastColumn) {
     table.setCellSelection([
       {

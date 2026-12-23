@@ -13,6 +13,7 @@ import {
 } from "@tanstack/react-table"
 
 import { searchText } from "@/headless/quick-search-feature"
+import { getColumns } from "@/headless/keyboard-navigation-feature"
 
 export interface FindState {
   open: boolean
@@ -110,6 +111,7 @@ type FindTable = {
   getCenterRows?: () => AnyRow[]
   getBottomRows?: () => AnyRow[]
   getVisibleLeafColumns: () => AnyColumn[]
+  getAllLeafColumns: () => AnyColumn[]
   getCellSelectionColumnIndexes: () => Record<string, number>
   getFocusedCell: () => AnyCell | undefined
   getFocusPosition?: () => { cell: AnyCell } | undefined
@@ -179,11 +181,7 @@ function createMatcher(table: FindTable) {
       ...(table.getCenterRows?.() ?? table.getRowModel().rows),
       ...(table.getBottomRows?.() ?? []),
     ]
-    const indexes = table.getCellSelectionColumnIndexes()
-    const columns = table
-      .getVisibleLeafColumns()
-      .filter((column) => indexes[column.id] !== undefined)
-      .sort((a, b) => indexes[a.id]! - indexes[b.id]!)
+    const columns = getColumns(table)
     rows.forEach((row, rowIndex) => {
       columns.forEach((column, columnIndex) => {
         if (!searchText(table, row, column.id).includes(needle)) return

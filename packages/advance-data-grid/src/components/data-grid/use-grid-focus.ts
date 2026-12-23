@@ -1,0 +1,291 @@
+import type { RowData } from "@tanstack/react-table"
+import { useLayoutEffect, type RefObject } from "react"
+
+import type { FocusMove } from "@/headless/keyboard-navigation-feature"
+import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
+import type { AnyDataGrid } from "@/components/data-grid/data-grid-context"
+import type { GridFocus } from "@/components/data-grid/data-grid-focus"
+import type { GridFocusPosition } from "@/components/data-grid/data-grid-keys"
+
+/** Where a header sits: over leaf column `index`, in header row `level` (its aria-rowindex). */
+export interface HeaderPlace {
+  index: number
+  span: number
+  level: number
+}
+
+// Detail Rows (and any nested Grid in them) keep their own keys and focus.
+export const inDetailRow = (root: Element | null, target: Element) => {
+  const detail = target.closest('[data-slot="data-grid-detail-row"]')
+  return !!detail && !!root?.contains(detail)
+}
+
+/** Moves focus over the Grid's cells and headers: each move scrolls its target into view and keeps DOM focus on it. */
+export function useGridFocus(
+  grid: AnyDataGrid,
+  layout: DataGridVirtualizer<RowData>,
+  scrollRef: RefObject<HTMLDivElement | null>,
+  focus: GridFocus
+) {
+  const position = grid.getFocusPosition() as GridFocusPosition | undefined
+  const tabStop = position?.cell.id
+
+  useLayoutEffect(() => {
+    focus.attach(scrollRef.current)
+    focus.setTabStopCellId(tabStop)
+  }, [focus, scrollRef, tabStop])
+
+  const isPinnedRow = (rowId: string) =>
+    layout.topRows.some((row) => row.id === rowId) ||
+    layout.bottomRows.some((row) => row.id === rowId)
+
+  // index in `layout.rows`; -1 for pinned rows
+  const centerIndexOf = (target: GridFocusPosition) => {
+    const rowId = target.cell.row.id
+    const index = target.rowIndex - layout.topRows.length
+    if (layout.rows[index]?.id === rowId) return index
+    if (isPinnedRow(rowId)) return -1
+    return layout.rows.findIndex((row) => row?.id === rowId)
+  }
+
+  const columnIndexOf = (columnId: string) =>
+    layout.columns.findIndex((column) => column.id === columnId)
+
+  // A row with an open Detail Row is laid out as one tall item; the row alone being in view is enough.
+  const isAboveDetailInView = (index: number) => {
+    const element = scrollRef.current
+    const item = layout.rowVirtualizer.measurementsCache[index]
+    const height = layout.getRowHeight(index)
+    if (!element || !item || !layout.rows[index]?.getIsDetailRowOpen()) {
+      return false
+    }
+    const { top, bottom } = layout.insets
+    return (
+      item.start >= element.scrollTop + top &&
+      item.start + height <= element.scrollTop + element.clientHeight - bottom
+    )
+  }
+
+  const scrollTo = (target: GridFocusPosition) => {
+    // Pinned rows and the sticky editing row are always on screen.
+    const rowIndex = centerIndexOf(target)
+    if (
+      rowIndex >= 0 &&
+      target.cell.row.id !== layout.stickyRowId &&
+      !isAboveDetailInView(rowIndex)
+    ) {
+      layout.rowVirtualizer.scrollToIndex(rowIndex)
+    }
+    const columnIndex = columnIndexOf(target.cell.column.id)
+    if (columnIndex >= 0) layout.scrollToColumn(columnIndex)
+  }
+
+  // reads the Focused Cell anew: the caller may just have moved it
+  const reveal = () => {
+    const focused = grid.getFocusPosition() as GridFocusPosition | undefined
+    if (focused) scrollTo(focused)
+  }
+
+  const getCellElement = () =>
+    scrollRef.current?.querySelector<HTMLElement>(
+      '[role="gridcell"][tabindex="0"]'
+    )
+
+  const pageSize = () => {
+    const element = scrollRef.current
+    const size = layout.rowVirtualizer.options.estimateSize(0)
+    if (!element || size <= 0) return undefined
+    const fixed = layout.insets.top + layout.insets.bottom
+    return Math.max(1, Math.floor((element.clientHeight - fixed) / size))
+  }
+
+  const moveCell = (move: FocusMove) => {
+    const next = grid.moveFocus(move, { pageSize: pageSize() }) as
+      GridFocusPosition | undefined
+    if (!next) return false
+    focus.setActive(true)
+    scrollTo(next)
+    return true
+  }
+
+  useLayoutEffect(() => {
+    focus.setNavigator(moveCell)
+    focus.setRevealer(reveal)
+  })
+
+  // rows not loaded yet are holes: stop at the first one and scroll there, which loads it
+  const waitForRow = (from: GridFocusPosition, move: FocusMove) => {
+    const page = pageSize() ?? 10
+    const steps: Partial<Record<FocusMove, number>> = {
+      down: 1,
+      up: -1,
+      pageDown: page,
+      pageUp: -page,
+    }
+    const step = steps[move]
+    const start = centerIndexOf(from)
+    if (!step || start < 0) return false
+    const end = Math.min(layout.rows.length - 1, Math.max(0, start + step))
+    for (let i = start; i !== end;) {
+      i += Math.sign(step)
+      if (layout.rows[i] === undefined) {
+        layout.rowVirtualizer.scrollToIndex(i)
+        return true
+      }
+    }
+    return false
+  }
+
+  // The header over leaf column `index` in header row `level`; a shallow leaf's header sits in a lower row.
+  const headerAt = (level: number, index: number, orBelow: boolean) => {
+    const root = scrollRef.current
+    if (!root) return null
+    for (let row = level; row <= layout.headerRowCount; row++) {
+      const headers = root.querySelectorAll<HTMLElement>(
+        `[role="row"][aria-rowindex="${row}"] [role="columnheader"]`
+      )
+      for (const header of headers) {
+        const place = getHeaderPlace(header)
+        if (index >= place.index && index < place.index + place.span) {
+          return header
+        }
+      }
+      if (!orBelow) return null
+    }
+    return null
+  }
+
+  const getHeaderPlace = (header: Element): HeaderPlace => ({
+    index: Number(header.getAttribute("aria-colindex")) - 1,
+    span: Number(header.getAttribute("aria-colspan") ?? 1),
+    level:
+      Number(header.closest('[role="row"]')?.getAttribute("aria-rowindex")) ||
+      layout.headerRowCount,
+  })
+
+  const focusRequestedHeader = () => {
+    const request = focus.takeHeader()
+    if (!request) return
+    const header = headerAt(request.level, request.index, true)
+    if (header) header.focus({ preventScroll: true })
+    else focus.requestHeader(request)
+  }
+
+  useLayoutEffect(focusRequestedHeader)
+
+  const moveToHeader = (index: number, level = layout.headerRowCount) => {
+    if (!layout.columns[index]) return
+    focus.setActive(false)
+    focus.requestHeader({ level, index })
+    layout.scrollToColumn(index)
+    focusRequestedHeader()
+  }
+
+  const enterFirstRow = (columnIndex: number) => {
+    const row = layout.topRows[0] ?? layout.rows[0]
+    const column = layout.columns[columnIndex]
+    if (!row || !column) return
+    focus.setActive(true)
+    if (position?.cell.id !== row.getAllCellsByColumnId()[column.id]?.id) {
+      grid.setFocusedCell(row.id, column.id)
+    }
+    if (!layout.topRows[0]) layout.rowVirtualizer.scrollToIndex(0)
+    layout.scrollToColumn(columnIndex)
+    getCellElement()?.focus({ preventScroll: true })
+  }
+
+  return {
+    position,
+    /** Whether the Focused Cell is drawn, so the tab stop is on it. */
+    isRendered:
+      !!position &&
+      !layout.loading &&
+      (isPinnedRow(position.cell.row.id) ||
+        layout.virtualRows.some(
+          (item) => layout.rows[item.index]?.id === position.cell.row.id
+        )) &&
+      layout.virtualColumns.some(
+        (item) => layout.columns[item.index]?.id === position.cell.column.id
+      ),
+    getCellElement,
+    reveal,
+    /** Moves the Focused Cell, into the headers above the first row; false when Tab leaves the Grid. */
+    move: (move: FocusMove) => {
+      if (move === "up" && position?.rowIndex === 0) {
+        moveToHeader(columnIndexOf(position.cell.column.id))
+        return true
+      }
+      if (position && waitForRow(position, move)) return true
+      return moveCell(move) || (move !== "next" && move !== "previous")
+    },
+    extendRange: (move: FocusMove) => {
+      const corner = grid.extendCellRange(move, { pageSize: pageSize() })
+      if (corner) scrollTo(corner as GridFocusPosition)
+    },
+    getHeaderPlace,
+    /** Focuses the header at the place again once it has been redrawn. */
+    keepHeader: ({ level, index }: HeaderPlace) =>
+      focus.requestHeader({ level, index }),
+    /** Moves from a header to the next one, or into the rows; false when the key means no move there. */
+    moveFromHeader: (from: HeaderPlace, move: FocusMove | undefined) => {
+      const { index, span, level } = from
+      const last = layout.columns.length - 1
+      const targets: Partial<Record<FocusMove, number>> = {
+        left: index - 1,
+        right: index + span,
+        rowStart: 0,
+        dataLeft: 0,
+        rowEnd: last,
+        dataRight: last,
+      }
+      const target = move && targets[move]
+      if (target !== undefined) {
+        moveToHeader(Math.min(last, Math.max(0, target)), level)
+      } else if (move === "up") {
+        for (let row = level - 1; row >= 1; row--) {
+          if (!headerAt(row, index, false)) continue
+          moveToHeader(index, row)
+          break
+        }
+      } else if (move === "down") {
+        if (level < layout.headerRowCount) moveToHeader(index, level + 1)
+        else enterFirstRow(index)
+      } else return false
+      return true
+    },
+    /** Moves the Focused Cell to a drawn cell. */
+    focusCell: (rowId: string, columnId: string, node: HTMLElement) => {
+      grid.setFocusedCell(rowId, columnId)
+      focus.setActive(true)
+      node.focus({ preventScroll: true })
+    },
+    /** DOM focus arrived on `target`; focus on the Grid itself passes to the Focused Cell. */
+    handleFocus: (target: HTMLElement, byPointer: boolean) => {
+      const root = scrollRef.current
+      if (!root?.contains(target)) return
+      if (
+        inDetailRow(root, target) ||
+        target.closest('[role="columnheader"]')
+      ) {
+        focus.setActive(false)
+        return
+      }
+      if (target !== root) {
+        focus.setActive(true)
+        if (position && target.getAttribute("tabindex") === "0") {
+          scrollTo(position)
+        }
+        return
+      }
+      if (focus.getIsHoldingFocus() || byPointer || !position) return
+      focus.setActive(true)
+      scrollTo(position)
+      getCellElement()?.focus({ preventScroll: true })
+    },
+    handleBlur: (next: Element | null) => {
+      if (!scrollRef.current?.contains(next)) focus.setActive(false)
+    },
+  }
+}
+
+export type GridFocusMoves = ReturnType<typeof useGridFocus>

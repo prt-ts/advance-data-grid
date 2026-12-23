@@ -12,9 +12,8 @@ import {
 } from "@tanstack/react-table"
 import type { ComponentType } from "react"
 
-import type { Cell_CellFormula } from "@/headless/cell-formula-feature"
 import type { DataGridFeatures } from "@/headless/features"
-import { commitEditTransaction } from "@/headless/edit-draft-feature"
+import { applyEdits, editCell } from "@/headless/grid-edits"
 
 /** What made an Edit Transaction. */
 export type EditSource = "edit" | "paste" | "fill" | "cut" | "undo" | "redo"
@@ -131,8 +130,8 @@ export interface Table_CellEditing<
   /** Saves `value` into the editing cell as one Edit Transaction (none when unchanged) and closes the editor. */
   saveEdit: (value: unknown) => void
   cancelEdit: () => void
-  /** Every change goes through here: paste, fill, undo and Drafts too. */
-  applyEditTransaction: (transaction: EditTransaction) => void
+  /** Applies changes as one undo step and returns them as stored; paste and fill go through here too. */
+  applyEditTransaction: (transaction: EditTransaction) => EditTransaction
 }
 
 export interface Column_CellEditing<
@@ -215,10 +214,6 @@ function findCell(table: EditingTable, rowId: string, columnId: string) {
   }
 }
 
-const sameValue = (a: unknown, b: unknown) =>
-  Object.is(a, b) ||
-  (a instanceof Date && b instanceof Date && a.getTime() === b.getTime())
-
 function canEdit(cell: AnyCell) {
   const { column, row } = cell
   if (!column.accessorFn || !column.getCellEditor()) return false
@@ -297,41 +292,20 @@ export const cellEditingFeature: TableFeature = {
         fn: (value: unknown) => {
           const cell = table.getEditingCell()
           close()
-          if (!cell) return
-          const oldValue = cell.getValue()
-          const newValue =
-            (cell as Partial<Cell_CellFormula>).toStoredValue?.(value) ?? value
-          if (sameValue(oldValue, newValue)) return
-          table.applyEditTransaction({
-            source: "edit",
-            changes: [
-              {
-                rowId: cell.row.id,
-                columnId: cell.column.id,
-                oldValue,
-                newValue,
-              },
-            ],
-          })
+          if (cell) editCell(table, cell, value)
         },
       },
       table_saveCellValue: {
         fn: (rowId: string, columnId: string, value: unknown) => {
           const cell = findCell(table, rowId, columnId)
           if (!cell?.getCanEdit()) return false
-          const oldValue = cell.getValue()
-          if (sameValue(oldValue, value)) return true
-          table.applyEditTransaction({
-            source: "edit",
-            changes: [{ rowId, columnId, oldValue, newValue: value }],
-          })
+          editCell(table, cell, value)
           return true
         },
       },
       table_cancelEdit: { fn: close },
       table_applyEditTransaction: {
-        fn: (transaction: EditTransaction) =>
-          commitEditTransaction(table, transaction),
+        fn: (transaction: EditTransaction) => applyEdits(table, transaction),
       },
     })
   },

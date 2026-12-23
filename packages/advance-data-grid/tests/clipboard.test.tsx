@@ -256,3 +256,47 @@ test("a date pasted as the Grid shows it, with the month's name, is read as a da
   })
   expect(received.rejections).toEqual([])
 })
+
+test("paste leaves the cells hidden under a merged cell alone", async () => {
+  const received: Received = { transactions: [], rejections: [] }
+  await render(
+    <DataGrid
+      aria-label="Merged"
+      data={[
+        { id: "a", region: "East", rep: "Ana" },
+        { id: "b", region: "East", rep: "Ben" },
+        { id: "c", region: "West", rep: "Cy" },
+      ]}
+      columns={[
+        {
+          accessorKey: "region",
+          header: "Region",
+          spanRows: true,
+          editable: true,
+        },
+        { accessorKey: "rep", header: "Rep", editable: true },
+      ]}
+      getRowId={(row) => row.id}
+      onEditTransaction={(transaction) =>
+        received.transactions.push(transaction)
+      }
+      onPasteRejected={(rejected) => received.rejections.push(rejected)}
+      style={{ height: 300, width: 400 }}
+    />
+  )
+  await cell(1, 0).click()
+  await expect.element(cell(1, 0)).toHaveFocus()
+  clipboard("paste", "North\tX\nSouth\tY\nWales\tZ")
+
+  await expect.poll(() => received.transactions.length).toBe(1)
+  expect(
+    received.transactions[0]!.changes.map((c) => [c.rowId, c.columnId])
+  ).toEqual([
+    ["a", "region"],
+    ["a", "rep"],
+    ["b", "rep"],
+    ["c", "region"],
+    ["c", "rep"],
+  ])
+  expect(received.rejections).toEqual([])
+})

@@ -3,13 +3,9 @@
 import { flexRender, type RowData } from "@tanstack/react-table"
 import type { CSSProperties, ReactNode } from "react"
 
-import type {
-  GridCell,
-  GridColumn,
-  GridHeader,
-  GridRow,
-} from "@/headless/features"
+import type { GridCell, GridColumn, GridHeader } from "@/headless/features"
 import { getRowCellSlots } from "@/headless/merged-cells"
+import { placeRows, type PlacedRow } from "@/headless/row-placement"
 import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import {
   cellPaddingInline,
@@ -31,16 +27,6 @@ export function getDraggedColumns(
   return layout.columns.filter(
     (column) => leaves.has(column) && column.getIsPinned() === pinned
   )
-}
-
-interface PreviewRow {
-  key: string
-  row: GridRow<RowData>
-  spanRowIndex: number
-  isFirstRendered: boolean
-  top: number
-  height: number
-  getRowsHeight: (count: number) => number
 }
 
 /** Drag preview of a column: its header plus the cells of the rendered rows, clipped like the grid. */
@@ -70,10 +56,9 @@ export function DataGridColumnDragPreview({
   const element = layout.rowVirtualizer.scrollElement
   const scrollTop = element?.scrollTop ?? 0
   const clientHeight = element?.clientHeight ?? 0
-  const headerBlock = layout.headerHeight * layout.headerRowCount
   const topHeight = layout.topLayout.height
   const bottomHeight = layout.bottomLayout.height
-  const centerTop = headerBlock + topHeight
+  const centerTop = layout.insets.top
   const centerHeight = Math.max(
     0,
     Math.min(
@@ -82,99 +67,69 @@ export function DataGridColumnDragPreview({
     ) - centerTop
   )
 
-  const pinnedRows = (
-    rows: GridRow<RowData>[],
-    starts: number[],
-    sizes: number[],
-    firstSpanIndex: number
-  ): PreviewRow[] =>
-    rows.map((row, i) => ({
-      key: row.id,
-      row,
-      spanRowIndex: firstSpanIndex + i,
-      isFirstRendered: false,
-      top: starts[i] ?? 0,
-      height: sizes[i] ?? 0,
-      getRowsHeight: (count) =>
-        sizes.slice(i, i + count).reduce((total, size) => total + size, 0),
-    }))
-  const measured = layout.rowVirtualizer.measurementsCache
-  const firstRow = layout.virtualRows[0]?.index
-  const centerRows: PreviewRow[] = layout.loading
-    ? []
-    : layout.virtualRows.flatMap((virtualRow) => {
-        const row = layout.rows[virtualRow.index]
-        if (!row) return []
-        return {
-          key: row.id,
-          row,
-          spanRowIndex: layout.topRows.length + virtualRow.index,
-          isFirstRendered: virtualRow.index === firstRow,
-          top: virtualRow.start - scrollTop - centerTop,
-          height: row.getIsDetailRowOpen()
-            ? layout.getRowHeight(virtualRow.index)
-            : virtualRow.size,
-          getRowsHeight: (count) => {
-            const bottom = measured[virtualRow.index + count - 1]
-            return bottom ? bottom.end - virtualRow.start : virtualRow.size
-          },
-        }
-      })
+  const placed = placeRows(layout)
 
-  const renderRows = (rows: PreviewRow[], clipHeight: number) =>
-    rows.map((item) => (
-      <div
-        key={item.key}
-        style={{
-          position: "absolute",
-          top: item.top,
-          insetInlineStart: 0,
-          display: "flex",
-          height: item.height,
-        }}
-      >
-        {getRowCellSlots({
-          row: item.row,
-          rowIndex: item.spanRowIndex,
-          columns: layout.columns,
-          firstColumn: first,
-          lastColumn: last,
-          isFirstRenderedRow: item.isFirstRendered,
-          spanIndex,
-        }).map((slot) => {
-          if (slot.kind === "covered") {
-            const column = layout.columns[slot.columnIndex]
-            return (
-              <div
-                key={`covered-${slot.columnIndex}`}
-                style={{ flex: "none", width: column?.getSize() ?? 0 }}
-              />
+  const renderRows = (rows: PlacedRow[], offset: number, clipHeight: number) =>
+    rows.map(({ key, row, placement }) => {
+      if (!row) return null
+      const top = placement.start - offset
+      const { rowHeight } = placement
+      return (
+        <div
+          key={key}
+          style={{
+            position: "absolute",
+            top,
+            insetInlineStart: 0,
+            display: "flex",
+            height: rowHeight,
+          }}
+        >
+          {getRowCellSlots({
+            row,
+            rowIndex: placement.spanRowIndex,
+            columns: layout.columns,
+            firstColumn: first,
+            lastColumn: last,
+            isFirstRenderedRow: placement.isFirstRendered,
+            spanIndex,
+          }).map((slot) => {
+            if (slot.kind === "covered") {
+              const column = layout.columns[slot.columnIndex]
+              return (
+                <div
+                  key={`covered-${slot.columnIndex}`}
+                  style={{ flex: "none", width: column?.getSize() ?? 0 }}
+                />
+              )
+            }
+            const height =
+              slot.rowSpan > 1
+                ? placement.getRowsHeight(placement.index, slot.rowSpan)
+                : rowHeight
+            // a merged cell's label stays in view, like the grid's sticky label
+            const labelOffset = Math.max(
+              0,
+              Math.min(-top, height - rowHeight, clipHeight - rowHeight)
             )
-          }
-          const height =
-            slot.rowSpan > 1 ? item.getRowsHeight(slot.rowSpan) : item.height
-          // a merged cell's label stays in view, like the grid's sticky label
-          const labelOffset = Math.max(
-            0,
-            Math.min(-item.top, height - item.height, clipHeight - item.height)
-          )
-          return (
-            <PreviewCell
-              key={slot.cell.id}
-              cell={slot.cell}
-              width={layout.columns
-                .slice(slot.columnIndex, slot.columnIndex + slot.colSpan)
-                .reduce((total, column) => total + column.getSize(), 0)}
-              height={height}
-              labelOffset={slot.rowSpan > 1 ? labelOffset : 0}
-              labelHeight={item.height}
-            >
-              {defaultCellContent(slot.cell)}
-            </PreviewCell>
-          )
-        })}
-      </div>
-    ))
+            return (
+              <PreviewCell
+                key={slot.cell.id}
+                cell={slot.cell}
+                width={layout.columns
+                  .slice(slot.columnIndex, slot.columnIndex + slot.colSpan)
+                  .reduce((total, column) => total + column.getSize(), 0)}
+                height={height}
+                labelOffset={slot.rowSpan > 1 ? labelOffset : 0}
+                labelHeight={rowHeight}
+              >
+                {defaultCellContent(slot.cell)}
+              </PreviewCell>
+            )
+          })}
+        </div>
+      )
+    })
 
   return (
     <div
@@ -231,15 +186,7 @@ export function DataGridColumnDragPreview({
           </div>
         ) : null}
         <div style={{ position: "relative", height: topHeight }}>
-          {renderRows(
-            pinnedRows(
-              layout.topRows,
-              layout.topLayout.starts,
-              layout.topLayout.sizes,
-              0
-            ),
-            topHeight
-          )}
+          {renderRows(placed.top, 0, topHeight)}
         </div>
         <div
           style={{
@@ -248,18 +195,10 @@ export function DataGridColumnDragPreview({
             overflow: "hidden",
           }}
         >
-          {renderRows(centerRows, centerHeight)}
+          {renderRows(placed.center, scrollTop + centerTop, centerHeight)}
         </div>
         <div style={{ position: "relative", height: bottomHeight }}>
-          {renderRows(
-            pinnedRows(
-              layout.bottomRows,
-              layout.bottomLayout.starts,
-              layout.bottomLayout.sizes,
-              layout.topRows.length + layout.rows.length
-            ),
-            bottomHeight
-          )}
+          {renderRows(placed.bottom, 0, bottomHeight)}
         </div>
       </div>
     </div>

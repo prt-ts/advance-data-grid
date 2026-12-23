@@ -2,6 +2,7 @@ import {
   applyEditTransactionToRows,
   DataGrid,
   type DataGridColumnDef,
+  type DataGridOptions,
   type EditTransaction,
 } from "@prt-ts/advance-data-grid"
 import { useState } from "react"
@@ -41,10 +42,12 @@ function Tasks({
   transactions,
   data: initial = tasks,
   enableFillHandle = true,
+  initialState,
 }: {
   transactions: EditTransaction[]
   data?: Task[]
   enableFillHandle?: boolean
+  initialState?: DataGridOptions<Task>["initialState"]
 }) {
   const [data, setData] = useState(initial)
   return (
@@ -54,6 +57,7 @@ function Tasks({
       columns={columns}
       getRowId={(task) => task.id}
       enableFillHandle={enableFillHandle}
+      initialState={initialState}
       defaultColumn={{ editable: (cell) => !cell.row.original.locked }}
       onEditTransaction={(transaction) => {
         transactions.push(transaction)
@@ -330,4 +334,42 @@ test("dragging the Fill Handle past the grid's edge scrolls it and keeps filling
     rowId: "m2",
     newValue: 3,
   })
+})
+
+test("a fill dragged past the bottom edge follows the last row above pinned rows", async () => {
+  const transactions: EditTransaction[] = []
+  const many: Task[] = Array.from({ length: 80 }, (_, i) => ({
+    id: `m${i}`,
+    name: `Task ${i}`,
+    hours: 0,
+    due: new Date(2026, 0, 1),
+  }))
+  await render(
+    <Tasks
+      transactions={transactions}
+      data={many}
+      initialState={{ rowPinning: { top: [], bottom: ["m79"] } }}
+    />
+  )
+  const scroller = page.getByRole("grid", { name: "Tasks" }).element()
+  const box = scroller.getBoundingClientRect()
+  await cell(1, 1).click()
+  await expect.poll(handleCell).toBe(cell(1, 1).element())
+
+  const body = page.elementLocator(document.body)
+  const past = { x: box.left + 100, y: box.bottom + 30 }
+  await userEvent.pointer([{ target: fillHandle(), keys: "[MouseLeft>]" }])
+  await userEvent.pointer([{ target: body, coords: past }])
+  await expect
+    .poll(() => scroller.scrollTop, { timeout: 10_000 })
+    .toBeGreaterThan(100)
+  const preview = () =>
+    [...document.querySelectorAll('[data-slot="data-grid-fill-preview"]')].map(
+      (node) => node.closest("[data-row-id]")?.getAttribute("data-row-id")
+    )
+  await expect.poll(() => preview().length).toBeGreaterThan(0)
+  expect(preview()).not.toContain("m79")
+  await userEvent.pointer([
+    { target: body, coords: past, keys: "[/MouseLeft]" },
+  ])
 })

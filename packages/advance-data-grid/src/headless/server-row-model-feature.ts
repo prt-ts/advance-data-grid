@@ -20,6 +20,7 @@ import type {
   EditTransaction,
 } from "@/headless/cell-editing-feature"
 import type { EditDraftState } from "@/headless/edit-draft-feature"
+import { withEditedValues } from "@/headless/edited-rows"
 import type { DataGridEmptyReason } from "@/headless/loading-skeleton-feature"
 import { detailRowFeature } from "@/headless/detail-row-feature"
 import type {
@@ -31,7 +32,10 @@ import {
   pivotTotalRowId,
   type DataGridPivotResultColumn,
 } from "@/headless/pivot-mode-feature"
-import { getQuickSearch } from "@/headless/quick-search-feature"
+import {
+  getCurrentFilters,
+  hasCurrentFilters,
+} from "@/headless/current-filters"
 
 /** What the Grid asks a Data Source for: a row range plus the current sort, filters, Quick Search and Advanced Filter. */
 export interface DataGridRowsRequest {
@@ -245,7 +249,6 @@ interface ServerCache {
 type ServerTable = AnyTable & {
   options: TableOptions_ServerRowModel<RowData>
   atoms: Record<string, { get: () => unknown } | undefined>
-  getActiveAdvancedFilter?: () => AdvancedFilterModel | null
 }
 
 const caches = new WeakMap<object, ServerCache>()
@@ -307,10 +310,7 @@ function requestState(table: ServerTable): RequestState {
   const pivot = pivotRequestOf(table)
   const query = {
     sorting: (table.atoms.sorting?.get() ?? []) as SortingState,
-    columnFilters: (table.atoms.columnFilters?.get() ??
-      []) as ColumnFiltersState,
-    quickSearch: getQuickSearch(table),
-    advancedFilter: table.getActiveAdvancedFilter?.() ?? null,
+    ...getCurrentFilters(table),
     grouping,
     aggregations: pivot
       ? pivot.aggregations
@@ -646,7 +646,16 @@ const withValues = (
   constructRow(
     table,
     row.id,
-    { ...(row.original as object), ...values },
+    withEditedValues(
+      row.original,
+      values,
+      (columnId) =>
+        Object.hasOwn(row.original as object, columnId) ||
+        (
+          table.getColumn(columnId)?.columnDef as
+            { accessorKey?: unknown } | undefined
+        )?.accessorKey === columnId
+    ),
     row.index,
     row.depth,
     undefined,
@@ -693,14 +702,6 @@ export const serverRowModelFeature: TableFeature = {
   },
   constructTableAPIs: (table) => {
     const grid = table as unknown as ServerTable
-    const hasFilters = () => {
-      const { columnFilters, quickSearch, advancedFilter } = requestState(grid)
-      return (
-        columnFilters.length > 0 ||
-        quickSearch !== "" ||
-        advancedFilter !== null
-      )
-    }
     const cache = () => syncCache(grid)
     const layout = () => layoutOf(grid, cache())
     // where the display row at `index` sits: its store and its index there
@@ -819,7 +820,9 @@ export const serverRowModelFeature: TableFeature = {
       table_getServerEmptyReason: {
         fn: () => {
           if (syncCache(grid).root.total !== 0) return null
-          return hasFilters() ? "no-matches" : "no-rows"
+          return hasCurrentFilters(getCurrentFilters(grid))
+            ? "no-matches"
+            : "no-rows"
         },
       },
       table_subscribeServerRows: {

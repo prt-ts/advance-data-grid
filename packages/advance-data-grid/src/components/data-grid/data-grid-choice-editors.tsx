@@ -22,6 +22,7 @@ import type {
   GridCellEditorProps,
 } from "@/headless/cell-editing-feature"
 import { cn } from "@/lib/utils"
+import { sameValue } from "@/headless/same-value"
 
 type AnyEditorProps = GridCellEditorProps<RowData, CellData>
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- built-in editors fit every row and value type
@@ -36,10 +37,6 @@ const toChoice = (option: CellEditorOption): Choice =>
   typeof option === "object"
     ? { value: option.value, label: option.label ?? String(option.value) }
     : { value: option, label: String(option) }
-
-const sameValue = (a: unknown, b: unknown) =>
-  Object.is(a, b) ||
-  (a instanceof Date && b instanceof Date && a.getTime() === b.getTime())
 
 const toArray = (value: unknown): unknown[] =>
   Array.isArray(value)

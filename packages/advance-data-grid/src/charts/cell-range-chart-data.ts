@@ -3,11 +3,11 @@ import type {
   CellSelectionState,
   RowData,
 } from "@tanstack/react-table"
-import { table_getCellSelectionBounds } from "@tanstack/react-table/static-functions"
 
 import { formatColumnValue } from "@/headless/column-data-type-feature"
 import { getExportHeaderLabel } from "@/headless/export-table"
 import type { DataGridInstance, GridColumn, GridRow } from "@/headless/features"
+import { getBoundsOf, getRangeCells } from "@/headless/range-cells"
 
 export type DataGridChartType = "bar" | "line" | "area" | "pie" | "scatter"
 
@@ -56,18 +56,6 @@ export interface CellRangeChartOptions {
   maxPoints?: number
 }
 
-type BoundsTable = Parameters<typeof table_getCellSelectionBounds>[0]
-
-function getBounds(
-  grid: DataGridInstance<RowData, unknown>,
-  cellSelection: CellSelectionState
-): CellSelectionBounds[] {
-  // Stock bounds math, pointed at the given ranges instead of the selection state.
-  const atoms = { ...grid.atoms, cellSelection: { get: () => cellSelection } }
-  const table = Object.create(grid, { atoms: { value: atoms } })
-  return table_getCellSelectionBounds(table as BoundsTable)
-}
-
 function mergeIntervals(bounds: CellSelectionBounds[]) {
   const sorted = bounds
     .map((bound): [number, number] => [bound.minRowIndex, bound.maxRowIndex])
@@ -94,19 +82,19 @@ export function getCellRangeChartData<TData extends RowData>(
   if (!options.cellSelection && !anyGrid.getHasCellRange()) return undefined
   const cellSelection =
     options.cellSelection ?? anyGrid.atoms.cellSelection.get()
-  const bounds = getBounds(anyGrid, cellSelection)
+  const bounds = getBoundsOf(anyGrid, cellSelection)
   if (!bounds.length) return undefined
 
-  const columnIndexes = anyGrid.getCellSelectionColumnIndexes()
-  const columns: GridColumn<TData>[] = []
-  for (const column of grid.getAllLeafColumns()) {
-    const index = columnIndexes[column.id]
-    if (index !== undefined) columns[index] = column
-  }
-  const selectedColumns = columns.filter((_, index) =>
+  const cells = getRangeCells(anyGrid)
+  const selectedIndexes = cells.columns.flatMap((_, index) =>
     bounds.some(
       (bound) => index >= bound.minColumnIndex && index <= bound.maxColumnIndex
     )
+      ? [index]
+      : []
+  )
+  const selectedColumns = selectedIndexes.map(
+    (index) => cells.columns[index] as unknown as GridColumn<TData>
   )
   const isSelected = (rowIndex: number, columnIndex: number) =>
     bounds.some(
@@ -117,7 +105,7 @@ export function getCellRangeChartData<TData extends RowData>(
         columnIndex <= bound.maxColumnIndex
     )
 
-  const rows = grid.getRowsInDisplayOrder()
+  const { rows } = cells
   const intervals = mergeIntervals(bounds)
   let rowCount = 0
   const rowIndexes: number[] = []
@@ -128,23 +116,14 @@ export function getCellRangeChartData<TData extends RowData>(
     }
   }
 
-  const cellValues = rowIndexes.map((rowIndex) => {
-    const cells = rows[rowIndex]?.getAllCellsByColumnId()
-    return selectedColumns.map((column) => {
-      const cell = cells?.[column.id] as
-        | (NonNullable<typeof cells>[string] & { getIsCovered?: () => boolean })
-        | undefined
-      if (
-        !cell ||
-        !isSelected(rowIndex, columnIndexes[column.id]!) ||
-        !cell.getCanSelect() ||
-        cell.getIsCovered?.()
-      ) {
-        return undefined
-      }
-      return cell.getValue()
+  const cellValues = rowIndexes.map((rowIndex) =>
+    selectedIndexes.map((columnIndex) => {
+      const cell = cells.shownCellAt(rowIndex, columnIndex)
+      return cell?.getCanSelect() && isSelected(rowIndex, columnIndex)
+        ? cell.getValue()
+        : undefined
     })
-  })
+  )
   const isNumber = (value: unknown): value is number =>
     typeof value === "number" && Number.isFinite(value)
   const numeric = selectedColumns.map((_, c) =>

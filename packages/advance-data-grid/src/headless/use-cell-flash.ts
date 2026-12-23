@@ -2,12 +2,9 @@ import type { RowData } from "@tanstack/react-table"
 import { useEffect, useRef, type RefObject } from "react"
 
 import type { GridCell } from "@/headless/features"
+import { sameValue } from "@/headless/same-value"
 
 const fallbackFlashColor = "rgba(250, 204, 21, 0.35)"
-
-const sameValue = (a: unknown, b: unknown) =>
-  Object.is(a, b) ||
-  (a instanceof Date && b instanceof Date && a.getTime() === b.getTime())
 
 /** Flashes the element's background when the cell's value changes; holds without fading under reduced motion. */
 export function useCellFlash<TData extends RowData>(
