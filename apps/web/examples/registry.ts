@@ -247,6 +247,13 @@ export const examples: readonly Example[] = [
     description:
       "Edit cells like Excel with text and number Cell Editors. Some cells are read-only; each edit reaches the host as one Edit Transaction.",
   },
+  {
+    slug: "undo-redo",
+    group: "Editing",
+    title: "Undo and redo",
+    description:
+      "Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z or Ctrl+Y step through whole Edit Transactions, with buttons that call undo and redo from code and a settable history depth.",
+  },
 ]
 
 export function examplesByGroup() {

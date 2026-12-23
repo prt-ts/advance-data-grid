@@ -297,6 +297,15 @@ export {
   type Table_CellEditing,
 } from "@/headless/cell-editing-feature"
 export {
+  editHistoryFeature,
+  type EditHistoryAction,
+  type EditHistoryKeyEvent,
+  type EditHistoryState,
+  type TableOptions_EditHistory,
+  type TableState_EditHistory,
+  type Table_EditHistory,
+} from "@/headless/edit-history-feature"
+export {
   aggregationFeature,
   builtInAggregationFns,
   createAggregatedGroupedRowModel,
