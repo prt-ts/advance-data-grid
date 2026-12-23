@@ -306,6 +306,7 @@ function SellerDetail({
         data={rows}
         columns={monthColumns}
         getRowId={(row) => row.month}
+        enableFillHandle
         // a month's row here is a month's column of the seller
         onEditTransaction={(transaction) =>
           onEdit({
@@ -502,7 +503,8 @@ export function FullLayoutExample() {
           ))}
         </div>
         <p className="text-muted-foreground">
-          {editModes.find(({ mode }) => mode === editMode)?.hint}
+          {editModes.find(({ mode }) => mode === editMode)?.hint} Drag the
+          square on a selected cell&apos;s corner to fill the next rows.
         </p>
       </div>
       <DataGrid
@@ -512,6 +514,7 @@ export function FullLayoutExample() {
         columns={columns}
         getRowId={(seller) => seller.id}
         editMode={editMode}
+        enableFillHandle
         onEditTransaction={edit}
         state={{ editingRow }}
         onEditingRowChange={(updater) =>

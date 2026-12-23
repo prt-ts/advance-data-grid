@@ -223,7 +223,8 @@ export function DataGridCellEditor<TData extends RowData = RowData>({
   const Editor = editor.component
   const props: CellEditorProps<TableFeatures, RowData> = {
     cell: cell as unknown as Cell<TableFeatures, RowData, CellData>,
-    value: session.initialValue as CellData,
+    // checkboxes and switches show the value they are given, so they need the current one
+    value: (editor.toggle ? cell.getValue() : session.initialValue) as CellData,
     startKey: session.startKey,
     label: grid.getText().editCell({ column: columnLabel(cell.column) }),
     active,

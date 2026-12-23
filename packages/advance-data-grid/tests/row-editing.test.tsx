@@ -350,3 +350,35 @@ test("Tab in Row Editing Mode scrolls a column that was out of view in and edits
   const box = c10.element().getBoundingClientRect()
   expect(box.right).toBeLessThanOrEqual(grid.getBoundingClientRect().right + 1)
 })
+
+test("a checkbox in the editing row shows each click, and Escape restores it", async () => {
+  await render(
+    <DataGrid
+      aria-label="Tasks"
+      data={[{ id: "t1", title: "Pack", done: false }]}
+      columns={[
+        { accessorKey: "title", header: "Title", editable: true },
+        {
+          accessorKey: "done",
+          header: "Done",
+          dataType: "boolean",
+          editable: true,
+        },
+      ]}
+      getRowId={(task) => task.id}
+      editOwnership="uncontrolled"
+      editMode="row"
+      style={{ height: 300 }}
+    />
+  )
+  await userEvent.dblClick(cell(1, 0))
+  const done = page.getByRole("grid").getByRole("checkbox")
+  await done.click()
+  await expect.element(done).toBeChecked()
+  await done.click()
+  await expect.element(done).not.toBeChecked()
+  await done.click()
+  await expect.element(done).toBeChecked()
+  await userEvent.keyboard("{Escape}")
+  await expect.element(done).not.toBeChecked()
+})
