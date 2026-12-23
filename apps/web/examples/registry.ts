@@ -255,6 +255,13 @@ export const examples: readonly Example[] = [
       "Rows load in blocks from a Data Source as you scroll, with the sort, filters and Quick Search sent along. Make the server slow or flaky to see the Loading Skeleton and retry.",
   },
   {
+    slug: "server-row-grouping",
+    group: "Server data",
+    title: "Server row grouping",
+    description:
+      "100,000 orders grouped on the server: each request names the grouping columns and the open group's path, and the server sends the Aggregations. Open a group to load its children; close and reopen it to see the cache at work.",
+  },
+  {
     slug: "editing",
     group: "Editing",
     title: "Editing",

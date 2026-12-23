@@ -94,13 +94,18 @@ export function DataGridCell<TData extends RowData = RowData>({
       children
     ) : cell.getIsGrouped() ? (
       <DataGridRowExpander row={cell.row} indent={0}>
-        {content}{" "}
-        <span
-          data-slot="data-grid-group-count"
-          className="text-muted-foreground tabular-nums"
-        >
-          ({formatCount(cell.row.getGroupChildCount(), cell.table)})
-        </span>
+        {content}
+        {cell.row.getGroupChildCount() > 0 ? (
+          <>
+            {" "}
+            <span
+              data-slot="data-grid-group-count"
+              className="text-muted-foreground tabular-nums"
+            >
+              ({formatCount(cell.row.getGroupChildCount(), cell.table)})
+            </span>
+          </>
+        ) : null}
       </DataGridRowExpander>
     ) : cell.getIsAggregated() ? (
       flexRender(column.columnDef.aggregatedCell, cell.getContext())
