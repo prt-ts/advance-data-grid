@@ -18,7 +18,7 @@ import {
   createFacetedRowModel,
   createFacetedUniqueValues,
   createFilteredRowModel,
-  createGroupedRowModel,
+  rowAggregationFeature,
   createSortedRowModel,
   globalFilteringFeature,
   rowExpandingFeature,
@@ -72,6 +72,18 @@ import {
   createServerCoreRowModel,
   serverRowModelFeature,
 } from "@/headless/server-row-model-feature"
+import {
+  aggregationFeature,
+  builtInAggregationFns,
+  createAggregatedGroupedRowModel,
+  type AggregationFnRegistry,
+} from "@/headless/aggregation-feature"
+
+// any string names an Aggregation: consumers register more through the `aggregationFns` option
+const aggregationFns: Record<
+  keyof typeof builtInAggregationFns | (string & {}),
+  AggregationFnRegistry[string]
+> = builtInAggregationFns
 
 export const dataGridFeatures = tableFeatures({
   filterFns,
@@ -126,10 +138,14 @@ export const dataGridFeatures = tableFeatures({
   serverRowModelFeature,
   coreRowModel: createServerCoreRowModel(createTreeDataCoreRowModel()),
   columnGroupingFeature,
-  groupedRowModel: createGroupedRowModel(),
+  groupedRowModel: createAggregatedGroupedRowModel(),
   rowGroupingFeature,
+  rowAggregationFeature,
+  aggregationFns,
   rowDraggingFeature,
   gridLayoutFeature,
+  // last: it patches columns that earlier features built while the table was constructed
+  aggregationFeature,
 })
 
 export type DataGridFeatures = typeof dataGridFeatures

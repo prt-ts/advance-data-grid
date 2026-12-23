@@ -48,6 +48,12 @@ export {
   type DataGridDetailRowProps,
 } from "@/components/data-grid/data-grid-detail-row"
 export {
+  DataGridGrandTotalCell,
+  DataGridGrandTotalRow,
+  type DataGridGrandTotalCellProps,
+  type DataGridGrandTotalRowProps,
+} from "@/components/data-grid/data-grid-grand-total-row"
+export {
   DataGridEmptyState,
   type DataGridEmptyStateContext,
   type DataGridEmptyStateProps,

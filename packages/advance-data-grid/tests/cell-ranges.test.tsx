@@ -392,3 +392,41 @@ test("Find matches stay highlighted inside a selected Cell Range", async () => {
     getComputedStyle(cell.element()).backgroundColor
   expect(background(south)).not.toBe(background(east))
 })
+
+test("the grand-total row stays out of Cell Ranges, the status bar and Find", async () => {
+  const screen = await render(
+    <SalesGrid
+      statusBar
+      grandTotalRow="bottom"
+      columns={[
+        saleColumns[0]!,
+        { ...saleColumns[1]!, aggregationFn: "sum" },
+        saleColumns[2]!,
+      ]}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Sales" })
+  const bar = screen.getByRole("group", { name: "Selection summary" })
+  const total = grid
+    .element()
+    .querySelector('[data-slot="data-grid-grand-total-row"]')!
+  await expect.poll(() => total.textContent).toContain("28")
+
+  await grid.getByRole("gridcell", { name: "3", exact: true }).click()
+  await userEvent.keyboard(
+    "{Shift>}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{/Shift}"
+  )
+  await expect
+    .poll(() => statusItems(bar))
+    .toEqual(["Count: 4", "Sum: 28", "Average: 7", "Min: 3", "Max: 12"])
+  expect(total.querySelector('[aria-selected="true"]')).toBeNull()
+
+  await userEvent.keyboard("{ControlOrMeta>}f{/ControlOrMeta}")
+  await userEvent.keyboard("28")
+  const status = screen
+    .getByRole("search")
+    .element()
+    .querySelector("[aria-live]")!
+  await expect.poll(() => status.textContent).toBe("No matches")
+  expect(total.querySelector("[data-find-match]")).toBeNull()
+})

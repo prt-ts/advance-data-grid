@@ -60,7 +60,7 @@ test("Group Rows show the group value and child count and expand to their rows",
 
   await expect
     .poll(() => rowTexts(grid))
-    .toEqual(["RegionProductUnits", "North (3)", "South (1)"])
+    .toEqual(["RegionProductUnits", "North (3)12", "South (1)5"])
   const north = grid.getByRole("row", { name: /North/ })
   await expect.element(north).toHaveAttribute("aria-level", "1")
   await expect.element(north).toHaveAttribute("aria-expanded", "false")
@@ -72,11 +72,11 @@ test("Group Rows show the group value and child count and expand to their rows",
     .poll(() => rowTexts(grid))
     .toEqual([
       "RegionProductUnits",
-      "North (3)",
+      "North (3)12",
       "Lamp3",
       "Chair2",
       "Lamp7",
-      "South (1)",
+      "South (1)5",
     ])
   await expect
     .element(grid.getByRole("row", { name: "Chair 2" }))
@@ -135,7 +135,7 @@ test("dragging headers into the Group Panel groups rows; chips reorder and remov
   await expect.poll(() => chipNames(panel)).toEqual(["Region"])
   await expect
     .poll(() => rowTexts(grid))
-    .toEqual(["RegionProductUnits", "North (3)", "South (1)"])
+    .toEqual(["RegionProductUnits", "North (3)12", "South (1)5"])
 
   await drag(grid.getByRole("columnheader", { name: "Product" }), panel)
   await expect.poll(() => chipNames(panel)).toEqual(["Region", "Product"])
@@ -147,7 +147,7 @@ test("dragging headers into the Group Panel groups rows; chips reorder and remov
   await expect.poll(() => chipNames(panel)).toEqual(["Product", "Region"])
   await expect
     .poll(() => rowTexts(grid))
-    .toEqual(["ProductRegionUnits", "Lamp (2)", "Chair (2)"])
+    .toEqual(["ProductRegionUnits", "Lamp (2)10", "Chair (2)7"])
 
   // dnd-kit swallows clicks for 50 ms after a pointer drop
   await new Promise((resolve) => setTimeout(resolve, 100))
@@ -155,7 +155,7 @@ test("dragging headers into the Group Panel groups rows; chips reorder and remov
   await expect.poll(() => chipNames(panel)).toEqual(["Region"])
   await expect
     .poll(() => rowTexts(grid))
-    .toEqual(["RegionProductUnits", "North (3)", "South (1)"])
+    .toEqual(["RegionProductUnits", "North (3)12", "South (1)5"])
   expect(groupings).toEqual([
     ["region"],
     ["region", "product"],
@@ -185,17 +185,17 @@ test("expand all and collapse all open and close every Group Row at every level"
     .poll(() => rowTexts(grid))
     .toEqual([
       "RegionProductUnits",
-      "North (3)",
-      "Lamp (2)",
+      "North (3)12",
+      "Lamp (2)10",
       "3",
       "7",
-      "Chair (1)",
+      "Chair (1)2",
       "2",
-      "South (1)",
-      "Chair (1)",
+      "South (1)5",
+      "Chair (1)5",
       "5",
     ])
-  const lamp = grid.getByRole("row", { name: "Collapse Lamp (2)" })
+  const lamp = grid.getByRole("row", { name: "Collapse Lamp (2) 10" })
   await expect.element(lamp).toHaveAttribute("aria-level", "2")
   await expect.element(lamp).toHaveAttribute("aria-expanded", "true")
   await expect
@@ -206,7 +206,7 @@ test("expand all and collapse all open and close every Group Row at every level"
 
   await expect
     .poll(() => rowTexts(grid))
-    .toEqual(["RegionProductUnits", "North (3)", "South (1)"])
+    .toEqual(["RegionProductUnits", "North (3)12", "South (1)5"])
 })
 
 test("a header can be dropped on the Group Panel from the keyboard, even when columns can't be reordered", async () => {
@@ -234,7 +234,7 @@ test("a header can be dropped on the Group Panel from the keyboard, even when co
   await expect.poll(() => chipNames(panel)).toEqual(["Region"])
   await expect
     .poll(() => rowTexts(getGrid(screen)))
-    .toEqual(["RegionProductUnits", "North (3)", "South (1)"])
+    .toEqual(["RegionProductUnits", "North (3)12", "South (1)5"])
   await expect
     .poll(() =>
       [...document.querySelectorAll("[role=status]")].map((s) => s.textContent)
@@ -272,7 +272,7 @@ test("grouping set from code drives the grid, built from blocks", async () => {
 
   await expect
     .poll(() => rowTexts(getGrid(screen)))
-    .toEqual(["ProductRegionUnits", "Lamp (2)", "Chair (2)"])
+    .toEqual(["ProductRegionUnits", "Lamp (2)10", "Chair (2)7"])
   await expect
     .poll(() => chipNames(screen.getByRole("group", { name: "Row grouping" })))
     .toEqual(["Product"])

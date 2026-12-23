@@ -99,6 +99,29 @@ function getTypedCell<TData extends RowData>(
   }
 }
 
+// A Group Row's Aggregation: typed when it has the column's type, else as the grid shows it.
+function getAggregatedCell<TData extends RowData>(
+  row: GridRow<TData>,
+  column: GridColumn<TData>,
+  value: unknown,
+  values: ExcelExportOptions["values"],
+  locale: string | undefined
+): ExcelCell {
+  if (value == null) return { value: null }
+  const text: ExcelCell = { value: column.formatAggregationValue(value) }
+  const scalar = typeof value !== "object" || value instanceof Date
+  if (values === "formatted" || !scalar) return text
+  const name = column.getAggregationName()
+  const dataType = name
+    ? column.table.getAggregationFn(name)?.dataType
+    : undefined
+  if (dataType && dataType !== column.columnDef.dataType) {
+    return typeof value === "number" ? { value } : text
+  }
+  const typed = getTypedCell(row, column, value, locale)
+  return typeof typed.value === "string" ? text : typed
+}
+
 function getExcelCell<TData extends RowData>(
   row: GridRow<TData>,
   column: GridColumn<TData>,
@@ -108,6 +131,9 @@ function getExcelCell<TData extends RowData>(
   const cell = row.getAllCellsByColumnId()[column.id]
   if (!cell) return { value: null }
   if (row.getIsGrouped()) {
+    if (cell.getIsAggregated()) {
+      return getAggregatedCell(row, column, cell.getValue(), values, locale)
+    }
     if (!cell.getIsGrouped()) return { value: null }
     return {
       value: `${cell.getFormattedValue()} (${row.getGroupChildCount()})`,

@@ -153,6 +153,17 @@ export const defaultDataGridText = {
   }) => conditions.join(join === "or" ? " or " : " and "),
   filterRowCustom: "Custom filter",
   filterRowSetSelected: ({ count }: { count: number }) => `${count} selected`,
+  columnMenuAggregation: "Aggregation",
+  aggregationNone: "None",
+  aggregationSum: "Sum",
+  aggregationAverage: "Average",
+  aggregationCount: "Count",
+  aggregationMin: "Min",
+  aggregationMax: "Max",
+  aggregationFirst: "First",
+  aggregationLast: "Last",
+  aggregationMedian: "Median",
+  grandTotal: "Total",
 }
 
 export type DataGridText = typeof defaultDataGridText

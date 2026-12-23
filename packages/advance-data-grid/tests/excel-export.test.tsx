@@ -213,7 +213,7 @@ test("Group Rows become outline levels, with collapsed groups' rows hidden", asy
   })
   expect(rows).toEqual([
     {
-      values: [undefined, "North (2)"],
+      values: [undefined, "North (2)", undefined, 40],
       outlineLevel: 0,
       hidden: false,
     },
@@ -228,7 +228,7 @@ test("Group Rows become outline levels, with collapsed groups' rows hidden", asy
       hidden: false,
     },
     {
-      values: [undefined, "South (1)"],
+      values: [undefined, "South (1)", undefined, 20],
       outlineLevel: 0,
       hidden: false,
     },
@@ -243,6 +243,40 @@ test("Group Rows become outline levels, with collapsed groups' rows hidden", asy
   expect(sheet.properties.outlineProperties).toMatchObject({
     summaryBelow: false,
   })
+})
+
+test("Group Rows write their Aggregations, typed like the column", async () => {
+  const grid = await gridOf<Order>({
+    data: orders,
+    columns: [
+      orderColumns[0]!,
+      { ...orderColumns[1]!, aggregationFn: "count" },
+      {
+        accessorKey: "amount",
+        header: "Amount",
+        dataType: "currency",
+        aggregationFn: "sum",
+      },
+    ],
+    state: { grouping: ["region"], expanded: true },
+  })
+
+  const sheet = await readBack(await exportToExcel(grid.current))
+  expect(sheet.getRow(2).values).toEqual([undefined, "North (2)", 2, 40])
+  expect(cell(sheet, "B2").numFmt).toBeUndefined()
+  expect(cell(sheet, "C2").numFmt).toBe("$#,##0.00")
+  expect(cell(sheet, "C2").numFmt).toBe(cell(sheet, "C3").numFmt)
+  expect(sheet.getRow(5).values).toEqual([undefined, "South (1)", 1, 20])
+
+  const formatted = await readBack(
+    await exportToExcel(grid.current, { values: "formatted" })
+  )
+  expect(formatted.getRow(2).values).toEqual([
+    undefined,
+    "North (2)",
+    "2",
+    "$40.00",
+  ])
 })
 
 test("formatted values write the text the cells show, in the grid's locale", async () => {

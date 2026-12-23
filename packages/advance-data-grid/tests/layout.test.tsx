@@ -12,7 +12,7 @@ import {
 } from "@prt-ts/advance-data-grid/headless"
 import { useState } from "react"
 import { expect, test } from "vitest"
-import { userEvent, type Locator } from "vitest/browser"
+import { page, userEvent, type Locator } from "vitest/browser"
 import { render } from "vitest-browser-react"
 
 interface Order {
@@ -184,4 +184,41 @@ test("code saves the layout, and restoring it puts the grid back and tells contr
     "Red Lamp",
   ])
   expect(sortingChanges.at(-1)).toEqual([{ id: "price", desc: true }])
+})
+
+test("the chosen Aggregations are saved and come back with the layout", async () => {
+  const layouts: DataGridLayout[] = []
+  const { screen } = await renderOrders({
+    initialState: { grouping: ["product"] },
+    onLayoutChange: (layout) => layouts.push(layout),
+  })
+  await page
+    .getByRole("columnheader", { name: "Quantity", exact: true })
+    .getByRole("button", { name: "Column menu" })
+    .click()
+  await page.getByRole("menuitem", { name: "Aggregation" }).click()
+  await page.getByRole("menuitemcheckbox", { name: "Max" }).click()
+  await expect
+    .poll(() => layouts.at(-1)?.columnAggregation)
+    .toEqual({ quantity: "max" })
+  const saved = JSON.parse(JSON.stringify(layouts.at(-1))) as DataGridLayout
+  await screen.unmount()
+
+  const restored: DataGridLayout[] = []
+  await renderOrders({
+    initialLayout: {
+      ...saved,
+      columnAggregation: { quantity: "max", gone: "sum", price: 5 },
+    },
+    onLayoutChange: (layout) => restored.push(layout),
+  })
+  await page
+    .getByRole("columnheader", { name: "Price", exact: true })
+    .getByRole("button", { name: "Column menu" })
+    .click()
+  await page.getByRole("menuitem", { name: "Aggregation" }).click()
+  await page.getByRole("menuitemcheckbox", { name: "Sum" }).click()
+  await expect
+    .poll(() => restored.at(-1)?.columnAggregation)
+    .toEqual({ quantity: "max", price: "sum" })
 })

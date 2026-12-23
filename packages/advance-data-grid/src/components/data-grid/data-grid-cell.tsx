@@ -102,6 +102,8 @@ export function DataGridCell<TData extends RowData = RowData>({
           ({formatCount(cell.row.getGroupChildCount(), cell.table)})
         </span>
       </DataGridRowExpander>
+    ) : cell.getIsAggregated() ? (
+      flexRender(column.columnDef.aggregatedCell, cell.getContext())
     ) : cell.getIsPlaceholder() ||
       cell.row.getIsGrouped() ? null : cell.getIsTreeCell() ||
       cell.getIsDetailToggleCell() ? (

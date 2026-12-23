@@ -220,6 +220,13 @@ export const examples: readonly Example[] = [
       "Drag headers into the Group Panel to group 50,000 orders. Drag chips to reorder groups, expand or collapse them all. The grouping is held outside the Grid.",
   },
   {
+    slug: "aggregations",
+    group: "Grouping and pivot",
+    title: "Aggregations",
+    description:
+      "50,000 orders grouped by status and product, with subtotals on every Group Row and a grand-total row. Change a column's Aggregation from its column menu; Price uses a custom quantity-weighted average that merges subgroup results.",
+  },
+  {
     slug: "row-dragging",
     group: "Rows",
     title: "Row dragging",
