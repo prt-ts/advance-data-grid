@@ -13,6 +13,11 @@ import {
   type TableFeatures,
 } from "@tanstack/react-table"
 
+import type {
+  CellChange,
+  EditTransaction,
+} from "@/headless/cell-editing-feature"
+import type { EditDraftState } from "@/headless/edit-draft-feature"
 import type { DataGridEmptyReason } from "@/headless/loading-skeleton-feature"
 
 /** What the Grid asks a Data Source for: a row range plus the current sort, filters and Quick Search. */
@@ -36,9 +41,28 @@ export interface DataGridRowsResult<TData> {
   rowCount?: number
 }
 
+export interface DataGridSaveRequest {
+  /** In immediate Commit Mode one Edit Transaction; in batch the Draft's, in order. */
+  transactions: EditTransaction[]
+}
+
+/** A cell the Data Source did not save, with the message to show on it. */
+export interface DataGridSaveFailure {
+  rowId: string
+  columnId: string
+  error: string
+}
+
+export interface DataGridSaveResult {
+  /** Cells that were not saved; every other cell in the request was. */
+  failures?: DataGridSaveFailure[]
+}
+
 /** Supplies rows for a Server Row Model. Keep it stable (module scope or `useMemo`): a new one clears the cache. */
 export interface DataGridDataSource<TData> {
   getRows: (request: DataGridRowsRequest) => Promise<DataGridRowsResult<TData>>
+  /** Saves Edit Transactions; a rejected promise fails every cell in them. */
+  save?: (request: DataGridSaveRequest) => Promise<DataGridSaveResult>
 }
 
 /** Where a row of a Server Row Model is: loaded, on its way, or in a block that failed. */
@@ -232,6 +256,37 @@ function loadBlock(table: ServerTable, cache: ServerCache, index: number) {
     )
 }
 
+/** Writes saved changes into the cached rows, by column id, without refetching. */
+export function updateServerRows(anyTable: unknown, changes: CellChange[]) {
+  if (!changes.length) return
+  const table = anyTable as ServerTable
+  const cache = cacheOf(table)
+  const values = new Map<string, Record<string, unknown>>()
+  for (const { rowId, columnId, newValue } of changes) {
+    values.set(rowId, { ...values.get(rowId), [columnId]: newValue })
+  }
+  for (const block of cache.blocks.values()) {
+    block.rows = block.rows.map((row) => {
+      const next = values.get(row.id)
+      return next ? withValues(table, row, next) : row
+    })
+  }
+  notify(cache)
+}
+
+const withValues = (
+  table: AnyTable,
+  row: AnyRow,
+  values: Record<string, unknown>
+) =>
+  constructRow(
+    table,
+    row.id,
+    { ...(row.original as object), ...values },
+    row.index,
+    0
+  )
+
 export const serverRowModelFeature: TableFeature = {
   constructTableAPIs: (table) => {
     const grid = table as unknown as ServerTable
@@ -304,6 +359,9 @@ export const serverRowModelFeature: TableFeature = {
   },
 }
 
+const draftCellsOf = (table: ServerTable) =>
+  (table.atoms.editDraft?.get() as EditDraftState | undefined)?.cells
+
 /** Core row model that builds the loaded rows of a Server Row Model, or defers to `clientRowModel`. */
 export function createServerCoreRowModel(
   clientRowModel: <TFeatures extends TableFeatures, TData extends RowData>(
@@ -321,7 +379,7 @@ export function createServerCoreRowModel(
       fnName: "table.getCoreRowModel",
       memoDeps: () => {
         const cache = syncCache(grid)
-        return [cache.generation, cache.version]
+        return [cache.generation, cache.version, draftCellsOf(grid)]
       },
       fn: () => {
         const cache = syncCache(grid)
@@ -330,9 +388,21 @@ export function createServerCoreRowModel(
           flatRows: [],
           rowsById: makeObjectMap(),
         }
+        const draft = draftCellsOf(grid)
         const indexes = [...cache.blocks.keys()].sort((a, b) => a - b)
         for (const index of indexes) {
-          for (const row of cache.blocks.get(index)!.rows) {
+          for (const loaded of cache.blocks.get(index)!.rows) {
+            const changes = draft?.[loaded.id]
+            // the Draft shows over the cached row until it is saved
+            const row = changes
+              ? withValues(
+                  grid,
+                  loaded,
+                  Object.fromEntries(
+                    Object.values(changes).map((c) => [c.columnId, c.newValue])
+                  )
+                )
+              : loaded
             model.rows.push(row)
             model.rowsById[row.id] = row
           }

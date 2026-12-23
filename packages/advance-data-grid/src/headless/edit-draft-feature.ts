@@ -13,6 +13,11 @@ import type {
   CellChange,
   EditTransaction,
 } from "@/headless/cell-editing-feature"
+import {
+  updateServerRows,
+  type DataGridDataSource,
+  type DataGridSaveResult,
+} from "@/headless/server-row-model-feature"
 
 /** Who owns the rows: the host (`controlled`) or the Grid, which keeps a Draft over `data` (`uncontrolled`). */
 export type EditOwnership = "controlled" | "uncontrolled"
@@ -29,6 +34,8 @@ export interface EditDraftState {
   transactions: EditTransaction[]
   /** Uncontrolled ownership: values the Grid saved over `data`, by row id, then column id. */
   saved: CellValues<unknown>
+  /** Draft cells the Data Source failed to save, with its message, by row id, then column id. */
+  errors?: CellValues<string>
 }
 
 export const emptyEditDraft: EditDraftState = {
@@ -63,6 +70,8 @@ export interface Table_EditDraft {
 export interface Cell_EditDraft {
   /** Whether the cell's Draft value differs from its saved value. */
   getIsDirty: () => boolean
+  /** Why the Data Source did not save the cell's Draft value, if it failed. */
+  getSaveError: () => string | undefined
 }
 
 /* eslint-disable @typescript-eslint/no-unused-vars -- merged interfaces repeat TanStack's type parameters */
@@ -94,6 +103,7 @@ declare module "@tanstack/table-core" {
 interface DraftTable extends Table_EditDraft {
   options: TableOptions_EditDraft & {
     onEditTransaction?: (transaction: EditTransaction) => void
+    dataSource?: DataGridDataSource<unknown>
   }
   atoms: { editDraft?: { get: () => EditDraftState } }
 }
@@ -105,9 +115,25 @@ const sameValue = (a: unknown, b: unknown) =>
   Object.is(a, b) ||
   (a instanceof Date && b instanceof Date && a.getTime() === b.getTime())
 
+function withoutErrors(
+  errors: CellValues<string> | undefined,
+  changes: CellChange[]
+) {
+  if (!errors) return errors
+  const next = { ...errors }
+  for (const { rowId, columnId } of changes) {
+    if (!next[rowId]?.[columnId]) continue
+    const { [columnId]: _removed, ...rest } = next[rowId]
+    if (Object.keys(rest).length) next[rowId] = rest
+    else delete next[rowId]
+  }
+  return next
+}
+
 function addToDraft(
   draft: EditDraftState,
-  transaction: EditTransaction
+  transaction: EditTransaction,
+  collect = true
 ): EditDraftState {
   const cells = { ...draft.cells }
   for (const change of transaction.changes) {
@@ -121,7 +147,83 @@ function addToDraft(
   return {
     ...draft,
     cells,
-    transactions: [...draft.transactions, transaction],
+    errors: withoutErrors(draft.errors, transaction.changes),
+    transactions: collect
+      ? [...draft.transactions, transaction]
+      : draft.transactions,
+  }
+}
+
+const serverSave = (table: DraftTable) => table.options.dataSource?.save
+
+// Sends Edit Transactions to the Data Source; saved cells leave the Draft, failed ones stay with their error.
+function saveToDataSource(table: DraftTable, transactions: EditTransaction[]) {
+  const save = serverSave(table)!
+  const settle = (result: DataGridSaveResult, rejected?: string) => {
+    const failures = new Map<string, string>()
+    for (const failure of result.failures ?? []) {
+      failures.set(`${failure.rowId}\u0000${failure.columnId}`, failure.error)
+    }
+    const errorOf = (change: CellChange) =>
+      rejected ?? failures.get(`${change.rowId}\u0000${change.columnId}`)
+    const saved = transactions
+      .map((t) => ({ ...t, changes: t.changes.filter((c) => !errorOf(c)) }))
+      .filter((t) => t.changes.length)
+    const savedChanges = saved.flatMap((t) => t.changes)
+    updateServerRows(table, savedChanges)
+    const batch = table.options.commitMode === "batch"
+    table.setEditDraft((prev) => {
+      const cells = { ...prev.cells }
+      const errors = { ...prev.errors }
+      const retry: EditTransaction[] = []
+      for (const transaction of transactions) {
+        const failed: CellChange[] = []
+        for (const change of transaction.changes) {
+          const { rowId, columnId } = change
+          const current = cells[rowId]?.[columnId]
+          const error = errorOf(change)
+          if (error) {
+            if (!current || !sameValue(current.newValue, change.newValue)) {
+              continue
+            }
+            errors[rowId] = { ...errors[rowId], [columnId]: error }
+            failed.push(change)
+            continue
+          }
+          if (errors[rowId]?.[columnId]) {
+            const { [columnId]: _saved, ...rest } = errors[rowId]
+            if (Object.keys(rest).length) errors[rowId] = rest
+            else delete errors[rowId]
+          }
+          if (!current) continue
+          const row = { ...cells[rowId] }
+          if (sameValue(current.newValue, change.newValue)) {
+            delete row[columnId]
+          } else row[columnId] = { ...current, oldValue: change.newValue }
+          if (Object.keys(row).length) cells[rowId] = row
+          else delete cells[rowId]
+        }
+        if (failed.length) retry.push({ ...transaction, changes: failed })
+      }
+      return {
+        ...prev,
+        cells,
+        errors,
+        // batch keeps failed changes for the next Save
+        transactions: batch ? [...retry, ...prev.transactions] : prev.transactions,
+      }
+    })
+    for (const transaction of saved) {
+      table.options.onEditTransaction?.(transaction)
+    }
+    if (batch && savedChanges.length) table.options.onSaveDraft?.(savedChanges)
+  }
+  const fail = (error: unknown) =>
+    settle({}, error instanceof Error ? error.message : String(error))
+  try {
+    save({ transactions }).then((result) => settle(result ?? {}), fail)
+  } catch (error) {
+    fail(error)
   }
 }
 
@@ -190,6 +292,11 @@ export const editDraftFeature: TableFeature = {
           const draft = draftOf(table)
           const changes = flatten(draft.cells)
           if (!draft.transactions.length) return
+          if (serverSave(table)) {
+            table.setEditDraft((prev) => ({ ...prev, transactions: [] }))
+            saveToDataSource(table, draft.transactions)
+            return
+          }
           table.setEditDraft((prev) => ({
             cells: {},
             transactions: [],
@@ -207,6 +314,7 @@ export const editDraftFeature: TableFeature = {
             ...prev,
             cells: {},
             transactions: [],
+            errors: {},
           })),
       },
     })
@@ -216,6 +324,12 @@ export const editDraftFeature: TableFeature = {
       cell_getIsDirty: {
         fn: (cell) =>
           !!draftOf(cell.table as unknown as DraftTable).cells[cell.row.id]?.[
+            cell.column.id
+          ],
+      },
+      cell_getSaveError: {
+        fn: (cell) =>
+          draftOf(cell.table as unknown as DraftTable).errors?.[cell.row.id]?.[
             cell.column.id
           ],
       },
@@ -231,6 +345,12 @@ export function commitEditTransaction(
   const table = anyTable as DraftTable
   if (table.options.commitMode === "batch") {
     table.setEditDraft((prev) => addToDraft(prev, transaction))
+    return
+  }
+  if (serverSave(table)) {
+    // held in the Draft until the Data Source answers
+    table.setEditDraft((prev) => addToDraft(prev, transaction, false))
+    saveToDataSource(table, [transaction])
     return
   }
   if (table.options.editOwnership === "uncontrolled") {

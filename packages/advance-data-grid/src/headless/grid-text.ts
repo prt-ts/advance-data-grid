@@ -129,6 +129,7 @@ export const defaultDataGridText = {
   setFilterNoMatches: "No matching values",
   editCell: ({ column }: { column: string }) => `Edit ${column}`,
   dirtyCell: "Unsaved change",
+  cellSaveFailed: ({ error }: { error: string }) => `Not saved: ${error}`,
   draftActions: "Unsaved changes",
   draftChangeCount: ({ count }: { count: number }) =>
     count === 1 ? "1 unsaved change" : `${count} unsaved changes`,

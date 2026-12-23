@@ -254,6 +254,13 @@ export const examples: readonly Example[] = [
     description:
       "Choose who owns the rows and when edits are saved. In batch Commit Mode the Grid keeps a Draft, marks Dirty Cells and offers Save and Discard.",
   },
+  {
+    slug: "server-saving",
+    group: "Server data",
+    title: "Saving to the server",
+    description:
+      "Edits are saved through the Data Source in either Commit Mode. Refused cells show the error and keep their Draft value.",
+  },
 ]
 
 export function examplesByGroup() {
