@@ -61,10 +61,8 @@ export function createInMemoryDataSource<TData>(
     columnFilters,
     quickSearch,
     advancedFilter = null,
-  }: Pick<
-    DataGridRowsRequest,
-    "sorting" | "columnFilters" | "quickSearch" | "advancedFilter"
-  >): TData[] => {
+  }: Pick<DataGridRowsRequest, "sorting" | "columnFilters" | "quickSearch"> &
+    Partial<Pick<DataGridRowsRequest, "advancedFilter">>): TData[] => {
     const key = JSON.stringify([
       sorting,
       columnFilters,
