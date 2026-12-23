@@ -24,6 +24,10 @@ import { DataGridQuickSearch } from "@/components/data-grid/data-grid-quick-sear
 import { DataGridStatusBar } from "@/components/data-grid/data-grid-status-bar"
 import { DataGridPagination } from "@/components/data-grid/data-grid-pagination"
 import {
+  DataGridSidePanel,
+  type DataGridSidePanelProps,
+} from "@/components/data-grid/data-grid-side-panel"
+import {
   createRowDragColumn,
   rowDragColumnId,
 } from "@/components/data-grid/data-grid-row-drag"
@@ -66,6 +70,8 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     groupPanel?: boolean
     /** Shows count, sum, average, min and max of the selected cells below the grid. */
     statusBar?: boolean
+    /** Shows the side panel beside the grid; an object sets its panels and open state. */
+    sidePanel?: boolean | Omit<DataGridSidePanelProps<TData>, "grid">
     /** Rows-per-page choices of the page controls shown with `serverPaging`. */
     pageSizeOptions?: number[]
   }
@@ -86,6 +92,7 @@ export function DataGrid<TData extends RowData>({
   columnMenu,
   groupPanel,
   statusBar,
+  sidePanel,
   pageSizeOptions,
   ...options
 }: DataGridProps<TData>) {
@@ -102,7 +109,7 @@ export function DataGrid<TData extends RowData>({
     return added.length ? [...added, ...columns] : columns
   }, [columns, enableRowSelection, enableRowDragging])
   const grid = useDataGrid({ ...options, columns: gridColumns })
-  const root = (
+  const gridRoot = (
     <DataGridRoot
       grid={grid}
       aria-label={ariaLabel}
@@ -124,6 +131,21 @@ export function DataGrid<TData extends RowData>({
       />
       <DataGridBody<TData> emptyState={emptyState} />
     </DataGridRoot>
+  )
+  const root = sidePanel ? (
+    <div
+      data-slot="data-grid-layout"
+      className="flex min-h-0 flex-1 gap-2"
+      dir={grid.getDirection()}
+    >
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">{gridRoot}</div>
+      <DataGridSidePanel<TData>
+        grid={grid}
+        {...(sidePanel === true ? {} : sidePanel)}
+      />
+    </div>
+  ) : (
+    gridRoot
   )
   const paging = grid.getIsServerPaging()
   if (!csvExport && !excelExport && !quickSearch && !statusBar && !paging) {
