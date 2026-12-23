@@ -1,0 +1,288 @@
+# Grid methods
+
+<!-- Written by scripts/docs.mjs from the source. Run `npm run docs` to update it. -->
+
+What you can call on the Grid that `useDataGrid` returns, on top of the methods of [TanStack Table v9](https://tanstack.com/table/latest/docs/overview). `cell.table`, `row.table` and `column.table` are the same Grid.
+
+See [Call the Grid from code](../guides/custom-layout.md#call-the-grid-from-code) for how to get one.
+
+## Advanced filter
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `setAdvancedFilter` | `(updater: Updater<AdvancedFilterModel \| null>) => void` |  |
+| `resetAdvancedFilter` | `(defaultState?: boolean) => void` | Back to `initialState.advancedFilter`, or to none with `true`. |
+| `getIsAdvancedFiltered` | `() => boolean` | Whether the Advanced Filter has at least one complete condition. |
+| `getActiveAdvancedFilter` | `() => AdvancedFilterModel \| null` | The Advanced Filter without unfinished conditions or empty groups, e.g. to send to a server. |
+| `getAdvancedFilterColumns` | `() => Column<TFeatures, TData>[]` | Columns the Advanced Filter can use, in column order. |
+
+## Aggregation
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `setColumnAggregation` | `(updater: Updater<ColumnAggregationState>) => void` |  |
+| `getAggregationFn` | `(name: string) => DataGridAggregationFn \| undefined` |  |
+| `getAggregationLabel` | `(name: string) => string` |  |
+| `getGrandTotalRowPosition` | `() => GrandTotalRowPosition \| null` |  |
+
+## Cell editing
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `setEditingCell` | `(updater: Updater<EditingCellState \| null>) => void` |  |
+| `getEditingCell` | `() => Cell<TFeatures, TData, unknown> \| undefined` | The cell being edited, if it is still in the rows. |
+| `startEditing` | `( rowId: string, columnId: string, options?: { startKey?: string } ) => boolean` | Opens the cell's editor and focuses it; false when the cell can't be edited. |
+| `saveCellValue` | `(rowId: string, columnId: string, value: unknown) => boolean` | Saves one cell's value as an Edit Transaction (none when unchanged) without opening its editor; false when it can't be edited. |
+| `saveEdit` | `(value: unknown) => void` | Saves `value` into the editing cell as one Edit Transaction (none when unchanged) and closes the editor. |
+| `cancelEdit` | `() => void` |  |
+| `applyEditTransaction` | `(transaction: EditTransaction) => EditTransaction` | Applies changes as one undo step and returns them as stored; paste and fill go through here too. |
+
+## Cell formula
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `getFormulaErrorMessage` | `(code: string) => string` | The text-table message for a formula error code. |
+
+## Cell Ranges
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `getIsSelectingCellRange` | `() => boolean` | True while a pointer drag is selecting a Cell Range. |
+| `getHasCellRange` | `() => boolean` | True when the Cell Ranges cover more than the Focused Cell. |
+| `getCellRangeMoveForKey` | `(event: FocusKeyEvent) => FocusMove \| undefined` | The move Shift+key extends the Cell Range by, or `undefined` when the key doesn't extend it. |
+| `extendCellRange` | `( move: FocusMove, options?: FocusMoveOptions ) => FocusPosition<TFeatures, TData> \| undefined` | Moves the free corner of the last Cell Range; the Focused Cell stays. Returns the corner's new position. |
+| `toggleCellRangeColumns` | `() => boolean` | Makes the last Cell Range cover its columns' full height, or shrinks it to the Focused Cell when it does already; false when they can't be selected. |
+| `getCellRangeSummary` | `() => CellRangeSummary \| undefined` | Figures over the selected cells; undefined while no Cell Range is selected. |
+
+## Client paging
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `getIsClientPaging` | `() => boolean` | True when `enablePagination` pages a Client Row Model. |
+| `getClientPageIndex` | `() => number` | Page shown: `pagination.pageIndex`, or the last page when there are fewer. |
+| `showRowPage` | `(rowId: string) => void` | Goes to the page the row is on, if it is on another one. |
+
+## Clipboard
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `copyCellRange` | `(options?: CopyOptions) => ClipboardData \| undefined` | Copies the Cell Range (or the Focused Cell). |
+| `cutCellRange` | `(options?: CopyOptions) => ClipboardData \| undefined` | Copies like `copyCellRange`; the source cells are cleared when this text is pasted in the Grid. |
+| `cancelCut` | `() => void` | Forgets a pending cut, so pasting it no longer clears the source. |
+| `getHasPendingCut` | `() => boolean` |  |
+| `pasteText` | `(text: string) => PasteResult` | Pastes tab-separated text at the Cell Range as one Edit Transaction (source `paste`, or `cut`). |
+
+## Column fill
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `setAvailableWidth` | `(width: number) => void` | Tells the Grid how wide its visible area is; the virtualizer calls it. |
+| `getAvailableWidth` | `() => number` |  |
+| `subscribeAvailableWidth` | `(listener: () => void) => () => void` |  |
+| `holdColumnsBefore` | `(columnId: string) => void` | Keeps the current widths of the columns before this one while it is resized, so its edge stays under the pointer. |
+
+## Column reordering
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `moveColumn` | `(columnId: string, toIndex: number) => void` | Moves a column or Column Group to `toIndex` in `getAllLeafColumns()` order; locked columns keep their positions and groups stay together. |
+
+## Condition filter
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `getFilterTypeDefinition` | `(name: string) => FilterTypeDefinition` |  |
+
+## Data types and locale
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `getLocale` | `() => string \| undefined` |  |
+| `getDataTypeDefinition` | `(name: DataGridDataType) => DataTypeDefinition` |  |
+
+## Density
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `getDensity` | `() => DataGridDensity` |  |
+| `getDensityMetrics` | `() => DensityMetrics` |  |
+
+## Detail row
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `getHasDetailRows` | `() => boolean` | True when `renderDetailRow` is set. |
+
+## Direction
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `getDirection` | `() => DataGridDirection` |  |
+
+## Draft, validation and saving
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `setEditDraft` | `(updater: Updater<EditDraftState>) => void` |  |
+| `getDraftChanges` | `() => CellChange[]` | The Draft's changes: each Dirty Cell with its saved and its Draft value. |
+| `saveDraft` | `() => CellValidationIssue[]` | Saves the Draft (`onEditTransaction`, `onSaveDraft`); returns the invalid and pending cells, which stay. |
+| `discardDraft` | `() => void` |  |
+| `getValidationIssues` | `() => CellValidationIssue[]` | Draft cells that are invalid or still being checked. |
+
+## Fill handle
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `setFillPreview` | `(updater: Updater<CellSelectionBounds \| null>) => void` |  |
+| `getFillHandleCell` | `() => FillHandleCell \| undefined` | The cell that carries the Fill Handle: the end corner of the last Cell Range. |
+| `getFillBounds` | `( rowId: string, columnId: string ) => CellSelectionBounds \| undefined` | The source plus the cells a fill to this cell covers; undefined when the cell is inside the source. |
+| `fillToCell` | `(rowId: string, columnId: string) => EditTransaction \| undefined` | Fills from the last Cell Range up to this cell as one Edit Transaction (source `fill`) and selects the result. |
+| `fillCellRange` | `(direction: FillDirection) => EditTransaction \| undefined` | Like Excel's Ctrl+D and Ctrl+R: copies the last Cell Range's first row down it, or its first column across it. |
+| `getFillDirectionForKey` | `(event: FillKeyEvent) => FillDirection \| undefined` | Ctrl/Cmd+D gives `"down"`, Ctrl/Cmd+R `"right"`, while the Fill Handle is on and a Cell Range is selected. |
+
+## Filter row
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `getHasFilterRow` | `() => boolean` |  |
+
+## Find
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `setFind` | `(updater: Updater<FindState>) => void` |  |
+| `getCanFind` | `() => boolean` |  |
+| `getIsFindOpen` | `() => boolean` |  |
+| `openFind` | `() => void` |  |
+| `closeFind` | `() => void` | Closes find; its query is kept for the next time it opens. |
+| `setFindQuery` | `(query: string) => void` |  |
+| `getFindMatches` | `() => FindMatch<TFeatures, TData>[]` | Cells showing the query while find is open, in display order (row by row). |
+| `getFindMatchIndex` | `() => number` | Index of the Focused Cell in `getFindMatches()`, or -1. |
+| `findNext` | `() => FindMatch<TFeatures, TData> \| undefined` | Makes the next match after the Focused Cell the Focused Cell, wrapping at the end. |
+| `findPrevious` | `() => FindMatch<TFeatures, TData> \| undefined` | Makes the match before the Focused Cell the Focused Cell, wrapping at the start. |
+
+## Keyboard navigation
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `getFocusPosition` | `() => FocusPosition<TFeatures, TData> \| undefined` | The Focused Cell, or the first cell when none is focused or it is no longer shown. |
+| `moveFocus` | `( move: FocusMove, options?: FocusMoveOptions ) => FocusPosition<TFeatures, TData> \| undefined` | Moves the Focused Cell; `undefined` when the move would leave the row (Tab at its end). |
+| `getFocusMoveForKey` | `(event: FocusKeyEvent) => FocusMove \| undefined` | The move a key press stands for, or `undefined` when the Grid ignores the key. ArrowLeft/ArrowRight swap in RTL. |
+
+## Loading skeleton
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `getIsLoading` | `() => boolean` |  |
+| `getSkeletonRowCount` | `() => number` |  |
+| `getEmptyReason` | `() => DataGridEmptyReason \| null` | Why the grid shows no rows, or null when it shows rows or is loading. |
+| `clearAllFilters` | `() => void` | Clears column filters, the global filter and the Advanced Filter, whichever are registered. |
+
+## Pivot mode
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `setPivot` | `(updater: Updater<PivotState>) => void` |  |
+| `resetPivot` | `(defaultState?: boolean) => void` |  |
+| `getIsPivotMode` | `() => boolean` | True when Pivot Mode is on. |
+| `togglePivotMode` | `(value?: boolean) => void` |  |
+
+## Row dragging
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `getCanDragRows` | `() => boolean` |  |
+| `moveRow` | `(rowId: string, targetRowId: string) => void` | Moves a row into `targetRowId`'s place and reports it through `onRowMove`. |
+
+## Row editing
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `setEditingRow` | `(updater: Updater<EditingRowState \| null>) => void` |  |
+| `startRowEditing` | `(rowId: string, columnId?: string) => boolean` | Opens editors for every editable cell of the row; saves the row being edited first. |
+| `saveRowEdit` | `() => boolean` | Saves the editing row as one Edit Transaction; false while a cell or the row rule blocks it. |
+| `cancelRowEdit` | `() => void` | Closes the row's editors and restores the row. |
+| `getEditingRowId` | `() => string \| undefined` |  |
+| `getRowEditError` | `() => string \| undefined` | The row validator's error for the editing row. |
+
+## Row grouping
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `groupByColumn` | `(columnId: string, index?: number) => void` | Groups rows by a column at `index` in the grouping order (default last); moves it if already grouped. |
+| `getIsRowGrouping` | `() => boolean` | True when Row Grouping is active (grouping holds at least one column). |
+
+## Row selection
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `setRowSelectAll` | `(updater: Updater<RowSelectAllState>) => void` |  |
+| `getRowSelectAllScope` | `() => RowSelectAllScope` |  |
+| `selectAllRows` | `(scope?: RowSelectAllScope) => void` | Selects exactly the selectable rows in the scope; with a Server Row Model, every row matching the filter, loaded or not. |
+| `selectLoadedRows` | `() => void` | Selects the rows the grid has loaded (all filtered rows without a Server Row Model). |
+| `clearRowSelection` | `() => void` |  |
+| `toggleRowSelectAll` | `(scope?: RowSelectAllScope) => void` | Clears when every row in the scope is selected, otherwise selects them all. |
+| `getRowSelectAllCheckedState` | `( scope?: RowSelectAllScope ) => RowSelectAllCheckedState` |  |
+| `getRowSelectionModel` | `() => RowSelectionModel` |  |
+
+## Saved layout
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `getLayout` | `() => DataGridLayout` |  |
+| `setLayout` | `(layout: DataGridLayout) => void` | Applies a saved layout through each slice's `on*Change`; unknown columns are ignored. |
+
+## Server Row Model
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `getIsServerRowModel` | `() => boolean` |  |
+| `getServerBlockSize` | `() => number` |  |
+| `getIsServerPaging` | `() => boolean` |  |
+| `getServerPageIndex` | `() => number` | Page shown in page-number mode: `pagination.pageIndex`, or 0 once the sort or filters changed. |
+| `getServerRowOffset` | `() => number` | Server index of the first top-level row laid out: the page's first row when paging, else 0. |
+| `getServerRowCount` | `() => number` | Rows to lay out: the total (or the page's rows) when known, else the loaded rows plus one block. |
+| `getServerPageRowCount` | `() => number` | Page-number mode: top-level rows on the page shown (a page counts top-level Group Rows, not their children). |
+| `getServerTotalRowCount` | `() => number \| undefined` | Total rows when the Data Source has said (top-level rows when paging), else undefined. |
+| `getServerRows` | `() => Row<TFeatures, TData>[]` | Rows in display order (open Group Rows followed by their children); rows not loaded are holes. |
+| `getServerRowState` | `(index: number) => DataGridServerRowState` |  |
+| `getServerBlockRange` | `(index: number) => [number, number]` | The rows `[start, end)` of the block holding the row at `index`, in display order. |
+| `loadServerRows` | `(startRow: number, endRow: number) => void` | Requests the blocks covering rows `startRow` to `endRow` (exclusive) that aren't cached. |
+| `retryServerRows` | `() => void` | Requests the failed blocks again. |
+| `refreshServerRows` | `() => void` | Clears the cache; the rows on screen load again. |
+| `getServerEmptyReason` | `() => DataGridEmptyReason \| null` |  |
+| `subscribeServerRows` | `(listener: () => void) => () => void` | For `useSyncExternalStore`: called when a block arrives or fails. |
+| `getServerRowsVersion` | `() => number` |  |
+| `getServerPivotResultColumns` | `() => DataGridPivotResultColumn[] \| undefined` | In Pivot Mode: the result columns the Data Source last returned for the current pivot settings. |
+
+## Set Filter
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `subscribeSetFilterValues` | `(listener: () => void) => () => void` | For `useSyncExternalStore`: called when Data Source values arrive or fail. |
+| `getSetFilterValuesVersion` | `() => number` |  |
+| `refreshSetFilterValues` | `() => void` | Drops the Data Source values; they load again when a Set Filter needs them. |
+
+## Text
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `getText` | `() => DataGridText` |  |
+
+## Tree data
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `getIsTreeData` | `() => boolean` | True when rows come from `getSubRows` or `getDataPath`. |
+
+## Undo and redo
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `setEditHistory` | `(updater: Updater<EditHistoryState>) => void` |  |
+| `getCanUndo` | `() => boolean` |  |
+| `getCanRedo` | `() => boolean` |  |
+| `undo` | `() => EditTransaction \| undefined` | Reverts the last Edit Transaction with a new one of source `undo`; returns it. |
+| `redo` | `() => EditTransaction \| undefined` | Re-applies the last undone Edit Transaction with a new one of source `redo`; returns it. |
+| `clearEditHistory` | `() => void` |  |
+| `getEditHistoryActionForKey` | `( event: EditHistoryKeyEvent ) => EditHistoryAction \| undefined` | Ctrl/Cmd+Z undoes; Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo. |

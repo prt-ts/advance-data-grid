@@ -6,6 +6,12 @@ import { defineConfig } from "vitest/config"
 const src = (path: string) =>
   fileURLToPath(new URL(`./src/${path}`, import.meta.url))
 
+declare module "vitest" {
+  export interface ProvidedContext {
+    ci: boolean
+  }
+}
+
 // run in node, without a page
 const serverTests = ["tests/formulas/**", "tests/headless/**"]
 
@@ -56,6 +62,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "browser",
+          provide: { ci: Boolean(process.env.CI) },
           include: ["tests/**/*.test.{ts,tsx}"],
           exclude: ["tests/package/**", ...serverTests],
           browser: {

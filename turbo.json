@@ -32,7 +32,8 @@
       "passThroughEnv": ["CI", "PLAYWRIGHT_PORT"]
     },
     "@prt-ts/advance-data-grid#test": {
-      "dependsOn": ["^build", "build"]
+      "dependsOn": ["^build", "build"],
+      "env": ["CI"]
     },
     "web#benchmark": {
       "dependsOn": ["build"],

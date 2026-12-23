@@ -1,0 +1,89 @@
+# Build your own layout
+
+`<DataGrid>` covers most needs. Go further when you want your own toolbar, or your own markup.
+
+## Arrange the parts yourself
+
+`useDataGrid` takes the same options as `<DataGrid>` and returns the Grid. Give it to the building blocks.
+
+```tsx
+import {
+  createRowSelectionColumn,
+  DataGridBody,
+  DataGridHeader,
+  DataGridPagination,
+  DataGridQuickSearch,
+  DataGridRoot,
+  DataGridStatusBar,
+} from "@prt-ts/advance-data-grid"
+import { useDataGrid } from "@prt-ts/advance-data-grid/headless"
+
+const withCheckboxes = [createRowSelectionColumn<Order>(), ...columns]
+
+export function CustomOrders() {
+  const grid = useDataGrid({
+    data: orders,
+    columns: withCheckboxes,
+    getRowId: (order) => order.id,
+    enableRowSelection: true,
+    enablePagination: true,
+  })
+  return (
+    <section>
+      <header>
+        <DataGridQuickSearch grid={grid} />
+        <button type="button" onClick={() => grid.clearRowSelection()}>
+          Clear {grid.getSelectedRowIds().length} selected
+        </button>
+      </header>
+      <DataGridRoot grid={grid} aria-label="Orders" style={{ height: 500 }}>
+        <DataGridHeader />
+        <DataGridBody />
+      </DataGridRoot>
+      <DataGridStatusBar grid={grid} />
+      <DataGridPagination grid={grid} />
+    </section>
+  )
+}
+```
+
+- `DataGridHeader` and `DataGridBody` go inside `DataGridRoot`. Everything else can go anywhere, with a `grid` prop.
+- Add the checkbox and drag handle columns yourself, with `createRowSelectionColumn` and `createRowDragColumn`. `<DataGrid>` does this for you.
+
+All parts are listed in [Exports](../reference/exports.md).
+
+## Call the Grid from code
+
+The object from `useDataGrid` has a method for everything a user can do:
+
+```tsx
+grid.setSorting([{ id: "price", desc: true }])
+grid.setFocusedCell("o1", "product")
+grid.startEditing("o1", "product")
+grid.undo()
+grid.selectAllRows("filtered")
+grid.getColumn("price")?.pin("end")
+```
+
+See [Grid methods](../reference/grid-methods.md).
+
+## Use only the logic
+
+The `/headless` entry has no components and no styles. Draw everything yourself:
+
+```tsx
+import { useDataGrid } from "@prt-ts/advance-data-grid/headless"
+
+export function PlainOrders() {
+  const grid = useDataGrid({ data: orders, columns })
+  return (
+    <ul>
+      {grid.getRowModel().rows.map((row) => (
+        <li key={row.id}>{String(row.getValue("product"))}</li>
+      ))}
+    </ul>
+  )
+}
+```
+
+You then take care of drawing only the rows in view (`useDataGridVirtualizer` helps), keyboard focus and accessibility.
