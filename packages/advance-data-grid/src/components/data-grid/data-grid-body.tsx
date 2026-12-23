@@ -297,16 +297,15 @@ export function DataGridBody<TData extends RowData = RowData>({
 function failedBlocks(
   grid: Pick<
     DataGridInstance<RowData, unknown>,
-    "getServerBlockSize" | "getServerRowState"
+    "getServerBlockRange" | "getServerRowState"
   >,
   virtualRows: { index: number }[]
 ) {
-  const size = grid.getServerBlockSize()
   const blocks: [number, number][] = []
   for (const { index } of virtualRows) {
     if (grid.getServerRowState(index) !== "failed") continue
-    const start = Math.floor(index / size) * size
-    if (blocks.at(-1)?.[0] !== start) blocks.push([start, start + size])
+    const range = grid.getServerBlockRange(index)
+    if (blocks.at(-1)?.[0] !== range[0]) blocks.push(range)
   }
   return blocks
 }

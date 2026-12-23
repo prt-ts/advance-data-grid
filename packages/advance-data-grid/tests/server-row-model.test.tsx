@@ -72,6 +72,9 @@ test("the grid shows the first block of rows from the Data Source", async () => 
       columnFilters: [],
       quickSearch: "",
       advancedFilter: null,
+      grouping: [],
+      groupKeys: [],
+      aggregations: {},
     },
   ])
 })
@@ -241,6 +244,9 @@ test("filtering clears the cache and the Data Source receives the filter", async
     columnFilters: [{ id: "product", value: filter }],
     quickSearch: "",
     advancedFilter: null,
+    grouping: [],
+    groupKeys: [],
+    aggregations: {},
   })
 })
 

@@ -28,6 +28,40 @@ export interface InMemoryDataSourceOptions<TData> {
   getValue?: (row: TData, columnId: string) => unknown
   /** Condition Filter type per column; inferred from the values when omitted. */
   filterTypes?: Record<string, BuiltInFilterType>
+  /** Aggregations by name for Group Rows, over a column's values; merged over the built-in ones. */
+  aggregations?: Record<string, (values: unknown[]) => unknown>
+}
+
+const numbers = (values: unknown[]) =>
+  values.filter((value): value is number => typeof value === "number")
+
+const comparable = (values: unknown[]) =>
+  values.filter(
+    (value) => value !== null && value !== undefined && value !== ""
+  )
+
+const builtInAggregations: Record<string, (values: unknown[]) => unknown> = {
+  sum: (values) => numbers(values).reduce((sum, value) => sum + value, 0),
+  mean: (values) => {
+    const found = numbers(values)
+    return found.length
+      ? found.reduce((sum, value) => sum + value, 0) / found.length
+      : undefined
+  },
+  count: (values) => values.length,
+  min: (values) => comparable(values).sort(compare)[0],
+  max: (values) => comparable(values).sort(compare).at(-1),
+  first: (values) => values[0],
+  last: (values) => values.at(-1),
+  median: (values) => {
+    const found = numbers(values).sort((a, b) => a - b)
+    if (!found.length) return undefined
+    const middle = Math.floor(found.length / 2)
+    return found.length % 2
+      ? found[middle]
+      : (found[middle - 1]! + found[middle]!) / 2
+  },
+  uniqueCount: (values) => new Set(values).size,
 }
 
 /** A Data Source over an array that sorts, filters and pages like a server. For tests and demos. */
@@ -40,8 +74,10 @@ export function createInMemoryDataSource<TData>(
     getValue = (row, columnId) =>
       (row as Record<string, unknown> | null)?.[columnId],
     filterTypes = {},
+    aggregations = {},
   }: InMemoryDataSourceOptions<TData> = {}
 ): DataGridDataSource<TData> {
+  const aggregationFns = { ...builtInAggregations, ...aggregations }
   let last: { key: string; rows: TData[] } | undefined
   const filterTypeOf = (columnId: string): BuiltInFilterType => {
     const given = filterTypes[columnId]
@@ -55,6 +91,51 @@ export function createInMemoryDataSource<TData>(
       return "text"
     }
     return "text"
+  }
+  const sortRows = <TRow>(
+    list: TRow[],
+    sorting: DataGridRowsRequest["sorting"],
+    valueOf: (row: TRow, columnId: string) => unknown
+  ) =>
+    sorting.length
+      ? [...list].sort((a, b) => {
+          for (const { id, desc } of sorting) {
+            const order = compare(valueOf(a, id), valueOf(b, id))
+            if (order !== 0) return desc ? -order : order
+          }
+          return 0
+        })
+      : list
+  // one Group Row per value of the next grouping column, in first-seen order unless sorted
+  const groupRows = (
+    matching: TData[],
+    { grouping, groupKeys, aggregations, sorting }: DataGridRowsRequest
+  ) => {
+    const columnId = grouping[groupKeys.length]!
+    const groups = new Map<unknown, TData[]>()
+    for (const row of matching) {
+      const value = getValue(row, columnId)
+      const key = value instanceof Date ? value.getTime() : value
+      const members = groups.get(key)
+      if (members) members.push(row)
+      else groups.set(key, [row])
+    }
+    const result = [...groups.values()].map((members) => {
+      const group: Record<string, unknown> = {
+        [columnId]: getValue(members[0]!, columnId),
+      }
+      for (const [id, name] of Object.entries(aggregations)) {
+        group[id] = aggregationFns[name]?.(
+          members.map((row) => getValue(row, id))
+        )
+      }
+      return { group: group as TData, count: members.length }
+    })
+    return sortRows(
+      result,
+      sorting,
+      ({ group }, id) => (group as Record<string, unknown>)[id]
+    )
   }
   const query = ({
     sorting,
@@ -106,15 +187,7 @@ export function createInMemoryDataSource<TData>(
         )
       )
     }
-    if (sorting.length) {
-      result = [...result].sort((a, b) => {
-        for (const { id, desc } of sorting) {
-          const order = compare(getValue(a, id), getValue(b, id))
-          if (order !== 0) return desc ? -order : order
-        }
-        return 0
-      })
-    }
+    result = sortRows(result, sorting, getValue)
     last = { key, rows: result }
     return result
   }
@@ -123,7 +196,20 @@ export function createInMemoryDataSource<TData>(
       const wait = typeof delay === "function" ? delay(request) : delay
       if (wait > 0) await sleep(wait, request.signal)
       request.signal.throwIfAborted()
-      const matching = query(request)
+      const matching = query(request).filter((row) =>
+        request.groupKeys.every((key, level) =>
+          sameValue(getValue(row, request.grouping[level]!), key)
+        )
+      )
+      if (request.groupKeys.length < request.grouping.length) {
+        const groups = groupRows(matching, request)
+        const page = groups.slice(request.startRow, request.endRow)
+        return {
+          rows: page.map(({ group }) => group),
+          childCounts: page.map(({ count }) => count),
+          rowCount: reportRowCount ? groups.length : undefined,
+        }
+      }
       return {
         rows: matching.slice(request.startRow, request.endRow),
         rowCount: reportRowCount ? matching.length : undefined,
@@ -150,6 +236,11 @@ export function createInMemoryDataSource<TData>(
     },
   }
 }
+
+const sameValue = (a: unknown, b: unknown) =>
+  a instanceof Date && b instanceof Date
+    ? a.getTime() === b.getTime()
+    : Object.is(a, b)
 
 const collator = new Intl.Collator(undefined, { numeric: true })
 

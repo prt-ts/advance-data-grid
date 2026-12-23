@@ -4,6 +4,7 @@ import {
   makeObjectMap,
   tableMemo,
   type ColumnFiltersState,
+  type GroupingState,
   type Row,
   type RowData,
   type RowModel,
@@ -15,6 +16,7 @@ import {
 
 import type { AdvancedFilterModel } from "@/headless/advanced-filter"
 import type { DataGridEmptyReason } from "@/headless/loading-skeleton-feature"
+import { detailRowFeature } from "@/headless/detail-row-feature"
 import type {
   DataGridSetFilterValue,
   DataGridSetFilterValuesRequest,
@@ -36,6 +38,12 @@ export interface DataGridRowsRequest {
   pageIndex?: number
   /** Page-number mode: rows per page. */
   pageSize?: number
+  /** Columns the rows are grouped by, outermost first; empty when not grouping. */
+  grouping: GroupingState
+  /** Group values of the Group Row whose children are asked for, outermost first; empty for the top level. Rows above the last grouping level are Group Rows. */
+  groupKeys: unknown[]
+  /** Aggregation name by column id, for the values of Group Rows; empty when not grouping. */
+  aggregations: Record<string, string>
   /** Aborted when the request is no longer wanted (sort or filters changed, cache cleared). */
   signal: AbortSignal
 }
@@ -45,6 +53,8 @@ export interface DataGridRowsResult<TData> {
   rows: TData[]
   /** Total rows matching the request, when known. */
   rowCount?: number
+  /** For Group Rows: the data rows under each one, in the order of `rows`. */
+  childCounts?: number[]
 }
 
 /** Supplies rows for a Server Row Model. Keep it stable (module scope or `useMemo`): a new one clears the cache. */
@@ -68,19 +78,26 @@ export interface TableOptions_ServerRowModel<TData extends RowData> {
   serverPaging?: boolean
 }
 
-export interface Table_ServerRowModel {
+export interface Table_ServerRowModel<
+  TFeatures extends TableFeatures = TableFeatures,
+  TData extends RowData = RowData,
+> {
   getIsServerRowModel: () => boolean
   getServerBlockSize: () => number
   getIsServerPaging: () => boolean
   /** Page shown in page-number mode: `pagination.pageIndex`, or 0 once the sort or filters changed. */
   getServerPageIndex: () => number
-  /** Server index of the first laid-out row: the page's first row when paging, else 0. Row positions below count from it. */
+  /** Server index of the first top-level row laid out: the page's first row when paging, else 0. */
   getServerRowOffset: () => number
   /** Rows to lay out: the total (or the page's rows) when known, else the loaded rows plus one block. */
   getServerRowCount: () => number
-  /** Total rows when the Data Source has said, else undefined. */
+  /** Total rows when the Data Source has said (top-level rows when paging), else undefined. */
   getServerTotalRowCount: () => number | undefined
+  /** Rows in display order (open Group Rows followed by their children); rows not loaded are holes. */
+  getServerRows: () => Row<TFeatures, TData>[]
   getServerRowState: (index: number) => DataGridServerRowState
+  /** The rows `[start, end)` of the block holding the row at `index`, in display order. */
+  getServerBlockRange: (index: number) => [number, number]
   /** Requests the blocks covering rows `startRow` to `endRow` (exclusive) that aren't cached. */
   loadServerRows: (startRow: number, endRow: number) => void
   /** Requests the failed blocks again. */
@@ -108,13 +125,19 @@ declare module "@tanstack/table-core" {
     TFeatures extends TableFeatures,
     TData extends RowData,
   > {
-    serverRowModelFeature: Table_ServerRowModel
+    serverRowModelFeature: Table_ServerRowModel<TFeatures, TData>
   }
 }
 /* eslint-enable @typescript-eslint/no-unused-vars */
 
 type AnyTable = Table<TableFeatures, RowData>
-type AnyRow = Row<TableFeatures, RowData>
+type AnyRow = Row<TableFeatures, RowData> & {
+  groupingColumnId?: string
+  groupingValue?: unknown
+  getIsExpanded: () => boolean
+  getGroupingValue: (columnId: string) => unknown
+  getGroupChildCount?: () => number
+}
 
 interface Block {
   state: "loading" | "loaded" | "failed"
@@ -122,8 +145,41 @@ interface Block {
   controller?: AbortController
 }
 
+/** The rows of one level: the top level, or the children of one Group Row. */
+interface Store {
+  groupKeys: unknown[]
+  depth: number
+  parent?: AnyRow
+  /** Most rows the level can hold (the parent's child count), when known. */
+  expected?: number
+  blocks: Map<number, Block>
+  total?: number
+  /** End of the last full block loaded, when the total isn't known. */
+  loadedEnd: number
+}
+
+/** A run of display rows that are consecutive rows of one store. */
+interface Segment {
+  start: number
+  store: Store
+  from: number
+  to: number
+}
+
+interface Layout {
+  generation: number
+  version: number
+  expanded: unknown
+  rows: AnyRow[]
+  segments: Segment[]
+  size: number
+  /** Every laid-out level knows its total. */
+  exact: boolean
+}
+
 interface ServerCache {
   key: string
+  groupingKey: string
   dataSource?: DataGridDataSource<RowData>
   blockSize: number
   paging: boolean
@@ -133,10 +189,10 @@ interface ServerCache {
   pageSeen?: number
   stalePageIndex?: number
   generation: number
-  blocks: Map<number, Block>
-  total?: number
-  /** End of the last full block loaded, when the total isn't known. */
-  loadedEnd: number
+  root: Store
+  /** Child stores by Group Row id; kept when a group collapses. */
+  groups: Map<string, Store>
+  layout?: Layout
   version: number
   listeners: Set<() => void>
 }
@@ -149,17 +205,33 @@ type ServerTable = AnyTable & {
 
 const caches = new WeakMap<object, ServerCache>()
 
+function newStore(
+  groupKeys: unknown[] = [],
+  parent?: AnyRow,
+  expected?: number
+): Store {
+  return {
+    groupKeys,
+    depth: parent ? parent.depth + 1 : 0,
+    parent,
+    expected,
+    blocks: new Map(),
+    loadedEnd: 0,
+  }
+}
+
 function cacheOf(table: AnyTable): ServerCache {
   let cache = caches.get(table)
   if (!cache) {
     cache = {
       key: "",
+      groupingKey: "",
       blockSize: 100,
       paging: false,
       offset: 0,
       generation: 0,
-      blocks: new Map(),
-      loadedEnd: 0,
+      root: newStore(),
+      groups: new Map(),
       version: 0,
       listeners: new Set(),
     }
@@ -168,15 +240,32 @@ function cacheOf(table: AnyTable): ServerCache {
   return cache
 }
 
-type RequestState = Omit<DataGridRowsRequest, "startRow" | "endRow" | "signal">
+// the Aggregation named on each column (menu choice or definition); inline ones can't be sent
+function aggregationsOf(table: ServerTable, grouping: GroupingState) {
+  const aggregations: Record<string, string> = {}
+  for (const column of table.getAllLeafColumns()) {
+    const name = (column.columnDef as { aggregationFn?: unknown }).aggregationFn
+    if (typeof name !== "string" || name === "auto") continue
+    if (!grouping.includes(column.id)) aggregations[column.id] = name
+  }
+  return aggregations
+}
+
+type RequestState = Omit<
+  DataGridRowsRequest,
+  "startRow" | "endRow" | "signal" | "groupKeys"
+>
 
 function requestState(table: ServerTable): RequestState {
+  const grouping = (table.atoms.grouping?.get() ?? []) as GroupingState
   const query = {
     sorting: (table.atoms.sorting?.get() ?? []) as SortingState,
     columnFilters: (table.atoms.columnFilters?.get() ??
       []) as ColumnFiltersState,
     quickSearch: String(table.atoms.globalFilter?.get() ?? ""),
     advancedFilter: table.getActiveAdvancedFilter?.() ?? null,
+    grouping,
+    aggregations: grouping.length ? aggregationsOf(table, grouping) : {},
   }
   if (!table.options.serverPaging) return query
   const { pageSize } = paginationOf(table)
@@ -203,10 +292,18 @@ function pageIndexOf(table: ServerTable, query: object) {
   return cache.stalePageIndex === undefined ? pageIndex : 0
 }
 
+function storesOf(cache: ServerCache) {
+  return [cache.root, ...cache.groups.values()]
+}
+
 function clearBlocks(cache: ServerCache) {
-  for (const block of cache.blocks.values()) block.controller?.abort()
-  cache.blocks.clear()
-  cache.loadedEnd = 0
+  for (const store of storesOf(cache)) {
+    for (const block of store.blocks.values()) block.controller?.abort()
+  }
+  cache.root.blocks.clear()
+  cache.root.loadedEnd = 0
+  cache.groups.clear()
+  cache.layout = undefined
   cache.generation++
 }
 
@@ -227,8 +324,12 @@ function syncCache(table: ServerTable) {
     return cache
   }
   clearBlocks(cache)
-  if (cache.dataSource !== dataSource) cache.total = undefined
+  const groupingKey = JSON.stringify(state.grouping)
+  if (cache.dataSource !== dataSource || cache.groupingKey !== groupingKey) {
+    cache.root.total = undefined
+  }
   cache.key = key
+  cache.groupingKey = groupingKey
   cache.dataSource = dataSource
   cache.blockSize = blockSize
   return cache
@@ -239,34 +340,153 @@ function notify(cache: ServerCache) {
   for (const listener of cache.listeners) listener()
 }
 
-function rowCount(cache: ServerCache) {
-  if (cache.paging) {
-    if (cache.total !== undefined) {
-      return Math.max(0, Math.min(cache.blockSize, cache.total - cache.offset))
-    }
-    const page = cache.blocks.get(cache.offset / cache.blockSize)
-    return page?.state === "loaded" ? page.rows.length : cache.blockSize
+// end of the top level's rows when paging: the page's last row
+function pageEnd(cache: ServerCache) {
+  const { root, offset, blockSize } = cache
+  if (root.total !== undefined) {
+    return Math.max(offset, Math.min(offset + blockSize, root.total))
   }
-  return cache.total ?? cache.loadedEnd + cache.blockSize
+  const page = root.blocks.get(offset / blockSize)
+  return offset + (page?.state === "loaded" ? page.rows.length : blockSize)
 }
 
-function loadBlock(table: ServerTable, cache: ServerCache, index: number) {
+function rowCount(store: Store, blockSize: number) {
+  return (
+    store.total ??
+    Math.min(store.loadedEnd + blockSize, store.expected ?? Infinity)
+  )
+}
+
+const isGroupRow = (row: AnyRow) => row.groupingColumnId !== undefined
+
+function loadedRows(store: Store) {
+  const rows: AnyRow[] = []
+  const indexes = [...store.blocks.keys()].sort((a, b) => a - b)
+  for (const index of indexes) rows.push(...store.blocks.get(index)!.rows)
+  return rows
+}
+
+function childStore(cache: ServerCache, row: AnyRow, parent: Store) {
+  let store = cache.groups.get(row.id)
+  if (!store) {
+    const count = row.getGroupChildCount?.()
+    store = newStore(
+      [...parent.groupKeys, row.groupingValue],
+      row,
+      count ? count : undefined
+    )
+    cache.groups.set(row.id, store)
+  }
+  return store
+}
+
+// Lays the levels out in display order: each open Group Row is followed by its children.
+function layoutOf(table: ServerTable, cache: ServerCache): Layout {
+  const expanded = table.atoms.expanded?.get()
+  const last = cache.layout
+  if (
+    last &&
+    last.generation === cache.generation &&
+    last.version === cache.version &&
+    last.expanded === expanded
+  ) {
+    return last
+  }
+  const rows: AnyRow[] = []
+  const segments: Segment[] = []
+  let exact = true
+  const walk = (store: Store, base: number): number => {
+    const paged = cache.paging && store === cache.root
+    const count = paged ? pageEnd(cache) : rowCount(store, cache.blockSize)
+    if (store.total === undefined) exact = false
+    const loaded = loadedRows(store)
+    let position = base
+    let from = paged ? cache.offset : 0
+    let next = 0
+    while (next < loaded.length && loaded[next]!.index < from) next++
+    const place = (to: number) => {
+      if (to <= from) return
+      segments.push({ start: position, store, from, to })
+      while (next < loaded.length && loaded[next]!.index < to) {
+        const row = loaded[next++]!
+        rows[position + row.index - from] = row
+      }
+      position += to - from
+      from = to
+    }
+    for (const row of loaded) {
+      if (row.index < from) continue
+      if (row.index >= count) break
+      if (!isGroupRow(row) || !row.getIsExpanded()) continue
+      place(row.index + 1)
+      position += walk(childStore(cache, row, store), position)
+    }
+    place(count)
+    return position - base
+  }
+  const size = walk(cache.root, 0)
+  rows.length = size
+  cache.layout = {
+    generation: cache.generation,
+    version: cache.version,
+    expanded,
+    rows,
+    segments,
+    size,
+    exact,
+  }
+  return cache.layout
+}
+
+function segmentAt(layout: Layout, index: number) {
+  const { segments } = layout
+  let low = 0
+  let high = segments.length - 1
+  while (low <= high) {
+    const middle = (low + high) >> 1
+    const segment = segments[middle]!
+    if (index < segment.start) high = middle - 1
+    else if (index >= segment.start + segment.to - segment.from)
+      low = middle + 1
+    else return middle
+  }
+  return -1
+}
+
+function groupRowId(
+  parent: AnyRow | undefined,
+  columnId: string,
+  value: unknown
+) {
+  const id = `${columnId}:${String(value)}`
+  return parent ? `${parent.id}>${id}` : id
+}
+
+function loadBlock(
+  table: ServerTable,
+  cache: ServerCache,
+  store: Store,
+  index: number
+) {
   const dataSource = cache.dataSource
   if (!dataSource) return
   const controller = new AbortController()
   const block: Block = { state: "loading", rows: [], controller }
-  cache.blocks.set(index, block)
+  store.blocks.set(index, block)
   const generation = cache.generation
   const startRow = index * cache.blockSize
   const endRow = startRow + cache.blockSize
+  const state = requestState(table)
+  const groupingColumnId = state.grouping[store.depth]
   const current = () =>
-    cache.generation === generation && cache.blocks.get(index) === block
+    cache.generation === generation && store.blocks.get(index) === block
   Promise.resolve()
     .then(() =>
       dataSource.getRows({
         startRow,
         endRow,
-        ...requestState(table),
+        ...state,
+        groupKeys: store.groupKeys,
         signal: controller.signal,
       })
     )
@@ -275,19 +495,36 @@ function loadBlock(table: ServerTable, cache: ServerCache, index: number) {
         if (!current()) return
         block.state = "loaded"
         block.controller = undefined
-        block.rows = result.rows.map((original, i) =>
-          constructRow(
+        block.rows = result.rows.map((original, i) => {
+          const rowIndex = startRow + i
+          const row = constructRow(
             table,
-            table.getRowId(original, startRow + i),
+            groupingColumnId === undefined
+              ? table.getRowId(original, rowIndex, store.parent)
+              : "",
             original,
-            startRow + i,
-            0
-          )
-        )
-        if (result.rowCount !== undefined) cache.total = result.rowCount
+            rowIndex,
+            store.depth,
+            undefined,
+            store.parent?.id
+          ) as AnyRow
+          if (groupingColumnId !== undefined) {
+            row.groupingColumnId = groupingColumnId
+            row.groupingValue = row.getGroupingValue(groupingColumnId)
+            row.id = groupRowId(
+              store.parent,
+              groupingColumnId,
+              row.groupingValue
+            )
+            const count = result.childCounts?.[i] ?? 0
+            row.getGroupChildCount = () => count
+          }
+          return row
+        })
+        if (result.rowCount !== undefined) store.total = result.rowCount
         else if (result.rows.length < cache.blockSize) {
-          cache.total = startRow + result.rows.length
-        } else cache.loadedEnd = Math.max(cache.loadedEnd, endRow)
+          store.total = startRow + result.rows.length
+        } else store.loadedEnd = Math.max(store.loadedEnd, endRow)
         notify(cache)
       },
       () => {
@@ -300,68 +537,138 @@ function loadBlock(table: ServerTable, cache: ServerCache, index: number) {
 }
 
 export const serverRowModelFeature: TableFeature = {
+  getDefaultTableOptions: <
+    TFeatures extends TableFeatures,
+    TData extends RowData,
+  >(
+    table: Table<TFeatures, TData>
+  ) => {
+    const grid = table as unknown as ServerTable
+    const fallback = detailRowFeature.getDefaultTableOptions?.(table)
+      ?.getRowCanExpand as ((row: Row<TFeatures, TData>) => boolean) | undefined
+    return {
+      // a server Group Row can open before its children are loaded
+      getRowCanExpand: (row: Row<TFeatures, TData>) =>
+        (grid.options.dataSource !== undefined &&
+          isGroupRow(row as unknown as AnyRow)) ||
+        (fallback?.(row) ?? row.subRows.length > 0),
+    }
+  },
   constructTableAPIs: (table) => {
     const grid = table as unknown as ServerTable
     const hasFilters = () => {
       const { columnFilters, quickSearch } = requestState(grid)
       return columnFilters.length > 0 || quickSearch !== ""
     }
+    const cache = () => syncCache(grid)
+    const layout = () => layoutOf(grid, cache())
+    // where the display row at `index` sits: its store and its index there
+    const locate = (index: number) => {
+      const current = layout()
+      const segment = current.segments[segmentAt(current, index)]
+      if (!segment) return undefined
+      return { segment, storeIndex: segment.from + index - segment.start }
+    }
     assignTableAPIs("serverRowModelFeature", table, {
       table_getIsServerRowModel: {
         fn: () => grid.options.dataSource !== undefined,
       },
-      table_getServerBlockSize: { fn: () => syncCache(grid).blockSize },
+      table_getServerBlockSize: { fn: () => cache().blockSize },
       table_getIsServerPaging: {
         fn: () => Boolean(grid.options.dataSource && grid.options.serverPaging),
       },
       table_getServerPageIndex: {
         fn: () => requestState(grid).pageIndex ?? 0,
       },
-      table_getServerRowOffset: { fn: () => syncCache(grid).offset },
-      table_getServerRowCount: { fn: () => rowCount(syncCache(grid)) },
-      table_getServerTotalRowCount: { fn: () => syncCache(grid).total },
+      table_getServerRowOffset: { fn: () => cache().offset },
+      table_getServerRowCount: { fn: () => layout().size },
+      table_getServerTotalRowCount: {
+        fn: () => {
+          if (cache().paging) return cache().root.total
+          const current = layout()
+          return current.exact ? current.size : undefined
+        },
+      },
+      table_getServerRows: { fn: () => layout().rows },
       table_getServerRowState: {
         fn: (index: number): DataGridServerRowState => {
-          const cache = syncCache(grid)
-          const state = cache.blocks.get(
-            Math.floor((index + cache.offset) / cache.blockSize)
+          const location = locate(index)
+          const state = location?.segment.store.blocks.get(
+            Math.floor(location.storeIndex / cache().blockSize)
           )?.state
           return state === "loaded" || state === "failed" ? state : "loading"
         },
       },
+      table_getServerBlockRange: {
+        fn: (index: number): [number, number] => {
+          const location = locate(index)
+          if (!location) return [index, index + 1]
+          const { segment, storeIndex } = location
+          const size = cache().blockSize
+          const blockStart = Math.floor(storeIndex / size) * size
+          const toDisplay = (storeRow: number) =>
+            segment.start + storeRow - segment.from
+          return [
+            toDisplay(Math.max(blockStart, segment.from)),
+            toDisplay(Math.min(blockStart + size, segment.to)),
+          ]
+        },
+      },
       table_loadServerRows: {
         fn: (startRow: number, endRow: number) => {
-          const cache = syncCache(grid)
-          const end = Math.min(endRow, rowCount(cache))
-          if (!cache.dataSource || end <= startRow) return
-          const { offset, blockSize } = cache
-          const first = Math.floor((Math.max(0, startRow) + offset) / blockSize)
-          const last = Math.floor((end - 1 + offset) / blockSize)
-          for (let index = first; index <= last; index++) {
-            if (!cache.blocks.has(index)) loadBlock(grid, cache, index)
+          const current = syncCache(grid)
+          if (!current.dataSource) return
+          const laidOut = layoutOf(grid, current)
+          const { segments } = laidOut
+          const end = Math.min(endRow, laidOut.size)
+          const start = Math.max(0, startRow)
+          if (end <= start) return
+          const first = Math.max(0, segmentAt(laidOut, start))
+          for (let i = first; i < segments.length; i++) {
+            const segment = segments[i]!
+            if (segment.start >= end) break
+            const length = segment.to - segment.from
+            const from =
+              segment.from + Math.max(start, segment.start) - segment.start
+            const to =
+              segment.from +
+              Math.min(end, segment.start + length) -
+              segment.start
+            if (to <= from) continue
+            const firstBlock = Math.floor(from / current.blockSize)
+            const lastBlock = Math.floor((to - 1) / current.blockSize)
+            for (let index = firstBlock; index <= lastBlock; index++) {
+              if (!segment.store.blocks.has(index)) {
+                loadBlock(grid, current, segment.store, index)
+              }
+            }
           }
         },
       },
       table_retryServerRows: {
         fn: () => {
-          const cache = syncCache(grid)
-          const failed = [...cache.blocks]
-            .filter(([, block]) => block.state === "failed")
-            .map(([index]) => index)
-          for (const index of failed) loadBlock(grid, cache, index)
-          if (failed.length) notify(cache)
+          const current = syncCache(grid)
+          let retried = false
+          for (const store of storesOf(current)) {
+            const failed = [...store.blocks]
+              .filter(([, block]) => block.state === "failed")
+              .map(([index]) => index)
+            for (const index of failed) loadBlock(grid, current, store, index)
+            retried ||= failed.length > 0
+          }
+          if (retried) notify(current)
         },
       },
       table_refreshServerRows: {
         fn: () => {
-          const cache = syncCache(grid)
-          clearBlocks(cache)
-          notify(cache)
+          const current = syncCache(grid)
+          clearBlocks(current)
+          notify(current)
         },
       },
       table_getServerEmptyReason: {
         fn: () => {
-          if (syncCache(grid).total !== 0) return null
+          if (syncCache(grid).root.total !== 0) return null
           return hasFilters() ? "no-matches" : "no-rows"
         },
       },
@@ -403,14 +710,19 @@ export function createServerCoreRowModel(
           flatRows: [],
           rowsById: makeObjectMap(),
         }
-        const indexes = [...cache.blocks.keys()].sort((a, b) => a - b)
-        for (const index of indexes) {
-          for (const row of cache.blocks.get(index)!.rows) {
-            model.rows.push(row)
+        // Group Rows hold their loaded children as sub-rows
+        const add = (store: Store, into: AnyRow[]) => {
+          for (const row of loadedRows(store)) {
+            into.push(row)
+            model.flatRows.push(row)
             model.rowsById[row.id] = row
+            if (!isGroupRow(row)) continue
+            const children = cache.groups.get(row.id)
+            row.subRows = []
+            if (children) add(children, row.subRows as AnyRow[])
           }
         }
-        model.flatRows = model.rows
+        add(cache.root, model.rows as AnyRow[])
         return model as unknown as RowModel<TFeatures, TData>
       },
     })

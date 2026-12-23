@@ -276,6 +276,13 @@ export const examples: readonly Example[] = [
       "Pages with numbers instead of endless scrolling: the Data Source gets one page at a time. Paging state is controlled from outside, and a new sort or filter goes back to the first page.",
   },
   {
+    slug: "server-row-grouping",
+    group: "Server data",
+    title: "Server row grouping",
+    description:
+      "100,000 orders grouped on the server: each request names the grouping columns and the open group's path, and the server sends the Aggregations. Open a group to load its children; close and reopen it to see the cache at work.",
+  },
+  {
     slug: "editing",
     group: "Editing",
     title: "Editing",

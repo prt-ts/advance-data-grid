@@ -75,6 +75,9 @@ test("page-number mode requests one page at a time and shows page controls", asy
       columnFilters: [],
       quickSearch: "",
       advancedFilter: null,
+      grouping: [],
+      groupKeys: [],
+      aggregations: {},
     },
   ])
   await expect.element(pagination().getByText("1–20 of 95")).toBeVisible()
@@ -216,6 +219,9 @@ test("sorting goes back to the first page without asking for the old page", asyn
       columnFilters: [],
       quickSearch: "",
       advancedFilter: null,
+      grouping: [],
+      groupKeys: [],
+      aggregations: {},
     },
   ])
 })
