@@ -35,7 +35,7 @@ interface SearchCache {
 
 const caches = new WeakMap<SearchTable, SearchCache>()
 
-function searchText(
+export function searchText(
   table: SearchTable,
   row: Row<TableFeatures, RowData>,
   columnId: string

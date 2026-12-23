@@ -45,6 +45,7 @@ import { keyboardNavigationFeature } from "@/headless/keyboard-navigation-featur
 import { columnReorderingFeature } from "@/headless/column-reordering-feature"
 import { conditionFilterFeature } from "@/headless/condition-filter-feature"
 import { quickSearchFeature } from "@/headless/quick-search-feature"
+import { findFeature } from "@/headless/find-feature"
 import { rowGroupingFeature } from "@/headless/row-grouping-feature"
 import { rowSelectAllFeature } from "@/headless/row-select-all-feature"
 import {
@@ -97,6 +98,7 @@ export const dataGridFeatures = tableFeatures({
   filteredRowModel: createFilteredRowModel(),
   conditionFilterFeature,
   quickSearchFeature,
+  findFeature,
   rowExpandingFeature,
   expandedRowModel: createExpandedRowModel(),
   detailRowFeature,

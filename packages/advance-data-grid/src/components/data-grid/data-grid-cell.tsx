@@ -20,6 +20,7 @@ import {
   useGridContext,
 } from "@/components/data-grid/data-grid-context"
 import { useIsTabStop } from "@/components/data-grid/data-grid-focus"
+import { useFindMatch } from "@/components/data-grid/data-grid-find"
 import {
   pinnedColumnEdge,
   pinnedColumnStyle,
@@ -56,6 +57,7 @@ export function DataGridCell<TData extends RowData = RowData>({
   const element = useRef<HTMLDivElement>(null)
   useImperativeHandle(ref, () => element.current!, [])
   useCellFlash(cell, element)
+  const findMatch = useFindMatch(cell)
   const { column } = cell
   const align = column.getDataTypeDefinition().align
   const pinned = column.getIsPinned()
@@ -118,6 +120,7 @@ export function DataGridCell<TData extends RowData = RowData>({
       tabIndex={isTabStop ? 0 : -1}
       data-slot="data-grid-cell"
       data-merged={span ? "" : undefined}
+      data-find-match={findMatch}
       data-column-id={column.id}
       data-pinned={pinned || undefined}
       data-pinned-edge={pinnedColumnEdge(column)}
@@ -128,6 +131,7 @@ export function DataGridCell<TData extends RowData = RowData>({
         pinned &&
           "bg-background group-hover/row:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-background))] group-data-selected/row:bg-muted",
         spansRows && "items-start border-b border-border bg-background",
+        "data-[find-match=active]:bg-(--data-grid-find-active) data-[find-match=match]:bg-(--data-grid-find-match)",
         pinnedEdgeClass,
         className
       )}

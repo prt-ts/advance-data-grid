@@ -75,6 +75,8 @@
     --sidebar-border: oklch(0.922 0 0);
     --sidebar-ring: oklch(0.708 0 0);
     --data-grid-cell-flash: oklch(0.945 0.09 95);
+    --data-grid-find-match: oklch(0.94 0.11 100);
+    --data-grid-find-active: oklch(0.84 0.15 75);
 }
 
 .dark {
@@ -110,4 +112,6 @@
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
     --data-grid-cell-flash: oklch(0.45 0.09 85 / 60%);
+    --data-grid-find-match: oklch(0.45 0.09 95 / 50%);
+    --data-grid-find-active: oklch(0.6 0.14 70 / 70%);
 }
