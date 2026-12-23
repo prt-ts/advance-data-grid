@@ -124,6 +124,8 @@ export interface Table_ServerRowModel<
   getServerRowOffset: () => number
   /** Rows to lay out: the total (or the page's rows) when known, else the loaded rows plus one block. */
   getServerRowCount: () => number
+  /** Page-number mode: top-level rows on the page shown (a page counts top-level Group Rows, not their children). */
+  getServerPageRowCount: () => number
   /** Total rows when the Data Source has said (top-level rows when paging), else undefined. */
   getServerTotalRowCount: () => number | undefined
   /** Rows in display order (open Group Rows followed by their children); rows not loaded are holes. */
@@ -720,6 +722,12 @@ export const serverRowModelFeature: TableFeature = {
       },
       table_getServerRowOffset: { fn: () => cache().offset },
       table_getServerRowCount: { fn: () => layout().size },
+      table_getServerPageRowCount: {
+        fn: () => {
+          const current = cache()
+          return current.paging ? pageEnd(current) - current.offset : 0
+        },
+      },
       table_getServerTotalRowCount: {
         fn: () => {
           if (cache().paging) return cache().root.total
