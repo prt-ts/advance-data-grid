@@ -294,7 +294,9 @@ export function DataGridRoot<TData extends RowData>({
         sort(event)
       } else if (column?.id === rowSelectionColumnId) {
         event.preventDefault()
-        anyGrid.toggleRowSelectAll()
+        const checkbox = header.querySelector<HTMLElement>("[data-select-all]")
+        if (checkbox) checkbox.click()
+        else anyGrid.toggleRowSelectAll()
       }
       return
     }

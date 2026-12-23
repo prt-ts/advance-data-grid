@@ -262,6 +262,13 @@ export const examples: readonly Example[] = [
       "Set Filter lists come from the Data Source, so they cover all 200,000 rows and follow the other filters. Slow the values down or make them fail to see the loading and error states.",
   },
   {
+    slug: "server-select-all",
+    group: "Server data",
+    title: "Server select-all",
+    description:
+      "Select the loaded rows, or every row matching the filter. All matching is sent as the filter plus the rows you cleared, and rows loaded later arrive selected.",
+  },
+  {
     slug: "editing",
     group: "Editing",
     title: "Editing",
