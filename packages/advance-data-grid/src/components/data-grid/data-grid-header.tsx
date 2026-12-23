@@ -9,6 +9,7 @@ import {
 import { flexRender, type RowData } from "@tanstack/react-table"
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from "lucide-react"
 import {
+  use,
   useId,
   useMemo,
   type ComponentProps,
@@ -20,6 +21,7 @@ import type { GridColumn, GridHeader } from "@/headless/features"
 import { getColumnDropUnit } from "@/headless/column-reordering-feature"
 import {
   cellPaddingInline,
+  ColumnDragContext,
   ColumnIndexContext,
   useColumnIndex,
   useGridContext,
@@ -222,6 +224,7 @@ function ColumnGroupHeaderCell<TData extends RowData>({
     column as unknown as GridColumn<RowData>,
     pinned
   )
+  const dragged = use(ColumnDragContext)?.has(column.id) === true
   const { setNodeRef, setActivatorNodeRef, listeners, isDragging } =
     useSortable({
       id: header.id,
@@ -246,13 +249,13 @@ function ColumnGroupHeaderCell<TData extends RowData>({
       tabIndex={-1}
       data-slot="data-grid-header-cell"
       data-column-group=""
-      data-dragging={isDragging || undefined}
+      data-dragging={isDragging || dragged || undefined}
       data-drop-position={dropPosition}
       data-pinned={pinned || undefined}
       data-pinned-edge={edgeColumn ? pinnedColumnEdge(edgeColumn) : undefined}
       className={cn(
         "flex items-center overflow-hidden border-e border-border focus:outline-2 focus:-outline-offset-2 focus:outline-primary",
-        isDragging && "opacity-50",
+        (isDragging || dragged) && "opacity-50",
         pinned && "bg-muted",
         pinnedEdgeClass,
         className
@@ -333,6 +336,7 @@ function LeafHeaderCell<TData extends RowData>({
     column as unknown as GridColumn<RowData>,
     pinned
   )
+  const dragged = use(ColumnDragContext)?.has(column.id) === true
   const { setNodeRef, setActivatorNodeRef, listeners, isDragging } =
     useSortable({
       id: column.id,
@@ -372,7 +376,7 @@ function LeafHeaderCell<TData extends RowData>({
       tabIndex={-1}
       data-slot="data-grid-header-cell"
       data-column-id={column.id}
-      data-dragging={isDragging || undefined}
+      data-dragging={isDragging || dragged || undefined}
       data-drop-position={dropPosition}
       data-pinned={pinned || undefined}
       data-pinned-edge={pinnedColumnEdge(column)}
@@ -380,7 +384,7 @@ function LeafHeaderCell<TData extends RowData>({
       className={cn(
         "group/header flex items-center gap-1 overflow-hidden focus:outline-2 focus:-outline-offset-2 focus:outline-primary",
         align === "end" && "justify-end text-end",
-        isDragging && "opacity-50",
+        (isDragging || dragged) && "opacity-50",
         (pinned || rowSpan > 1) && "bg-muted",
         pinnedEdgeClass,
         className

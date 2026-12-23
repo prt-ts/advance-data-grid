@@ -35,7 +35,15 @@ import {
   getColumnDropUnit,
   reorderColumnIds,
 } from "@/headless/column-reordering-feature"
-import type { AnyDataGrid } from "@/components/data-grid/data-grid-context"
+import {
+  ColumnDragContext,
+  useLayoutContext,
+  type AnyDataGrid,
+} from "@/components/data-grid/data-grid-context"
+import {
+  DataGridColumnDragPreview,
+  getDraggedColumns,
+} from "@/components/data-grid/data-grid-column-drag-preview"
 
 export interface ColumnDragData {
   type: "column"
@@ -212,6 +220,8 @@ export function DataGridDndContext({
   children: ReactNode
 }) {
   const [activeColumnId, setActiveColumnId] = useState<string | null>(null)
+  const [columnDrag, setColumnDrag] = useState<ColumnDragData | null>(null)
+  const layout = useLayoutContext("DataGridDndContext")
   const [groupPanels, setGroupPanels] = useState(0)
   const register = useCallback(() => {
     setGroupPanels((count) => count + 1)
@@ -352,6 +362,7 @@ export function DataGridDndContext({
     if (isColumnDrag(data) || isGroupChipDrag(data)) {
       setActiveColumnId(data.columnId)
     }
+    if (isColumnDrag(data)) setColumnDrag(data)
   }
 
   const onDragOver = ({ active, over }: DragOverEvent) => {
@@ -374,6 +385,7 @@ export function DataGridDndContext({
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     setActiveColumnId(null)
+    setColumnDrag(null)
     setRowDrag(idleRowDrag)
     onRowDragChange?.(null)
     if (isRowDrag(active.data.current)) {
@@ -422,6 +434,21 @@ export function DataGridDndContext({
         )
     : undefined
 
+  const draggedColumns = columnDrag
+    ? getDraggedColumns(layout, grid, columnDrag.columnId, columnDrag.pinned)
+    : undefined
+  const draggedKey = draggedColumns?.map((column) => column.id).join("\n")
+  const draggedIds = useMemo(() => {
+    if (!columnDrag || draggedKey === undefined) return null
+    const groups =
+      grid
+        .getColumn(columnDrag.columnId)
+        ?.getFlatColumns()
+        .filter((column) => column.columns.length > 0)
+        .map((column) => column.id) ?? []
+    return new Set([...groups, ...(draggedKey ? draggedKey.split("\n") : [])])
+  }, [grid, columnDrag, draggedKey])
+
   const activeRow = rowDrag.activeRowId
     ? grid.getRow(rowDrag.activeRowId, true)
     : undefined
@@ -444,13 +471,14 @@ export function DataGridDndContext({
       onDragEnd={onDragEnd}
       onDragCancel={() => {
         setActiveColumnId(null)
+        setColumnDrag(null)
         setRowDrag(idleRowDrag)
         onRowDragChange?.(null)
       }}
     >
       <RowDragContext value={rowDragState}>
         <GroupPanelPresenceContext value={groupPanelPresence}>
-          {children}
+          <ColumnDragContext value={draggedIds}>{children}</ColumnDragContext>
         </GroupPanelPresenceContext>
       </RowDragContext>
       <DragOverlay
@@ -466,6 +494,13 @@ export function DataGridDndContext({
           >
             {activeRow.getLabel()}
           </div>
+        ) : activeHeader && draggedColumns ? (
+          <DataGridColumnDragPreview
+            grid={grid}
+            layout={layout}
+            header={activeHeader}
+            columns={draggedColumns}
+          />
         ) : activeHeader ? (
           <div
             aria-hidden
