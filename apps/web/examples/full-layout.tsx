@@ -552,6 +552,7 @@ function SellerDetail({
         columns={monthColumns}
         getRowId={(row) => row.month}
         enableFillHandle
+        enableColumnSelection
         // a month's row here is a month's column of the seller
         onEditTransaction={(transaction) =>
           onEdit({
@@ -749,7 +750,9 @@ export function FullLayoutExample() {
         </div>
         <p className="text-muted-foreground">
           {editModes.find(({ mode }) => mode === editMode)?.hint} Drag the
-          square on a selected cell&apos;s corner to fill the next rows.
+          square on a selected cell&apos;s corner to fill the next rows. Click a
+          column or group header to select its columns; the button in a header
+          sorts.
         </p>
       </div>
       <DataGrid
@@ -761,6 +764,7 @@ export function FullLayoutExample() {
         editMode={editMode}
         cellEditors={{ plan: planEditor }}
         enableFillHandle
+        enableColumnSelection
         onEditTransaction={edit}
         state={{ editingRow }}
         onEditingRowChange={(updater) =>
