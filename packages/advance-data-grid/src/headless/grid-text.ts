@@ -290,6 +290,13 @@ export const defaultDataGridText = {
     `Filter ${column} (filtered)`,
   conditionFilterCondition: "Condition",
   conditionFilterValue: "Value",
+  conditionFilterPlaceholder: ({
+    column,
+    condition,
+  }: {
+    column: string
+    condition: string
+  }) => `${column} ${condition.toLocaleLowerCase()}…`,
   conditionFilterFrom: "From",
   conditionFilterTo: "To",
   conditionFilterSecond: ({ label }: { label: string }) =>

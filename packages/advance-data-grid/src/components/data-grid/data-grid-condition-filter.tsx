@@ -16,6 +16,7 @@ import {
   type FilterJoin,
   type FilterTypeDefinition,
 } from "@/headless/filter-types"
+import { columnLabel } from "@/components/data-grid/data-grid-dnd"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -64,6 +65,7 @@ export function DataGridConditionFilter<TData extends RowData = RowData>({
   const filterType = column.getFilterTypeDefinition()
   const filterValue = column.getFilterValue()
   const text = column.table.getText()
+  const columnName = columnLabel(column as unknown as GridColumn<RowData>)
   const [draft, setDraft] = useState(() =>
     initialDraft(filterValue, filterType)
   )
@@ -99,6 +101,7 @@ export function DataGridConditionFilter<TData extends RowData = RowData>({
     >
       {first ? (
         <ConditionRow
+          columnName={columnName}
           filterType={filterType}
           condition={first}
           text={text}
@@ -126,6 +129,7 @@ export function DataGridConditionFilter<TData extends RowData = RowData>({
             </Label>
           </RadioGroup>
           <ConditionRow
+            columnName={columnName}
             filterType={filterType}
             condition={
               second ?? {
@@ -152,12 +156,14 @@ export function DataGridConditionFilter<TData extends RowData = RowData>({
 }
 
 function ConditionRow({
+  columnName,
   filterType,
   condition,
   text,
   second,
   onChange,
 }: {
+  columnName: string
   filterType: FilterTypeDefinition
   condition: FilterCondition
   text: DataGridText
@@ -172,6 +178,15 @@ function ConditionRow({
       ? [text.conditionFilterFrom, text.conditionFilterTo]
       : [text.conditionFilterValue]
   const values = condition.values ?? []
+  const definition = filterType.conditions[condition.condition]
+  // two inputs share the width, so they only say From and To
+  const placeholder = (label: string) =>
+    count === 1 && definition
+      ? text.conditionFilterPlaceholder({
+          column: columnName,
+          condition: getConditionLabel(definition, text),
+        })
+      : label
 
   function setValue(index: number, input: string) {
     const next = [...values]
@@ -203,7 +218,8 @@ function ConditionRow({
               key={label}
               aria-label={name(label)}
               type={filterType.inputType}
-              className="h-7"
+              placeholder={placeholder(label)}
+              className="h-7 placeholder-shown:text-ellipsis"
               value={values[index] == null ? "" : String(values[index])}
               onChange={(event) => setValue(index, event.target.value)}
             />

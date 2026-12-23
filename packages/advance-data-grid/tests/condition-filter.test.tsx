@@ -149,6 +149,32 @@ test.each([
   await expect.poll(visibleNames).toEqual(kept)
 })
 
+test("the value input's placeholder names the column and the chosen condition", async () => {
+  await renderProducts()
+
+  let filter = await openFilter("Name")
+  const value = filter.getByRole("textbox", { name: "Value" })
+  await expect.element(value).toHaveAttribute("placeholder", "Name contains…")
+  await filter
+    .getByRole("combobox", { name: "Condition" })
+    .selectOptions("Doesn't contain")
+  await expect
+    .element(value)
+    .toHaveAttribute("placeholder", "Name doesn't contain…")
+  await userEvent.keyboard("{Escape}")
+
+  filter = await openFilter("Stock")
+  await filter
+    .getByRole("combobox", { name: "Condition" })
+    .selectOptions("Between")
+  await expect
+    .element(filter.getByRole("spinbutton", { name: "From" }))
+    .toHaveAttribute("placeholder", "From")
+  await expect
+    .element(filter.getByRole("spinbutton", { name: "To" }))
+    .toHaveAttribute("placeholder", "To")
+})
+
 test("two conditions combine with AND or OR", async () => {
   await renderProducts()
   const filter = await openFilter("Stock")
