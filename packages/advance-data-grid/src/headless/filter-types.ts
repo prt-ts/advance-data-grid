@@ -1,3 +1,5 @@
+import type { DataGridText } from "@/headless/grid-text"
+
 export type FilterOperand = string | number | boolean | null
 
 export interface FilterCondition {
@@ -18,6 +20,8 @@ export interface ConditionFilterModel {
 
 export interface ConditionDefinition<TComparable = unknown> {
   label: string
+  /** Text table key that translates `label` (built-in conditions). */
+  textKey?: keyof DataGridText
   /** How many values the user enters; 1 when omitted. */
   operandCount?: 0 | 1 | 2
   /** `value` and `operands` are already parsed by the filter type; blank is `null`. */
@@ -40,11 +44,13 @@ const isBlank = (value: unknown) =>
   value === null || value === undefined || value === ""
 
 const blank = {
+  textKey: "filterConditionBlank",
   label: "Empty",
   operandCount: 0,
   test: (v) => v === null,
 } satisfies ConditionDefinition
 const notBlank = {
+  textKey: "filterConditionNotBlank",
   label: "Not empty",
   operandCount: 0,
   test: (v) => v !== null,
@@ -52,20 +58,32 @@ const notBlank = {
 
 const textConditions: Record<string, ConditionDefinition<string>> = {
   contains: {
+    textKey: "filterConditionContains",
     label: "Contains",
     test: (v, [o]) => v !== null && v.includes(o!),
   },
   notContains: {
+    textKey: "filterConditionNotContains",
     label: "Doesn't contain",
     test: (v, [o]) => v === null || !v.includes(o!),
   },
-  equals: { label: "Equals", test: (v, [o]) => v === o },
-  notEqual: { label: "Doesn't equal", test: (v, [o]) => v !== o },
+  equals: {
+    textKey: "filterConditionEquals",
+    label: "Equals",
+    test: (v, [o]) => v === o,
+  },
+  notEqual: {
+    textKey: "filterConditionNotEqual",
+    label: "Doesn't equal",
+    test: (v, [o]) => v !== o,
+  },
   startsWith: {
+    textKey: "filterConditionStartsWith",
     label: "Starts with",
     test: (v, [o]) => v !== null && v.startsWith(o!),
   },
   endsWith: {
+    textKey: "filterConditionEndsWith",
     label: "Ends with",
     test: (v, [o]) => v !== null && v.endsWith(o!),
   },
@@ -74,22 +92,38 @@ const textConditions: Record<string, ConditionDefinition<string>> = {
 }
 
 const comparisonConditions: Record<string, ConditionDefinition<number>> = {
-  equals: { label: "Equals", test: (v, [o]) => v === o },
-  notEqual: { label: "Doesn't equal", test: (v, [o]) => v !== o },
-  lessThan: { label: "Less than", test: (v, [o]) => v !== null && v < o! },
+  equals: {
+    textKey: "filterConditionEquals",
+    label: "Equals",
+    test: (v, [o]) => v === o,
+  },
+  notEqual: {
+    textKey: "filterConditionNotEqual",
+    label: "Doesn't equal",
+    test: (v, [o]) => v !== o,
+  },
+  lessThan: {
+    textKey: "filterConditionLessThan",
+    label: "Less than",
+    test: (v, [o]) => v !== null && v < o!,
+  },
   lessThanOrEqual: {
+    textKey: "filterConditionLessThanOrEqual",
     label: "Less than or equal",
     test: (v, [o]) => v !== null && v <= o!,
   },
   greaterThan: {
+    textKey: "filterConditionGreaterThan",
     label: "Greater than",
     test: (v, [o]) => v !== null && v > o!,
   },
   greaterThanOrEqual: {
+    textKey: "filterConditionGreaterThanOrEqual",
     label: "Greater than or equal",
     test: (v, [o]) => v !== null && v >= o!,
   },
   between: {
+    textKey: "filterConditionBetween",
     label: "Between",
     operandCount: 2,
     test: (v, [from, to]) =>
@@ -153,8 +187,18 @@ export const builtInFilterTypes = {
     parse: (value) =>
       isBlank(value) ? null : value === true || value === "true",
     conditions: {
-      isTrue: { label: "Yes", operandCount: 0, test: (v) => v === true },
-      isFalse: { label: "No", operandCount: 0, test: (v) => v === false },
+      isTrue: {
+        textKey: "filterConditionIsTrue",
+        label: "Yes",
+        operandCount: 0,
+        test: (v) => v === true,
+      },
+      isFalse: {
+        textKey: "filterConditionIsFalse",
+        label: "No",
+        operandCount: 0,
+        test: (v) => v === false,
+      },
       blank,
       notBlank,
     },
@@ -162,6 +206,15 @@ export const builtInFilterTypes = {
 } satisfies FilterTypeRegistry
 
 export type BuiltInFilterType = keyof typeof builtInFilterTypes
+
+/** The condition's label in the grid's language. */
+export function getConditionLabel(
+  definition: ConditionDefinition,
+  text: DataGridText
+): string {
+  const translated = definition.textKey && text[definition.textKey]
+  return typeof translated === "string" ? translated : definition.label
+}
 
 export function getOperandCount(
   filterType: FilterTypeDefinition,

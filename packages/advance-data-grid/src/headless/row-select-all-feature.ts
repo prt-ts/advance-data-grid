@@ -10,6 +10,8 @@ import {
   type Updater,
 } from "@tanstack/react-table"
 
+import type { AdvancedFilterModel } from "@/headless/advanced-filter"
+
 /** `"all"`: every row; `"filtered"`: every row matching the current filters. */
 export type RowSelectAllScope = "all" | "filtered"
 
@@ -20,6 +22,7 @@ export type RowSelectAllState = RowSelectAllScope | null
 export interface RowSelectionFilter {
   columnFilters: ColumnFiltersState
   quickSearch: string
+  advancedFilter: AdvancedFilterModel | null
 }
 
 /** The selection as a consumer sends it to a server: ids, or a scope minus exclusions. */
@@ -106,6 +109,7 @@ type SelectAllTable = Table_RowSelectAll & {
   getFilteredRowModel?: () => RowModelLike
   setRowSelection: (updater: Updater<RowSelectionState>) => void
   getIsServerRowModel?: () => boolean
+  getActiveAdvancedFilter?: () => AdvancedFilterModel | null
   getServerTotalRowCount?: () => number | undefined
   subscribeServerRows?: (listener: () => void) => () => void
 }
@@ -127,6 +131,7 @@ function currentFilter(table: SelectAllTable): RowSelectionFilter {
   return {
     columnFilters: table.atoms.columnFilters?.get() ?? [],
     quickSearch: String(table.atoms.globalFilter?.get() ?? ""),
+    advancedFilter: table.getActiveAdvancedFilter?.() ?? null,
   }
 }
 

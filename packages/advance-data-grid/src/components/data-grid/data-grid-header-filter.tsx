@@ -33,7 +33,8 @@ export function DataGridHeaderFilter<TData extends RowData = RowData>({
   className,
 }: DataGridHeaderFilterProps<TData>) {
   const column = header.column
-  const label = `Filter ${columnLabel(column)}`
+  const text = column.table.getText()
+  const label = text.columnFilter({ column: columnLabel(column) })
   const filtered = column.getIsFiltered()
   const Icon = filtered ? FunnelIcon : ListFilterIcon
   const trigger = useRef<HTMLButtonElement>(null)
@@ -47,7 +48,11 @@ export function DataGridHeaderFilter<TData extends RowData = RowData>({
             tabIndex={-1}
             variant="ghost"
             size="icon-xs"
-            aria-label={filtered ? `${label} (filtered)` : label}
+            aria-label={
+              filtered
+                ? text.columnFilterFiltered({ column: columnLabel(column) })
+                : label
+            }
             data-filtered={filtered || undefined}
             data-slot="data-grid-header-filter"
             className={cn(

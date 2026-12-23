@@ -11,7 +11,10 @@ import {
   type Updater,
 } from "@tanstack/react-table"
 
-import type { CellChange, EditTransaction } from "@/headless/cell-editing-feature"
+import type {
+  CellChange,
+  EditTransaction,
+} from "@/headless/cell-editing-feature"
 import type {
   CellMenuContext,
   CellMenuItem,
@@ -351,7 +354,11 @@ function paste(
         continue
       }
       let value: unknown
-      if (own && !own.withHeaders && own.dataTypes[c % width] === column.getDataType()) {
+      if (
+        own &&
+        !own.withHeaders &&
+        own.dataTypes[c % width] === column.getDataType()
+      ) {
         value = own.values[r % height]?.[c % width]
       } else {
         const definition = column.getDataTypeDefinition()

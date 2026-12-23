@@ -12,6 +12,7 @@ import {
 
 import type { GridColumn } from "@/headless/features"
 import {
+  getConditionLabel,
   getOperandCount,
   isConditionFilterModel,
   type ConditionFilterModel,
@@ -103,6 +104,15 @@ const conditionsWith = (filterType: FilterTypeDefinition, count: number) =>
     (name) => getOperandCount(filterType, name) === count
   )
 
+function conditionLabel(
+  filterType: FilterTypeDefinition,
+  name: string,
+  text: DataGridText
+) {
+  const definition = filterType.conditions[name]
+  return definition ? getConditionLabel(definition, text) : name
+}
+
 function summarize(
   value: unknown,
   filterType: FilterTypeDefinition,
@@ -120,7 +130,7 @@ function summarize(
     join: value.join,
     conditions: value.conditions.map(({ condition, values = [] }) =>
       text.filterRowCondition({
-        condition: filterType.conditions[condition]?.label ?? condition,
+        condition: conditionLabel(filterType, condition, text),
         values: values
           .slice(0, getOperandCount(filterType, condition))
           .map((operand) => (operand == null ? "" : String(operand))),
@@ -289,7 +299,7 @@ export function DataGridFilterRowCell<TData extends RowData = RowData>({
             </NativeSelectOption>
             {field.options.map((name) => (
               <NativeSelectOption key={name} value={name}>
-                {filterType.conditions[name]!.label}
+                {conditionLabel(filterType, name, text)}
               </NativeSelectOption>
             ))}
           </NativeSelect>
@@ -309,7 +319,7 @@ export function DataGridFilterRowCell<TData extends RowData = RowData>({
             aria-label={label}
             tabIndex={-1}
             type={filterType.inputType}
-            placeholder={filterType.conditions[field.condition]?.label}
+            placeholder={conditionLabel(filterType, field.condition, text)}
             className="h-7"
             value={
               draft && Object.is(draft.source, filterValue)

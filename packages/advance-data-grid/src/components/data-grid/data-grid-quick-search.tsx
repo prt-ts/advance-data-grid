@@ -64,8 +64,8 @@ export function DataGridQuickSearch<TData extends RowData = RowData>({
       />
       <Input
         type="search"
-        aria-label="Search"
-        placeholder="Search…"
+        aria-label={grid.getText().quickSearch}
+        placeholder={grid.getText().quickSearchPlaceholder}
         className="pl-8"
         value={text}
         onChange={(event) => {

@@ -129,7 +129,11 @@ test("all matching is reported as the filter plus exclusions and covers blocks l
   expect(model(screen)).toEqual({
     kind: "filtered",
     exceptRowIds: [],
-    filter: { columnFilters: productFilter, quickSearch: "" },
+    filter: {
+      columnFilters: productFilter,
+      quickSearch: "",
+      advancedFilter: null,
+    },
   })
 
   await row(screen, "o10").getByRole("checkbox").click()

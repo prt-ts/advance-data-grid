@@ -565,3 +565,45 @@ test("an inline Data Source doesn't refetch when the host re-renders", async () 
     .toBeVisible()
   expect(requests).toHaveLength(1)
 })
+
+test("ArrowDown waits on a row that hasn't loaded instead of skipping to a later loaded block", async () => {
+  const { dataSource, pending } = controlled(createInMemoryDataSource(orders))
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      columns={columns}
+      dataSource={dataSource}
+      serverBlockSize={10}
+      getRowId={(order) => order.id}
+      style={{ height: 300, width: 500 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Orders" })
+  const element = grid.element() as HTMLElement
+  const product = (n: number) =>
+    grid.getByRole("gridcell", { name: `Product ${n}`, exact: true })
+  await expect.poll(() => pending.length).toBeGreaterThan(0)
+  await pending[0]!.release()
+  await expect.element(product(1)).toBeVisible()
+
+  // load a block further down, then come back: rows 11+ stay unloaded
+  element.scrollTop = 36 * 50
+  await expect
+    .poll(() => pending.some((p) => p.request.startRow === 50))
+    .toBe(true)
+  for (const block of pending.filter((p) => p.request.startRow > 10)) {
+    await block.release()
+  }
+  await expect.element(product(51)).toBeInTheDocument()
+  element.scrollTop = 0
+  await expect.element(product(10)).toBeInTheDocument()
+
+  await product(10).click()
+  await userEvent.keyboard("{ArrowDown}")
+  await expect.element(product(10)).toHaveFocus()
+  const next = pending.find((p) => p.request.startRow === 10)!
+  await next.release()
+  await expect.element(product(11)).toBeInTheDocument()
+  await userEvent.keyboard("{ArrowDown}")
+  await expect.element(product(11)).toHaveFocus()
+})

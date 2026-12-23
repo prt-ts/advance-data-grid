@@ -487,3 +487,80 @@ test("the no-matches state and its clear button are translated", async () => {
     .element(grid.getByRole("gridcell", { name: "South" }))
     .toBeVisible()
 })
+
+test("filter buttons, the Condition Filter, quick search and Column Group toggles are translated", async () => {
+  const text: Partial<DataGridText> = {
+    columnFilter: ({ column }) => `${column} filtern`,
+    columnFilterFiltered: ({ column }) => `${column} filtern (gefiltert)`,
+    conditionFilterCondition: "Bedingung",
+    conditionFilterValue: "Wert",
+    conditionFilterSecond: ({ label }) => `Zweite ${label}`,
+    conditionFilterJoin: "Bedingungen verknüpfen",
+    conditionFilterAnd: "UND",
+    conditionFilterOr: "ODER",
+    conditionFilterClear: "Zurücksetzen",
+    filterConditionContains: "Enthält",
+    quickSearch: "Suchen",
+    quickSearchPlaceholder: "Suchen …",
+    expandColumnGroup: ({ column }) => `${column} aufklappen`,
+    collapseColumnGroup: ({ column }) => `${column} zuklappen`,
+  }
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      data={orders}
+      columns={[
+        {
+          id: "place",
+          header: "Place",
+          collapsible: true,
+          columns: [
+            { accessorKey: "region", header: "Region" },
+            {
+              accessorKey: "amount",
+              header: "Amount",
+              columnGroupShow: "expanded",
+            },
+          ],
+        },
+      ]}
+      quickSearch
+      text={text}
+      style={{ height: 300, width: 600 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Orders" })
+
+  await expect
+    .element(screen.getByRole("searchbox", { name: "Suchen" }))
+    .toHaveAttribute("placeholder", "Suchen …")
+  await expect
+    .element(grid.getByRole("button", { name: "Place zuklappen" }))
+    .toBeVisible()
+  await grid
+    .getByRole("button", { name: "Region filtern", exact: true })
+    .click()
+  const dialog = page.getByRole("dialog", { name: "Region filtern" })
+  const condition = dialog.getByRole("combobox", { name: "Bedingung" })
+  await expect.element(condition).toHaveDisplayValue("Enthält")
+  await dialog.getByRole("textbox", { name: "Wert" }).fill("o")
+  await expect
+    .element(dialog.getByRole("radiogroup", { name: "Bedingungen verknüpfen" }))
+    .toBeVisible()
+  await expect.element(dialog.getByText("UND")).toBeVisible()
+  await expect.element(dialog.getByText("ODER")).toBeVisible()
+  await expect
+    .element(dialog.getByRole("combobox", { name: "Zweite Bedingung" }))
+    .toBeVisible()
+  await expect
+    .element(dialog.getByRole("button", { name: "Zurücksetzen" }))
+    .toBeEnabled()
+  await expect
+    .element(
+      grid.getByRole("button", {
+        name: "Region filtern (gefiltert)",
+        exact: true,
+      })
+    )
+    .toBeVisible()
+})
