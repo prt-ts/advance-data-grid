@@ -224,7 +224,19 @@ function dateType(
   return {
     filterType,
     cellEditor: filterType,
-    parse: (text, { locale }) => parse(text, locale),
+    parse: (text, { locale }) => {
+      const value = parse(text, locale)
+      if (value !== undefined || !/\p{L}/u.test(text) || !/\d/.test(text)) {
+        return value
+      }
+      // dates with a month name, as the Grid shows them ("Mar 4, 2024")
+      const time = Date.parse(text)
+      if (Number.isNaN(time)) return undefined
+      const date = new Date(time)
+      return filterType === "date"
+        ? new Date(date.getFullYear(), date.getMonth(), date.getDate())
+        : date
+    },
     exportAs: "date",
     intlOptions: defaults,
     aggregations: ["count", "min", "max", "first", "last"],
