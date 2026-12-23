@@ -78,7 +78,7 @@ export interface DataGridChartProps<TData extends RowData = RowData>
 }
 
 /** The shadcn chart token for the series or slice at `index`. */
-export const chartColor = (index: number) => `var(--chart-${(index % 5) + 1})`
+export const chartColor = (index: number) => `var(--chart-${(index % 8) + 1})`
 
 type ChartRow = Record<string, string | number | null>
 

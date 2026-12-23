@@ -126,8 +126,9 @@ export function DataGridRow<TData extends RowData = RowData>({
           data-striped={striped}
           data-dragging={rowDrag.activeRowId === row.id || undefined}
           data-drop-position={dropPosition}
+          // data-[selected], as shadcn's own data-selected variant only matches "true" and loses to hover
           className={cn(
-            "group/row border-b border-border hover:bg-muted/50 data-selected:bg-muted",
+            "group/row border-b border-border hover:bg-muted/50 data-[selected]:bg-muted",
             stripeClass,
             rowDrag.activeRowId === row.id && "opacity-50",
             className

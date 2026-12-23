@@ -516,3 +516,24 @@ test("group rows have no Detail Row; the rows in them do", async () => {
   await leaf.getByRole("button", { name: "Expand" }).click()
   await expect.element(screen.getByText("Lines of o1")).toBeVisible()
 })
+
+test("open Detail Rows stay open when the data is replaced", async () => {
+  const grid = (data: Order[]) => (
+    <DataGrid
+      aria-label="Orders"
+      data={data}
+      columns={orderColumns}
+      getRowId={(order) => order.id}
+      renderDetailRow={({ row }) => <p>Lines of {row.original.id}</p>}
+      style={box}
+    />
+  )
+  const screen = await render(grid(orders))
+  await screen.getByRole("button", { name: "Expand" }).first().click()
+  await expect.element(screen.getByText("Lines of o1")).toBeVisible()
+  await screen.rerender(grid([...orders].reverse()))
+  await expect
+    .poll(() => screen.getByRole("gridcell").first().element().textContent)
+    .toBe("Linus")
+  await expect.element(screen.getByText("Lines of o1")).toBeVisible()
+})

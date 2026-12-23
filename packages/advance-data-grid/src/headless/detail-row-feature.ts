@@ -109,6 +109,8 @@ export const detailRowFeature: TableFeature = {
   ) => {
     const grid = table as unknown as DetailRowTable
     return {
+      // new `data` (a drag, an edit) keeps rows open, by row id
+      autoResetExpanded: false,
       getRowCanExpand: (row: Row<TFeatures, TData>) =>
         hasDetailRow(row as unknown as AnyRow) ||
         ((grid.options.enableExpanding ?? true) && row.subRows.length > 0),

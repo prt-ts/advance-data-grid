@@ -125,10 +125,6 @@ interface MonthSales {
   fill: string
 }
 
-// One color per month, told apart with color blindness too, in light and dark.
-const monthColors =
-  "[--month-1:#257de0] [--month-2:#f47230] [--month-3:#00b894] [--month-4:#f2a600] [--month-5:#ee7fac] [--month-6:#008a17] dark:[--month-1:#338ced] dark:[--month-2:#e76624] dark:[--month-3:#00a888] dark:[--month-4:#d28e05] dark:[--month-5:#e24d8b] dark:[--month-6:#0aac23]"
-
 const currency = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
@@ -174,13 +170,13 @@ function SellerDetail({ seller }: { seller: Seller }) {
           month,
           sales,
           share: sales / total(seller),
-          fill: `var(--month-${index + 1})`,
+          fill: `var(--chart-${index + 1})`,
         }
       }),
     [seller]
   )
   return (
-    <div className={`flex flex-wrap items-center gap-6 ${monthColors}`}>
+    <div className="flex flex-wrap items-center gap-6">
       <DataGrid
         aria-label={`Monthly sales of ${seller.name}`}
         data={rows}
@@ -259,8 +255,6 @@ export function FullLayoutExample() {
       enableRowSelection
       enableRowDragging
       onRowMove={(move) => setRows((old) => applyRowMove(old, move))}
-      // keeps Detail Rows open when a drag replaces the rows
-      autoResetExpanded={false}
       renderDetailRow={({ row }) => <SellerDetail seller={row.original} />}
       groupPanel
       quickSearch
