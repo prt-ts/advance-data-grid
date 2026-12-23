@@ -241,6 +241,13 @@ export const examples: readonly Example[] = [
       "Rows load in blocks from a Data Source as you scroll, with the sort, filters and Quick Search sent along. Make the server slow or flaky to see the Loading Skeleton and retry.",
   },
   {
+    slug: "server-set-filter",
+    group: "Server data",
+    title: "Server Set Filter values",
+    description:
+      "Set Filter lists come from the Data Source, so they cover all 200,000 rows and follow the other filters. Slow the values down or make them fail to see the loading and error states.",
+  },
+  {
     slug: "editing",
     group: "Editing",
     title: "Editing",

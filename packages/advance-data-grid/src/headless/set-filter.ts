@@ -1,3 +1,5 @@
+import type { ColumnFiltersState } from "@tanstack/react-table"
+
 /** One value in a Set Filter; blank cells are `null`, dates are ISO strings. */
 export type SetFilterValue = string | number | boolean | null
 
@@ -12,9 +14,24 @@ export interface SetFilterEntry {
   value: SetFilterValue
   /** The value as the column shows it; empty for blanks. */
   label: string
-  /** How many rows hold the value. */
-  count: number
+  /** How many rows hold the value; a Data Source may leave it out. */
+  count?: number
 }
+
+/** What the Grid asks a Data Source for to fill a column's Set Filter. */
+export interface DataGridSetFilterValuesRequest {
+  columnId: string
+  /** The other columns' filters; the column's own is left out. */
+  columnFilters: ColumnFiltersState
+  quickSearch: string
+  /** Aborted when the values are no longer wanted (filters changed). */
+  signal: AbortSignal
+}
+
+/** A Set Filter value from a Data Source, alone or with its label and row count. */
+export type DataGridSetFilterValue =
+  | SetFilterValue
+  | { value: SetFilterValue; label?: string; count?: number }
 
 export function isSetFilterModel(value: unknown): value is SetFilterModel {
   return (

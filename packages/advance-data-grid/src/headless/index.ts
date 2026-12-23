@@ -244,11 +244,15 @@ export {
   type ColumnDef_SetFilter,
   type Column_SetFilter,
   type DataGridColumnFilter,
+  type DataGridSetFilterValuesState,
+  type Table_SetFilter,
 } from "@/headless/set-filter-feature"
 export {
   isSetFilterModel,
   matchesSetFilter,
   toSetFilterValue,
+  type DataGridSetFilterValue,
+  type DataGridSetFilterValuesRequest,
   type SetFilterEntry,
   type SetFilterModel,
   type SetFilterValue,
