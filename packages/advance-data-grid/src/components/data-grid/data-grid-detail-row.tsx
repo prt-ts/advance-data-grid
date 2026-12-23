@@ -1,7 +1,14 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import { createElement, useState, type ComponentProps } from "react"
+import {
+  createElement,
+  use,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+} from "react"
 
 import type { GridRow } from "@/headless/features"
 import {
@@ -9,6 +16,7 @@ import {
   getDetailRowStateContext,
 } from "@/headless/detail-row-state"
 import { useRowPosition } from "@/components/data-grid/data-grid-context"
+import { fadeIn, MotionContext } from "@/components/data-grid/data-grid-motion"
 import { cn } from "@/lib/utils"
 
 export interface DataGridDetailRowProps<
@@ -28,6 +36,12 @@ export function DataGridDetailRow<TData extends RowData = RowData>({
   const position = useRowPosition("DataGridDetailRow")
   const content = children ?? row.table.options.renderDetailRow?.({ row })
   const [states] = useState(() => createDetailRowStateStore(row.table, row.id))
+  const cell = useRef<HTMLDivElement>(null)
+  const motion = use(MotionContext)
+  useLayoutEffect(() => {
+    if (cell.current && motion.isActive()) fadeIn(cell.current)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the Detail Row opens
+  }, [])
   return (
     <div
       role="row"
@@ -38,6 +52,7 @@ export function DataGridDetailRow<TData extends RowData = RowData>({
       {...props}
     >
       <div
+        ref={cell}
         role="gridcell"
         aria-colindex={1}
         aria-colspan={position.columns.length}

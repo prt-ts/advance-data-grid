@@ -70,7 +70,7 @@ export const examples: readonly Example[] = [
     group: "Columns",
     title: "Column reordering and hiding",
     description:
-      "Drag a header, or focus it and press space then the arrow keys, to move a column: the whole column moves under the pointer while the original stays dimmed. The Order column is locked. Tick boxes to show and hide columns.",
+      "Drag a header, or focus it and press space then the arrow keys, to move a column: the other columns, headers and cells, slide aside to show where it will land, and it settles there on drop. The Order column is locked. Tick boxes to show and hide columns.",
   },
   {
     slug: "cell-flash",
@@ -266,7 +266,7 @@ export const examples: readonly Example[] = [
     group: "Rows",
     title: "Row dragging",
     description:
-      "Drag rows by their handle, or move them from the keyboard. The host keeps the new order; dragging is off while sorted or grouped.",
+      "Drag rows by their handle, or move them from the keyboard: the other rows slide aside to show where the row will land. The host keeps the new order; dragging is off while sorted or grouped.",
   },
   {
     slug: "server-endless-scrolling",

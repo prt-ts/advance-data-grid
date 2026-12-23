@@ -299,7 +299,7 @@ function PreviewHeader({
   )
 }
 
-function PreviewCell({
+export function PreviewCell({
   cell,
   width,
   height,

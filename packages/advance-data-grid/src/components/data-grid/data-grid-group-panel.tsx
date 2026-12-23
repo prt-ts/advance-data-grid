@@ -7,7 +7,8 @@ import {
   useSortable,
 } from "@dnd-kit/sortable"
 import { ChevronsDownUpIcon, ChevronsUpDownIcon, XIcon } from "lucide-react"
-import { useEffect, type ComponentProps } from "react"
+import { CSS } from "@dnd-kit/utilities"
+import { use, useEffect, type ComponentProps } from "react"
 
 import { useGridContext } from "@/components/data-grid/data-grid-context"
 import {
@@ -20,6 +21,12 @@ import {
   type GroupChipDragData,
   type GroupPanelDropData,
 } from "@/components/data-grid/data-grid-dnd"
+import {
+  MotionContext,
+  motionDuration,
+  motionEasing,
+  prefersReducedMotion,
+} from "@/components/data-grid/data-grid-motion"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
@@ -109,6 +116,7 @@ function GroupChip({ columnId }: { columnId: string }) {
   const grid = useGridContext("DataGridGroupPanel")
   const label = columnLabel(grid.getAllFlatColumnsById()[columnId])
   const dragged = useDndContext().active?.data.current
+  const animates = use(MotionContext).enabled && !prefersReducedMotion()
   const {
     setNodeRef,
     setActivatorNodeRef,
@@ -116,10 +124,16 @@ function GroupChip({ columnId }: { columnId: string }) {
     listeners,
     isDragging,
     isOver,
+    transform,
+    transition,
   } = useSortable({
     id: groupChipDragId(columnId),
     data: { type: "group-chip", columnId } satisfies GroupChipDragData,
     disabled: { draggable: false, droppable: isOtherDrag(dragged) },
+    // chips step aside live while another chip is dragged
+    transition: animates
+      ? { duration: motionDuration, easing: motionEasing }
+      : null,
   })
   const dropBefore =
     isOver && !isDragging && (isColumnDrag(dragged) || isGroupChipDrag(dragged))
@@ -130,6 +144,7 @@ function GroupChip({ columnId }: { columnId: string }) {
       data-slot="data-grid-group-chip"
       data-dragging={isDragging || undefined}
       data-drop-position={dropBefore ? "before" : undefined}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn(
         "flex items-center rounded-md border border-border bg-muted text-foreground",
         isDragging && "opacity-50",

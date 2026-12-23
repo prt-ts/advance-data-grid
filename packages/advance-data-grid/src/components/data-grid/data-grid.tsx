@@ -77,6 +77,7 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     | "estimatedRowHeight"
     | "estimatedDetailRowHeight"
     | "headerHeight"
+    | "animate"
   > &
   Pick<DataGridBodyProps<TData>, "emptyState"> & {
     /** Shows a CSV export menu above the grid; an object sets its export options. */
@@ -117,6 +118,7 @@ export function DataGrid<TData extends RowData>({
   estimatedRowHeight,
   estimatedDetailRowHeight,
   headerHeight,
+  animate,
   emptyState,
   csvExport,
   excelExport,
@@ -188,6 +190,7 @@ export function DataGrid<TData extends RowData>({
       estimatedRowHeight={estimatedRowHeight}
       estimatedDetailRowHeight={estimatedDetailRowHeight}
       headerHeight={headerHeight}
+      animate={animate}
       toolbar={groupPanel ? <DataGridGroupPanel /> : undefined}
     >
       <DataGridHeader
