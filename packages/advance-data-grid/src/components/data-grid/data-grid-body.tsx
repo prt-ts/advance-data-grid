@@ -221,7 +221,9 @@ export function DataGridBody<TData extends RowData = RowData>({
               }
               row = null
             }
-            const detailOpen = Boolean(renderDetail && row?.getIsDetailRowOpen())
+            const detailOpen = Boolean(
+              renderDetail && row?.getIsDetailRowOpen()
+            )
             return (
               <RowSlot
                 key={row?.id ?? virtualRow.key}
@@ -368,8 +370,8 @@ interface RowSlotProps extends Omit<RowPosition, "spanIndex"> {
 
 const RowSlot = memo(function RowSlot({
   row,
-  expanded: _expanded,
-  grouping: _grouping,
+  expanded,
+  grouping,
   render,
   renderDetail,
   detailOpen,
@@ -390,13 +392,29 @@ const RowSlot = memo(function RowSlot({
   lastCenter,
   leadingGap,
   trailingGap,
-  selected: _selected,
+  selected,
   isFirstRendered,
   spanRowIndex,
   getRowsHeight,
   stickyTop,
 }: RowSlotProps) {
   const spanIndex = use(SpanIndexContext)!
+  const cellsVersion = useMemo(
+    () => ({}),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- everything the cells show besides their size and place
+    [
+      row,
+      expanded,
+      selected,
+      grouping,
+      render,
+      detailOpen,
+      columns,
+      spanIndex,
+      spanRowIndex,
+      stickyTop,
+    ]
+  )
   const position = useMemo(
     () => ({
       index,
@@ -417,6 +435,7 @@ const RowSlot = memo(function RowSlot({
       spanRowIndex,
       getRowsHeight,
       stickyTop,
+      cellsVersion,
     }),
     [
       index,
@@ -437,6 +456,7 @@ const RowSlot = memo(function RowSlot({
       spanRowIndex,
       getRowsHeight,
       stickyTop,
+      cellsVersion,
     ]
   )
   const groupPosition = useMemo(

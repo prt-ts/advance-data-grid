@@ -37,14 +37,15 @@ export interface RowPosition extends ColumnWindow {
   inDetailGroup?: boolean
   /** Height follows content (with `minHeight`) even when this row isn't measured itself. */
   autoHeight?: boolean
+  /** A new object whenever the row's cells must redraw for more than a scroll or a resize. */
+  cellsVersion?: object
   /** Width of the visible area, given to rows with an open Detail Row. */
   viewportWidth?: number
 }
 export const RowPositionContext = createContext<RowPosition | null>(null)
 /** Context, not a prop: React's dev build deep-diffs props and this holds every row. */
-export const SpanIndexContext = createContext<GridCellSpanIndex<RowData> | null>(
-  null
-)
+export const SpanIndexContext =
+  createContext<GridCellSpanIndex<RowData> | null>(null)
 export const ColumnIndexContext = createContext<number>(-1)
 
 export interface CellSpan {

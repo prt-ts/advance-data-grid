@@ -7,6 +7,7 @@ import {
 } from "react"
 
 import type { AnyDataGrid } from "@/components/data-grid/data-grid-context"
+import { sharedSubscribe } from "@/lib/shared-subscribe"
 
 interface FillCell {
   row: { id: string; getDisplayIndex: () => number }
@@ -19,7 +20,11 @@ const none = ""
 export function useFillHandleState(grid: AnyDataGrid, cell: FillCell) {
   const snapshot = () => {
     let state = none
-    const handle = grid.getFillHandleCell()
+    const handle =
+      grid.options.enableFillHandle === true &&
+      grid.atoms.cellSelection.get().length > 0
+        ? grid.getFillHandleCell()
+        : undefined
     if (handle?.rowId === cell.row.id && handle.columnId === cell.column.id) {
       state = "h"
     }
@@ -39,13 +44,7 @@ export function useFillHandleState(grid: AnyDataGrid, cell: FillCell) {
     return `${state}p${+(row === preview.minRowIndex)}${+(column === preview.maxColumnIndex)}${+(row === preview.maxRowIndex)}${+(column === preview.minColumnIndex)}`
   }
   const state = useSyncExternalStore(
-    (listener) => {
-      const subscriptions = [
-        grid.atoms.cellSelection.subscribe(() => listener()),
-        grid.atoms.fillPreview.subscribe(() => listener()),
-      ]
-      return () => subscriptions.forEach((s) => s.unsubscribe())
-    },
+    sharedSubscribe(grid.atoms, "cellSelection", "fillPreview"),
     snapshot,
     snapshot
   )

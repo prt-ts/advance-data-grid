@@ -12,6 +12,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react"
@@ -111,16 +112,33 @@ export function useDataGridVirtualizer<TData extends RowData>(
     grid.getAvailableWidth,
     zeroWidth
   )
+  const observed = useRef<{
+    grid: unknown
+    element: HTMLElement | null
+    stop?: () => void
+  }>(undefined)
+  // Callers often pass an inline getter, so compare the element: reading its width forces a layout.
   useLayoutEffect(() => {
     const element = getScrollElement()
+    const last = observed.current
+    if (last && last.element === element && last.grid === grid) return
+    last?.stop?.()
+    observed.current = { grid, element }
     if (!element) return
     const update = () => grid.setAvailableWidth(element.clientWidth)
     update()
     if (typeof ResizeObserver === "undefined") return
     const observer = new ResizeObserver(update)
     observer.observe(element)
-    return () => observer.disconnect()
-  }, [grid, getScrollElement])
+    observed.current.stop = () => observer.disconnect()
+  })
+  useLayoutEffect(
+    () => () => {
+      observed.current?.stop?.()
+      observed.current = undefined
+    },
+    []
+  )
   const loading = grid.getIsLoading()
   const centerRows = grid.getCenterRows()
   const server = grid.getIsServerRowModel()

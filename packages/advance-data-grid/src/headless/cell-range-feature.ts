@@ -234,7 +234,22 @@ export const cellRangeFeature: TableFeature = {
     grid.getRowsInDisplayOrder = pinnedDisplayOrder(grid)
     assignTableAPIs("cellRangeFeature", table, {
       table_getIsSelectingCellRange: { fn: () => grid._isSelectingCells },
-      table_getHasCellRange: { fn: () => grid.getSelectedCellCount() > 1 },
+      table_getHasCellRange: {
+        fn: () => {
+          // counting walks the row model, and every cell asks this while scrolling
+          const ranges = grid.atoms.cellSelection?.get() ?? []
+          const [first] = ranges
+          if (!first) return false
+          if (
+            ranges.length === 1 &&
+            first.anchorRowId === first.focusRowId &&
+            first.anchorColumnId === first.focusColumnId
+          ) {
+            return false
+          }
+          return grid.getSelectedCellCount() > 1
+        },
+      },
       table_getCellRangeMoveForKey: {
         fn: (event: FocusKeyEvent) => getCellRangeMoveForKey(grid, event),
       },

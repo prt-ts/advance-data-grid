@@ -291,6 +291,9 @@ export const findFeature: TableFeature = {
             getFocusedCell: () => AnyCell | undefined
             getFocusPosition?: () => { cell: AnyCell } | undefined
           }
+          // every cell asks this while scrolling, and the matches depend on the whole row model
+          const { open, query } = findState(cell.table as unknown as FindTable)
+          if (!open || !query) return undefined
           if (!matchIds(grid.getFindMatches()).has(cell.id)) return undefined
           return focusedCell(grid)?.id === cell.id ? "active" : "match"
         },

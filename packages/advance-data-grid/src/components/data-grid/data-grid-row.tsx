@@ -2,6 +2,7 @@
 
 import { Subscribe, type RowData } from "@tanstack/react-table"
 import {
+  memo,
   use,
   useCallback,
   type ComponentProps,
@@ -37,6 +38,31 @@ export interface DataGridRowProps<TData extends RowData = RowData> extends Omit<
 }
 
 const renderCell = (cell: GridCell<RowData>) => <DataGridCell cell={cell} />
+
+// Scrolling sideways redraws the row; the props tell which of its cells changed.
+const CellSlot = memo(function CellSlot({
+  cell,
+  columnIndex,
+}: {
+  cell: GridCell<RowData>
+  columnIndex: number
+  version: object | undefined
+  selected: boolean
+  width: number
+  pinnedPlace: string | undefined
+}) {
+  return (
+    <ColumnIndexContext value={columnIndex}>
+      <DataGridCell cell={cell} />
+    </ColumnIndexContext>
+  )
+})
+
+function pinnedPlace(column: GridColumn<RowData>) {
+  const pinned = column.getIsPinned()
+  if (!pinned) return undefined
+  return `${pinned}:${column.getStart(pinned)}:${column.getAfter(pinned)}`
+}
 
 export function DataGridRow<TData extends RowData = RowData>({
   row,
@@ -138,12 +164,27 @@ export function DataGridRow<TData extends RowData = RowData>({
                   />
                 )
               }
+              const single = slot.rowSpan === 1 && slot.colSpan === 1
+              if (single && !children && position.cellsVersion) {
+                const cell = slot.cell as unknown as GridCell<RowData>
+                return (
+                  <CellSlot
+                    key={cell.id}
+                    cell={cell}
+                    columnIndex={slot.columnIndex}
+                    version={position.cellsVersion}
+                    selected={selected}
+                    width={cell.column.getSize()}
+                    pinnedPlace={pinnedPlace(cell.column)}
+                  />
+                )
+              }
               const content = (
                 <ColumnIndexContext key={slot.cell.id} value={slot.columnIndex}>
                   {render(slot.cell)}
                 </ColumnIndexContext>
               )
-              if (slot.rowSpan === 1 && slot.colSpan === 1) return content
+              if (single) return content
               return (
                 <CellSpanContext
                   key={slot.cell.id}

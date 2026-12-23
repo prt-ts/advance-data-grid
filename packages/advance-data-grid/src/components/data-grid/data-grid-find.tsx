@@ -22,6 +22,7 @@ import {
 } from "@/components/data-grid/data-grid-context"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { sharedSubscribe } from "@/lib/shared-subscribe"
 import { cn } from "@/lib/utils"
 
 type AnyMatch = FindMatch<DataGridFeatures, RowData>
@@ -37,10 +38,7 @@ function subscribeFind(grid: AnyDataGrid, listener: () => void) {
 // Re-renders a cell only when its own find highlight changes.
 export function useFindMatch<TData extends RowData>(cell: GridCell<TData>) {
   const grid = cell.table as unknown as AnyDataGrid
-  const subscribe = useCallback(
-    (listener: () => void) => subscribeFind(grid, listener),
-    [grid]
-  )
+  const subscribe = sharedSubscribe(grid.atoms, "find", "cellSelection")
   const snapshot = () => cell.getFindMatch()
   return useSyncExternalStore(subscribe, snapshot, snapshot)
 }

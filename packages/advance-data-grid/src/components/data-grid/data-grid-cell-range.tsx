@@ -5,6 +5,7 @@ import { useSyncExternalStore, type RefObject } from "react"
 import type { CellSelectionEdges } from "@tanstack/react-table"
 
 import type { AnyDataGrid } from "@/components/data-grid/data-grid-context"
+import { sharedSubscribe } from "@/lib/shared-subscribe"
 
 const noRange = ""
 
@@ -16,17 +17,13 @@ export function useCellRangeState(
     getSelectionEdges: () => CellSelectionEdges
   }
 ) {
-  const selection = grid.atoms.cellSelection
   const snapshot = () => {
     if (!grid.getHasCellRange() || !cell.getIsSelected()) return noRange
     const { top, right, bottom, left } = cell.getSelectionEdges()
     return `${+top}${+right}${+bottom}${+left}`
   }
   const state = useSyncExternalStore(
-    (listener) => {
-      const subscription = selection.subscribe(() => listener())
-      return () => subscription.unsubscribe()
-    },
+    sharedSubscribe(grid.atoms, "cellSelection"),
     snapshot,
     snapshot
   )

@@ -47,6 +47,7 @@ import {
   FillPreviewOutline,
   useFillHandleState,
 } from "@/components/data-grid/data-grid-fill-handle"
+import { sharedSubscribe } from "@/lib/shared-subscribe"
 import { cn } from "@/lib/utils"
 
 export interface DataGridCellProps<
@@ -108,36 +109,19 @@ export function DataGridCell<TData extends RowData = RowData>({
   const grid = useGridContext("DataGridCell")
   const columnIndex = useColumnIndex("DataGridCell")
   const { focus, isTabStop } = useIsTabStop(cell.id)
-  const { editingCell, editingRow } = grid.atoms
   const editing = useSyncExternalStore(
-    (listener) => {
-      const subscriptions = [
-        editingCell.subscribe(() => listener()),
-        editingRow.subscribe(() => listener()),
-      ]
-      return () => subscriptions.forEach((s) => s.unsubscribe())
-    },
+    sharedSubscribe(grid.atoms, "editingCell", "editingRow"),
     () => cell.getIsEditing(),
     () => cell.getIsEditing()
   )
-  const draft = grid.atoms.editDraft
+  const subscribeDraft = sharedSubscribe(grid.atoms, "editDraft")
   const draftStatus = () =>
     cell.getIsValidating()
       ? "validating"
       : (cell.getValidationError() ?? (cell.getIsDirty() ? "dirty" : ""))
-  const status = useSyncExternalStore(
-    (listener) => {
-      const subscription = draft.subscribe(() => listener())
-      return () => subscription.unsubscribe()
-    },
-    draftStatus,
-    draftStatus
-  )
+  const status = useSyncExternalStore(subscribeDraft, draftStatus, draftStatus)
   const saveError = useSyncExternalStore(
-    (listener) => {
-      const subscription = draft.subscribe(() => listener())
-      return () => subscription.unsubscribe()
-    },
+    subscribeDraft,
     () => cell.getSaveError(),
     () => cell.getSaveError()
   )
