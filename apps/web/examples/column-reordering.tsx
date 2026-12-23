@@ -29,6 +29,7 @@ export function ColumnReorderingExample() {
   const [columnVisibility, setColumnVisibility] = useState<
     Record<string, boolean>
   >({})
+  const [animate, setAnimate] = useState(true)
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -59,12 +60,36 @@ export function ColumnReorderingExample() {
         >
           Reset columns
         </button>
+        <button
+          type="button"
+          className="rounded-md border px-2 py-1 hover:bg-muted"
+          onClick={() =>
+            setColumnOrder((old) => {
+              const order = old.length
+                ? old
+                : columnLabels.map(({ id }) => id)
+              // the locked Order column stays first
+              return ["id", ...order.filter((id) => id !== "id").reverse()]
+            })
+          }
+        >
+          Reverse order
+        </button>
+        <label className="flex items-center gap-1.5">
+          <input
+            type="checkbox"
+            checked={animate}
+            onChange={(event) => setAnimate(event.target.checked)}
+          />
+          Animate
+        </label>
       </fieldset>
       <DataGrid
         aria-label="Sample orders"
         data={rows}
         columns={columns}
         getRowId={(row) => row.id}
+        animate={animate}
         state={{ columnOrder, columnVisibility }}
         onColumnOrderChange={setColumnOrder}
         onColumnVisibilityChange={setColumnVisibility}

@@ -59,6 +59,27 @@ function headerNames(grid: Locator) {
     .map((header) => header.textContent)
 }
 
+// where the headers and a row's cells show now, left to right (moving columns glide there)
+function shownOrder(grid: Locator) {
+  const byLeft = (elements: Element[]) =>
+    elements
+      .map((element) => ({
+        left: Math.round(element.getBoundingClientRect().left),
+        text: element.textContent,
+      }))
+      .sort((a, b) => a.left - b.left)
+  const cells = grid.getByRole("row").nth(1).getByRole("gridcell").elements()
+  return {
+    headers: byLeft(grid.getByRole("columnheader").elements()).map(
+      (item) => item.text
+    ),
+    cellLefts: byLeft(cells).map((item) => item.left),
+    headerLefts: byLeft(grid.getByRole("columnheader").elements()).map(
+      (item) => item.left
+    ),
+  }
+}
+
 test("a header can be moved from the keyboard and the grid redraws in the new order", async () => {
   const { grid } = await renderOrders()
 
@@ -91,15 +112,31 @@ test("dragging a header with the pointer shows where it will drop and moves it t
   const quantity = grid.getByRole("columnheader", { name: "Quantity" })
   const price = grid.getByRole("columnheader", { name: "Price" })
 
+  // Product steps aside mid-drag; the drop happens where it was
+  const gridRect = grid.element().getBoundingClientRect()
+  const productRect = product.element().getBoundingClientRect()
+  const dropPoint = {
+    x: productRect.left + 10 - gridRect.left,
+    y: productRect.top + 10 - gridRect.top,
+  }
+
   await userEvent.pointer([{ target: price, keys: "[MouseLeft>]" }])
   await userEvent.pointer([{ target: quantity }])
-  await userEvent.pointer([{ target: product, coords: { x: 10, y: 10 } }])
+  await userEvent.pointer([{ target: grid, coords: dropPoint }])
 
   await expect.element(product).toHaveAttribute("data-drop-position", "before")
   await expect.element(quantity).not.toHaveAttribute("data-drop-position")
+  // before the drop, headers and cells already show the order it would make
+  await expect
+    .poll(() => shownOrder(grid).headers)
+    .toEqual(["Price", "Product", "Quantity"])
+  await expect
+    .poll(() => shownOrder(grid).cellLefts)
+    .toEqual(shownOrder(grid).headerLefts)
+  expect(headerNames(grid)).toEqual(["Product", "Quantity", "Price"])
 
   await userEvent.pointer([
-    { target: product, coords: { x: 10, y: 10 }, keys: "[/MouseLeft]" },
+    { target: grid, coords: dropPoint, keys: "[/MouseLeft]" },
   ])
 
   await expect

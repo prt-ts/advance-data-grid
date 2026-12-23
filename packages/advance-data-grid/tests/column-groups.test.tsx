@@ -460,23 +460,47 @@ test("moving a column into a Column Group through code places it beside the grou
     .toEqual(["Apr", "Jan", "Feb", "Mar", "Region"])
 })
 
+function shownLeafHeaders(grid: Locator) {
+  return grid
+    .getByRole("columnheader")
+    .elements()
+    .filter((header) => header.hasAttribute("data-column-id"))
+    .map((header) => ({
+      left: Math.round(header.getBoundingClientRect().left),
+      name: header.textContent,
+    }))
+    .sort((a, b) => a.left - b.left)
+    .map((header) => header.name)
+}
+
 test("dragging a column over another Column Group marks the whole group as the drop place", async () => {
   const { grid } = await renderSales()
   const q2 = grid.getByRole("columnheader", { name: "Q2" })
   const q1 = grid.getByRole("columnheader", { name: "Q1" })
   const jan = grid.getByRole("columnheader", { name: "Jan" })
+  // Jan steps aside mid-drag; the drop happens where it was
+  const gridRect = grid.element().getBoundingClientRect()
+  const janRect = jan.element().getBoundingClientRect()
+  const dropPoint = {
+    x: janRect.left + 5 - gridRect.left,
+    y: janRect.top + 5 - gridRect.top,
+  }
 
   await userEvent.pointer([{ target: q2, keys: "[MouseLeft>]" }])
   await userEvent.pointer([
     { target: grid.getByRole("columnheader", { name: "Mar" }) },
   ])
-  await userEvent.pointer([{ target: jan, coords: { x: 5, y: 5 } }])
+  await userEvent.pointer([{ target: grid, coords: dropPoint }])
 
   await expect.element(q1).toHaveAttribute("data-drop-position", "before")
   await expect.element(jan).not.toHaveAttribute("data-drop-position")
+  // Q2 already shows in front of Q1, its leaves and their cells with it
+  await expect
+    .poll(() => shownLeafHeaders(grid))
+    .toEqual(["Region", "Apr", "Jan", "Feb", "Mar"])
 
   await userEvent.pointer([
-    { target: jan, coords: { x: 5, y: 5 }, keys: "[/MouseLeft]" },
+    { target: grid, coords: dropPoint, keys: "[/MouseLeft]" },
   ])
   await expect
     .poll(() => leafHeaderNames(grid))

@@ -29,6 +29,7 @@ export function RowDraggingExample() {
   const [rows, setRows] = useState(() => makeSampleRows(1_000))
   const [sorting, setSorting] = useState<SortingState>([])
   const [lastMove, setLastMove] = useState<DataGridRowMove | null>(null)
+  const [animate, setAnimate] = useState(true)
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -47,6 +48,14 @@ export function RowDraggingExample() {
         >
           Clear sort
         </button>
+        <label className="flex items-center gap-1.5">
+          <input
+            type="checkbox"
+            checked={animate}
+            onChange={(event) => setAnimate(event.target.checked)}
+          />
+          Animate
+        </label>
       </div>
       <DataGrid
         aria-label="Sample orders"
@@ -54,6 +63,7 @@ export function RowDraggingExample() {
         columns={columns}
         getRowId={(row) => row.id}
         enableRowDragging
+        animate={animate}
         onRowMove={(move) => {
           setLastMove(move)
           setRows((old) => applyRowMove(old, move))
@@ -65,10 +75,11 @@ export function RowDraggingExample() {
         className="min-h-80 flex-1"
       />
       <p className="text-sm text-muted-foreground">
-        Drag a row by its handle; hold it near the top or bottom edge to scroll.
-        From the keyboard, focus a handle, press space, use the up and down
-        arrows, then press space again. Rows can&apos;t be moved while the grid
-        is sorted.
+        Drag a row by its handle: the preview carries the whole row and the
+        other rows step aside to show where it will land. Hold it near the top
+        or bottom edge to scroll. From the keyboard, focus a handle, press space,
+        use the up and down arrows, then press space again (Escape puts it
+        back). Rows can&apos;t be moved while the grid is sorted.
       </p>
     </div>
   )

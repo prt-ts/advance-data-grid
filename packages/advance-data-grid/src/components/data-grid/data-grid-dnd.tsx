@@ -44,6 +44,18 @@ import {
   DataGridColumnDragPreview,
   getDraggedColumns,
 } from "@/components/data-grid/data-grid-column-drag-preview"
+import { DataGridRowDragPreview } from "@/components/data-grid/data-grid-row-drag-preview"
+import {
+  ColumnMotionContext,
+  getColumnDragShifts,
+  measureDroppable,
+  MotionContext,
+  motionDuration,
+  motionEasing,
+  prefersReducedMotion,
+  useColumnMotion,
+  useMotion,
+} from "@/components/data-grid/data-grid-motion"
 
 export interface ColumnDragData {
   type: "column"
@@ -132,6 +144,9 @@ export interface RowDragState {
   enabled: boolean
   activeRowId: string | null
   overRowId: string | null
+  /** Positions among the centre rows of the dragged row and the row it would drop on; -1 when none. */
+  activeIndex: number
+  overIndex: number
   position: "before" | "after" | undefined
   describedBy: string
 }
@@ -139,6 +154,8 @@ export interface RowDragState {
 const idleRowDrag = {
   activeRowId: null,
   overRowId: null,
+  activeIndex: -1,
+  overIndex: -1,
   position: undefined,
 } as const
 
@@ -153,6 +170,9 @@ function sortableIndex(data: unknown) {
     data as { sortable?: { index: number; items: unknown[] } } | undefined
   )?.sortable
 }
+
+const measuring = { droppable: { measure: measureDroppable } }
+const noShifts: ReadonlyMap<string, number> = new Map()
 
 const restrictToVerticalAxis: Modifier = ({ transform }) => ({
   ...transform,
@@ -211,17 +231,21 @@ function columnKeyboardCoordinates(
 export function DataGridDndContext({
   id,
   grid,
+  animate = true,
   onRowDragChange,
   children,
 }: {
   id: string
   grid: AnyDataGrid
+  animate?: boolean
   onRowDragChange?: (rowId: string | null) => void
   children: ReactNode
 }) {
   const [activeColumnId, setActiveColumnId] = useState<string | null>(null)
   const [columnDrag, setColumnDrag] = useState<ColumnDragData | null>(null)
+  const [columnOverId, setColumnOverId] = useState<string | null>(null)
   const layout = useLayoutContext("DataGridDndContext")
+  const motion = useMotion(animate, layout, grid)
   const [groupPanels, setGroupPanels] = useState(0)
   const register = useCallback(() => {
     setGroupPanels((count) => count + 1)
@@ -355,7 +379,13 @@ export function DataGridDndContext({
 
   const onDragStart = ({ active }: DragStartEvent) => {
     if (isRowDrag(active.data.current)) {
-      setRowDrag({ ...idleRowDrag, activeRowId: active.data.current.rowId })
+      const index = sortableIndex(active.data.current)?.index ?? -1
+      setRowDrag({
+        ...idleRowDrag,
+        activeRowId: active.data.current.rowId,
+        activeIndex: index,
+        overIndex: index,
+      })
       onRowDragChange?.(active.data.current.rowId)
     }
     const data = active.data.current
@@ -367,13 +397,18 @@ export function DataGridDndContext({
 
   const onDragOver = ({ active, over }: DragOverEvent) => {
     const from = active.data.current
-    if (!isRowDrag(from)) return
     const to = over?.data.current
+    if (isColumnDrag(from)) {
+      setColumnOverId(isColumnDrag(to) ? to.columnId : null)
+    }
+    if (!isRowDrag(from)) return
     const fromIndex = sortableIndex(from)?.index ?? -1
-    const toIndex = sortableIndex(to)?.index ?? -1
+    const toIndex = isRowDrag(to) ? (sortableIndex(to)?.index ?? -1) : -1
     setRowDrag({
       activeRowId: from.rowId,
       overRowId: isRowDrag(to) && to.rowId !== from.rowId ? to.rowId : null,
+      activeIndex: fromIndex,
+      overIndex: toIndex,
       position:
         isRowDrag(to) && toIndex !== fromIndex
           ? toIndex > fromIndex
@@ -386,6 +421,7 @@ export function DataGridDndContext({
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     setActiveColumnId(null)
     setColumnDrag(null)
+    setColumnOverId(null)
     setRowDrag(idleRowDrag)
     onRowDragChange?.(null)
     if (isRowDrag(active.data.current)) {
@@ -453,11 +489,24 @@ export function DataGridDndContext({
     ? grid.getRow(rowDrag.activeRowId, true)
     : undefined
 
+  const columnShifts = columnDrag
+    ? getColumnDragShifts(
+        layout,
+        grid,
+        columnDrag.columnId,
+        columnOverId,
+        columnDrag.pinned
+      )
+    : noShifts
+  const columnMotion = useColumnMotion(layout, grid, columnShifts, motion)
+  const animates = motion.enabled && !prefersReducedMotion()
+
   return (
     <DndContext
       id={id}
       sensors={sensors}
       collisionDetection={collisionDetection}
+      measuring={measuring}
       accessibility={{
         announcements,
         screenReaderInstructions: {
@@ -472,28 +521,31 @@ export function DataGridDndContext({
       onDragCancel={() => {
         setActiveColumnId(null)
         setColumnDrag(null)
+        setColumnOverId(null)
         setRowDrag(idleRowDrag)
         onRowDragChange?.(null)
       }}
     >
-      <RowDragContext value={rowDragState}>
-        <GroupPanelPresenceContext value={groupPanelPresence}>
-          <ColumnDragContext value={draggedIds}>{children}</ColumnDragContext>
-        </GroupPanelPresenceContext>
-      </RowDragContext>
+      <MotionContext value={motion}>
+        <RowDragContext value={rowDragState}>
+          <GroupPanelPresenceContext value={groupPanelPresence}>
+            <ColumnDragContext value={draggedIds}>
+              <ColumnMotionContext value={columnMotion}>
+                {children}
+              </ColumnMotionContext>
+            </ColumnDragContext>
+          </GroupPanelPresenceContext>
+        </RowDragContext>
+      </MotionContext>
       <DragOverlay
-        dropAnimation={null}
+        dropAnimation={
+          animates ? { duration: motionDuration, easing: motionEasing } : null
+        }
         style={{ pointerEvents: "none" }}
         modifiers={activeRow ? [restrictToVerticalAxis] : undefined}
       >
         {activeRow ? (
-          <div
-            aria-hidden
-            data-slot="data-grid-drag-preview"
-            className="flex h-full w-max items-center rounded-md border border-border bg-background px-3 text-sm text-foreground shadow-md"
-          >
-            {activeRow.getLabel()}
-          </div>
+          <DataGridRowDragPreview row={activeRow} />
         ) : activeHeader && draggedColumns ? (
           <DataGridColumnDragPreview
             grid={grid}

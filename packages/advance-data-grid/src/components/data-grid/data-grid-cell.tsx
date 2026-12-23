@@ -31,6 +31,7 @@ import {
   pinnedEdgeClass,
 } from "@/components/data-grid/column-window"
 import { DataGridRowExpander } from "@/components/data-grid/data-grid-row-expander"
+import { useColumnGlide } from "@/components/data-grid/data-grid-motion"
 import { DataGridCellEditor } from "@/components/data-grid/data-grid-cell-editor"
 import {
   getToggleCellEditor,
@@ -179,17 +180,20 @@ export function DataGridCell<TData extends RowData = RowData>({
           )
         : defaultCellContent(cell)
   const dragged = use(ColumnDragContext)?.has(column.id) === true
+  const [setGlideRef, glideTransform] = useColumnGlide(column.id)
 
   const cellRef = useCallback(
     (node: HTMLDivElement | null) => {
       element.current = node
+      setGlideRef(node)
       if (!node) return
       return () => {
         element.current = null
+        setGlideRef(null)
         if (node.contains(document.activeElement)) focus.holdFocus()
       }
     },
-    [focus]
+    [focus, setGlideRef]
   )
 
   useLayoutEffect(() => {
@@ -316,6 +320,7 @@ export function DataGridCell<TData extends RowData = RowData>({
         }),
         ...pinnedColumnStyle(column),
         ...(spansRows && pinned && { zIndex: 3 }),
+        transform: glideTransform,
         ...((range || dirty || fillHandle || fill.preview) &&
           !pinned &&
           !spansRows && { position: "relative" }),

@@ -77,6 +77,20 @@ function products(grid: Locator) {
     )
 }
 
+// product names top to bottom where the rows show now (moving rows glide there)
+function shownProducts(grid: Locator) {
+  return grid
+    .getByRole("row")
+    .elements()
+    .slice(1)
+    .map((row) => ({
+      top: Math.round(row.getBoundingClientRect().top),
+      product: row.querySelectorAll("[role=gridcell]")[1]?.textContent,
+    }))
+    .sort((a, b) => a.top - b.top)
+    .map((row) => row.product)
+}
+
 function status() {
   return [...document.querySelectorAll("[role=status]")]
     .map((region) => region.textContent)
@@ -114,25 +128,35 @@ test("dragging a row's handle with the pointer shows where it will drop and move
   const { grid, moves } = await renderHost()
   const handle = grid.getByRole("button", { name: "Move row Blue Desk" })
   const redLamp = grid.getByRole("row", { name: /Red Lamp/ })
+  // Red Lamp's handle steps aside mid-drag; the drop happens where it was
+  const gridRect = grid.element().getBoundingClientRect()
+  const firstSlot = grid
+    .getByRole("button", { name: "Move row Red Lamp" })
+    .element()
+    .getBoundingClientRect()
+  const dropPoint = {
+    x: firstSlot.left + firstSlot.width / 2 - gridRect.left,
+    y: firstSlot.top + firstSlot.height / 2 - gridRect.top,
+  }
 
   await userEvent.pointer([{ target: handle, keys: "[MouseLeft>]" }])
   await userEvent.pointer([
     { target: grid.getByRole("button", { name: "Move row Quiet Chair" }) },
   ])
-  await userEvent.pointer([
-    { target: grid.getByRole("button", { name: "Move row Red Lamp" }) },
-  ])
+  await userEvent.pointer([{ target: grid, coords: dropPoint }])
 
   await expect.element(redLamp).toHaveAttribute("data-drop-position", "before")
   await expect
     .element(grid.getByRole("row", { name: /Blue Desk/ }))
     .toHaveAttribute("data-dragging")
+  // before the drop, the rows already show the order it would make
+  await expect
+    .poll(() => shownProducts(grid))
+    .toEqual(["Blue Desk", "Red Lamp", "Quiet Chair"])
+  expect(products(grid)).toEqual(["Red Lamp", "Quiet Chair", "Blue Desk"])
 
   await userEvent.pointer([
-    {
-      target: grid.getByRole("button", { name: "Move row Red Lamp" }),
-      keys: "[/MouseLeft]",
-    },
+    { target: grid, coords: dropPoint, keys: "[/MouseLeft]" },
   ])
 
   await expect
