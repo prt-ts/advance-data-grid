@@ -58,6 +58,10 @@ import { detailRowFeature } from "@/headless/detail-row-feature"
 import { multiSortModifierFeature } from "@/headless/multi-sort-modifier-feature"
 import { columnMenuFeature } from "@/headless/column-menu-feature"
 import { rowDraggingFeature } from "@/headless/row-dragging-feature"
+import {
+  createServerCoreRowModel,
+  serverRowModelFeature,
+} from "@/headless/server-row-model-feature"
 
 export const dataGridFeatures = tableFeatures({
   filterFns,
@@ -100,7 +104,8 @@ export const dataGridFeatures = tableFeatures({
   expandedRowModel: createExpandedRowModel(),
   detailRowFeature,
   treeDataFeature,
-  coreRowModel: createTreeDataCoreRowModel(),
+  serverRowModelFeature,
+  coreRowModel: createServerCoreRowModel(createTreeDataCoreRowModel()),
   columnGroupingFeature,
   groupedRowModel: createGroupedRowModel(),
   rowGroupingFeature,
@@ -111,8 +116,11 @@ export type DataGridFeatures = typeof dataGridFeatures
 
 export type DataGridOptions<TData extends RowData> = Omit<
   TableOptions<DataGridFeatures, TData>,
-  "features"
->
+  "features" | "data"
+> & {
+  /** The rows of a Client Row Model; leave out when a `dataSource` supplies them. */
+  data?: TableOptions<DataGridFeatures, TData>["data"]
+}
 
 export type DataGridState = TableState<DataGridFeatures>
 

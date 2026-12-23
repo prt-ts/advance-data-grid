@@ -1,5 +1,5 @@
 import { useTable, type RowData } from "@tanstack/react-table"
-import { use, useEffect, useState } from "react"
+import { use, useEffect, useState, useSyncExternalStore } from "react"
 
 import {
   dataGridFeatures,
@@ -9,11 +9,14 @@ import {
 } from "@/headless/features"
 import { getDetailRowStateContext } from "@/headless/detail-row-state"
 
+const noRows: never[] = []
+
 export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
   options: DataGridOptions<TData>,
   selector?: (state: DataGridState) => TSelected
 ): DataGridInstance<TData, TSelected> {
   const treeData = Boolean(options.getSubRows ?? options.getDataPath)
+  const server = options.dataSource !== undefined
   // a Grid inside a Detail Row picks up the state it had when the row last closed
   const detailRowState = use(getDetailRowStateContext())
   const [slot] = useState(() => detailRowState?.claim())
@@ -26,13 +29,23 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
       columnResizeDirection: options.direction ?? "ltr",
       // Tree Data filtering keeps the ancestors of matching rows.
       filterFromLeafRows: treeData,
+      // a Data Source sorts, filters and groups on the server
+      manualSorting: server,
+      manualFiltering: server,
+      manualGrouping: server,
       ...options,
+      data: options.data ?? noRows,
       initialState: saved
         ? { ...options.initialState, ...saved }
         : options.initialState,
       features: dataGridFeatures,
     },
     selector
+  )
+  useSyncExternalStore(
+    grid.subscribeServerRows,
+    grid.getServerRowsVersion,
+    grid.getServerRowsVersion
   )
   useEffect(() => {
     if (!detailRowState || slot === undefined) return

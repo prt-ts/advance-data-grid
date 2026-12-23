@@ -116,6 +116,20 @@ export {
   type TableOptions_TreeData,
 } from "@/headless/tree-data-feature"
 export {
+  createServerCoreRowModel,
+  serverRowModelFeature,
+  type DataGridDataSource,
+  type DataGridRowsRequest,
+  type DataGridRowsResult,
+  type DataGridServerRowState,
+  type Table_ServerRowModel,
+  type TableOptions_ServerRowModel,
+} from "@/headless/server-row-model-feature"
+export {
+  createInMemoryDataSource,
+  type InMemoryDataSourceOptions,
+} from "@/headless/in-memory-data-source"
+export {
   detailRowFeature,
   type Cell_DetailRow,
   type DetailRowContext,
