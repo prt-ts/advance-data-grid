@@ -328,6 +328,26 @@ export function DataGridRoot<TData extends RowData>({
       filter.click()
       return
     }
+    if (
+      event.altKey &&
+      !isGroup &&
+      (event.key === "ArrowLeft" || event.key === "ArrowRight")
+    ) {
+      // Alt+ArrowLeft/Right resizes the focused column, mirrored in RTL
+      const column = layout.columns[index]
+      if (!column?.getCanResize()) return
+      event.preventDefault()
+      const wider =
+        (event.key === "ArrowRight") === (anyGrid.getDirection() !== "rtl")
+      const { minSize = 20, maxSize = Number.MAX_SAFE_INTEGER } =
+        column.columnDef
+      const size = column.getSize() + (wider ? 10 : -10)
+      anyGrid.setColumnSizing((previous) => ({
+        ...previous,
+        [column.id]: Math.min(maxSize, Math.max(minSize, size)),
+      }))
+      return
+    }
     const move = anyGrid.getFocusMoveForKey(event)
     const last = layout.columns.length - 1
     const target =

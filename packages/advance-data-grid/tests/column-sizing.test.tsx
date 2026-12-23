@@ -212,3 +212,54 @@ test("dragging a header edge onto the next header resizes instead of starting a 
       .map((element) => element.textContent)
   ).toEqual(["Product", "Quantity"])
 })
+
+test("double-clicking a header edge fits the column in a Tree Data grid too", async () => {
+  interface Folder {
+    id: string
+    name: string
+    children?: Folder[]
+  }
+  const folders: Folder[] = [
+    { id: "1", name: "A folder with a rather long name" },
+    { id: "2", name: "Short" },
+  ]
+  const screen = await render(
+    <DataGrid
+      aria-label="Folders"
+      data={folders}
+      columns={[{ accessorKey: "name", header: "Name", size: 80 }]}
+      getRowId={(folder) => folder.id}
+      getSubRows={(folder) => folder.children}
+      style={{ height: 300, width: 800 }}
+    />
+  )
+  const name = screen.getByRole("columnheader", { name: "Name" })
+  await expect.element(screen.getByRole("treegrid")).toBeVisible()
+  await userEvent.dblClick(page.elementLocator(resizeHandleOf(name)))
+  await expect.poll(() => widthOf(name)).toBeGreaterThan(150)
+})
+
+test("Alt+ArrowRight and Alt+ArrowLeft on a focused header resize its column within its limits", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      data={orders}
+      columns={columns}
+      getRowId={(order) => order.id}
+      style={{ height: 300, width: 800 }}
+    />
+  )
+  const product = screen.getByRole("columnheader", { name: "Product" })
+  await screen.getByRole("gridcell", { name: "Red Lamp" }).click()
+  await userEvent.keyboard("{ArrowUp}")
+  await expect.element(product).toHaveFocus()
+
+  await userEvent.keyboard("{Alt>}{ArrowRight}{/Alt}")
+  await expect.poll(() => widthOf(product)).toBe(160)
+  await expect.element(product).toHaveFocus()
+  await userEvent.keyboard("{Alt>}{ArrowLeft}{ArrowLeft}{ArrowLeft}{/Alt}")
+  await expect.poll(() => widthOf(product)).toBe(130)
+  for (let i = 0; i < 6; i++)
+    await userEvent.keyboard("{Alt>}{ArrowLeft}{/Alt}")
+  await expect.poll(() => widthOf(product)).toBe(100)
+})
