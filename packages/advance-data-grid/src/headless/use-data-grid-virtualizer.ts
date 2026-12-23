@@ -199,6 +199,25 @@ export function useDataGridVirtualizer<TData extends RowData>(
     [keepRowIndex]
   )
 
+  // stable while scrolling: a new function makes the virtualizer lay out every row again
+  const getRowKey = useCallback(
+    (index: number) => {
+      if (loading) return `skeleton-${index}`
+      const id = rows[index]?.id
+      if (id === undefined) return index
+      // an open Detail Row gets its own key, so its measured height never sticks to the closed row
+      const open =
+        detailRowsBefore !== undefined &&
+        detailRowsBefore[index + 1]! > detailRowsBefore[index]!
+      return open ? `${id}\u0000detail` : id
+    },
+    [loading, rows, detailRowsBefore]
+  )
+  const getColumnKey = useCallback(
+    (index: number) => columns[index]?.id ?? index,
+    [columns]
+  )
+
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual returns mutable instances
   const rowVirtualizer = useVirtualizer<HTMLElement, Element>({
     count: rowCount,
@@ -206,13 +225,7 @@ export function useDataGridVirtualizer<TData extends RowData>(
     estimateSize: (index) =>
       getRowHeight(index) +
       (isDetailRowOpen(index) ? estimatedDetailRowHeight : 0),
-    // an open Detail Row gets its own key, so its measured height never sticks to the closed row
-    getItemKey: (index) => {
-      if (loading) return `skeleton-${index}`
-      const id = rows[index]?.id
-      if (id === undefined) return index
-      return isDetailRowOpen(index) ? `${id}\u0000detail` : id
-    },
+    getItemKey: getRowKey,
     overscan: rowOverscan,
     rangeExtractor: rowRange,
     paddingStart: startPadding,
@@ -244,7 +257,7 @@ export function useDataGridVirtualizer<TData extends RowData>(
     count: columns.length,
     getScrollElement,
     estimateSize: (index) => columns[index]?.getSize() ?? 0,
-    getItemKey: (index) => columns[index]?.id ?? index,
+    getItemKey: getColumnKey,
     overscan: columnOverscan,
   })
 

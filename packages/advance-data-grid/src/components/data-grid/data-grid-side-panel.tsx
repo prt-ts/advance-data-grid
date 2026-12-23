@@ -167,6 +167,7 @@ export function DataGridSidePanel<TData extends RowData = RowData>({
           // takes the Grid's height instead of adding to it
           className="flex h-0 min-h-full w-64 flex-col overflow-y-auto border-e border-border"
         >
+          <h2 className="sr-only">{active.label}</h2>
           {typeof active.content === "function"
             ? active.content({ grid, close })
             : active.content}

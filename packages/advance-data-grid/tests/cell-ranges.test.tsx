@@ -386,7 +386,8 @@ test("Find matches stay highlighted inside a selected Cell Range", async () => {
   const east = grid.getByRole("gridcell", { name: "East" })
   await expect.element(south).toHaveAttribute("data-find-match")
   await expect.element(north).toHaveAttribute("data-find-match")
-  expect(east.element().hasAttribute("data-find-match")).toBe(false)
+  // "East" matches until the second letter is searched
+  await expect.element(east).not.toHaveAttribute("data-find-match")
   expect(south.element().getAttribute("aria-selected")).toBe("true")
   const background = (cell: Locator) =>
     getComputedStyle(cell.element()).backgroundColor
