@@ -184,6 +184,13 @@ export const examples: readonly Example[] = [
     description:
       "Drag rows by their handle, or move them from the keyboard. The host keeps the new order; dragging is off while sorted or grouped.",
   },
+  {
+    slug: "server-endless-scrolling",
+    group: "Server data",
+    title: "Server endless scrolling",
+    description:
+      "Rows load in blocks from a Data Source as you scroll, with the sort, filters and Quick Search sent along. Make the server slow or flaky to see the Loading Skeleton and retry.",
+  },
 ]
 
 export function examplesByGroup() {
