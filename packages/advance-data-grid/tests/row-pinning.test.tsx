@@ -374,9 +374,12 @@ const orderColumns: DataGridColumnDef<Order>[] = [
   {
     id: "pin",
     header: "Pin",
-    size: 120,
+    size: 240,
     cell: ({ row }) => (
-      <button onClick={() => row.pin("top")}>Pin {row.id} top</button>
+      <>
+        <button onClick={() => row.pin("top")}>Pin {row.id} top</button>{" "}
+        <button onClick={() => row.pin("bottom")}>Pin {row.id} bottom</button>
+      </>
     ),
   },
   { accessorKey: "id", header: "Order", size: 110 },
@@ -393,24 +396,29 @@ function PinnedOrders() {
     bottom: ["o100000"],
   })
   return (
-    <DataGrid
-      aria-label="Orders"
-      data={orders}
-      columns={orderColumns}
-      getRowId={(order) => order.id}
-      state={{ rowPinning }}
-      onRowPinningChange={(updater) =>
-        setRowPinning((old) => functionalUpdate(updater, old))
-      }
-      style={{ height: 500, width: 1100 }}
-    />
+    <>
+      <button onClick={() => setRowPinning({ top: [], bottom: [] })}>
+        Unpin all
+      </button>
+      <DataGrid
+        aria-label="Orders"
+        data={orders}
+        columns={orderColumns}
+        getRowId={(order) => order.id}
+        state={{ rowPinning }}
+        onRowPinningChange={(updater) =>
+          setRowPinning((old) => functionalUpdate(updater, old))
+        }
+        style={{ height: 500, width: 1220 }}
+      />
+    </>
   )
 }
 
 const nextFrame = () =>
   new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))
 
-const orderRow = (id: string) => new RegExp(`^Pin ${id} top ${id} `)
+const orderRow = (id: string) => new RegExp(`^Pin ${id} top Pin ${id} bottom ${id} `)
 
 test("scrolling a large grid with pinned rows stays responsive and keeps drawing rows", async () => {
   const screen = await render(<PinnedOrders />)
@@ -439,4 +447,34 @@ test("scrolling a large grid with pinned rows stays responsive and keeps drawing
   await expect
     .element(grid.getByRole("row", { name: orderRow("o100000") }))
     .toBeInViewport()
+})
+
+test("pinning to both sides and unpinning all in a large grid stays responsive", async () => {
+  const screen = await render(<PinnedOrders />)
+  const grid = screen.getByRole("grid", { name: "Orders" })
+  const press = async (name: string) => {
+    const button = screen.getByRole("button", { name, exact: true })
+    await expect.element(button).toBeVisible()
+    const started = performance.now()
+    ;(button.element() as HTMLElement).click()
+    // passive effects run after paint, so wait past them too
+    await nextFrame()
+    await new Promise((resolve) => setTimeout(resolve))
+    await nextFrame()
+    expect(performance.now() - started).toBeLessThan(1000)
+  }
+  for (let round = 0; round < 2; round++) {
+    await press("Unpin all")
+    await press("Pin o5 top")
+    await press("Pin o6 top")
+    await press("Pin o8 bottom")
+    await press("Pin o9 bottom")
+    await expect
+      .element(grid.getByRole("row", { name: orderRow("o9") }))
+      .toHaveAttribute("aria-rowindex", "100001")
+  }
+  await press("Unpin all")
+  await expect
+    .element(grid.getByRole("row", { name: orderRow("o5") }))
+    .toHaveAttribute("aria-rowindex", "6")
 })

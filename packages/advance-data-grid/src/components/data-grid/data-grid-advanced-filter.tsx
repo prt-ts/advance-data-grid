@@ -20,6 +20,7 @@ import {
 import type { AnyDataGrid } from "@/components/data-grid/data-grid-context"
 import type { DataGridInstance, GridColumn } from "@/headless/features"
 import {
+  getConditionLabel,
   getOperandCount,
   type FilterJoin,
   type FilterOperand,
@@ -416,7 +417,7 @@ function ConditionEditor({
         {Object.entries(filterType?.conditions ?? {}).map(
           ([name, definition]) => (
             <NativeSelectOption key={name} value={name}>
-              {definition.label}
+              {getConditionLabel(definition, text)}
             </NativeSelectOption>
           )
         )}

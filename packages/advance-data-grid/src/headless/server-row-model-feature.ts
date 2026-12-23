@@ -691,8 +691,12 @@ export const serverRowModelFeature: TableFeature = {
   constructTableAPIs: (table) => {
     const grid = table as unknown as ServerTable
     const hasFilters = () => {
-      const { columnFilters, quickSearch } = requestState(grid)
-      return columnFilters.length > 0 || quickSearch !== ""
+      const { columnFilters, quickSearch, advancedFilter } = requestState(grid)
+      return (
+        columnFilters.length > 0 ||
+        quickSearch !== "" ||
+        advancedFilter !== null
+      )
     }
     const cache = () => syncCache(grid)
     const layout = () => layoutOf(grid, cache())
@@ -798,6 +802,9 @@ export const serverRowModelFeature: TableFeature = {
           const current = syncCache(grid)
           clearBlocks(current)
           notify(current)
+          ;(
+            grid as { refreshSetFilterValues?: () => void }
+          ).refreshSetFilterValues?.()
         },
       },
       table_getServerEmptyReason: {

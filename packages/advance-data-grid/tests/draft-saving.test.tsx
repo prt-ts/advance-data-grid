@@ -356,3 +356,47 @@ test("saved edits show in nested accessorKey and accessorFn columns", async () =
   await expect.element(cell(2, 0)).toHaveTextContent("Bea")
   await expect.element(cell(2, 1)).toHaveTextContent("OSLO")
 })
+
+function RebuildingProducts() {
+  const [source, setSource] = useState(products)
+  return (
+    <>
+      <button
+        onClick={() => setSource((rows) => rows.map((row) => ({ ...row })))}
+      >
+        Refetch
+      </button>
+      <button
+        onClick={() =>
+          setSource((rows) =>
+            rows.map((row) => (row.id === "p1" ? { ...row, stock: 9 } : row))
+          )
+        }
+      >
+        Restock
+      </button>
+      <DataGrid
+        aria-label="Products"
+        data={source.map((row) => row)}
+        columns={columns}
+        getRowId={(product) => product.id}
+        editOwnership="uncontrolled"
+        style={{ height: 300, width: 400 }}
+      />
+    </>
+  )
+}
+
+test("uncontrolled saved edits survive a new `data` array until the host changes that cell", async () => {
+  await render(<RebuildingProducts />)
+
+  await typeInto(1, 1, "4")
+  await typeInto(2, 0, "Stool")
+  await page.getByRole("button", { name: "Refetch" }).click()
+  await expect.element(cell(1, 1)).toHaveTextContent("4")
+  await expect.element(cell(2, 0)).toHaveTextContent("Stool")
+
+  await page.getByRole("button", { name: "Restock" }).click()
+  await expect.element(cell(1, 1)).toHaveTextContent("9")
+  await expect.element(cell(2, 0)).toHaveTextContent("Stool")
+})

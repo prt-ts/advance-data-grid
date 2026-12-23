@@ -239,6 +239,7 @@ export {
 } from "@/headless/condition-filter-feature"
 export {
   builtInFilterTypes,
+  getConditionLabel,
   isConditionComplete,
   isConditionFilterModel,
   matchesConditionFilter,

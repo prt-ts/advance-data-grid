@@ -10,7 +10,11 @@ import {
 import type { ColumnMenuItem } from "@/headless/column-menu-feature"
 import { downloadCsv } from "@/headless/csv-export"
 import { fitColumnsToContent } from "@/headless/fit-column-to-content"
-import type { DataGridInstance, GridCell, GridColumn } from "@/headless/features"
+import type {
+  DataGridInstance,
+  GridCell,
+  GridColumn,
+} from "@/headless/features"
 
 /** A cell menu item: the same shape as a column menu item. */
 export type CellMenuItem = ColumnMenuItem

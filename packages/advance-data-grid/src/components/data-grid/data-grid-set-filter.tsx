@@ -24,8 +24,9 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
-export interface DataGridSetFilterProps<TData extends RowData = RowData>
-  extends Omit<ComponentProps<"div">, "children"> {
+export interface DataGridSetFilterProps<
+  TData extends RowData = RowData,
+> extends Omit<ComponentProps<"div">, "children"> {
   column: GridColumn<TData>
   /** Height of one entry in pixels; the list draws only the entries in view. */
   entryHeight?: number
@@ -92,9 +93,7 @@ export function DataGridSetFilter<TData extends RowData = RowData>({
   }
 
   function currentlyKept() {
-    return new Set(
-      kept ?? entries.map((entry) => entry.value)
-    )
+    return new Set(kept ?? entries.map((entry) => entry.value))
   }
 
   function toggle(value: SetFilterValue, checked: boolean) {
@@ -250,7 +249,10 @@ function SetFilterEntryRow({
       />
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {count === undefined ? null : (
-        <span id={countId} className="text-xs text-muted-foreground tabular-nums">
+        <span
+          id={countId}
+          className="text-xs text-muted-foreground tabular-nums"
+        >
           {count}
         </span>
       )}

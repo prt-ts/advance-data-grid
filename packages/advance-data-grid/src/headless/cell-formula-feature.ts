@@ -18,11 +18,7 @@ export interface DataGridFormulaError {
 }
 
 export type DataGridFormulaResult =
-  | number
-  | string
-  | boolean
-  | null
-  | DataGridFormulaError
+  number | string | boolean | null | DataGridFormulaError
 
 /** Evaluates the Grid's formulas; `createGridFormulas()` from the `formulas` entry makes one. */
 export interface DataGridFormulas {

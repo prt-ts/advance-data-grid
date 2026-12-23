@@ -1,5 +1,7 @@
 import type { ColumnFiltersState } from "@tanstack/react-table"
 
+import type { AdvancedFilterModel } from "@/headless/advanced-filter"
+
 /** One value in a Set Filter; blank cells are `null`, dates are ISO strings. */
 export type SetFilterValue = string | number | boolean | null
 
@@ -24,14 +26,14 @@ export interface DataGridSetFilterValuesRequest {
   /** The other columns' filters; the column's own is left out. */
   columnFilters: ColumnFiltersState
   quickSearch: string
+  advancedFilter: AdvancedFilterModel | null
   /** Aborted when the values are no longer wanted (filters changed). */
   signal: AbortSignal
 }
 
 /** A Set Filter value from a Data Source, alone or with its label and row count. */
 export type DataGridSetFilterValue =
-  | SetFilterValue
-  | { value: SetFilterValue; label?: string; count?: number }
+  SetFilterValue | { value: SetFilterValue; label?: string; count?: number }
 
 export function isSetFilterModel(value: unknown): value is SetFilterModel {
   return (
@@ -82,7 +84,11 @@ export function matchesSetFilter(
 const collator = new Intl.Collator(undefined, { numeric: true })
 
 const sortable = (raw: unknown) =>
-  raw instanceof Date ? raw.getTime() : typeof raw === "boolean" ? Number(raw) : raw
+  raw instanceof Date
+    ? raw.getTime()
+    : typeof raw === "boolean"
+      ? Number(raw)
+      : raw
 
 /** Display order: numbers, dates and booleans by value, text by label, blanks last. */
 export function compareSetFilterEntries(
