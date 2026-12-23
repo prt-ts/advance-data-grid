@@ -8,9 +8,12 @@ import type { DataGridSkeletonKind } from "@/headless/data-types"
 import {
   cellPaddingInline,
   ColumnIndexContext,
+  stripeClass,
   useColumnIndex,
+  useColumnStripe,
   useGridContext,
   useRowPosition,
+  useRowStripe,
 } from "@/components/data-grid/data-grid-context"
 import {
   pinnedColumnEdge,
@@ -41,6 +44,7 @@ export function DataGridSkeletonRow<TData extends RowData = RowData>({
     column: GridColumn<RowData>
   ) => ReactNode
   const position = useRowPosition("DataGridSkeletonRow")
+  const striped = useRowStripe(position.index)
 
   return (
     <div
@@ -48,7 +52,8 @@ export function DataGridSkeletonRow<TData extends RowData = RowData>({
       aria-rowindex={position.ariaRowIndex}
       aria-busy
       data-slot="data-grid-skeleton-row"
-      className={cn("group/row border-b border-border", className)}
+      data-striped={striped}
+      className={cn("group/row border-b border-border", stripeClass, className)}
       style={{
         display: "flex",
         position: "absolute",
@@ -84,6 +89,7 @@ export function DataGridSkeletonCell<TData extends RowData = RowData>({
   ...props
 }: DataGridSkeletonCellProps<TData>) {
   const columnIndex = useColumnIndex("DataGridSkeletonCell")
+  const striped = useColumnStripe(columnIndex)
   const position = useRowPosition("DataGridSkeletonCell")
   const grid = useGridContext("DataGridSkeletonCell")
   const rowIndex = position.ariaRowIndex - grid.getHeaderGroups().length - 1
@@ -98,11 +104,15 @@ export function DataGridSkeletonCell<TData extends RowData = RowData>({
       data-column-id={column.id}
       data-skeleton={typeof custom === "function" ? "custom" : kind}
       data-pinned={pinned || undefined}
+      data-striped={striped}
       data-pinned-edge={pinnedColumnEdge(column)}
       className={cn(
         "flex items-center gap-2 overflow-hidden",
         kind === "number" && "justify-end",
         pinned && "bg-background",
+        pinned &&
+          "group-data-striped/row:[background-image:linear-gradient(var(--data-grid-stripe),var(--data-grid-stripe))]",
+        stripeClass,
         pinnedEdgeClass,
         className
       )}

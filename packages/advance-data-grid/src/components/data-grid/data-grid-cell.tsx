@@ -20,7 +20,9 @@ import {
   CellSpanContext,
   cellPaddingInline,
   ColumnDragContext,
+  stripeClass,
   useColumnIndex,
+  useColumnStripe,
   useGridContext,
 } from "@/components/data-grid/data-grid-context"
 import { useIsTabStop } from "@/components/data-grid/data-grid-focus"
@@ -108,6 +110,7 @@ export function DataGridCell<TData extends RowData = RowData>({
 }: DataGridCellProps<TData>) {
   const grid = useGridContext("DataGridCell")
   const columnIndex = useColumnIndex("DataGridCell")
+  const striped = useColumnStripe(columnIndex)
   const { focus, isTabStop } = useIsTabStop(cell.id)
   const editing = useSyncExternalStore(
     sharedSubscribe(grid.atoms, "editingCell", "editingRow"),
@@ -265,6 +268,7 @@ export function DataGridCell<TData extends RowData = RowData>({
       data-row-id={cell.row.id}
       data-dragging={dragged || undefined}
       data-pinned={pinned || undefined}
+      data-striped={striped}
       data-pinned-edge={pinnedColumnEdge(column)}
       className={cn(
         "flex items-center overflow-hidden focus:outline-2 focus:-outline-offset-2 focus:outline-primary",
@@ -279,6 +283,9 @@ export function DataGridCell<TData extends RowData = RowData>({
         wraps && "items-start py-2",
         pinned &&
           "bg-background group-hover/row:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-background))] group-data-selected/row:bg-muted",
+        pinned &&
+          "group-data-striped/row:[background-image:linear-gradient(var(--data-grid-stripe),var(--data-grid-stripe))]",
+        stripeClass,
         spansRows && "items-start border-b border-border bg-background",
         "data-[find-match=active]:bg-(--data-grid-find-active) data-[find-match=match]:bg-(--data-grid-find-match)",
         dragged && "opacity-50",

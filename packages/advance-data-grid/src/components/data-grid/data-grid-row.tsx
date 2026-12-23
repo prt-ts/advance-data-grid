@@ -18,7 +18,9 @@ import {
 import {
   CellSpanContext,
   ColumnIndexContext,
+  stripeClass,
   useRowPosition,
+  useRowStripe,
 } from "@/components/data-grid/data-grid-context"
 import { DataGridCell } from "@/components/data-grid/data-grid-cell"
 import { renderColumnRanges } from "@/components/data-grid/column-window"
@@ -76,6 +78,7 @@ export function DataGridRow<TData extends RowData = RowData>({
     cell: GridCell<TData>
   ) => ReactNode
   const position = useRowPosition("DataGridRow")
+  const striped = useRowStripe(position.index)
   const leveled = row.table.getIsTreeData() || row.table.getIsRowGrouping()
   const columns = position.columns as unknown as GridColumn<TData>[]
   const spanIndex = position.spanIndex as unknown as GridCellSpanIndex<TData>
@@ -120,10 +123,12 @@ export function DataGridRow<TData extends RowData = RowData>({
           data-selected={selected ? "" : undefined}
           data-index={measureElement ? position.index : undefined}
           data-slot="data-grid-row"
+          data-striped={striped}
           data-dragging={rowDrag.activeRowId === row.id || undefined}
           data-drop-position={dropPosition}
           className={cn(
             "group/row border-b border-border hover:bg-muted/50 data-selected:bg-muted",
+            stripeClass,
             rowDrag.activeRowId === row.id && "opacity-50",
             className
           )}

@@ -27,7 +27,9 @@ import {
   GridContext,
   LayoutContext,
   ResizableAsideContext,
+  StripesContext,
   type AnyDataGrid,
+  type DataGridStripes,
 } from "@/components/data-grid/data-grid-context"
 import {
   ColumnMenuController,
@@ -70,6 +72,8 @@ export interface DataGridRootProps<TData extends RowData> extends Omit<
   find?: ReactNode
   /** Rows and columns glide when they move (filter, drags, expand, resize, pin; not sort); default true. Off with `prefers-reduced-motion`. */
   animate?: boolean
+  /** Tints every other column or row, in the `--data-grid-stripe` color. */
+  striped?: DataGridStripes
 }
 
 type AnyPosition = FocusPosition<DataGridFeatures, RowData>
@@ -117,6 +121,7 @@ export function DataGridRoot<TData extends RowData>({
   aside,
   find,
   animate,
+  striped,
   className,
   style,
   children,
@@ -760,7 +765,7 @@ export function DataGridRoot<TData extends RowData>({
       >
         <ColumnMenuControllerContext value={columnMenu}>
           <CellMenuControllerContext value={cellMenu}>
-            {children}
+            <StripesContext value={striped}>{children}</StripesContext>
           </CellMenuControllerContext>
         </ColumnMenuControllerContext>
       </div>

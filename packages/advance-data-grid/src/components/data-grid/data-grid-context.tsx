@@ -13,6 +13,26 @@ export const cellPaddingInline = "var(--data-grid-cell-padding-inline, 12px)"
 export type AnyDataGrid = DataGridInstance<RowData, unknown>
 
 export const GridContext = createContext<AnyDataGrid | null>(null)
+export type DataGridStripes = "columns" | "rows"
+export const StripesContext = createContext<DataGridStripes | undefined>(
+  undefined
+)
+/** Tints over the background color, so hover, selection and find matches still show. */
+export const stripeClass =
+  "data-striped:[background-image:linear-gradient(var(--data-grid-stripe),var(--data-grid-stripe))]"
+
+/** Whether to stripe the column at `columnIndex`. */
+export function useColumnStripe(columnIndex: number) {
+  const striped = use(StripesContext) === "columns" && columnIndex % 2 === 1
+  return striped || undefined
+}
+
+/** Whether to stripe the row at `rowIndex`. */
+export function useRowStripe(rowIndex: number) {
+  const striped = use(StripesContext) === "rows" && rowIndex % 2 === 1
+  return striped || undefined
+}
+
 /** True for the `aside` of a `<DataGridRoot>`, which sits in a resizable panel group. */
 export const ResizableAsideContext = createContext(false)
 export const LayoutContext = createContext<DataGridVirtualizer<RowData> | null>(
