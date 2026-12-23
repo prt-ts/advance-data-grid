@@ -80,6 +80,8 @@ interface HistoryTable extends Table_EditHistory {
   options: TableOptions_EditHistory
   atoms: { editHistory?: { get: () => EditHistoryState } }
   applyEditTransaction: (transaction: EditTransaction) => void
+  saveDraft?: () => unknown
+  discardDraft?: () => void
   getRow: (
     rowId: string,
     searchAll?: boolean
@@ -137,6 +139,22 @@ export const editHistoryFeature: TableFeature = {
         undo: [...history.undo, transaction].slice(-depth),
         redo: [],
       }))
+    }
+
+    // saving or discarding the Draft starts a new history
+    const { saveDraft, discardDraft } = table
+    if (saveDraft) {
+      table.saveDraft = () => {
+        const result = saveDraft()
+        table.setEditHistory(emptyHistory)
+        return result
+      }
+    }
+    if (discardDraft) {
+      table.discardDraft = () => {
+        discardDraft()
+        table.setEditHistory(emptyHistory)
+      }
     }
 
     const step = (action: EditHistoryAction) => {
