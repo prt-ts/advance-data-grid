@@ -138,6 +138,18 @@ export {
   type Table_RowDragging,
 } from "@/headless/row-dragging-feature"
 export {
+  gridLayoutFeature,
+  restoreColumnEntryList,
+  restoreColumnIdList,
+  restoreColumnRecord,
+  type DataGridLayout,
+  type LayoutStateContext,
+  type LayoutStateEntry,
+  type LayoutStateProvider,
+  type TableOptions_GridLayout,
+  type Table_GridLayout,
+} from "@/headless/grid-layout-feature"
+export {
   functionalUpdate,
   type ColumnFilter,
   type ColumnFiltersState,
