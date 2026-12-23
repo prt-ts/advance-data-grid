@@ -254,6 +254,13 @@ export const examples: readonly Example[] = [
     description:
       "Long-text, date, date-time and time Cell Editors open in a popup next to the cell. Dates and times are typed and shown in the chosen locale; Enter, Tab and Escape work as in the cell.",
   },
+  {
+    slug: "choice-editors",
+    group: "Editing",
+    title: "Choice editors",
+    description:
+      "Select, multi-select, a search-as-you-type picker that loads people from a slow fake server, and free-text tags. Every editor works from the keyboard.",
+  },
 ]
 
 export function examplesByGroup() {

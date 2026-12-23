@@ -50,6 +50,14 @@ export {
   timeCellEditor,
 } from "@/components/data-grid/data-grid-popup-editors"
 export {
+  createAsyncPickerCellEditor,
+  multiSelectCellEditor,
+  selectCellEditor,
+  tagsCellEditor,
+  type AsyncPickerCellEditorOptions,
+  type AsyncPickerLoadContext,
+} from "@/components/data-grid/data-grid-choice-editors"
+export {
   DataGridDetailRow,
   type DataGridDetailRowProps,
 } from "@/components/data-grid/data-grid-detail-row"

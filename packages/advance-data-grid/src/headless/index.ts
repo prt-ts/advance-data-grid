@@ -288,6 +288,7 @@ export {
   type CellChange,
   type CellEditMove,
   type CellEditor,
+  type CellEditorOption,
   type CellEditorProps,
   type CellEditorSaveOptions,
   type Cell_CellEditing,
