@@ -150,6 +150,13 @@ export const examples: readonly Example[] = [
       "Filter each column with conditions that suit its data type, join two with AND or OR, or search every column at once.",
   },
   {
+    slug: "filter-row",
+    group: "Sorting and filtering",
+    title: "Filter Row",
+    description:
+      "Type under a header to filter 100,000 orders. Each input suits its column's data type, follows the column's filter menu, and stays lined up with pinned and scrolled columns.",
+  },
+  {
     slug: "keyboard-navigation",
     group: "Basics",
     title: "Keyboard navigation",

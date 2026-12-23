@@ -108,6 +108,24 @@ export const defaultDataGridText = {
   columnMenuHide: "Hide column",
   columnMenuGroupBy: "Group by this column",
   columnMenuUngroup: "Ungroup",
+  filterRowInput: ({ column }: { column: string }) => `${column} filter`,
+  filterRowAny: "Any",
+  filterRowNone: "No filter",
+  filterRowCondition: ({
+    condition,
+    values,
+  }: {
+    condition: string
+    values: string[]
+  }) => [condition, values.join(" – ")].filter(Boolean).join(" "),
+  filterRowJoin: ({
+    conditions,
+    join,
+  }: {
+    conditions: string[]
+    join: "and" | "or"
+  }) => conditions.join(join === "or" ? " or " : " and "),
+  filterRowCustom: "Custom filter",
 }
 
 export type DataGridText = typeof defaultDataGridText

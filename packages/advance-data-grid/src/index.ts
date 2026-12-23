@@ -92,6 +92,12 @@ export {
   type DataGridHeaderFilterProps,
 } from "@/components/data-grid/data-grid-header-filter"
 export {
+  DataGridFilterRow,
+  DataGridFilterRowCell,
+  type DataGridFilterRowCellProps,
+  type DataGridFilterRowProps,
+} from "@/components/data-grid/data-grid-filter-row"
+export {
   DataGridQuickSearch,
   type DataGridQuickSearchProps,
 } from "@/components/data-grid/data-grid-quick-search"

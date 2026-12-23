@@ -443,3 +443,15 @@ test("a plain filter value keeps TanStack's automatic filter", async () => {
 
   await expect.poll(visibleNames).toEqual(["Red Lamp", "Blue Lamp"])
 })
+
+test("opening another column's filter while one is open shows the new one", async () => {
+  await renderProducts()
+  const name = await openFilter("Name")
+  await name.getByRole("textbox", { name: "Value" }).fill("lamp")
+
+  const stock = await openFilter("Stock")
+  await stock.getByLabelText("Value", { exact: true }).fill("25")
+
+  await expect.element(stock).toBeVisible()
+  await expect.poll(visibleNames).toEqual(["Blue Lamp"])
+})
