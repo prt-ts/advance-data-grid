@@ -659,7 +659,7 @@ export function createPivotGroupedRowModel<
 ) {
   return (table: Table<TFeatures, TData>) => {
     const getModel = createModel(table)
-    const grid = table as unknown as PivotTable
+    const grid = asPivotTable(table)
     let last:
       | {
           source: RowModel<TFeatures, TData>
@@ -686,7 +686,7 @@ function pivotRowModel<TFeatures extends TableFeatures, TData extends RowData>(
   table: Table<TFeatures, TData>,
   source: RowModel<TFeatures, TData>
 ): RowModel<TFeatures, TData> {
-  const grid = table as unknown as PivotTable
+  const grid = asPivotTable(table)
   const grouping = grid.atoms.grouping?.get() ?? []
   const rows = source.rows as unknown as AnyRow[]
   if (grouping.length === 0) {
@@ -732,6 +732,9 @@ function pivotRowModel<TFeatures extends TableFeatures, TData extends RowData>(
   } as unknown as RowModel<TFeatures, TData>
 }
 
+const asPivotColumn = (column: unknown) => column as PivotColumn
+const asPivotTable = (table: unknown) => table as PivotTable
+
 export const pivotModeFeature: TableFeature & LayoutStateProvider = {
   layoutState: {
     pivot: {
@@ -751,7 +754,7 @@ export const pivotModeFeature: TableFeature & LayoutStateProvider = {
     ...initialState,
   }),
   getDefaultTableOptions: (anyTable) => {
-    const table = anyTable as unknown as PivotTable
+    const table = asPivotTable(anyTable)
     return {
       onPivotChange: makeStateUpdater("pivot", anyTable),
       // options.columns gains the pivot result columns, so every column memo follows Pivot Mode
@@ -771,7 +774,7 @@ export const pivotModeFeature: TableFeature & LayoutStateProvider = {
     }
   },
   constructTableAPIs: (anyTable) => {
-    const table = anyTable as unknown as PivotTable
+    const table = asPivotTable(anyTable)
     assignTableAPIs("pivotModeFeature", anyTable, {
       table_setPivot: {
         fn: (updater: Updater<PivotState>) =>
@@ -796,7 +799,7 @@ export const pivotModeFeature: TableFeature & LayoutStateProvider = {
     assignPrototypeAPIs("pivotModeFeature", prototype, table, {
       column_getIsVisible: {
         fn: (anyColumn) => {
-          const column = anyColumn as unknown as PivotColumn
+          const column = asPivotColumn(anyColumn)
           const grid = column.table
           if (
             getIsPivotMode(grid) &&
@@ -814,7 +817,7 @@ export const pivotModeFeature: TableFeature & LayoutStateProvider = {
           return visibility?.[column.id] ?? true
         },
         memoDeps: (anyColumn) => {
-          const column = anyColumn as unknown as PivotColumn
+          const column = asPivotColumn(anyColumn)
           return [
             column.table.options.columns,
             column.table.atoms.columnVisibility?.get(),
@@ -826,7 +829,7 @@ export const pivotModeFeature: TableFeature & LayoutStateProvider = {
       },
       column_getCanPivot: {
         fn: (anyColumn) => {
-          const column = anyColumn as unknown as PivotColumn
+          const column = asPivotColumn(anyColumn)
           return Boolean(
             column.accessorFn &&
             !column.columnDef.pivotResult &&
@@ -836,13 +839,13 @@ export const pivotModeFeature: TableFeature & LayoutStateProvider = {
       },
       column_getIsPivoted: {
         fn: (anyColumn) =>
-          (anyColumn as unknown as PivotColumn).table.atoms.pivot
-            ?.get()
+          asPivotColumn(anyColumn)
+            .table.atoms.pivot?.get()
             .columns.includes(anyColumn.id) ?? false,
       },
       column_togglePivoted: {
         fn: (anyColumn, value?: boolean) => {
-          const column = anyColumn as unknown as PivotColumn
+          const column = asPivotColumn(anyColumn)
           column.table.setPivot((old) => ({
             ...old,
             columns: updateList(
@@ -855,13 +858,13 @@ export const pivotModeFeature: TableFeature & LayoutStateProvider = {
       },
       column_getIsPivotValue: {
         fn: (anyColumn) =>
-          (anyColumn as unknown as PivotColumn).table.atoms.pivot
-            ?.get()
+          asPivotColumn(anyColumn)
+            .table.atoms.pivot?.get()
             .values.includes(anyColumn.id) ?? false,
       },
       column_togglePivotValue: {
         fn: (anyColumn, value?: boolean) => {
-          const column = anyColumn as unknown as PivotColumn
+          const column = asPivotColumn(anyColumn)
           column.table.setPivot((old) => ({
             ...old,
             values: updateList(
@@ -873,8 +876,7 @@ export const pivotModeFeature: TableFeature & LayoutStateProvider = {
         },
       },
       column_getPivotResult: {
-        fn: (anyColumn) =>
-          (anyColumn as unknown as PivotColumn).columnDef.pivotResult,
+        fn: (anyColumn) => asPivotColumn(anyColumn).columnDef.pivotResult,
       },
     })
   },
