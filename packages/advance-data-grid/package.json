@@ -54,7 +54,8 @@
     "lint": "eslint --max-warnings=0",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run --passWithNoTests --project '!browser-react-18*'",
+    "test:react-18": "vitest run --project browser-react-18",
     "test:watch": "vitest"
   },
   "peerDependencies": {
