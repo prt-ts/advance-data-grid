@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type MutableRefObject,
   type ReactNode,
 } from "react"
 
@@ -27,6 +28,7 @@ import {
 } from "@/shared/wrangler/diff"
 import { paramsForColumn } from "@/shared/wrangler/operations"
 import { profileWranglerColumn } from "@/shared/wrangler/profile"
+import { hasFailedStep } from "@/shared/wrangler/steps"
 import {
   valueText,
   wranglerRecords,
@@ -125,6 +127,8 @@ export interface WranglerGridModel {
     isNumber: boolean
     change: WranglerChange | undefined
   }
+  /** The chosen column the grid's selection was last matched to. */
+  syncedColumnRef: MutableRefObject<string | null>
 }
 
 /** The grid of the data as it is viewed, with a menu of operations on each column. */
@@ -134,6 +138,7 @@ export function useWranglerGrid(
 ): WranglerGridModel {
   const { wrangler, text } = useWrangler()
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const syncedColumnRef = useRef<string | null>(null)
   const { view, viewing, operations, startOperation, draft } = wrangler
   const byId = useMemo(
     () => new Map(view.columns.map((item) => [columnId(item.name), item])),
@@ -221,6 +226,7 @@ export function useWranglerGrid(
   return {
     grid,
     ...lookups,
+    syncedColumnRef,
     filters: {
       label: text.filters,
       open: filtersOpen,
@@ -330,13 +336,14 @@ export function useWranglerSelection(grid: DataGridInstance<WranglerDiffRow>) {
     run()
     clear()
   }
+  const failed = hasFailedStep(wrangler.results)
   const actions = [
     ...(rowIds && canRun("dropRows")
       ? [
           {
             id: "removeRows" as const,
             label: text.removeRows,
-            disabled: false,
+            disabled: failed,
             run: act(() =>
               wrangler.applyOperation("dropRows", { rows: rowIds })
             ),
@@ -348,7 +355,7 @@ export function useWranglerSelection(grid: DataGridInstance<WranglerDiffRow>) {
           {
             id: "removeColumns" as const,
             label: text.removeColumns,
-            disabled: false,
+            disabled: failed,
             run: act(() => wrangler.applyOperation("dropColumns", { columns })),
           },
         ]
@@ -447,7 +454,9 @@ export function useWranglerHeader(column: WranglerDiffColumn) {
 }
 
 /** Keeps the chosen column and the grid's selection the same, and brings changed columns into view; goes inside the grid. */
-export function WranglerColumnSync() {
+export function WranglerColumnSync({
+  syncedColumnRef,
+}: Pick<WranglerGridModel, "syncedColumnRef">) {
   const { wrangler } = useWrangler()
   const { view, viewing, selectedColumn, selectColumn } = wrangler
   const { scrollToColumn, columns } = useLayoutContext("DataWrangler")
@@ -470,7 +479,6 @@ export function WranglerColumnSync() {
   useEffect(() => {
     latest.current = { chosen, selectedColumn, selectColumn, show }
   })
-  // a grid that comes back still has its old selection; the chosen column wins
   const lastChosen = useRef(chosen)
   useEffect(() => {
     if (chosen === lastChosen.current) return
@@ -480,11 +488,14 @@ export function WranglerColumnSync() {
     }
   }, [chosen])
   useEffect(() => {
+    // a grid that comes back keeps its selection, unless another column was chosen meanwhile
+    if (selectedColumn === syncedColumnRef.current) return
+    syncedColumnRef.current = selectedColumn
     if (selectedColumn === null || selectedColumn === latest.current.chosen) {
       return
     }
     latest.current.show(selectedColumn)?.select()
-  }, [selectedColumn])
+  }, [selectedColumn, syncedColumnRef])
   useEffect(() => {
     if (viewing !== "preview" && viewing !== "step") return
     const changed = view.columns.find((column) => column.change)

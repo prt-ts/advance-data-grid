@@ -15,6 +15,7 @@ import {
   profileWranglerColumn,
   profileWranglerTable,
 } from "@/shared/wrangler/profile"
+import { hasFailedStep } from "@/shared/wrangler/steps"
 import { suggestWranglerSteps } from "@/shared/wrangler/suggestions"
 import {
   dateText,
@@ -170,6 +171,7 @@ export function useColumnAnalysis() {
   const canChange =
     viewing === "latest" &&
     !draft &&
+    !hasFailedStep(wrangler.results) &&
     table.columns.some((item) => item.name === name)
   const has = (id: string) => wrangler.operations.some((item) => item.id === id)
   const sort = (direction: string) => () =>
@@ -206,8 +208,11 @@ export function useColumnAnalysis() {
         percent: (times / highest) * 100,
         keepLabel: text.keepValue({ value: label(value) }),
         keep:
-          // the form can't hold an empty text
-          canChange && has("filter") && value !== ""
+          // the form can't hold an empty text or infinity
+          canChange &&
+          has("filter") &&
+          value !== "" &&
+          (typeof value !== "number" || Number.isFinite(value))
             ? () =>
                 wrangler.startOperation("filter", {
                   column: name,

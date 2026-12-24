@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
 import {
+  getSheetPanelProps,
   useSheetTabs,
   useWranglerCode,
   useWranglerWorkspace,
@@ -52,8 +53,8 @@ function SheetTabs() {
     <div className="flex flex-none items-center gap-1 overflow-x-auto border-t border-border bg-muted/50 px-2 py-1">
       <Tabs value={active} onValueChange={(value) => select(String(value))}>
         <TabsList aria-label={label}>
-          {tabs.map(({ id, name }) => (
-            <TabsTrigger key={id} value={id}>
+          {tabs.map(({ name, props }) => (
+            <TabsTrigger key={props.id} {...props}>
               {name}
             </TabsTrigger>
           ))}
@@ -100,15 +101,20 @@ export function DataWrangler({
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto @3xl:flex-row @3xl:overflow-visible">
           {layout.showPanel ? <WranglerPanel /> : null}
           <div className="flex min-h-88 min-w-0 flex-1 flex-col @3xl:min-h-0">
-            <WranglerMain
-              // each sheet has its own search, filters and selection
-              key={wrangler.activeSheetId}
-              label={ariaLabel}
-              actions={actions?.(wrangler)}
-              fileName={fileName}
-              excel={excel}
-            />
-            {layout.parts.code ? <CodePanel /> : null}
+            <div
+              {...getSheetPanelProps(context)}
+              className="flex min-h-0 flex-1 flex-col"
+            >
+              <WranglerMain
+                // each sheet has its own search, filters and selection
+                key={wrangler.activeSheetId}
+                label={ariaLabel}
+                actions={actions?.(wrangler)}
+                fileName={fileName}
+                excel={excel}
+              />
+              {layout.parts.code ? <CodePanel /> : null}
+            </div>
             <SheetTabs />
           </div>
           {layout.showAnalysis ? <WranglerAnalysis /> : null}

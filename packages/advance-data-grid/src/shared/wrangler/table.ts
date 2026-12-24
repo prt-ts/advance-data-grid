@@ -211,9 +211,9 @@ export function dateText(date: Date, exact = false): string {
 const dateTimeText = (date: Date, day: string) =>
   `${day}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 
-export function valueText(value: unknown): string {
+export function valueText(value: unknown, exact = false): string {
   if (value === null) return ""
-  return value instanceof Date ? dateText(value) : String(value)
+  return value instanceof Date ? dateText(value, exact) : String(value)
 }
 
 export const trueWords = ["true", "yes", "1"]

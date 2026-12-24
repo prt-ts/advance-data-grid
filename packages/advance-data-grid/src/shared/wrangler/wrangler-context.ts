@@ -32,6 +32,8 @@ export interface WranglerContextValue {
   layout: WranglerLayout
   /** The shown sheet's name, for new sheets and files. */
   sheetName: string
+  /** Start of the ids that tie the sheets' tabs to their content. */
+  sheetTabsId: string
   /** The part of the wrangler that had focus last. */
   lastFocusedRef: MutableRefObject<HTMLElement | null>
 }
@@ -58,7 +60,8 @@ export const trackFocus =
 export function useKeptFocus(getHome: () => HTMLElement | null | undefined) {
   const { lastFocusedRef } = useWrangler()
   useEffect(() => {
-    if (lastFocusedRef.current === null || lastFocusedRef.current.isConnected) return
+    if (lastFocusedRef.current === null || lastFocusedRef.current.isConnected)
+      return
     lastFocusedRef.current = null
     if (document.activeElement === document.body) getHome()?.focus()
   })

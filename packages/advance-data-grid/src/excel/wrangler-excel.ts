@@ -17,7 +17,8 @@ const localTime = (date: Date) =>
     date.getUTCDate(),
     date.getUTCHours(),
     date.getUTCMinutes(),
-    date.getUTCSeconds()
+    date.getUTCSeconds(),
+    date.getUTCMilliseconds()
   )
 
 function readValue(value: CellValue): unknown {
@@ -35,7 +36,7 @@ function readValue(value: CellValue): unknown {
 
 /**
  * Reads an .xlsx file into `sheets` for `<DataWrangler>`: one for every worksheet that isn't empty.
- * The first filled row holds the column names; formulas give their last result.
+ * The first filled row holds the column names; empty rows between the others are kept, and formulas give their last result.
  */
 export async function parseExcel(
   file: Blob | ArrayBuffer
@@ -48,8 +49,8 @@ export async function parseExcel(
     file instanceof Blob ? await file.arrayBuffer() : file
   )
   return workbook.worksheets.flatMap((sheet) => {
-    const rows: unknown[][] = []
-    sheet.eachRow((row) => {
+    const filled = new Map<number, unknown[]>()
+    sheet.eachRow((row, number) => {
       const values: unknown[] = []
       row.eachCell((cell, column) => {
         // only the first cell of merged ones holds the value
@@ -60,12 +61,21 @@ export async function parseExcel(
           : readValue(cell.value)
       })
       if (values.some((value) => value !== null && value !== undefined)) {
-        rows.push(values)
+        filled.set(number, values)
       }
     })
-    const [header, ...body] = rows
-    if (!header) return []
-    const width = rows.reduce((most, row) => Math.max(most, row.length), 0)
+    const numbers = [...filled.keys()]
+    const [first] = numbers
+    if (first === undefined) return []
+    const header = filled.get(first)!
+    const body = Array.from(
+      { length: numbers.at(-1)! - first },
+      (_, index) => filled.get(first + 1 + index) ?? []
+    )
+    const width = [...filled.values()].reduce(
+      (most, row) => Math.max(most, row.length),
+      0
+    )
     const names = columnNames(
       Array.from({ length: width }, (_, index) => {
         const label = header[index]

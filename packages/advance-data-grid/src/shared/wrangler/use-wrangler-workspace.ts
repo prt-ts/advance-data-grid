@@ -1,4 +1,5 @@
 import {
+  useId,
   useMemo,
   useRef,
   useState,
@@ -91,11 +92,13 @@ export function useWranglerWorkspace({
     (sheet) => sheet.id === wrangler.activeSheetId
   )
   const lastFocusedRef = useRef<HTMLElement | null>(null)
+  const sheetTabsId = useId()
   return {
     wrangler,
     text,
     locale,
     lastFocusedRef,
+    sheetTabsId,
     sheetName: active?.name || text.mainSheet,
     layout: {
       parts,
@@ -179,7 +182,7 @@ const jsonRows = 500
 /** The first rows of the shown data as JSON. */
 export function useWranglerJson() {
   const { wrangler, text, locale } = useWrangler()
-  const { table } = wrangler
+  const { viewedTable: table } = wrangler
   const json = useMemo(() => wranglerJson(table, { limit: jsonRows }), [table])
   const total = table.rowIds.length
   return {
@@ -275,9 +278,50 @@ export function useWranglerCode() {
   return { code, label: text.code, ...useCopy(() => code, code, text.copyCode) }
 }
 
+/** The ids that tie tabs to the one panel they share. */
+const tabIds = (id: string, tab: string | number, selected: boolean) => ({
+  id: `${id}-tab-${tab}`,
+  "aria-controls": selected ? `${id}-panel` : undefined,
+})
+
+const panelIds = (id: string, tab: string | number) => ({
+  role: "tabpanel",
+  id: `${id}-panel`,
+  "aria-labelledby": `${id}-tab-${tab}`,
+})
+
+/** The Grid and Raw JSON tabs. */
+export function useViewTabs() {
+  const id = useId()
+  const [tab, setTab] = useState("grid")
+  return {
+    tab,
+    select: (value: unknown) => setTab(String(value)),
+    showsGrid: tab === "grid",
+    getTabProps: (value: string) => ({
+      value,
+      ...tabIds(id, value, value === tab),
+    }),
+    panelProps: panelIds(id, tab),
+  }
+}
+
+/** What makes an element the panel of the sheets' tabs, once there are several. */
+export function getSheetPanelProps({
+  wrangler,
+  sheetTabsId,
+}: WranglerContextValue) {
+  const { sheets, activeSheetId } = wrangler
+  if (sheets.length < 2) return undefined
+  return panelIds(
+    sheetTabsId,
+    sheets.findIndex(({ id }) => id === activeSheetId)
+  )
+}
+
 /** The tabs of the sheets, once there are several, and the button that removes the shown one. */
 export function useSheetTabs() {
-  const { wrangler, text } = useWrangler()
+  const { wrangler, text, sheetTabsId } = useWrangler()
   const { sheets, activeSheetId, selectSheet, removeSheet } = wrangler
   const active = sheets.find((sheet) => sheet.id === activeSheetId)
   return {
@@ -286,7 +330,13 @@ export function useSheetTabs() {
     select: selectSheet,
     tabs:
       sheets.length > 1
-        ? sheets.map(({ id, name }) => ({ id, name: name || text.mainSheet }))
+        ? sheets.map(({ id, name }, index) => ({
+            name: name || text.mainSheet,
+            props: {
+              value: id,
+              ...tabIds(sheetTabsId, index, id === activeSheetId),
+            },
+          }))
         : [],
     // beside the tabs, as a tab list holds only tabs
     removal: active?.added

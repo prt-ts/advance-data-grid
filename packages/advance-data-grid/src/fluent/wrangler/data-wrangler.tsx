@@ -15,6 +15,7 @@ import { WranglerMain } from "@/fluent/wrangler/wrangler-main"
 import { WranglerPanel } from "@/fluent/wrangler/wrangler-panel"
 import { useCodeStyles } from "@/fluent/wrangler/wrangler-styles"
 import {
+  getSheetPanelProps,
   useSheetTabs,
   useWranglerCode,
   useWranglerWorkspace,
@@ -76,6 +77,13 @@ const useStyles = makeStyles({
     fontSize: "inherit",
     fontWeight: tokens.fontWeightSemibold,
   },
+  sheet: {
+    display: "flex",
+    flexDirection: "column",
+    flexGrow: 1,
+    flexBasis: 0,
+    minHeight: 0,
+  },
   sheets: {
     display: "flex",
     alignItems: "center",
@@ -128,8 +136,8 @@ function SheetTabs() {
         selectedValue={active}
         onTabSelect={(_, { value }) => select(String(value))}
       >
-        {tabs.map(({ id, name }) => (
-          <Tab key={id} value={id}>
+        {tabs.map(({ name, props }) => (
+          <Tab key={props.id} {...props}>
             {name}
           </Tab>
         ))}
@@ -175,15 +183,17 @@ export function DataWrangler({
         <div className={styles.workspace}>
           {layout.showPanel ? <WranglerPanel /> : null}
           <div className={styles.main}>
-            <WranglerMain
-              // each sheet has its own search, filters and selection
-              key={wrangler.activeSheetId}
-              label={ariaLabel}
-              actions={actions?.(wrangler)}
-              fileName={fileName}
-              excel={excel}
-            />
-            {layout.parts.code ? <CodePanel /> : null}
+            <div {...getSheetPanelProps(context)} className={styles.sheet}>
+              <WranglerMain
+                // each sheet has its own search, filters and selection
+                key={wrangler.activeSheetId}
+                label={ariaLabel}
+                actions={actions?.(wrangler)}
+                fileName={fileName}
+                excel={excel}
+              />
+              {layout.parts.code ? <CodePanel /> : null}
+            </div>
             <SheetTabs />
           </div>
           {layout.showAnalysis ? <WranglerAnalysis /> : null}

@@ -16,7 +16,7 @@ import {
   UndoIcon,
   XIcon,
 } from "lucide-react"
-import { useRef, useState, type ReactNode } from "react"
+import { useRef, type ReactNode } from "react"
 
 import { DataGridQuickSearch } from "@/components/data-grid/data-grid-quick-search"
 import { createRowSelectionColumn } from "@/components/data-grid/data-grid-row-selection"
@@ -43,6 +43,7 @@ import {
 } from "@/shared/wrangler/use-wrangler-grid"
 import {
   useViewStatus,
+  useViewTabs,
   useViewSwitches,
   useWranglerExports,
   useWranglerJson,
@@ -201,11 +202,10 @@ export function WranglerMain({
   actions: ReactNode
 } & Pick<DataWranglerProps, "fileName" | "excel">) {
   const { wrangler, text, layout } = useWrangler()
-  const [tab, setTab] = useState("grid")
+  const { tab, select, showsGrid, getTabProps, panelProps } = useViewTabs()
   const model = useWranglerGrid(renderContent, checkboxColumn)
   const { grid, filters } = model
   const { filter, selection } = useWranglerSelection(grid)
-  const showsGrid = tab === "grid"
   const homeRef = useRef<HTMLDivElement>(null)
   useKeptFocus(() =>
     homeRef.current?.parentElement?.querySelector<HTMLElement>(
@@ -282,13 +282,13 @@ export function WranglerMain({
         </div>
       </div>
       <div className="flex flex-none flex-wrap items-center gap-2 border-b border-border px-2 py-1">
-        <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
+        <Tabs value={tab} onValueChange={select}>
           <TabsList aria-label={text.view}>
-            <TabsTrigger value="grid">
+            <TabsTrigger {...getTabProps("grid")}>
               <Table2Icon aria-hidden="true" />
               {text.gridTab}
             </TabsTrigger>
-            <TabsTrigger value="json">
+            <TabsTrigger {...getTabProps("json")}>
               <BracesIcon aria-hidden="true" />
               {text.json}
             </TabsTrigger>
@@ -318,14 +318,16 @@ export function WranglerMain({
           <ExportMenu {...files} />
         </div>
       </div>
-      {showsGrid ? (
-        <div className="relative flex min-h-0 flex-1 flex-col">
-          <WranglerGrid label={label} model={model} />
-          {selection ? <SelectionBar selection={selection} /> : null}
-        </div>
-      ) : (
-        <JsonView />
-      )}
+      <div {...panelProps} className="relative flex min-h-0 flex-1 flex-col">
+        {showsGrid ? (
+          <>
+            <WranglerGrid label={label} model={model} />
+            {selection ? <SelectionBar selection={selection} /> : null}
+          </>
+        ) : (
+          <JsonView />
+        )}
+      </div>
     </GridContext.Provider>
   )
 }

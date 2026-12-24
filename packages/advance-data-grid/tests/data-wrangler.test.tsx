@@ -425,7 +425,7 @@ test("the panel sums up the data and suggests what to fix", async () => {
 test("suggestions find text that hides numbers, dates, spaces and case", () => {
   const found = suggestWranglerSteps(
     createWranglerTable([
-      { n: "1", day: "2024-01-02", name: " Ana", same: "x", all: "a" },
+      { n: "1", day: "2024-01-02", name: "Ana ", same: "x", all: "a" },
       { n: "2", day: "2024-02-03", name: "ana", same: "x", all: null },
       { n: "3", day: "2024-03-04", name: "Bo", same: "x", all: "b" },
     ])
@@ -932,4 +932,148 @@ test("controlled steps only change when the consumer changes them", async () => 
   await start('Remove: Drop "price"')
   expect(onStepsChange).toHaveBeenCalledWith([twoSteps[1]], "data")
   await expect.element(status).toMatchTextContent("2 rows × 3 columns")
+})
+
+test("files keep milliseconds and empty rows", async () => {
+  const at = new Date(2024, 1, 3, 4, 5, 6, 789)
+  const table = createWranglerTable([{ at }, { at: null }, { at }])
+  const data = [{ at }, { at: null }, { at }]
+  const bytes = await wranglerExcel([{ name: "Log", table }])
+  expect((await parseExcel(bytes.buffer))[0]?.data).toEqual(data)
+  expect(JSON.parse(wranglerJson(table))[0].at).toBe("2024-02-03T04:05:06.789")
+  expect(wranglerCsv(table)).toBe(
+    'at\r\n2024-02-03T04:05:06.789\r\n""\r\n2024-02-03T04:05:06.789'
+  )
+})
+
+test("suggestions count every value and lead to a fix that works", () => {
+  const spaced = createWranglerTable(
+    Array.from({ length: 5_001 }, () => ({ word: " a" }))
+  )
+  expect(suggestWranglerSteps(spaced)).toContainEqual(
+    expect.objectContaining({ kind: "extraSpaces", count: 5_001 })
+  )
+  // capitalizing would leave " Ana" and "ana" different
+  expect(
+    suggestWranglerSteps(
+      createWranglerTable([{ word: " Ana" }, { word: "ana" }])
+    ).map(({ kind }) => kind)
+  ).toEqual(["extraSpaces"])
+  let rows: Record<string, unknown>[] = [" Ana", "ana", "ANA", "Bo"].map(
+    (word) => ({ word })
+  )
+  for (const kind of ["mixedCase", "extraSpaces", "mixedCase"]) {
+    const found = suggestWranglerSteps(createWranglerTable(rows)).find(
+      (item) => item.kind === kind
+    )
+    if (found) rows = applyWranglerSteps(rows, [{ id: "a", ...found }])
+  }
+  const kinds = suggestWranglerSteps(createWranglerTable(rows)).map(
+    ({ kind }) => kind
+  )
+  expect(kinds).not.toContain("mixedCase")
+  expect(kinds).not.toContain("extraSpaces")
+})
+
+test("nothing is applied after a failed step", async () => {
+  let wrangler!: DataWranglerInstance
+  const { grid, screen } = await renderWrangler({
+    defaultSteps: [step("dropColumns", { columns: ["gone"] })],
+    actions: (instance) => {
+      wrangler = instance
+      return null
+    },
+  })
+  expect(wrangler.applyOperation("dropRows", { rows: [0] })).toBe(false)
+  expect(wrangler.steps).toHaveLength(1)
+  await grid.getByRole("columnheader", { name: "price" }).click()
+  await expect
+    .element(screen.getByRole("button", { name: "Remove columns" }))
+    .toBeDisabled()
+})
+
+test("a form and the sheets can be read in the handler that changed them", async () => {
+  let wrangler!: DataWranglerInstance
+  const { screen } = await renderWrangler({
+    actions: (instance) => {
+      wrangler = instance
+      return null
+    },
+  })
+  const first = wrangler
+  first.applyOperation("dropColumns", { columns: ["price"] })
+  first.addSheet({ name: "More", data: orders })
+  expect(
+    first.getSheetTables().map(({ table }) => table.columns.length)
+  ).toEqual([3, 4])
+  await expect.poll(() => wrangler.activeSheetId).toBe("More")
+  const second = wrangler
+  second.startOperation("dropColumns")
+  second.setDraftParams({ columns: ["city"] })
+  await expect
+    .element(screen.getByRole("form", { name: "Drop columns" }))
+    .toBeVisible()
+  expect(wrangler.draft?.params).toEqual({ columns: ["city"] })
+})
+
+test("infinity can't be kept, as the form can't hold it", async () => {
+  const { screen, grid } = await renderWrangler({
+    data: [
+      { customer: "a", size: Infinity },
+      { customer: "b", size: 2 },
+    ],
+  })
+  await grid.getByRole("columnheader", { name: "size" }).click()
+  const analysis = screen.getByRole("region", { name: "Analysis of size" })
+  await expect
+    .element(analysis.getByRole("button", { name: /2/ }).first())
+    .toBeVisible()
+  await expect
+    .element(analysis.getByRole("button", { name: /∞/ }))
+    .toBeDisabled()
+})
+
+test("Raw JSON shows the viewed step, in the panel of its tab", async () => {
+  const { screen, start } = await renderWrangler({
+    defaultSteps: [step("dropColumns", { columns: ["price"] })],
+  })
+  const tab = screen.getByRole("tab", { name: "Raw JSON" })
+  await tab.click()
+  const panel = screen.getByRole("tabpanel", { name: "Raw JSON" })
+  await expect.element(panel).toMatchTextContent('"city"')
+  expect(panel.element().textContent).not.toContain('"price"')
+  await expect.element(tab).toHaveAttribute("aria-controls", panel.element().id)
+  await start("Original data")
+  await expect.element(panel).toMatchTextContent('"price"')
+})
+
+test("sheet tabs name the panel they control", async () => {
+  const { screen } = await renderWrangler({
+    data: undefined,
+    sheets: [
+      { name: "One", data: orders },
+      { name: "Two", data: orders },
+    ],
+  })
+  const tab = screen.getByRole("tab", { name: "Two" })
+  await tab.click()
+  const panel = screen.getByRole("tabpanel", { name: "Two" })
+  await expect.element(panel).toBeVisible()
+  await expect.element(tab).toHaveAttribute("aria-controls", panel.element().id)
+})
+
+test("several selected columns stay selected after a look at the JSON", async () => {
+  const { screen, grid } = await renderWrangler()
+  await grid.getByRole("columnheader", { name: "city" }).click()
+  await grid
+    .getByRole("columnheader", { name: "price" })
+    .click({ modifiers: ["ControlOrMeta"] })
+  const remove = screen.getByRole("region", { name: "Selection" })
+  await expect.element(remove).toMatchTextContent("2 columns")
+  await screen.getByRole("tab", { name: "Raw JSON" }).click()
+  await screen.getByRole("tab", { name: "Grid" }).click()
+  await expect
+    .element(grid.getByRole("columnheader", { name: "city" }))
+    .toBeVisible()
+  await expect.element(remove).toMatchTextContent("2 columns")
 })

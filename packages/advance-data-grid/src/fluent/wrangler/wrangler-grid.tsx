@@ -203,7 +203,7 @@ function HeaderContent({ column }: { column: WranglerDiffColumn }) {
 
 export function WranglerGrid({
   label,
-  model: { grid, getColumn, getCell },
+  model: { grid, getColumn, getCell, syncedColumnRef },
 }: {
   label: string
   model: WranglerGridModel
@@ -261,7 +261,7 @@ export function WranglerGrid({
       headerHeight={charts ? 104 : undefined}
       animate={false}
     >
-      <WranglerColumnSync />
+      <WranglerColumnSync syncedColumnRef={syncedColumnRef} />
       <DataGridHeader<WranglerDiffRow>>{renderHeader}</DataGridHeader>
       <DataGridBody<WranglerDiffRow> cellMenu={null}>{renderRow}</DataGridBody>
     </DataGridRoot>

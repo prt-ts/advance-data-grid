@@ -36,7 +36,7 @@ import {
   TableDeleteRow16Regular,
   TableSwitch16Regular,
 } from "@fluentui/react-icons"
-import { useRef, useState, type ReactNode } from "react"
+import { useRef, type ReactNode } from "react"
 
 import { DataGridQuickSearch } from "@/fluent/data-grid-quick-search"
 import { createRowSelectionColumn } from "@/fluent/data-grid-row-selection"
@@ -50,6 +50,7 @@ import {
 } from "@/shared/wrangler/use-wrangler-grid"
 import {
   useViewStatus,
+  useViewTabs,
   useViewSwitches,
   useWranglerExports,
   useWranglerJson,
@@ -310,11 +311,10 @@ export function WranglerMain({
   const styles = useStyles()
   const rtl = useFluent().dir === "rtl"
   const { wrangler, text, layout } = useWrangler()
-  const [tab, setTab] = useState("grid")
+  const { tab, select, showsGrid, getTabProps, panelProps } = useViewTabs()
   const model = useWranglerGrid(renderContent, checkboxColumn)
   const { grid, filters } = model
   const { filter, selection } = useWranglerSelection(grid)
-  const showsGrid = tab === "grid"
   const homeRef = useRef<HTMLDivElement>(null)
   useKeptFocus(() =>
     homeRef.current?.parentElement?.querySelector<HTMLElement>(
@@ -392,12 +392,12 @@ export function WranglerMain({
           size="small"
           aria-label={text.view}
           selectedValue={tab}
-          onTabSelect={(_, { value }) => setTab(String(value))}
+          onTabSelect={(_, { value }) => select(value)}
         >
-          <Tab value="grid" icon={<Table16Regular />}>
+          <Tab {...getTabProps("grid")} icon={<Table16Regular />}>
             {text.gridTab}
           </Tab>
-          <Tab value="json" icon={<Braces16Regular />}>
+          <Tab {...getTabProps("json")} icon={<Braces16Regular />}>
             {text.json}
           </Tab>
         </TabList>
@@ -423,14 +423,16 @@ export function WranglerMain({
           <ExportMenu {...files} />
         </div>
       </div>
-      {showsGrid ? (
-        <div className={styles.grid}>
-          <WranglerGrid label={label} model={model} />
-          {selection ? <SelectionBar selection={selection} /> : null}
-        </div>
-      ) : (
-        <JsonView />
-      )}
+      <div {...panelProps} className={styles.grid}>
+        {showsGrid ? (
+          <>
+            <WranglerGrid label={label} model={model} />
+            {selection ? <SelectionBar selection={selection} /> : null}
+          </>
+        ) : (
+          <JsonView />
+        )}
+      </div>
     </GridContext.Provider>
   )
 }

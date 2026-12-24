@@ -169,9 +169,10 @@ export function ColumnDragPreview({
         style={{
           position: "absolute",
           // the header cell's box stops short of its row's bottom border
-          top:
-            layout.headerHeight *
-            (isGroup ? 1 : layout.headerRowCount - header.column.depth),
+          top: isGroup
+            ? layout.headerHeight
+            : layout.headerBlockHeight -
+              layout.headerHeight * header.column.depth,
           insetInlineStart: 0,
           width,
         }}
@@ -181,8 +182,8 @@ export function ColumnDragPreview({
             style={{
               display: "flex",
               height:
-                layout.headerHeight *
-                (layout.headerRowCount - header.column.depth - 1),
+                layout.headerBlockHeight -
+                layout.headerHeight * (header.column.depth + 1),
             }}
           >
             {columns.map((column) => {

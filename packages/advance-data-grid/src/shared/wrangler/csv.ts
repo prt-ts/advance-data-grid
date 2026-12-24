@@ -1,5 +1,6 @@
 import { csvField } from "@/headless/csv-export"
 import {
+  dateText,
   parseNumber,
   valueText,
   type WranglerColumnInput,
@@ -120,7 +121,7 @@ export function wranglerCsv(
     ...table.rowIds.map((_, index) =>
       table.columns.map(({ type, values }) =>
         csvField(
-          valueText(values[index]),
+          valueText(values[index], true),
           ",",
           escapeFormulas && type === "text"
         )
@@ -140,7 +141,7 @@ export function wranglerJson(
     Object.fromEntries(
       table.columns.map(({ name, values }) => {
         const value = values[index]
-        return [name, value instanceof Date ? valueText(value) : value]
+        return [name, value instanceof Date ? dateText(value, true) : value]
       })
     )
   )

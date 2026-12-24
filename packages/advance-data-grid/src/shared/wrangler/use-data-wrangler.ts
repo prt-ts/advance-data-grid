@@ -9,6 +9,7 @@ import {
   type WranglerParams,
 } from "@/shared/wrangler/operations"
 import {
+  hasFailedStep,
   runWranglerSteps,
   tryOperation,
   wranglerPandasCode,
@@ -84,6 +85,8 @@ export interface DataWranglerInstance {
   table: WranglerTable
   /** What the grid shows: the latest data, a preview, or an earlier step. */
   view: WranglerDiff
+  /** The data the grid shows, without what a preview or step removed. */
+  viewedTable: WranglerTable
   viewing: "latest" | "preview" | "step" | "original"
   steps: readonly WranglerStep[]
   results: readonly WranglerStepResult[]
@@ -259,6 +262,13 @@ export function useDataWrangler({
     })
     setSessions(latest.current.sessions)
   }
+  // controlled steps change only when the app passes new ones
+  const latestSteps = (item: KnownSheet) =>
+    (
+      (isControlled(item.id)
+        ? undefined
+        : latest.current.sessions.get(item.id)) ?? sessionOf(item)
+    ).steps
   const selectColumn = (name: string | null) => update({ selectedColumn: name })
 
   const original = readTable(sheet)
@@ -361,7 +371,7 @@ export function useDataWrangler({
     onSheetsChange?.(
       all.map((item) => ({
         ...item,
-        steps: (latest.current.sessions.get(item.id) ?? sessionOf(item)).steps,
+        steps: latestSteps(item),
       }))
     )
   }
@@ -369,6 +379,7 @@ export function useDataWrangler({
   return {
     table,
     view,
+    viewedTable: viewAfter,
     viewing,
     steps,
     results,
@@ -381,8 +392,9 @@ export function useDataWrangler({
       const chosen = operations.find((item) => item.id === operationId)
       if (!chosen) return false
       const old = now().steps
-      const before =
-        runWranglerSteps(original, old, operations).at(-1)?.after ?? original
+      const done = runWranglerSteps(original, old, operations)
+      if (hasFailedStep(done)) return false
+      const before = done.at(-1)?.after ?? original
       const complete = completeParams(chosen, params, before)
       if (
         !areParamsComplete(chosen, complete, before) ||
@@ -402,8 +414,10 @@ export function useDataWrangler({
       const { operation: operationId, params } = step
       update({ draft: { operationId, params, stepId } })
     },
-    setDraftParams: (next) =>
-      draftState && update({ draft: { ...draftState, params: next } }),
+    setDraftParams: (next) => {
+      const { draft: open } = now()
+      if (open) update({ draft: { ...open, params: next } })
+    },
     applyDraft: () => {
       if (!draft?.complete) return
       const { stepId } = draft
@@ -474,12 +488,12 @@ export function useDataWrangler({
       setWantedSheetId(all[all.findIndex((item) => item.id === id) - 1]?.id)
     },
     getSheetTables: () =>
-      allSheets.map((item) => {
+      withAdded(latest.current.addedSheets).map((item) => {
         const before = readTable(item)
         return {
           name: item.name,
           table:
-            runWranglerSteps(before, sessionOf(item).steps, operations).at(-1)
+            runWranglerSteps(before, latestSteps(item), operations).at(-1)
               ?.after ?? before,
         }
       }),

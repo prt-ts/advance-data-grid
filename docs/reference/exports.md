@@ -216,7 +216,7 @@ Every public export of `@prt-ts/advance-data-grid`, by entry.
 | `excelDateFormat(locale, options)` | The Excel date format that shows dates the way `Intl.DateTimeFormat` would. |
 | `excelNumberFormat(value, locale, options)` | The Excel number format that shows `value` the way `Intl.NumberFormat` would. |
 | `exportToExcel(grid, options)` | The grid as .xlsx file bytes. |
-| `parseExcel(file)` | Reads an .xlsx file into `sheets` for `<DataWrangler>`: one for every worksheet that isn't empty. The first filled row holds the column names; formulas give their last result. |
+| `parseExcel(file)` | Reads an .xlsx file into `sheets` for `<DataWrangler>`: one for every worksheet that isn't empty. The first filled row holds the column names; empty rows between the others are kept, and formulas give their last result. |
 | `wranglerExcel(sheets)` | Writes the sheets as one .xlsx file, with real numbers and dates. |
 
 <details>

@@ -67,7 +67,9 @@ function textProblems(column: WranglerColumn): WranglerSuggestion[] {
     ]
   }
   const found: WranglerSuggestion[] = []
-  const spaced = values.filter((value) => value !== value.trim()).length
+  const spaced = column.values.filter(
+    (value) => typeof value === "string" && value !== value.trim()
+  ).length
   if (spaced) {
     found.push({
       kind: "extraSpaces",
@@ -79,7 +81,8 @@ function textProblems(column: WranglerColumn): WranglerSuggestion[] {
   }
   const spellings = new Map<string, Set<string>>()
   for (const value of values) {
-    const word = value.trim()
+    // capitalizing does nothing after a leading space, so that one counts
+    const word = value.trimEnd()
     const same = spellings.get(word.toLowerCase()) ?? new Set()
     spellings.set(word.toLowerCase(), same.add(word))
   }
