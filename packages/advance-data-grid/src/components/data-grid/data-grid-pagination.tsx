@@ -7,7 +7,12 @@ import {
   ChevronsLeftIcon,
   ChevronsRightIcon,
 } from "lucide-react"
-import { use, useId, useSyncExternalStore, type ComponentProps } from "react"
+import {
+  useContext,
+  useId,
+  useSyncExternalStore,
+  type ComponentProps,
+} from "react"
 
 import type { DataGridInstance } from "@/headless/features"
 import { getGridRowModel } from "@/headless/grid-row-model"
@@ -59,7 +64,7 @@ export function DataGridPagination<TData extends RowData = RowData>({
   className,
   ...props
 }: DataGridPaginationProps<TData>) {
-  const contextGrid = use(GridContext)
+  const contextGrid = useContext(GridContext)
   const grid = (gridProp ?? contextGrid) as AnyDataGrid | null
   if (!grid) {
     throw new Error(

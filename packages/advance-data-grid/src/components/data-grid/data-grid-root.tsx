@@ -351,19 +351,23 @@ export function DataGridRoot<TData extends RowData>({
           height: layout.totalHeight,
         }}
       >
-        <ColumnMenuControllerContext value={columnMenu}>
-          <CellMenuControllerContext value={cellMenu}>
-            <StripesContext value={striped}>{children}</StripesContext>
-          </CellMenuControllerContext>
-        </ColumnMenuControllerContext>
+        <ColumnMenuControllerContext.Provider value={columnMenu}>
+          <CellMenuControllerContext.Provider value={cellMenu}>
+            <StripesContext.Provider value={striped}>
+              {children}
+            </StripesContext.Provider>
+          </CellMenuControllerContext.Provider>
+        </ColumnMenuControllerContext.Provider>
       </div>
     </div>
   )
 
   return (
-    <GridContext value={anyGrid}>
-      <LayoutContext value={layout as unknown as DataGridVirtualizer<RowData>}>
-        <FocusContext value={focus}>
+    <GridContext.Provider value={anyGrid}>
+      <LayoutContext.Provider
+        value={layout as unknown as DataGridVirtualizer<RowData>}
+      >
+        <FocusContext.Provider value={focus}>
           <DataGridDndContext
             id={dndId}
             grid={anyGrid}
@@ -383,9 +387,9 @@ export function DataGridRoot<TData extends RowData>({
                 resizeTargetMinimumSize={{ coarse: 20, fine: 6 }}
               >
                 <ResizablePanel className="flex">{scrollArea}</ResizablePanel>
-                <ResizableAsideContext value={true}>
+                <ResizableAsideContext.Provider value={true}>
                   {aside}
-                </ResizableAsideContext>
+                </ResizableAsideContext.Provider>
               </ResizablePanelGroup>
             ) : (
               scrollArea
@@ -405,9 +409,9 @@ export function DataGridRoot<TData extends RowData>({
             <DataGridSortAnnouncer grid={anyGrid} />
             <DataGridValidationAnnouncer grid={anyGrid} />
           </DataGridDndContext>
-        </FocusContext>
-      </LayoutContext>
-    </GridContext>
+        </FocusContext.Provider>
+      </LayoutContext.Provider>
+    </GridContext.Provider>
   )
 }
 

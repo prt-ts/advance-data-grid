@@ -3,7 +3,7 @@
 import { Subscribe, type RowData } from "@tanstack/react-table"
 import { FunnelIcon, ListFilterIcon, PlusIcon, XIcon } from "lucide-react"
 import {
-  use,
+  useContext,
   useLayoutEffect,
   useRef,
   type ComponentProps,
@@ -53,7 +53,7 @@ interface BuilderContext {
 }
 
 function useGrid(gridProp: unknown, part: string): AnyDataGrid {
-  const contextGrid = use(GridContext)
+  const contextGrid = useContext(GridContext)
   const grid = (gridProp ?? contextGrid) as AnyDataGrid | null
   if (!grid)
     throw new Error(`${part} needs a grid prop outside <DataGridRoot>.`)

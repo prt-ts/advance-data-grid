@@ -4,7 +4,7 @@ import { getClientRect, type ClientRect } from "@dnd-kit/core"
 import type { RowData } from "@tanstack/react-table"
 import {
   createContext,
-  use,
+  useContext,
   useCallback,
   useEffect,
   useInsertionEffect,
@@ -148,7 +148,7 @@ export function getRowDragShift(
 
 /** Glides a positioned row when its top or drag shift changes; fades it in when it appears. */
 export function useRowGlide(start: number, shift: number, enabled: boolean) {
-  const motion = use(MotionContext)
+  const motion = useContext(MotionContext)
   const ref = useRef<HTMLElement | null>(null)
   const state = useRef<{ visual?: number; shift: number; glide: GlideState }>({
     shift,
@@ -206,7 +206,7 @@ export const ColumnMotionContext = createContext<ColumnMotion>(noMotion)
 
 /** Glides a header or body cell with its column. */
 export function useColumnGlide(columnId: string) {
-  const motion = use(ColumnMotionContext)
+  const motion = useContext(ColumnMotionContext)
   const target = (motion.offsets.get(columnId) ?? 0) * motion.direction
   const ref = useRef<HTMLElement | null>(null)
   const state = useRef<GlideState>({ target })
@@ -238,8 +238,7 @@ function leafIndexes(
     .getLeafColumns()
     .map((leaf) => layout.columns.indexOf(leaf))
     .filter(
-      (index) =>
-        index >= 0 && layout.columns[index]?.getIsPinned() === pinned
+      (index) => index >= 0 && layout.columns[index]?.getIsPinned() === pinned
     )
 }
 
@@ -330,7 +329,10 @@ function columnPlaces(
         ? column.getStart("start")
         : pinned === "end"
           ? Math.min(
-              layout.totalWidth - layout.endWidth + column.getStart("end") - scrollLeft,
+              layout.totalWidth -
+                layout.endWidth +
+                column.getStart("end") -
+                scrollLeft,
               viewport - layout.endWidth + column.getStart("end")
             )
           : layout.startWidth + column.getStart("center")

@@ -62,9 +62,9 @@ export function DataGridGrandTotalRow<TData extends RowData = RowData>({
       {...props}
     >
       {renderColumnWindow(position, position.columns, (column, index) => (
-        <ColumnIndexContext key={column.id} value={index}>
+        <ColumnIndexContext.Provider key={column.id} value={index}>
           {render(column)}
-        </ColumnIndexContext>
+        </ColumnIndexContext.Provider>
       ))}
     </div>
   )

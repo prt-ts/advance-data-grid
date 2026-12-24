@@ -2,7 +2,7 @@
 
 import type { RowData } from "@tanstack/react-table"
 import {
-  use,
+  useContext,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -305,7 +305,7 @@ export function DataGridChart<TData extends RowData = RowData>({
   className,
   ...props
 }: DataGridChartProps<TData>) {
-  const contextGrid = use(GridContext)
+  const contextGrid = useContext(GridContext)
   const grid = (gridProp ?? contextGrid) as AnyDataGrid | null
   if (!grid) {
     throw new Error("DataGridChart needs a grid prop outside <DataGridRoot>.")

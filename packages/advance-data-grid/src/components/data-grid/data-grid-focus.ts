@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, use, useSyncExternalStore } from "react"
+import { createContext, useContext, useSyncExternalStore } from "react"
 
 import type { FocusMove } from "@/headless/keyboard-navigation-feature"
 import { ChangeEmitter } from "@/lib/change-emitter"
@@ -98,7 +98,7 @@ export const FocusContext = createContext<GridFocus | null>(null)
 const detachedFocus = new GridFocus()
 
 export function useIsTabStop(cellId: string) {
-  const focus = use(FocusContext) ?? detachedFocus
+  const focus = useContext(FocusContext) ?? detachedFocus
   const isTabStop = useSyncExternalStore(
     focus.subscribe,
     () => focus.tabStopCellId === cellId,

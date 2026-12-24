@@ -249,9 +249,9 @@ test("the grid exposes row and column counts and positions for assistive technol
     .toHaveAttribute("aria-rowindex", "100001")
 })
 
-// React ids differ per mount
+// React ids differ per mount; React 18 writes them as :r1:
 const markup = (element: Element) =>
-  element.outerHTML.replace(/_r_\w+_/g, "_r_id_")
+  element.outerHTML.replace(/_r_\w+_|:r\w+:/g, "_r_id_")
 
 function BuildingBlockGrid() {
   const grid = useDataGrid({

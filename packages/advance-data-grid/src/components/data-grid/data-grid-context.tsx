@@ -1,7 +1,7 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import { createContext, use } from "react"
+import { createContext, useContext } from "react"
 
 import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import type { DataGridInstance, GridColumn } from "@/headless/features"
@@ -24,13 +24,14 @@ export const stripeClass =
 
 /** Whether to stripe the column at `columnIndex`. */
 export function useColumnStripe(columnIndex: number) {
-  const striped = use(StripesContext) === "columns" && columnIndex % 2 === 1
+  const striped =
+    useContext(StripesContext) === "columns" && columnIndex % 2 === 1
   return striped || undefined
 }
 
 /** Whether to stripe the row at `rowIndex`. */
 export function useRowStripe(rowIndex: number) {
-  const striped = use(StripesContext) === "rows" && rowIndex % 2 === 1
+  const striped = useContext(StripesContext) === "rows" && rowIndex % 2 === 1
   return striped || undefined
 }
 
@@ -81,15 +82,15 @@ function required<T>(value: T | null, part: string): T {
 }
 
 export function useGridContext(part: string) {
-  return required(use(GridContext), part)
+  return required(useContext(GridContext), part)
 }
 
 export function useLayoutContext(part: string) {
-  return required(use(LayoutContext), part)
+  return required(useContext(LayoutContext), part)
 }
 
 export function useRowPosition(part: string) {
-  const position = use(RowPositionContext)
+  const position = useContext(RowPositionContext)
   if (!position) {
     throw new Error(`${part} must be rendered inside <DataGridBody>.`)
   }
@@ -97,7 +98,7 @@ export function useRowPosition(part: string) {
 }
 
 export function useColumnIndex(part: string) {
-  const index = use(ColumnIndexContext)
+  const index = useContext(ColumnIndexContext)
   if (index < 0) {
     throw new Error(`${part} must be rendered by its row.`)
   }
