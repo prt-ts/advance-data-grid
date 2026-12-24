@@ -1,5 +1,9 @@
 import type { CellSelectionEdges } from "@tanstack/react-table"
-import { useSyncExternalStore, type CSSProperties } from "react"
+import {
+  useSyncExternalStore,
+  type CSSProperties,
+  type SyntheticEvent,
+} from "react"
 
 import type { AnyDataGrid } from "@/shared/data-grid-context"
 import { sharedSubscribe } from "@/lib/shared-subscribe"
@@ -58,8 +62,13 @@ export function cellRangeOutlineStyle(
 const controls =
   'button, a, input, select, textarea, label, [contenteditable], [role="checkbox"], [role="button"], [role="switch"], [role="slider"]'
 
-// Controls inside a cell keep their own pointer behaviour.
+/** Whether React passed on an event from a popup of this element: a child in React, but elsewhere on the page. */
+export const isFromPopup = (event: SyntheticEvent) =>
+  !event.currentTarget.contains(event.target as Node)
+
+// Controls inside a cell, and its popups, keep their own pointer behaviour.
 export const isCellControl = (target: Element, cellElement: Element) => {
+  if (!cellElement.contains(target)) return true
   const control = target.closest(controls)
   return !!control && control !== cellElement && cellElement.contains(control)
 }

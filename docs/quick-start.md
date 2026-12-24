@@ -124,6 +124,8 @@ export function Orders() {
 
 It has the same features, props and building blocks as the shadcn Grid, except charts, which need the shadcn one. The Data Wrangler is at `@prt-ts/advance-data-grid/fluent/wrangler`.
 
+Don't give `FluentProvider` a `className` that sets a height: Fluent copies the class to every popup's container, which then covers the page. Put the class on an element inside it.
+
 For SharePoint web parts, see [Use the Grid in SharePoint](guides/sharepoint.md).
 
 `"use client"` is for Next.js and other frameworks with server components.

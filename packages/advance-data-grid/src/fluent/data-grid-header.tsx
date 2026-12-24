@@ -50,11 +50,17 @@ const useStyles = makeStyles({
     gap: tokens.spacingHorizontalXS,
     overflow: "hidden",
     "--data-grid-header-controls": "0",
+    "--data-grid-header-sort": "none",
+    "@media (pointer: coarse)": { "--data-grid-header-sort": "inline-flex" },
     ":hover": {
       "--data-grid-header-controls": "1",
       "--data-grid-header-hovered": "1",
+      "--data-grid-header-sort": "inline-flex",
     },
-    ":focus-within": { "--data-grid-header-controls": "1" },
+    ":focus-within": {
+      "--data-grid-header-controls": "1",
+      "--data-grid-header-sort": "inline-flex",
+    },
     ":focus": {
       // above the row's line
       zIndex: 1,
@@ -105,6 +111,8 @@ const useStyles = makeStyles({
     cursor: "pointer",
   },
   labelButtonEnd: { flexDirection: "row-reverse" },
+  // takes no room from the label until it is wanted
+  unsorted: { display: "var(--data-grid-header-sort)" },
   sortIndicator: {
     display: "flex",
     alignItems: "center",
@@ -357,6 +365,7 @@ const LeafHeaderCell = forwardRef(function LeafHeaderCell<
           appearance="subtle"
           size="small"
           icon={sortIndicator ?? <ArrowSort16Regular />}
+          className={sorted ? undefined : styles.unsorted}
         />
       ) : null}
       {hasFilter ? <DataGridHeaderFilter header={header} /> : null}

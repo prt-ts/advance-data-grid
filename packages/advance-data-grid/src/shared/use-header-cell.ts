@@ -17,7 +17,7 @@ import {
 import type { ColumnSelectMode } from "@/headless/cell-range-feature"
 import { getColumnDropUnit } from "@/headless/column-reordering-feature"
 import type { GridColumn, GridHeader } from "@/headless/features"
-import { isCellControl } from "@/shared/cell-range"
+import { isCellControl, isFromPopup } from "@/shared/cell-range"
 import { columnLabel } from "@/shared/column-label"
 import { pinnedColumnEdge, pinnedColumnStyle } from "@/shared/column-window"
 import { useColumnMenuController } from "@/shared/data-grid-column-menu-controller"
@@ -124,7 +124,7 @@ export function useColumnGroupHeaderCell<TData extends RowData>({
       ...(canReorder ? listeners : undefined),
       onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
         onKeyDown?.(event)
-        if (selection.handleKeyDown(event)) return
+        if (isFromPopup(event) || selection.handleKeyDown(event)) return
         if (canReorder) listeners?.onKeyDown?.(event)
       },
       onMouseDown: (event: MouseEvent<HTMLDivElement>) => {
@@ -265,7 +265,7 @@ export function useLeafHeaderCell<TData extends RowData>({
       ...(canDrag ? listeners : undefined),
       onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
         onKeyDown?.(event)
-        if (selection.handleKeyDown(event)) return
+        if (isFromPopup(event) || selection.handleKeyDown(event)) return
         if (menuTrigger === "none" || !isColumnMenuKey(event, hasFilter)) {
           if (canDrag) listeners?.onKeyDown?.(event)
           return
@@ -276,6 +276,7 @@ export function useLeafHeaderCell<TData extends RowData>({
       },
       onContextMenu: (event: MouseEvent<HTMLDivElement>) => {
         onContextMenu?.(event)
+        if (isFromPopup(event)) return
         if (columnMenu.isOpenFor(column.id)) event.preventDefault()
         if (event.defaultPrevented) return
         if (menuTrigger !== "both" && menuTrigger !== "contextmenu") return
