@@ -447,3 +447,37 @@ test("with “marked”, only a visit marked with markReturn is restored, and on
   // that visit wasn't marked
   await leave(false)
 })
+
+test.each(["client", "server"])(
+  "a search on a later page comes back with its page (%s paging)",
+  async (kind) => {
+    const paged: Props = {
+      quickSearch: true,
+      initialState: { pagination: { pageIndex: 0, pageSize: 50 } },
+      ...(kind === "client"
+        ? { enablePagination: true }
+        : {
+            data: undefined,
+            dataSource: createInMemoryDataSource(orders, { delay: 20 }),
+            serverPaging: true,
+          }),
+    }
+    const first = await render(ordersGrid(paged))
+    await expect.poll(() => firstRow()?.name).toBe("Product 0")
+    await page.getByRole("searchbox").fill("Product 7")
+    await expect.poll(() => firstRow()?.name).toBe("Product 7")
+    await page.getByRole("button", { name: "Next page", exact: true }).click()
+    await expect.poll(() => firstRow()?.name).toBe("Product 739")
+    await scrollTo(360)
+    await expect.poll(() => firstRow()?.name).toBe("Product 749")
+    await first.unmount()
+
+    await render(ordersGrid(paged))
+    await expect.poll(() => firstRow()?.name).toBe("Product 749")
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(firstRow()?.name).toBe("Product 749")
+    // a new search still starts at the first page
+    await page.getByRole("searchbox").fill("Product 8")
+    await expect.poll(() => firstRow()?.name).toBe("Product 8")
+  }
+)

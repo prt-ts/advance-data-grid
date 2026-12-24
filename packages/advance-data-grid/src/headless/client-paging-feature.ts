@@ -60,7 +60,6 @@ interface PagingTable extends Table_ClientPaging {
     rowsById: Record<string, AnyRow>
   }
   autoResetPageIndex: () => void
-  getIsRestoringState?: () => boolean
   setPageIndex: (pageIndex: number) => void
   setFocusedCell?: (rowId: string, columnId: string) => void
 }
@@ -85,6 +84,12 @@ const queryKey = (table: PagingTable) =>
   ])
 
 const queryKeys = new WeakMap<object, string>()
+
+/** Keeps the page after filters, sort and page were set together. */
+export function keepClientPage(table: unknown) {
+  if (!isClientPaging(table)) return
+  queryKeys.set(table as object, queryKey(table as PagingTable))
+}
 
 const getEditingRowId = (table: PagingTable) =>
   (table.atoms.editingRow?.get() ?? table.atoms.editingCell?.get())?.rowId
@@ -192,8 +197,6 @@ export const clientPagingFeature: TableFeature = {
           const previous = queryKeys.get(table)
           queryKeys.set(table, key)
           if (previous === undefined || previous === key) return
-          // the page belongs to the filters and sort that came back with it
-          if (table.getIsRestoringState?.()) return
           if (table.atoms.pagination.get().pageIndex > 0) table.setPageIndex(0)
         },
       },

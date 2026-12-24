@@ -6,6 +6,7 @@ import {
   type TableFeatures,
 } from "@tanstack/react-table"
 
+import { keepClientPage } from "@/headless/client-paging-feature"
 import type { DataGridLayout } from "@/headless/grid-layout-feature"
 import {
   onStateCleared,
@@ -204,6 +205,7 @@ function restore(
       }
     }
   })
+  keepClientPage(anyTable)
 }
 
 function open(anyTable: object, table: RememberTable, store: Store) {
