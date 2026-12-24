@@ -12,7 +12,7 @@ import {
   useWranglerWorkspace,
   type DataWranglerProps,
 } from "@/shared/wrangler/use-wrangler-workspace"
-import { WranglerContext } from "@/shared/wrangler/wrangler-context"
+import { trackFocus, WranglerContext } from "@/shared/wrangler/wrangler-context"
 import { WranglerAnalysis } from "@/wrangler/wrangler-analysis"
 import { WranglerMain } from "@/wrangler/wrangler-main"
 import { WranglerPanel } from "@/wrangler/wrangler-panel"
@@ -93,6 +93,7 @@ export function DataWrangler({
     <WranglerContext.Provider value={context}>
       <DataGridFrame
         data-slot="data-wrangler"
+        onFocusCapture={trackFocus(context)}
         className={cn("@container min-h-96", className)}
         style={style}
       >

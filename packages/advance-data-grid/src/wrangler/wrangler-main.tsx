@@ -16,7 +16,7 @@ import {
   UndoIcon,
   XIcon,
 } from "lucide-react"
-import { useState, type ReactNode } from "react"
+import { useRef, useState, type ReactNode } from "react"
 
 import { DataGridQuickSearch } from "@/components/data-grid/data-grid-quick-search"
 import { createRowSelectionColumn } from "@/components/data-grid/data-grid-row-selection"
@@ -48,7 +48,7 @@ import {
   useWranglerJson,
   type DataWranglerProps,
 } from "@/shared/wrangler/use-wrangler-workspace"
-import { useWrangler } from "@/shared/wrangler/wrangler-context"
+import { useKeptFocus, useWrangler } from "@/shared/wrangler/wrangler-context"
 import { renderContent, WranglerGrid } from "@/wrangler/wrangler-grid"
 
 const checkboxColumn = createRowSelectionColumn<WranglerDiffRow>()
@@ -206,9 +206,16 @@ export function WranglerMain({
   const { grid, filters } = model
   const { filter, selection } = useWranglerSelection(grid)
   const showsGrid = tab === "grid"
+  const homeRef = useRef<HTMLDivElement>(null)
+  useKeptFocus(() =>
+    homeRef.current?.parentElement?.querySelector<HTMLElement>(
+      "[role=grid], pre"
+    )
+  )
   return (
     <GridContext.Provider value={grid as unknown as AnyDataGrid}>
       <div
+        ref={homeRef}
         data-slot="data-grid-toolbar"
         className="flex flex-none flex-wrap items-center gap-2 border-b border-border px-2 py-1.5"
       >

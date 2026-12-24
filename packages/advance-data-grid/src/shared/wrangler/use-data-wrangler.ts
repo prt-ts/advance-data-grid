@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from "react"
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 
 import { diffWranglerTables, type WranglerDiff } from "@/shared/wrangler/diff"
 import {
@@ -54,7 +54,7 @@ export interface DataWranglerOptions {
   columns?: readonly WranglerColumnInput[]
   /** Several tables instead of `data`, each with its own steps. Keep the array stable, and change the `key` to open another file. */
   sheets?: readonly WranglerSheet[]
-  /** Runs after the user adds or removes a sheet, with every sheet. */
+  /** Runs after the user adds or removes a sheet, with every sheet and its steps by then. You may pass them back as `sheets`. */
   onSheetsChange?: (sheets: readonly WranglerSheet[]) => void
   /** The steps applied to `data`, when you hold them yourself. */
   steps?: readonly WranglerStep[]
@@ -208,8 +208,8 @@ export function useDataWrangler({
 }: DataWranglerOptions): DataWranglerInstance {
   const [readTable] = useState(createTableReader)
   const [addedSheets, setAddedSheets] = useState<readonly KnownSheet[]>([])
-  const [sessions, setSessions] = useState<Readonly<Record<string, Session>>>(
-    {}
+  const [sessions, setSessions] = useState<ReadonlyMap<string, Session>>(
+    new Map()
   )
   const [wantedSheetId, setWantedSheetId] = useState<string>()
 
@@ -220,7 +220,12 @@ export function useDataWrangler({
         : [{ id: mainSheetId, name: "", data, columns }],
     [givenSheets, data, columns]
   )
-  const allSheets = [...given, ...addedSheets]
+  const withAdded = (added: readonly KnownSheet[]) => [
+    ...given,
+    // the app may have taken them into `sheets`
+    ...added.filter(({ id }) => !given.some((item) => item.id === id)),
+  ]
+  const allSheets = withAdded(addedSheets)
   const sheet =
     allSheets.find((item) => item.id === wantedSheetId) ??
     allSheets[0] ??
@@ -229,7 +234,7 @@ export function useDataWrangler({
     controlledSteps !== undefined && !givenSheets && id === mainSheetId
   const sessionOf = ({ id, steps: firstSteps }: KnownSheet): Session => {
     const session =
-      sessions[id] ??
+      sessions.get(id) ??
       startSession(
         !givenSheets && id === mainSheetId ? defaultSteps : firstSteps
       )
@@ -238,11 +243,22 @@ export function useDataWrangler({
   const session = sessionOf(sheet)
   const { steps, past, future, draft: draftState } = session
   const { viewedStepId, selectedColumn } = session
-  const update = (change: Partial<Session>) =>
-    setSessions((old) => ({
-      ...old,
-      [sheet.id]: { ...(old[sheet.id] ?? session), ...change },
-    }))
+  // several calls in one event handler build on each other
+  const latest = useRef({ sessions, addedSheets })
+  useEffect(() => {
+    latest.current = {
+      sessions: new Map(sessions).set(sheet.id, session),
+      addedSheets,
+    }
+  })
+  const now = () => latest.current.sessions.get(sheet.id) ?? session
+  const update = (change: Partial<Session>) => {
+    latest.current.sessions = new Map(latest.current.sessions).set(sheet.id, {
+      ...now(),
+      ...change,
+    })
+    setSessions(latest.current.sessions)
+  }
   const selectColumn = (name: string | null) => update({ selectedColumn: name })
 
   const original = readTable(sheet)
@@ -267,16 +283,22 @@ export function useDataWrangler({
       completeParams(operation, draftState.params, draftTable),
     [operation, draftState, draftTable]
   )
+  const request = useMemo(
+    () => operation && params && { operation, params, table: draftTable },
+    [operation, params, draftTable]
+  )
   // typing stays quick while a large preview catches up
-  const previewParams = useDeferredValue(params)
+  const deferred = useDeferredValue(request)
   const preview = useMemo(
     () =>
-      operation &&
-      previewParams &&
-      areParamsComplete(operation, previewParams, draftTable)
-        ? tryOperation(operation, draftTable, previewParams)
+      deferred &&
+      // not the form or the sheet from a moment ago
+      deferred.operation === operation &&
+      deferred.table === draftTable &&
+      areParamsComplete(deferred.operation, deferred.params, deferred.table)
+        ? tryOperation(deferred.operation, deferred.table, deferred.params)
         : undefined,
-    [operation, previewParams, draftTable]
+    [deferred, operation, draftTable]
   )
   const draft: WranglerDraft | undefined =
     operation && params
@@ -289,7 +311,7 @@ export function useDataWrangler({
           ready:
             preview !== undefined &&
             preview.error === undefined &&
-            previewParams === params,
+            deferred === request,
           error: preview?.error,
         }
       : undefined
@@ -319,9 +341,10 @@ export function useDataWrangler({
   )
 
   const changeSteps = (next: Steps, change?: Partial<Session>) => {
+    const { steps: old, past: oldPast } = now()
     update({
       steps: next,
-      past: [...past, steps],
+      past: [...oldPast, old],
       future: [],
       draft: undefined,
       viewedStepId: null,
@@ -329,9 +352,18 @@ export function useDataWrangler({
     })
     onStepsChange?.(next, sheet.id)
   }
-  const changeAddedSheets = (next: readonly KnownSheet[]) => {
-    setAddedSheets(next)
-    onSheetsChange?.([...given, ...next])
+  const changeSheets = (
+    added: readonly KnownSheet[],
+    all: readonly KnownSheet[]
+  ) => {
+    latest.current.addedSheets = added
+    setAddedSheets(added)
+    onSheetsChange?.(
+      all.map((item) => ({
+        ...item,
+        steps: (latest.current.sessions.get(item.id) ?? sessionOf(item)).steps,
+      }))
+    )
   }
 
   return {
@@ -348,16 +380,19 @@ export function useDataWrangler({
     applyOperation: (operationId, params) => {
       const chosen = operations.find((item) => item.id === operationId)
       if (!chosen) return false
-      const complete = completeParams(chosen, params, table)
+      const old = now().steps
+      const before =
+        runWranglerSteps(original, old, operations).at(-1)?.after ?? original
+      const complete = completeParams(chosen, params, before)
       if (
-        !areParamsComplete(chosen, complete, table) ||
-        tryOperation(chosen, table, complete).error !== undefined
+        !areParamsComplete(chosen, complete, before) ||
+        tryOperation(chosen, before, complete).error !== undefined
       ) {
         return false
       }
       changeSteps([
-        ...steps,
-        { id: nextStepId(steps), operation: operationId, params: complete },
+        ...old,
+        { id: nextStepId(old), operation: operationId, params: complete },
       ])
       return true
     },
@@ -387,45 +422,56 @@ export function useDataWrangler({
     },
     discardDraft: () => update({ draft: undefined }),
     removeStep: (stepId) =>
-      changeSteps(steps.filter((step) => step.id !== stepId)),
+      changeSteps(now().steps.filter((step) => step.id !== stepId)),
     viewStep: (stepId) => update({ viewedStepId: stepId }),
     viewedStepId,
     undo: () => {
-      const previous = past.at(-1)
+      const { past: done, future: undone, steps: old } = now()
+      const previous = done.at(-1)
       if (!previous) return
       changeSteps(previous, {
-        past: past.slice(0, -1),
-        future: [steps, ...future],
+        past: done.slice(0, -1),
+        future: [old, ...undone],
       })
     },
     redo: () => {
-      const [next, ...rest] = future
+      const [next, ...rest] = now().future
       if (next) changeSteps(next, { future: rest })
     },
     canUndo: past.length > 0,
     canRedo: future.length > 0,
     selectedColumn,
     selectColumn,
-    sheets: allSheets.map(({ id, name }, index) => ({
+    sheets: allSheets.map(({ id, name }) => ({
       id,
       name,
-      added: index >= given.length,
+      added: addedSheets.some((item) => item.id === id),
     })),
     activeSheetId: sheet.id,
     selectSheet: setWantedSheetId,
     addSheet: (added) => {
-      const taken = new Set(allSheets.flatMap(({ id, name }) => [id, name]))
+      const old = latest.current.addedSheets
+      const all = withAdded(old)
+      const taken = new Set(all.flatMap(({ id, name }) => [id, name]))
       const name = uniqueName(added.name, taken)
-      changeAddedSheets([...addedSheets, { ...added, id: name, name }])
+      const next = { ...added, id: name, name }
+      changeSheets([...old, next], [...all, next])
       setWantedSheetId(name)
     },
     removeSheet: (id) => {
-      if (!addedSheets.some((item) => item.id === id)) return
-      changeAddedSheets(addedSheets.filter((item) => item.id !== id))
-      setSessions(({ [id]: _, ...rest }) => rest)
+      const old = latest.current.addedSheets
+      if (!old.some((item) => item.id === id)) return
+      const all = withAdded(old)
+      const others = new Map(latest.current.sessions)
+      others.delete(id)
+      latest.current.sessions = others
+      setSessions(others)
+      changeSheets(
+        old.filter((item) => item.id !== id),
+        all.filter((item) => item.id !== id)
+      )
       if (id !== sheet.id) return
-      const at = allSheets.findIndex((item) => item.id === id)
-      setWantedSheetId(allSheets[at - 1]?.id)
+      setWantedSheetId(all[all.findIndex((item) => item.id === id) - 1]?.id)
     },
     getSheetTables: () =>
       allSheets.map((item) => {

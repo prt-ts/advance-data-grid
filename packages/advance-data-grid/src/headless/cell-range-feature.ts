@@ -540,7 +540,9 @@ export const cellRangeFeature: TableFeature = {
           ) {
             return false
           }
-          return grid.getSelectedCellCount() > 1
+          // a whole column counts even when it is one cell high
+          const enough = ranges.some(isWholeColumns) ? 1 : 2
+          return grid.getSelectedCellCount() >= enough
         },
       },
       table_getCellRangeMoveForKey: {

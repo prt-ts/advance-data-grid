@@ -283,33 +283,35 @@ export function WranglerAnalysis() {
           <div className={styles.part}>
             <h3 className={styles.heading}>{text.mostCommon}</h3>
             <ul className={styles.list}>
-              {topValues.map(({ label, value, percent, keepLabel, keep }) => (
-                <li key={label}>
-                  <button
-                    type="button"
-                    title={keep ? keepLabel : undefined}
-                    disabled={!keep}
-                    className={mergeClasses(
-                      styles.value,
-                      keep && styles.clickable
-                    )}
-                    onClick={keep}
-                  >
-                    <span
-                      aria-hidden
-                      className={styles.bar}
-                      style={{ width: `${percent}%` }}
-                    />
-                    <span
-                      className={mergeClasses(styles.above, styles.truncate)}
-                      dir="auto"
+              {topValues.map(
+                ({ label, value, percent, keepLabel, keep }, index) => (
+                  <li key={index}>
+                    <button
+                      type="button"
+                      title={keep ? keepLabel : undefined}
+                      disabled={!keep}
+                      className={mergeClasses(
+                        styles.value,
+                        keep && styles.clickable
+                      )}
+                      onClick={keep}
                     >
-                      {label}
-                    </span>
-                    <span className={styles.count}>{value}</span>
-                  </button>
-                </li>
-              ))}
+                      <span
+                        aria-hidden
+                        className={styles.bar}
+                        style={{ width: `${percent}%` }}
+                      />
+                      <span
+                        className={mergeClasses(styles.above, styles.truncate)}
+                        dir="auto"
+                      >
+                        {label}
+                      </span>
+                      <span className={styles.count}>{value}</span>
+                    </button>
+                  </li>
+                )
+              )}
             </ul>
           </div>
         ) : null}

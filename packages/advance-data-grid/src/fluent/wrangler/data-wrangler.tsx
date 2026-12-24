@@ -20,7 +20,7 @@ import {
   useWranglerWorkspace,
   type DataWranglerProps,
 } from "@/shared/wrangler/use-wrangler-workspace"
-import { WranglerContext } from "@/shared/wrangler/wrangler-context"
+import { trackFocus, WranglerContext } from "@/shared/wrangler/wrangler-context"
 
 export type { DataWranglerProps } from "@/shared/wrangler/use-wrangler-workspace"
 
@@ -168,6 +168,7 @@ export function DataWrangler({
     <WranglerContext.Provider value={context}>
       <div
         data-slot="data-wrangler"
+        onFocusCapture={trackFocus(context)}
         className={mergeClasses(styles.frame, className)}
         style={style}
       >

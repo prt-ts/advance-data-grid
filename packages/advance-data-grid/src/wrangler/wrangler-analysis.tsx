@@ -127,32 +127,34 @@ export function WranglerAnalysis() {
           <div className="flex flex-col gap-1.5">
             <h3 className={headingClass}>{text.mostCommon}</h3>
             <ul className="flex flex-col gap-1">
-              {topValues.map(({ label, value, percent, keepLabel, keep }) => (
-                <li key={label}>
-                  <button
-                    type="button"
-                    title={keep ? keepLabel : undefined}
-                    disabled={!keep}
-                    className={cn(
-                      "relative flex w-full items-center justify-between gap-2 overflow-hidden rounded-sm px-2 py-1 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                      keep && "cursor-pointer hover:bg-accent"
-                    )}
-                    onClick={keep}
-                  >
-                    <span
-                      aria-hidden
-                      className="absolute inset-x-[0_auto] inset-y-0 bg-primary/15"
-                      style={{ width: `${percent}%` }}
-                    />
-                    <span className="relative truncate" dir="auto">
-                      {label}
-                    </span>
-                    <span className="relative flex-none text-muted-foreground tabular-nums">
-                      {value}
-                    </span>
-                  </button>
-                </li>
-              ))}
+              {topValues.map(
+                ({ label, value, percent, keepLabel, keep }, index) => (
+                  <li key={index}>
+                    <button
+                      type="button"
+                      title={keep ? keepLabel : undefined}
+                      disabled={!keep}
+                      className={cn(
+                        "relative flex w-full items-center justify-between gap-2 overflow-hidden rounded-sm px-2 py-1 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                        keep && "cursor-pointer hover:bg-accent"
+                      )}
+                      onClick={keep}
+                    >
+                      <span
+                        aria-hidden
+                        className="absolute inset-x-[0_auto] inset-y-0 bg-primary/15"
+                        style={{ width: `${percent}%` }}
+                      />
+                      <span className="relative truncate" dir="auto">
+                        {label}
+                      </span>
+                      <span className="relative flex-none text-muted-foreground tabular-nums">
+                        {value}
+                      </span>
+                    </button>
+                  </li>
+                )
+              )}
             </ul>
           </div>
         ) : null}

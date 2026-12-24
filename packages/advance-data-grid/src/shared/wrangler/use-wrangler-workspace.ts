@@ -1,4 +1,10 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react"
+import {
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react"
 
 import { downloadFile } from "@/headless/download-file"
 import { wranglerCsv, wranglerJson } from "@/shared/wrangler/csv"
@@ -84,10 +90,12 @@ export function useWranglerWorkspace({
   const active = wrangler.sheets.find(
     (sheet) => sheet.id === wrangler.activeSheetId
   )
+  const lastFocusedRef = useRef<HTMLElement | null>(null)
   return {
     wrangler,
     text,
     locale,
+    lastFocusedRef,
     sheetName: active?.name || text.mainSheet,
     layout: {
       parts,

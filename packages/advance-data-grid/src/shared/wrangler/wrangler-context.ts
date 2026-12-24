@@ -1,4 +1,10 @@
-import { createContext, useContext } from "react"
+import {
+  createContext,
+  useContext,
+  useEffect,
+  type FocusEvent,
+  type MutableRefObject,
+} from "react"
 
 import type { WranglerColumnType } from "@/shared/wrangler/table"
 import type { DataWranglerInstance } from "@/shared/wrangler/use-data-wrangler"
@@ -26,6 +32,8 @@ export interface WranglerContextValue {
   layout: WranglerLayout
   /** The shown sheet's name, for new sheets and files. */
   sheetName: string
+  /** The part of the wrangler that had focus last. */
+  lastFocusedRef: MutableRefObject<HTMLElement | null>
 }
 
 export const WranglerContext = createContext<WranglerContextValue | null>(null)
@@ -36,8 +44,34 @@ export function useWrangler(): WranglerContextValue {
   return value
 }
 
+/** Remembers what has focus; goes on the outermost element. */
+export const trackFocus =
+  ({ lastFocusedRef }: WranglerContextValue) =>
+  ({ target, currentTarget }: FocusEvent<HTMLElement>) => {
+    // popups outside the element return focus themselves
+    if (currentTarget.contains(target)) {
+      lastFocusedRef.current = target as HTMLElement
+    }
+  }
+
+/** Moves focus to the grid when the focused button went away, so the keyboard stays inside. */
+export function useKeptFocus(getHome: () => HTMLElement | null | undefined) {
+  const { lastFocusedRef } = useWrangler()
+  useEffect(() => {
+    if (lastFocusedRef.current === null || lastFocusedRef.current.isConnected) return
+    lastFocusedRef.current = null
+    if (document.activeElement === document.body) getHome()?.focus()
+  })
+}
+
 export const formatNumber = (value: number, locale: string | undefined) =>
-  new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }).format(value)
+  new Intl.NumberFormat(
+    locale,
+    // never call a small number "0"
+    value !== 0 && Math.abs(value) < 0.001
+      ? { maximumSignificantDigits: 4 }
+      : { maximumFractionDigits: 4 }
+  ).format(value)
 
 export const formatPercent = (
   part: number,

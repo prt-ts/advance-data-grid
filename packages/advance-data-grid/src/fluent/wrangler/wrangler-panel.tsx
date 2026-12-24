@@ -21,6 +21,7 @@ import { Shares } from "@/fluent/wrangler/wrangler-facts"
 import { WranglerOperationForm } from "@/fluent/wrangler/wrangler-operation-form"
 import { focusOutline } from "@/fluent/wrangler/wrangler-styles"
 import {
+  useOpenSection,
   useOperationList,
   useSearchFocus,
   useStepList,
@@ -230,6 +231,7 @@ function Section({
   title,
   note,
   closed = false,
+  needed = false,
   className,
   children,
 }: {
@@ -237,6 +239,8 @@ function Section({
   note?: string
   /** Starts closed. */
   closed?: boolean
+  /** Opens it, and is true while it has to stay in view. */
+  needed?: boolean
   className?: string
   children: ReactNode
 }) {
@@ -244,7 +248,11 @@ function Section({
   const Closed =
     useFluent().dir === "rtl" ? ChevronLeft16Regular : ChevronRight16Regular
   return (
-    <details open={!closed} className={mergeClasses(styles.section, className)}>
+    <details
+      ref={useOpenSection(needed)}
+      open={!closed}
+      className={mergeClasses(styles.section, className)}
+    >
       <summary className={styles.summary}>
         <span aria-hidden data-open className={styles.chevron}>
           <ChevronDown16Regular />
@@ -409,7 +417,7 @@ function Operations() {
   const { wrangler, text } = useWrangler()
   const { draft } = wrangler
   return (
-    <Section title={text.operations}>
+    <Section title={text.operations} needed={draft !== undefined}>
       <div ref={useSearchFocus()}>
         {draft ? (
           <WranglerOperationForm

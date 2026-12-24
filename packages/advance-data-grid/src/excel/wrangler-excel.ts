@@ -88,8 +88,11 @@ export async function parseExcel(
 
 /** A name Excel accepts that no other sheet has. */
 function sheetName(name: string, taken: Set<string>) {
-  const clean = name.replace(/[\\/?*[\]:]/g, "_").replace(/^'|'$/g, "_")
-  let unique = clean.slice(0, 31) || "Sheet"
+  const clean = name.replace(/[\\/?*[\]:]/g, "_").replace(/^'/, "_")
+  // cut first: a quote may not come last
+  let unique = clean.slice(0, 31).replace(/'$/, "_") || "Sheet"
+  // Excel keeps this name for itself
+  if (unique.toLowerCase() === "history") unique += "_"
   for (let copy = 2; taken.has(unique.toLowerCase()); copy++) {
     const ending = ` ${copy}`
     unique = clean.slice(0, 31 - ending.length) + ending

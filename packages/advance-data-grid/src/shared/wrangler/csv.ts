@@ -12,10 +12,13 @@ function splitCsv(text: string, delimiter: string): string[][] {
   let row: string[] = []
   let field = ""
   let quoted = false
+  // tells an empty value, `""`, from a blank line
+  let hasQuotes = false
   const endRow = () => {
     row.push(field)
     // a blank line is no row
-    if (row.length > 1 || field !== "") rows.push(row)
+    if (row.length > 1 || field !== "" || hasQuotes) rows.push(row)
+    hasQuotes = false
     row = []
     field = ""
   }
@@ -31,8 +34,10 @@ function splitCsv(text: string, delimiter: string): string[][] {
         field += '"'
         index++
       } else quoted = false
-    } else if (char === '"' && field === "") quoted = true
-    else if (char === delimiter) {
+    } else if (char === '"' && field === "") {
+      quoted = true
+      hasQuotes = true
+    } else if (char === delimiter) {
       row.push(field)
       field = ""
     } else if (char === "\n" || char === "\r") {
@@ -65,7 +70,14 @@ export function parseCsv(
   { delimiter = "," }: { delimiter?: string } = {}
 ): { data: WranglerRecord[]; columns: WranglerColumnInput[] } {
   const [header = [], ...rows] = splitCsv(text, delimiter)
-  const names = columnNames(header)
+  // a row longer than the header has fields too
+  const width = rows.reduce(
+    (most, row) => Math.max(most, row.length),
+    header.length
+  )
+  const names = columnNames(
+    Array.from({ length: width }, (_, index) => header[index] ?? "")
+  )
   const parsed = names.map((name, index) => {
     const fields = rows.map((row) => row[index] || null)
     const filled = fields.filter((field) => field !== null)
@@ -115,7 +127,8 @@ export function wranglerCsv(
       )
     ),
   ]
-  return lines.map((line) => line.join(",")).join("\r\n")
+  // a blank line would not be read back as a row
+  return lines.map((line) => line.join(",") || '""').join("\r\n")
 }
 
 /** The table as a JSON array of rows, dates written like in the CSV. `limit` keeps the first rows only. */

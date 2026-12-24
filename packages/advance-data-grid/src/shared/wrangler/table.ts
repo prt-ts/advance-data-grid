@@ -200,13 +200,16 @@ const pad = (value: number, length = 2) => String(value).padStart(length, "0")
 export const hasTime = (date: Date) =>
   date.getHours() + date.getMinutes() + date.getSeconds() > 0
 
-/** `2024-03-05`, or `2024-03-05T14:30:00` when the date has a time. */
-export function dateText(date: Date): string {
+/** `2024-03-05`, or `2024-03-05T14:30:00` when the date has a time; `exact` keeps milliseconds. */
+export function dateText(date: Date, exact = false): string {
   const day = `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-  return hasTime(date)
-    ? `${day}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
-    : day
+  const ms = exact ? date.getMilliseconds() : 0
+  if (ms) return `${dateTimeText(date, day)}.${pad(ms, 3)}`
+  return hasTime(date) ? dateTimeText(date, day) : day
 }
+
+const dateTimeText = (date: Date, day: string) =>
+  `${day}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 
 export function valueText(value: unknown): string {
   if (value === null) return ""

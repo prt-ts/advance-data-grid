@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import {
+  useOpenSection,
   useOperationList,
   useSearchFocus,
   useStepList,
@@ -21,6 +22,7 @@ function Section({
   title,
   note,
   closed = false,
+  needed = false,
   className,
   children,
 }: {
@@ -28,11 +30,14 @@ function Section({
   note?: string
   /** Starts closed. */
   closed?: boolean
+  /** Opens it, and is true while it has to stay in view. */
+  needed?: boolean
   className?: string
   children: ReactNode
 }) {
   return (
     <details
+      ref={useOpenSection(needed)}
       open={!closed}
       className={cn("group border-b border-border last:border-b-0", className)}
     >
@@ -202,7 +207,7 @@ function Operations() {
   const { wrangler, text } = useWrangler()
   const { draft } = wrangler
   return (
-    <Section title={text.operations}>
+    <Section title={text.operations} needed={draft !== undefined}>
       <div ref={useSearchFocus()}>
         {draft ? (
           <WranglerOperationForm

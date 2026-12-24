@@ -1,4 +1,11 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
+import {
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 
 import {
   paramsForColumn,
@@ -9,7 +16,11 @@ import {
   profileWranglerTable,
 } from "@/shared/wrangler/profile"
 import { suggestWranglerSteps } from "@/shared/wrangler/suggestions"
-import { valueText, type WranglerColumnType } from "@/shared/wrangler/table"
+import {
+  dateText,
+  valueText,
+  type WranglerColumnType,
+} from "@/shared/wrangler/table"
 import {
   formatNumber,
   formatPercent,
@@ -195,12 +206,16 @@ export function useColumnAnalysis() {
         percent: (times / highest) * 100,
         keepLabel: text.keepValue({ value: label(value) }),
         keep:
-          canChange && has("filter")
+          // the form can't hold an empty text
+          canChange && has("filter") && value !== ""
             ? () =>
                 wrangler.startOperation("filter", {
                   column: name,
                   condition: "equals",
-                  value: valueText(value),
+                  value:
+                    value instanceof Date
+                      ? dateText(value, true)
+                      : valueText(value),
                 })
             : undefined,
       })),
@@ -272,6 +287,15 @@ export function useOperationList() {
       )
     },
   }
+}
+
+/** Opens a closed section while it holds a form; before effects, so the form can take focus. */
+export function useOpenSection(needed: boolean) {
+  const ref = useRef<HTMLDetailsElement>(null)
+  useLayoutEffect(() => {
+    if (needed && ref.current) ref.current.open = true
+  }, [needed])
+  return ref
 }
 
 /** Focuses the operation search after a form closes; the ref goes around both. */

@@ -47,7 +47,10 @@ type FieldKind =
   | {
       kind: "input"
       input: {
-        type: Extract<HTMLInputTypeAttribute, "number" | "date" | "text">
+        type: Extract<
+          HTMLInputTypeAttribute,
+          "number" | "date" | "datetime-local" | "text"
+        >
         step?: string
         min?: number
         max?: number
@@ -143,8 +146,13 @@ export function useWranglerForm(draft: WranglerDraft) {
     return {
       kind: "input",
       input: {
-        type: type === "number" || type === "date" ? type : "text",
-        step: type === "number" ? "any" : undefined,
+        type:
+          type === "date" && stringValue.includes("T")
+            ? "datetime-local"
+            : type === "number" || type === "date"
+              ? type
+              : "text",
+        step: type === "number" || type === "date" ? "any" : undefined,
         min: param.kind === "number" ? param.min : undefined,
         max: param.kind === "number" ? param.max : undefined,
         placeholder: param.kind === "text" ? param.placeholder : undefined,

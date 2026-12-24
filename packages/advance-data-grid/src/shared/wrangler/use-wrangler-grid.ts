@@ -217,6 +217,7 @@ export function useWranglerGrid(
     [byId]
   )
   useClearedRowChecks(grid, wrangler.table.rowSet)
+  useClearedFilters(grid, view.columns)
   return {
     grid,
     ...lookups,
@@ -243,6 +244,32 @@ function useClearedRowChecks(
     known.current = rowSet
     latest.current.clearRowSelection()
   }, [rowSet])
+}
+
+// a condition for text means nothing once the column holds numbers
+function useClearedFilters(
+  grid: DataGridInstance<WranglerDiffRow>,
+  columns: readonly WranglerDiffColumn[]
+) {
+  const latest = useRef(grid)
+  useEffect(() => {
+    latest.current = grid
+  })
+  const known = useRef(new Map<string, string>())
+  useEffect(() => {
+    const changed = new Set<string>()
+    for (const { name, type } of columns) {
+      const old = known.current.get(columnId(name))
+      if (old !== undefined && old !== type) changed.add(columnId(name))
+      known.current.set(columnId(name), type)
+    }
+    const filters = latest.current.atoms.columnFilters.get()
+    if (filters.some(({ id }) => changed.has(id))) {
+      latest.current.setColumnFilters(
+        filters.filter(({ id }) => !changed.has(id))
+      )
+    }
+  }, [columns])
 }
 
 /** Rows and columns picked in the grid, and what can be done with them; `undefined` when nothing is. */
@@ -443,7 +470,11 @@ export function WranglerColumnSync() {
   useEffect(() => {
     latest.current = { chosen, selectedColumn, selectColumn, show }
   })
+  // a grid that comes back still has its old selection; the chosen column wins
+  const lastChosen = useRef(chosen)
   useEffect(() => {
+    if (chosen === lastChosen.current) return
+    lastChosen.current = chosen
     if (chosen !== undefined && chosen !== latest.current.selectedColumn) {
       latest.current.selectColumn(chosen)
     }

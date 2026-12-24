@@ -87,7 +87,7 @@ export function OpenWorkbook() {
 }
 ```
 
-`onSheetsChange` runs when a user adds or removes a Sheet. `wrangler.getSheetTables()` gives every Sheet's cleaned data.
+`onSheetsChange` runs when a user adds or removes a Sheet, and gives every Sheet with its Cleaning Steps by then. You can keep them in state and pass them back as `sheets`. `onStepsChange` reports later steps. `wrangler.getSheetTables()` gives every Sheet's cleaned data.
 
 ## Operations
 
