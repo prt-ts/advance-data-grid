@@ -5,7 +5,10 @@ import {
   type DataGridLayout,
   type SetFilterModel,
 } from "@prt-ts/advance-data-grid"
-import { useDataGrid } from "@prt-ts/advance-data-grid/headless"
+import {
+  builtInDataTypes,
+  useDataGrid,
+} from "@prt-ts/advance-data-grid/headless"
 import {
   functionalUpdate,
   type ColumnFiltersState,
@@ -336,20 +339,24 @@ interface Person {
 const people: Person[] = [
   { id: "a", skills: ["React", "SQL"] },
   { id: "b", skills: ["SQL", "SQL"] },
-  { id: "c", skills: [] },
+  { id: "c", skills: ["", ""] },
   { id: "d", skills: null },
 ]
 
-test.each([
-  ["the data type's format", undefined],
-  ["the column's own format", (value: unknown) => (value as string[]).join()],
-])("a column of lists gives one entry per item, with %s", async (_, format) => {
+const join = (value: unknown) => (value as string[]).join()
+
+test.each<[string, Partial<DataGridColumnDef<Person>>]>([
+  ["the built-in format", {}],
+  ["the column's own format", { format: join }],
+  ["a custom data type's format", { dataType: "tags" }],
+])("a column of lists gives one entry per item, with %s", async (_, column) => {
   const { result } = await renderHook(() =>
-    useDataGrid({
+    useDataGrid<Person>({
       data: people,
       columns: [
-        { accessorKey: "skills", header: "Skills", filter: "set", format },
+        { accessorKey: "skills", header: "Skills", filter: "set", ...column },
       ],
+      dataTypes: { tags: { ...builtInDataTypes.text, format: join } },
       getRowId: (person) => person.id,
       initialState: {
         columnFilters: [

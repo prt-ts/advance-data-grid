@@ -63,8 +63,13 @@ export function toSetFilterValue(value: unknown): SetFilterValue {
 /** A row's raw values from `row.getUniqueValues(columnId)`; a list gives each of its items. */
 export function toRawSetFilterValues(uniqueValues: unknown): unknown[] {
   let values = Array.isArray(uniqueValues) ? uniqueValues : [uniqueValues]
-  if (values.some(Array.isArray)) values = [...new Set(values.flat())]
-  return values.length ? values : [undefined]
+  if (values.some(Array.isArray)) values = values.flat()
+  if (values.length < 2) return values.length ? values : [undefined]
+  const seen = new Set<SetFilterValue>()
+  return values.filter((raw) => {
+    const value = toSetFilterValue(raw)
+    return !seen.has(value) && seen.add(value)
+  })
 }
 
 /** The same values as `toRawSetFilterValues`, as a Set Filter stores them. */

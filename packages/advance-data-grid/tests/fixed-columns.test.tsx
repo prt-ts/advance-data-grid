@@ -145,5 +145,32 @@ test("fixed columns ignore pinning state, moves and new column definitions", asy
   })
   expect(ids()).toEqual(["code", "price", "name", "total"])
   expect(result.current.getStartLeafColumns()).toHaveLength(3)
-  expect(result.current.getLayout().columnPinning).not.toHaveProperty("source")
+  expect(result.current.getLayout().columnPinning).toEqual({
+    start: ["total", "price", "name"],
+    end: [],
+  })
+})
+
+test("a fixed Column Group fixes its columns, unless one says otherwise", async () => {
+  const { result } = await renderHook(() =>
+    useDataGrid<Item>({
+      data: items,
+      columns: [
+        { accessorKey: "name", header: "Name" },
+        {
+          id: "keys",
+          header: "Keys",
+          fixed: "start",
+          columns: [
+            { accessorKey: "id", header: "Id" },
+            { accessorKey: "code", header: "Code", fixed: false },
+          ],
+        },
+      ],
+    })
+  )
+  const grid = result.current
+  expect(grid.getStartLeafColumns().map(({ id }) => id)).toEqual(["id"])
+  expect(grid.getColumn("id")?.getCanPin()).toBe(false)
+  expect(grid.getColumn("code")?.getCanPin()).toBe(true)
 })

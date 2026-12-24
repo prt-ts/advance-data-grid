@@ -246,7 +246,7 @@ const LeafHeaderCell = forwardRef(function LeafHeaderCell<
         <button
           {...sortButtonProps}
           className={cn(
-            "h-6 min-w-6 flex-none cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring",
+            "h-6 min-w-6 flex-none cursor-pointer items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring",
             // takes no room from the label until it is wanted
             sorted
               ? "flex"

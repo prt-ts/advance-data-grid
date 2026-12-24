@@ -65,7 +65,7 @@ export function DataGridCellEditor<TData extends RowData = RowData>({
                   data-slot="data-grid-cell-editor-popup"
                   finalFocus={false}
                   className={cn(
-                    "flex min-w-(--anchor-width) flex-col gap-2 rounded-xl bg-popover p-2 text-sm",
+                    "flex min-w-(--anchor-width) flex-col gap-2 rounded-lg bg-popover p-2 text-sm",
                     "text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-hidden"
                   )}
                   // the cell and Grid under it keep their pointer handlers out of the popup
