@@ -74,19 +74,24 @@ export function DataGridCellEditor<TData extends RowData = RowData>({
           <Popover
             // Row Editing Mode: only the active cell's popup opens
             open={editorProps.active}
-            trapFocus
             positioning={{
               position: "below",
               align: "start",
               positioningRef: positioning,
             }}
             onOpenChange={(event, { open }) => {
-              if (!open)
-                closePopup(event.type === "keydown" ? "escape" : "outside")
+              if (open) return
+              const { nativeEvent } = event as { nativeEvent?: Event }
+              const composing =
+                nativeEvent instanceof KeyboardEvent && nativeEvent.isComposing
+              if (composing) return
+              closePopup(event.type === "keydown" ? "escape" : "outside")
             }}
           >
             <PopoverSurface
               ref={popupRef}
+              // not trapFocus: that hides the Grid from screen readers, and Tab already saves
+              role="dialog"
               aria-label={editorProps.label}
               data-slot="data-grid-cell-editor-popup"
               className={styles.popup}
