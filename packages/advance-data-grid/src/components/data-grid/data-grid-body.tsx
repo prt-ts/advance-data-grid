@@ -42,6 +42,7 @@ const parts: DataGridBodyParts = {
   rowsError: (failed) => <DataGridRowsError {...failed} />,
   pinnedRowsClassName: "bg-background shadow-sm",
   stickyRowClassName: "bg-background",
+  scrollSkeletonClassName: "text-muted forced-colors:hidden",
 }
 
 export const DataGridBody = forwardRef(function DataGridBody<

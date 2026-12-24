@@ -24,6 +24,7 @@ import {
   type PlacedRow,
   type RowPlacement,
 } from "@/headless/row-placement"
+import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import { getColumnWindow, type ColumnWindow } from "@/shared/column-window"
 import {
   RowPositionContext,
@@ -35,6 +36,7 @@ import {
 } from "@/shared/data-grid-context"
 import { rowDragId, RowDragContext } from "@/shared/data-grid-dnd"
 import { getRowDragShift, useRowGlide } from "@/shared/data-grid-motion"
+import { ScrollSkeleton } from "@/shared/scroll-skeleton"
 import type { DataGridEmptyStateContext } from "@/shared/empty-state"
 
 export interface FailedRows {
@@ -54,6 +56,8 @@ export interface DataGridBodyParts {
   /** Opaque, as other rows scroll under them. */
   pinnedRowsClassName: string
   stickyRowClassName: string
+  /** Its text color draws the skeleton seen while a fast scroll runs ahead of the rows. */
+  scrollSkeletonClassName: string
 }
 
 export interface DataGridBodyRowsProps<TData extends RowData> extends Omit<
@@ -169,6 +173,17 @@ export function DataGridBodyRows<TData extends RowData>({
                 clearFilters: () => grid.clearAllFilters(),
               })
             )}
+        {placed.center.length > 0 ? (
+          <ScrollSkeleton
+            layout={layout as unknown as DataGridVirtualizer<RowData>}
+            rows={placed.center as unknown as PlacedRow[]}
+            columnWindow={columnWindow}
+            columnOffsets={grid.getColumnOffsets()}
+            rtl={grid.getDirection() === "rtl"}
+            className={parts.scrollSkeletonClassName}
+            coverClassName={parts.stickyRowClassName}
+          />
+        ) : null}
         {cellMenu}
         {layout.topRows.length > 0 || grandTotal?.position === "top" ? (
           <div
