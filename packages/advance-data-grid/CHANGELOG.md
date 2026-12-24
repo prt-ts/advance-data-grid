@@ -1,5 +1,40 @@
 # @prt-ts/advance-data-grid
 
+## 1.0.0
+
+### Major Changes
+
+- ab6becf: The first stable release. From here on, a change that breaks your code only comes with a new major version.
+
+### Minor Changes
+
+- 346f34c: The Data Wrangler has a new layout, in both the shadcn and the Fluent UI version:
+  
+  - A summary panel with the data's shape, quality and column types, and suggestions for problems it finds.
+  - An analysis of the clicked column: counts, statistics, distribution and most common values.
+  - Compact column headers. The charts in them are now off until switched on, and the View menu shows and hides each part.
+  - Search, filters, row numbers and row checkboxes. Selected rows and columns can be removed, or extracted or transposed to a new sheet.
+  - Several sheets through `sheets`, each with its own steps, and `parseExcel`, `wranglerExcel` and `downloadWranglerExcel` in the `/excel` entry.
+  - A Raw JSON tab, and JSON and Excel exports.
+  
+  `onStepsChange` also receives the sheet's id. The texts `summaryOf`, `allData`, `showCode`, `hideCode` and `distinct` are gone.
+- ed89cde: Set `fixed: "start"` or `fixed: "end"` on a column to keep it at that edge: users can't move or unpin it, and the columns they pin go inside it. Tick boxes and drag handles now stay outside the columns pinned to the start.
+- 60a4ce3: A Fluent UI version of the Grid, at `@prt-ts/advance-data-grid/fluent`. It follows your `FluentProvider` theme and needs no Tailwind. It has the same features, props and building blocks as the shadcn Grid, except charts. The Data Wrangler is at `@prt-ts/advance-data-grid/fluent/wrangler`. Fluent UI is an optional peer dependency.
+- d5fe9ab: Draw the Grid's footer yourself: `statusBar` also takes a function, and the new `pagination` prop does the same for the page controls. Both get the numbers and the built-in pieces, so you can reorder, leave out or replace any of them. `<DataGridStatusBar>` and `<DataGridPagination>` take the same function as `children`.
+- 608327f: A Set Filter on a column whose cells hold lists now has one entry per item, instead of one per combination. A row shows when any of its items is ticked. Saved Set Filters on such a column that hold a joined combination no longer match and need setting again.
+- 36e65b1: The shadcn Grid's popups, menus, inputs and buttons have smaller corners. They still scale with your theme's `--radius`.
+- a144a29: React 18 is now supported, as well as React 19. The `react` and `react-dom` peer ranges are `>=18`.
+- c6ff4d9: Bring users back to where they were: set `rememberState="orders"`, and when they leave the page and return in the same browser tab, their filters, search, sort, layout, page, open groups, scroll position and focused cell come back. The state is kept in the browser's IndexedDB, used once, within 30 minutes. With `when: "marked"`, only visits you mark with `grid.markReturn()` are restored, such as after an Edit button. `clearRememberedState()` forgets it, for example at sign-out.
+- 278b062: Saved Views: give the Grid `getViews` and `setViews`, and users can save the layout under a name, switch between views, reorder, rename and delete them, and choose the one to open with, in a new Views panel. Views load at the same time as the rows, and the Grid shows its original layout as a skeleton meanwhile. If they fail, or take longer than `viewsTimeout` (5 seconds unless you set it), the Grid opens with its original layout.
+- b107bb7: Scrolling very fast shows skeleton rows instead of a blank area until the rows catch up.
+
+### Patch Changes
+
+- f92169a: A `ref` on a building block no longer replaces the Grid's own. Before, a `ref` on `DataGridHeaderCell`, `DataGridRowDragHandle` or `DataGridGroupPanel` stopped drag and drop, and one on `DataGridRoot`, `DataGridEmptyState`, `DataGridSelectAllCheckbox` or `DataGridAdvancedFilter` broke scrolling, sizing, menus or focus.
+- c5181b9: Types for `/headless`, `/excel`, `/charts`, `/formulas` and `/wrangler` now resolve in projects that use `moduleResolution: "node"`, such as SharePoint Framework.
+- e40e0bb: You can click and type in a header's filter again when `enableColumnSelection` is on. Before, a press in the popup selected the column and moved focus to a cell.
+- 958aae4: A page rendered on a server shows the Grid's headers and a Loading Skeleton until React starts, instead of an empty frame. Escape now cancels a drag in the Columns panel; before, the column stayed picked up.
+
 ## 0.1.2
 
 ### Patch Changes
