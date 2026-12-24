@@ -3,6 +3,7 @@
 import { makeStyles, tokens } from "@fluentui/react-components"
 import { flexRender } from "@tanstack/react-table"
 
+import { DataGridColumnDragPreview } from "@/fluent/data-grid-column-drag-preview"
 import type { DragPreview } from "@/shared/data-grid-dnd"
 
 const useStyles = makeStyles({
@@ -23,11 +24,21 @@ const useStyles = makeStyles({
   },
 })
 
-/** The dragged header. */
+/** What follows the pointer: the dragged column, or the dragged header. */
 export function DataGridDragPreview({ preview }: { preview: DragPreview }) {
   const styles = useStyles()
   if (preview.kind === "row") return null
   const { header } = preview
+  if (preview.kind === "columns") {
+    return (
+      <DataGridColumnDragPreview
+        grid={preview.grid}
+        layout={preview.layout}
+        header={header}
+        columns={preview.columns}
+      />
+    )
+  }
   return (
     <div
       aria-hidden

@@ -1,17 +1,19 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import type { ReactNode } from "react"
+import { useMemo, type ReactNode } from "react"
 
 import type { DataGridOptions } from "@/headless/features"
-import { DataGridBody } from "@/fluent/data-grid-body"
+import { DataGridBody, type DataGridBodyProps } from "@/fluent/data-grid-body"
 import {
   DataGridColumnMenu,
   type DataGridColumnMenuContext,
 } from "@/fluent/data-grid-column-menu"
 import { DataGridHeader } from "@/fluent/data-grid-header"
 import { DataGridRoot, type DataGridRootProps } from "@/fluent/data-grid-root"
+import { createRowSelectionColumn } from "@/fluent/data-grid-row-selection"
 import { useDataGrid } from "@/fluent/use-data-grid"
+import { rowSelectionColumnId } from "@/shared/control-columns"
 
 export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
   Pick<
@@ -24,7 +26,9 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     | "estimatedRowHeight"
     | "headerHeight"
     | "animate"
-  > & {
+    | "striped"
+  > &
+  Pick<DataGridBodyProps<TData>, "emptyState"> & {
     /** Replaces the column menu's content. */
     columnMenu?: (context: DataGridColumnMenuContext<TData>) => ReactNode
   }
@@ -39,10 +43,21 @@ export function DataGrid<TData extends RowData>({
   estimatedRowHeight,
   headerHeight,
   animate,
+  striped,
+  emptyState,
   columnMenu,
   ...options
 }: DataGridProps<TData>) {
-  const grid = useDataGrid(options)
+  const { columns, enableRowSelection } = options
+  const gridColumns = useMemo(
+    () =>
+      enableRowSelection &&
+      !columns.some((column) => column.id === rowSelectionColumnId)
+        ? [createRowSelectionColumn<TData>(), ...columns]
+        : columns,
+    [columns, enableRowSelection]
+  )
+  const grid = useDataGrid({ ...options, columns: gridColumns })
   return (
     <DataGridRoot
       grid={grid}
@@ -54,6 +69,7 @@ export function DataGrid<TData extends RowData>({
       estimatedRowHeight={estimatedRowHeight}
       headerHeight={headerHeight}
       animate={animate}
+      striped={striped}
     >
       <DataGridHeader
         columnMenu={
@@ -62,7 +78,7 @@ export function DataGrid<TData extends RowData>({
           ) : undefined
         }
       />
-      <DataGridBody />
+      <DataGridBody<TData> emptyState={emptyState} />
     </DataGridRoot>
   )
 }

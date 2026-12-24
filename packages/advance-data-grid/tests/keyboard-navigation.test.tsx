@@ -166,7 +166,7 @@ async function renderLargeGrid() {
         columns={manyColumns}
         rowHeight={36}
         headerHeight={40}
-        style={{ height: 400, width: 800 }}
+        style={{ height: 404, width: 800 }}
       />
     </>
   )
@@ -205,7 +205,7 @@ test("Home and End move to the ends of the row, scrolling sideways", async () =>
 
 test("Page Down and Page Up move by one page of rows and keep the cell in view", async () => {
   const { grid, cell } = await renderLargeGrid()
-  // 400px tall grid, 40px header, 36px rows: 10 full rows a page.
+  // 404px tall grid, 40px header, 36px rows: 10 full rows a page.
   await userEvent.keyboard("{PageDown}")
   await expect.element(cell("R11C1")).toHaveFocus()
   await userEvent.keyboard("{PageDown}{PageDown}")

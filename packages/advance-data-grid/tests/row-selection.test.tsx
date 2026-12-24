@@ -207,7 +207,7 @@ test("selection set from outside shows in the grid and the header is mixed", asy
     .toHaveAttribute("aria-selected", "true")
   await expect
     .element(screen.getByRole("checkbox", { name: "Select all rows" }))
-    .toHaveAttribute("aria-checked", "mixed")
+    .toBePartiallyChecked()
 })
 
 test("grids without row selection have no checkboxes or selection state", async () => {
@@ -268,7 +268,7 @@ test("the selection model reads as all matching the filter minus exclusions", as
     .toHaveTextContent('{"kind":"filtered","exceptRowIds":["p3"]}')
   await expect
     .element(screen.getByRole("checkbox", { name: "Select all matching rows" }))
-    .toHaveAttribute("aria-checked", "mixed")
+    .toBePartiallyChecked()
 
   await rowCheckbox(screen, /Red Lamp/).click()
   await rowCheckbox(screen, /Green Lamp/).click()

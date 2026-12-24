@@ -1,7 +1,7 @@
 "use client"
 
 import { Subscribe, type RowData } from "@tanstack/react-table"
-import { useRef, useState, type ComponentProps } from "react"
+import { useRef, type ComponentProps } from "react"
 
 import type {
   DataGridColumnDef,
@@ -14,7 +14,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu"
-import { rowSelectionColumnId } from "@/shared/control-columns"
+import { rowSelectionColumn, useSelectAllRows } from "@/shared/row-selection"
+import { focusFirstMenuItem } from "@/shared/use-column-menu"
 import { useMergedRef } from "@/lib/use-merged-ref"
 import { forwardRef } from "@/lib/forward-ref"
 
@@ -68,22 +69,10 @@ export const DataGridSelectAllCheckbox = forwardRef(
     ref,
     ...props
   }: DataGridSelectAllCheckboxProps<TData>) {
-    const [menuOpen, setMenuOpen] = useState(false)
     const checkboxRef = useRef<HTMLElement>(null)
     const mergedRef = useMergedRef(ref, checkboxRef)
     const popupRef = useRef<HTMLDivElement>(null)
-    const text = grid.getText()
-    const server = grid.getIsServerRowModel()
-    const scope = grid.getRowSelectAllScope()
-    const filtered =
-      !server &&
-      scope === "filtered" &&
-      grid.getFilteredRowModel().flatRows.length <
-        grid.getCoreRowModel().flatRows.length
-    const choose = (select: () => void) => {
-      select()
-      setMenuOpen(false)
-    }
+    const selectAll = useSelectAllRows(grid)
     return (
       <Subscribe
         source={grid.store}
@@ -93,58 +82,34 @@ export const DataGridSelectAllCheckbox = forwardRef(
           <>
             <Checkbox
               ref={mergedRef}
-              aria-label={
-                filtered ? text.selectAllMatchingRows : text.selectAllRows
-              }
-              aria-haspopup={server ? "menu" : undefined}
-              aria-expanded={server ? menuOpen : undefined}
-              data-select-all=""
-              tabIndex={-1}
+              {...selectAll.checkboxProps}
               {...props}
               checked={state === "all"}
               indeterminate={state === "some"}
-              disabled={grid.options.enableMultiRowSelection === false}
-              onCheckedChange={() =>
-                server ? setMenuOpen(true) : grid.toggleRowSelectAll()
-              }
+              disabled={selectAll.disabled}
+              onCheckedChange={selectAll.toggle}
             />
-            {server ? (
+            {selectAll.server ? (
               <DropdownMenu
-                open={menuOpen}
-                onOpenChange={(open) => setMenuOpen(open)}
+                open={selectAll.menuOpen}
+                onOpenChange={(open) => selectAll.setMenuOpen(open)}
                 modal={false}
                 onOpenChangeComplete={(open) => {
-                  if (open) {
-                    popupRef.current
-                      ?.querySelector<HTMLElement>('[role="menuitem"]')
-                      ?.focus()
-                  }
+                  if (open) focusFirstMenuItem(popupRef.current)
                 }}
               >
                 <DropdownMenuContent
                   ref={popupRef}
-                  aria-label={text.rowSelectionOptions}
+                  aria-label={selectAll.menuLabel}
                   className="w-max"
                   anchor={checkboxRef}
                   onKeyDown={(event) => event.stopPropagation()}
                 >
-                  <DropdownMenuItem
-                    onClick={() => choose(() => grid.selectLoadedRows())}
-                  >
-                    {text.selectLoadedRows}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => choose(() => grid.selectAllRows())}
-                  >
-                    {text.selectAllMatchingRows}
-                  </DropdownMenuItem>
-                  {state === "none" ? null : (
-                    <DropdownMenuItem
-                      onClick={() => choose(() => grid.clearRowSelection())}
-                    >
-                      {text.clearRowSelection}
+                  {selectAll.getMenuItems().map(({ label, select }) => (
+                    <DropdownMenuItem key={label} onClick={select}>
+                      {label}
                     </DropdownMenuItem>
-                  )}
+                  ))}
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : null}
@@ -173,15 +138,7 @@ export function createRowSelectionColumn<
   TData extends RowData,
 >(): DataGridColumnDef<TData> {
   return {
-    id: rowSelectionColumnId,
-    size: 44,
-    skeleton: "checkbox",
-    enableSorting: false,
-    enableColumnFilter: false,
-    enableHiding: false,
-    enableReordering: false,
-    enableCellSelection: false,
-    columnMenuTrigger: "none",
+    ...rowSelectionColumn,
     header: SelectAllHeader,
     cell: RowCheckboxCell as DataGridColumnDef<TData>["cell"],
   }

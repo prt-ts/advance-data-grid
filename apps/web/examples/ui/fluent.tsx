@@ -11,6 +11,7 @@ import {
   tokens,
 } from "@fluentui/react-components"
 import {
+  createRowSelectionColumn,
   DataGrid,
   DataGridBody,
   DataGridHeader,
@@ -246,6 +247,7 @@ const grids = {
   // charts are shadcn-only
   DataGridChart: () => null,
   useDataGrid,
+  createRowSelectionColumn,
 }
 
 const ui = { ...parts, ...controls, ...grids } as unknown as ExampleUi

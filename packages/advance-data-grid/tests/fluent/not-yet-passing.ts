@@ -1,83 +1,5 @@
 /** Shared tests the Fluent Grid can't pass yet, by the ticket or stage of #63 that will fix them. "*" is every test in the file. */
 export const notYetPassing: Record<string, Record<string, string[]>> = {
-  "#77 Column headers": {
-    "column-drag-preview.test.tsx": ["*"],
-    "column-selection.test.tsx": ["resizing a column doesn't select it"],
-    "column-sizing.test.tsx": [
-      "dragging a header edge resizes the column within its min and max widths and does not move it",
-      "double-clicking a header edge fits the column to its on-screen content",
-      "column sizes can be controlled from outside",
-      "dragging a header edge onto the next header resizes instead of starting a column move",
-      "double-clicking a header edge fits the column in a Tree Data grid too",
-      "while a column is resized the ones before it stay put and the ones after it fill the rest",
-      "the resize handle shows while its header cell is hovered",
-    ],
-    "text-and-direction.test.tsx": [
-      "in a right-to-left grid, dragging a header's left edge to the left widens the column",
-    ],
-  },
-  "#78 Selection and keyboard": {
-    "column-menu.test.tsx": ["the row selection column has no column menu"],
-    "control-columns.test.tsx": [
-      "control cells still take focus, and Shift+arrows select nothing there",
-    ],
-    "csv-export.test.tsx": [
-      "row selection and other value-less columns are not exported",
-    ],
-    "keyboard-navigation.test.tsx": [
-      "Page Down and Page Up move by one page of rows and keep the cell in view",
-      "Space on a focused selection cell or header ticks its checkbox",
-    ],
-    "row-selection.test.tsx": [
-      "a row's checkbox selects it and the consumer receives its id",
-      "Shift-click selects the range from the last clicked row",
-      "the header checkbox selects every row matching the filter, then clears",
-      "with the all scope the header checkbox also selects rows the filter hides",
-      "selection is kept by row id through sorting and filtering",
-      "selection set from outside shows in the grid and the header is mixed",
-      "the selection model reads as all matching the filter minus exclusions",
-      "picking rows one by one gives a model of row ids",
-      "a custom row slot re-renders when its row's selection changes",
-    ],
-    "text-and-direction.test.tsx": [
-      "row selection checkboxes are named from the text table",
-    ],
-  },
-  "#79 Loading, empty states, row layout and right-to-left": {
-    "density.test.tsx": [
-      "density compact sets row height 28, header height 32 and cell padding 8px",
-      "density undefined sets row height 36, header height 40 and cell padding 12px",
-      "density normal sets row height 36, header height 40 and cell padding 12px",
-      "density comfortable sets row height 48, header height 52 and cell padding 16px",
-      "explicit row and header heights override the density",
-    ],
-    "empty-states.test.tsx": ["*"],
-    "loading-skeleton.test.tsx": [
-      "the Loading Skeleton copies the real column widths and pinning, and data replaces it without a shift",
-      "each skeleton cell follows its column's data type and can be overridden per column",
-      "a single skeleton row can stand in for a row that hasn't loaded",
-      "the Loading Skeleton follows compact density",
-      "the Loading Skeleton follows comfortable density",
-      "the row selection column draws a checkbox skeleton",
-    ],
-    "row-heights.test.tsx": [
-      "measured rows grow to fit a wrapping column's text",
-    ],
-    "row-pinning.test.tsx": [
-      "pinned rows scroll sideways with the columns and line up with them",
-      "pinned rows take their height from rowHeight and the scrolling rows start below them",
-    ],
-    "striped.test.tsx": [
-      "striped columns tint every other column",
-      "a hidden column doesn't break the stripes",
-      "striped rows tint every other row, pinned cells included, and keep the selection color",
-    ],
-    "text-and-direction.test.tsx": [
-      "in a right-to-left grid, start-pinned columns stick to the right and end-pinned to the left",
-      "loading and empty states speak the grid's language",
-      "the no-matches state and its clear button are translated",
-    ],
-  },
   "Stage 3: Editing": {
     "cell-editing.test.tsx": ["*"],
     "cell-editors.test.tsx": ["*"],
@@ -129,7 +51,6 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
       "the editing row stays in view while the Grid scrolls (open Detail Row: false)",
       "the editing row stays in view while the Grid scrolls (open Detail Row: true)",
       "the cell being edited stays in view while the Grid scrolls (customer)",
-
       "scrolling sideways keeps the open Cell Editor and its text (cell mode)",
       "scrolling sideways keeps the open Cell Editor and its text (row mode)",
       "undo reverts a saved row edit as one step",
@@ -160,7 +81,6 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
   "Stage 4: Filters and panels": {
     "advanced-filter.test.tsx": [
       "a row shows only when it passes the column filters, Quick Search and the Advanced Filter",
-      "Clear filters in the empty state clears the Advanced Filter too",
       "users build nested AND/OR groups across columns and the consumer receives the model",
       "the builder can be used fully from the keyboard",
     ],
@@ -203,9 +123,6 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
     "server-paging.test.tsx": ["*"],
     "server-row-model.test.tsx": [
       "Find steps to a match below rows that are not loaded",
-    ],
-    "server-set-filter.test.tsx": [
-      "the values follow the Advanced Filter, and the grid says no rows match it",
     ],
     "set-filter.test.tsx": [
       "the Set Filter lists each distinct value with its count, and unticking one hides its rows",
@@ -264,16 +181,8 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
       "grouping set from code drives the grid, built from blocks",
     ],
     "server-row-grouping.test.tsx": [
-      "opening a Group Row shows skeleton rows while its children load, then the children",
-      "a Group Row whose children fail to load shows the error under it, and Retry loads them",
       "server paging pages through top-level Group Rows; an open group shows all its children",
     ],
-    "server-row-model.test.tsx": [
-      "scrolling shows the Loading Skeleton for rows not loaded and fetches their block",
-      "a failed block shows an error with a retry that loads it again",
-      "a Data Source with no matching rows shows the empty state",
-    ],
-    "server-select-all.test.tsx": ["*"],
   },
   "Stage 6: Remaining parts": {
     "csv-export.test.tsx": [

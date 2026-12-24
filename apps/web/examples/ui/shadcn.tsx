@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  createRowSelectionColumn,
   DataGrid,
   DataGridBody,
   DataGridHeader,
@@ -111,6 +112,7 @@ const ui: ExampleUi = {
   DataGridBody,
   DataGridChart,
   useDataGrid,
+  createRowSelectionColumn,
 }
 
 export function ShadcnExampleUi({ children }: { children: React.ReactNode }) {

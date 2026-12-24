@@ -2,12 +2,13 @@
 
 import { makeStyles, mergeClasses, tokens } from "@fluentui/react-components"
 import type { RowData } from "@tanstack/react-table"
-import type { ComponentProps } from "react"
+import type { ComponentProps, ReactNode } from "react"
 
 import type { GridCell } from "@/headless/features"
 import { DataGridCellEditor } from "@/fluent/data-grid-cell-editor"
 import { DataGridRowExpander } from "@/fluent/data-grid-row-expander"
 import { usePinnedEdgeClass } from "@/fluent/use-pinned-edge-class"
+import { useRowStyles } from "@/fluent/use-row-styles"
 import { renderCellContent, type CellContentParts } from "@/shared/cell-content"
 import { cellRangeOutlineStyle } from "@/shared/cell-range"
 import { useDataGridCell } from "@/shared/use-data-grid-cell"
@@ -18,7 +19,10 @@ const useStyles = makeStyles({
     display: "flex",
     alignItems: "center",
     overflow: "hidden",
+    // above the row's line
     ":focus": {
+      position: "relative",
+      zIndex: 1,
       outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
       outlineOffset: `calc(${tokens.strokeWidthThick} * -1)`,
     },
@@ -29,12 +33,10 @@ const useStyles = makeStyles({
     fontVariantNumeric: "tabular-nums",
   },
   wraps: { alignItems: "flex-start", paddingBlock: tokens.spacingVerticalS },
-  opaque: { backgroundColor: "var(--data-grid-row-background)" },
-  spansRows: {
-    alignItems: "flex-start",
-    borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-  },
+  spansRows: { alignItems: "flex-start" },
   editing: {
+    position: "relative",
+    zIndex: 1,
     outline: `${tokens.strokeWidthThick} solid ${tokens.colorCompoundBrandStroke}`,
     outlineOffset: `calc(${tokens.strokeWidthThick} * -1)`,
   },
@@ -69,6 +71,13 @@ const contentParts: CellContentParts = {
   groupCount: (count) => <span data-slot="data-grid-group-count">{count}</span>,
 }
 
+export function defaultCellContent<TData extends RowData>(
+  cell: GridCell<TData>,
+  content?: ReactNode
+) {
+  return renderCellContent(contentParts, cell, content)
+}
+
 export const DataGridCell = forwardRef(function DataGridCell<
   TData extends RowData = RowData,
 >({
@@ -84,6 +93,7 @@ export const DataGridCell = forwardRef(function DataGridCell<
   ...props
 }: DataGridCellProps<TData>) {
   const styles = useStyles()
+  const rowStyles = useRowStyles()
   const {
     cellProps,
     grid,
@@ -106,10 +116,10 @@ export const DataGridCell = forwardRef(function DataGridCell<
   })
   const pinnedEdgeClass = usePinnedEdgeClass(cellProps["data-pinned-edge"])
   const inner = editing
-    ? renderCellContent(contentParts, cell, <DataGridCellEditor cell={cell} />)
+    ? defaultCellContent(cell, <DataGridCellEditor cell={cell} />)
     : children !== undefined
       ? children
-      : renderCellContent(contentParts, cell)
+      : defaultCellContent(cell)
 
   return (
     <div
@@ -118,7 +128,8 @@ export const DataGridCell = forwardRef(function DataGridCell<
         styles.cell,
         align === "end" && styles.end,
         wraps && styles.wraps,
-        (pinned || stickyLabelStyle) && styles.opaque,
+        (pinned || stickyLabelStyle) && rowStyles.pinnedCell,
+        cellProps["data-striped"] && rowStyles.stripedCell,
         stickyLabelStyle && styles.spansRows,
         editing && styles.editing,
         formulaFailed && styles.failed,
