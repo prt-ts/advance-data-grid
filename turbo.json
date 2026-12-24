@@ -41,6 +41,12 @@
     "test:react-18": {
       "env": ["CI"]
     },
+    "test:fluent": {
+      "env": ["CI"]
+    },
+    "test:fluent-react-18": {
+      "env": ["CI"]
+    },
     "@prt-ts/advance-data-grid#test": {
       "dependsOn": ["^build", "build"],
       "env": ["CI"]
