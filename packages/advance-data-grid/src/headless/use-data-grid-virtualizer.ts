@@ -78,6 +78,7 @@ export interface DataGridVirtualizer<TData extends RowData> {
   headerHeight: number
   /** Height of the whole header. */
   headerBlockHeight: number
+  filterRowHeight: number
   /** What the header and the pinned rows and columns cover at each edge of the visible area. */
   insets: { top: number; bottom: number; start: number; end: number }
   measureRows: boolean
@@ -178,7 +179,14 @@ export function useDataGridVirtualizer<TData extends RowData>(
   const endWidth = grid.getEndTotalSize()
   const columnHeaderRowCount = grid.getHeaderGroups().length
   const headerRowCount = columnHeaderRowCount + (grid.getHasFilterRow() ? 1 : 0)
-  const headerBlockHeight = headerHeight * headerRowCount
+  // taller column headers, e.g. with charts, don't stretch the Filter Row
+  const filterRowHeight = Math.min(
+    headerHeight,
+    grid.getDensityMetrics().headerHeight
+  )
+  const headerBlockHeight =
+    headerHeight * columnHeaderRowCount +
+    (grid.getHasFilterRow() ? filterRowHeight : 0)
   const measureRows = rowHeight === "auto"
   const fixedRowHeight =
     typeof rowHeight === "number" ? rowHeight : estimatedRowHeight
@@ -380,6 +388,7 @@ export function useDataGridVirtualizer<TData extends RowData>(
     headerRowCount,
     columnHeaderRowCount,
     headerHeight,
+    filterRowHeight,
     headerBlockHeight,
     insets: {
       top: startPadding,

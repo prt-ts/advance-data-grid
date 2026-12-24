@@ -1,6 +1,6 @@
 "use client"
 
-import { XIcon } from "lucide-react"
+import { Trash2Icon } from "lucide-react"
 
 import { DataGridFrame } from "@/components/data-grid/data-grid-frame"
 import { Button } from "@/components/ui/button"
@@ -46,36 +46,31 @@ function CodePanel() {
 }
 
 function SheetTabs() {
-  const { label, active, select, tabs, getName, getRemove } = useSheetTabs()
+  const { label, active, select, tabs, removal } = useSheetTabs()
   if (!tabs.length) return null
   return (
-    <Tabs
-      value={active}
-      onValueChange={(value) => select(String(value))}
-      className="flex-none overflow-x-auto border-t border-border bg-muted/50 px-2 py-1"
-    >
-      <TabsList aria-label={label}>
-        {tabs.map((sheet) => {
-          const removal = getRemove(sheet)
-          return (
-            <span key={sheet.id} role="presentation" className="flex">
-              <TabsTrigger value={sheet.id}>{getName(sheet)}</TabsTrigger>
-              {removal ? (
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  className="self-center"
-                  aria-label={removal.label}
-                  onClick={removal.remove}
-                >
-                  <XIcon aria-hidden="true" />
-                </Button>
-              ) : null}
-            </span>
-          )
-        })}
-      </TabsList>
-    </Tabs>
+    <div className="flex flex-none items-center gap-1 overflow-x-auto border-t border-border bg-muted/50 px-2 py-1">
+      <Tabs value={active} onValueChange={(value) => select(String(value))}>
+        <TabsList aria-label={label}>
+          {tabs.map(({ id, name }) => (
+            <TabsTrigger key={id} value={id}>
+              {name}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+      {removal ? (
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          title={removal.label}
+          aria-label={removal.label}
+          onClick={removal.remove}
+        >
+          <Trash2Icon aria-hidden="true" />
+        </Button>
+      ) : null}
+    </div>
   )
 }
 

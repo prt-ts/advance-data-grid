@@ -7,7 +7,6 @@ import {
   useDataWrangler,
   type DataWranglerInstance,
   type DataWranglerOptions,
-  type WranglerSheetInfo,
   type WranglerSheetTable,
 } from "@/shared/wrangler/use-data-wrangler"
 import {
@@ -268,22 +267,25 @@ export function useWranglerCode() {
   return { code, label: text.code, ...useCopy(() => code, code, text.copyCode) }
 }
 
-/** The tabs of the sheets, once there are several. */
+/** The tabs of the sheets, once there are several, and the button that removes the shown one. */
 export function useSheetTabs() {
   const { wrangler, text } = useWrangler()
   const { sheets, activeSheetId, selectSheet, removeSheet } = wrangler
+  const active = sheets.find((sheet) => sheet.id === activeSheetId)
   return {
     label: text.sheets,
     active: activeSheetId,
     select: selectSheet,
-    tabs: sheets.length > 1 ? sheets : [],
-    getName: (sheet: WranglerSheetInfo) => sheet.name || text.mainSheet,
-    getRemove: (sheet: WranglerSheetInfo) =>
-      sheet.added
-        ? {
-            label: text.removeSheet({ sheet: sheet.name }),
-            remove: () => removeSheet(sheet.id),
-          }
-        : undefined,
+    tabs:
+      sheets.length > 1
+        ? sheets.map(({ id, name }) => ({ id, name: name || text.mainSheet }))
+        : [],
+    // beside the tabs, as a tab list holds only tabs
+    removal: active?.added
+      ? {
+          label: text.removeSheet({ sheet: active.name }),
+          remove: () => removeSheet(active.id),
+        }
+      : undefined,
   }
 }

@@ -51,7 +51,7 @@ export function useFilterRow<TData extends RowData>(
       style: {
         display: "flex",
         boxSizing: "border-box",
-        height: layout.headerHeight,
+        height: layout.filterRowHeight,
         ...style,
       } as CSSProperties,
     },

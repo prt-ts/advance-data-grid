@@ -74,7 +74,7 @@ export const examples: readonly Example[] = [
     group: "Data cleaning",
     title: "Data Wrangler",
     description:
-      "Clean messy sales step by step: see each column's statistics, preview an operation before you apply it, edit earlier steps and copy the pandas code. Open a CSV file to try your own data.",
+      "Clean messy sales step by step: see what is wrong, click a column to analyse it, preview an operation before you apply it, and edit earlier steps. Select rows or columns to remove, extract or transpose them. Open a CSV or Excel file to try your own data.",
   },
   {
     slug: "column-pinning",

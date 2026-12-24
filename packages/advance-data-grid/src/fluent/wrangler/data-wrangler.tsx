@@ -8,8 +8,7 @@ import {
   TabList,
   tokens,
 } from "@fluentui/react-components"
-import { Dismiss12Regular } from "@fluentui/react-icons"
-import { Fragment } from "react"
+import { Delete16Regular } from "@fluentui/react-icons"
 
 import { WranglerAnalysis } from "@/fluent/wrangler/wrangler-analysis"
 import { WranglerMain } from "@/fluent/wrangler/wrangler-main"
@@ -73,13 +72,15 @@ const useStyles = makeStyles({
     fontWeight: tokens.fontWeightSemibold,
   },
   sheets: {
+    display: "flex",
+    alignItems: "center",
+    gap: tokens.spacingHorizontalXS,
     flexShrink: 0,
     overflowX: "auto",
     borderTop: line,
     paddingInline: tokens.spacingHorizontalS,
     backgroundColor: tokens.colorNeutralBackground2,
   },
-  remove: { alignSelf: "center", minWidth: "20px" },
 })
 
 function CodePanel() {
@@ -112,35 +113,33 @@ function CodePanel() {
 
 function SheetTabs() {
   const styles = useStyles()
-  const { label, active, select, tabs, getName, getRemove } = useSheetTabs()
+  const { label, active, select, tabs, removal } = useSheetTabs()
   if (!tabs.length) return null
   return (
-    <TabList
-      size="small"
-      aria-label={label}
-      selectedValue={active}
-      onTabSelect={(_, { value }) => select(String(value))}
-      className={styles.sheets}
-    >
-      {tabs.map((sheet) => {
-        const removal = getRemove(sheet)
-        return (
-          <Fragment key={sheet.id}>
-            <Tab value={sheet.id}>{getName(sheet)}</Tab>
-            {removal ? (
-              <Button
-                appearance="subtle"
-                size="small"
-                className={styles.remove}
-                icon={<Dismiss12Regular />}
-                aria-label={removal.label}
-                onClick={removal.remove}
-              />
-            ) : null}
-          </Fragment>
-        )
-      })}
-    </TabList>
+    <div className={styles.sheets}>
+      <TabList
+        size="small"
+        aria-label={label}
+        selectedValue={active}
+        onTabSelect={(_, { value }) => select(String(value))}
+      >
+        {tabs.map(({ id, name }) => (
+          <Tab key={id} value={id}>
+            {name}
+          </Tab>
+        ))}
+      </TabList>
+      {removal ? (
+        <Button
+          appearance="subtle"
+          size="small"
+          icon={<Delete16Regular />}
+          title={removal.label}
+          aria-label={removal.label}
+          onClick={removal.remove}
+        />
+      ) : null}
+    </div>
   )
 }
 

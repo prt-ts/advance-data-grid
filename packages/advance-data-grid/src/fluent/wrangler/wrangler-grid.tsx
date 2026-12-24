@@ -102,6 +102,10 @@ const useStyles = makeStyles({
     borderRadius: tokens.borderRadiusSmall,
     fontSize: tokens.fontSizeBase100,
   },
+  withCharts: {
+    boxSizing: "border-box",
+    paddingBlock: tokens.spacingVerticalS,
+  },
   statistics: {
     color: tokens.colorNeutralForeground2,
     fontSize: tokens.fontSizeBase200,
@@ -163,7 +167,12 @@ function HeaderContent({ column }: { column: WranglerDiffColumn }) {
   const styles = useStyles()
   const header = useWranglerHeader(column)
   return (
-    <div className={styles.headerContent}>
+    <div
+      className={mergeClasses(
+        styles.headerContent,
+        header.showCharts && styles.withCharts
+      )}
+    >
       <div className={styles.name}>
         <span aria-hidden title={header.typeName} className={styles.typeMark}>
           {header.typeMark}

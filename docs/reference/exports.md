@@ -212,9 +212,12 @@ Every public export of `@prt-ts/advance-data-grid`, by entry.
 | --- | --- |
 | `createExcelWorkbook(grid, options)` | Builds an ExcelJS workbook from the grid; add sheets or styles before writing it. |
 | `downloadExcel(grid, options)` |  |
+| `downloadWranglerExcel(sheets, options)` | Saves the sheets as an .xlsx file; pass it as the `excel` prop of `<DataWrangler>`. |
 | `excelDateFormat(locale, options)` | The Excel date format that shows dates the way `Intl.DateTimeFormat` would. |
 | `excelNumberFormat(value, locale, options)` | The Excel number format that shows `value` the way `Intl.NumberFormat` would. |
 | `exportToExcel(grid, options)` | The grid as .xlsx file bytes. |
+| `parseExcel(file)` | Reads an .xlsx file into `sheets` for `<DataWrangler>`: one for every worksheet that isn't empty. The first filled row holds the column names; formulas give their last result. |
+| `wranglerExcel(sheets)` | Writes the sheets as one .xlsx file, with real numbers and dates. |
 
 <details>
 <summary>Types (2)</summary>
@@ -271,7 +274,7 @@ Every public export of `@prt-ts/advance-data-grid`, by entry.
 
 | Name | What it is |
 | --- | --- |
-| `<DataWrangler>` | Explores and cleans tabular data, step by step: statistics per column, operations with a preview of what they change, a list of steps that can be edited, and pandas code that does the same. |
+| `<DataWrangler>` | Explores and cleans tabular data, step by step: a summary of the data, an analysis of each column, operations with a preview of what they change, steps that can be edited, and pandas code that does the same. |
 
 ### Functions and values
 
@@ -286,17 +289,20 @@ Every public export of `@prt-ts/advance-data-grid`, by entry.
 | `profileWranglerColumn(column)` | Cached per values array, so a step only costs the columns it changed. |
 | `profileWranglerTable(table)` |  |
 | `runWranglerSteps(table, steps, operations)` | Runs the steps in order and stops at the first that fails. Unchanged steps are not run again. |
+| `suggestWranglerSteps(table)` | Likely problems in the whole table: rows first, then column by column. |
+| `transposeWranglerTable(table)` | Swaps rows and columns, as `data` and `columns` for a new sheet. The first column gives the new columns their names when its values are all there and all different, as ids are. |
 | `useDataWrangler(options)` | The state behind `<DataWrangler>`, for building your own UI. |
 | `wranglerAggregations` |  |
 | `wranglerCsv(table, options)` | The table as CSV; text that a spreadsheet would run as a formula is prefixed with `'`, as in the grid's export. |
 | `WranglerError` | A problem to show the user, such as a column that no longer exists. |
+| `wranglerJson(table, options)` | The table as a JSON array of rows, dates written like in the CSV. `limit` keeps the first rows only. |
 | `wranglerPandasCode(results)` | A pandas `clean_data` function that does what the steps do. Failed and skipped steps are left out. |
 | `wranglerRecords(table)` | The table as plain row objects. |
 
 <details>
-<summary>Types (25)</summary>
+<summary>Types (30)</summary>
 
-`DataWranglerInstance`, `DataWranglerOptions`, `DataWranglerProps`, `WranglerAggregation`, `WranglerChange`, `WranglerColumn`, `WranglerColumnInput`, `WranglerColumnProfile`, `WranglerColumnType`, `WranglerDiff`, `WranglerDiffColumn`, `WranglerDiffRow`, `WranglerDraft`, `WranglerHistogramBin`, `WranglerOperation`, `WranglerOption`, `WranglerParam`, `WranglerParams`, `WranglerRecord`, `WranglerStep`, `WranglerStepResult`, `WranglerTable`, `WranglerTableProfile`, `WranglerText`, `WranglerValueCount`
+`DataWranglerInstance`, `DataWranglerOptions`, `DataWranglerProps`, `WranglerAggregation`, `WranglerChange`, `WranglerColumn`, `WranglerColumnInput`, `WranglerColumnProfile`, `WranglerColumnType`, `WranglerDiff`, `WranglerDiffColumn`, `WranglerDiffRow`, `WranglerDraft`, `WranglerHistogramBin`, `WranglerOperation`, `WranglerOption`, `WranglerParam`, `WranglerParams`, `WranglerRecord`, `WranglerSheet`, `WranglerSheetInfo`, `WranglerSheetTable`, `WranglerStep`, `WranglerStepResult`, `WranglerSuggestion`, `WranglerSuggestionKind`, `WranglerTable`, `WranglerTableProfile`, `WranglerText`, `WranglerValueCount`
 
 </details>
 

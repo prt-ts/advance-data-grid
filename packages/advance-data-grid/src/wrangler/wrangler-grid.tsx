@@ -69,7 +69,12 @@ export function renderContent(content: WranglerCellContent) {
 function HeaderContent({ column }: { column: WranglerDiffColumn }) {
   const header = useWranglerHeader(column)
   return (
-    <div className="flex h-full min-w-0 flex-1 flex-col justify-center gap-1 text-start font-normal">
+    <div
+      className={cn(
+        "flex h-full min-w-0 flex-1 flex-col justify-center gap-1 text-start font-normal",
+        header.showCharts && "py-2"
+      )}
+    >
       <div className="flex min-w-0 items-center gap-1.5">
         <span
           aria-hidden
