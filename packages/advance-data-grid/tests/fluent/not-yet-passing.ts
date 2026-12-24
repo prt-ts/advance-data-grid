@@ -180,13 +180,9 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
       "the status bar and page controls share one row, and stack when narrow",
     ],
     "condition-filter.test.tsx": [
-      "two conditions combine with AND or OR",
-
-      "Clear removes the column's filter",
       "quick search keeps rows where a searchable column shows the text",
       "quick search matches the displayed text and can be controlled from outside",
       "custom filter types and conditions can be registered",
-      "typing in a header's filter neither sorts nor moves the column",
     ],
     "data-grid.test.tsx": [
       "the toolbar building block matches the ready-made grid's toolbar",
@@ -209,15 +205,11 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
       "Find steps to a match below rows that are not loaded",
     ],
     "server-set-filter.test.tsx": [
-      "the values follow the other columns' filters, and ticking sends a Set Filter to the Data Source",
       "the values follow the Advanced Filter, and the grid says no rows match it",
     ],
     "set-filter.test.tsx": [
       "the Set Filter lists each distinct value with its count, and unticking one hides its rows",
       "search narrows the list and select-all applies only to the matching values",
-      "empty values share one (Blanks) entry that filters like any other value",
-      "a saved layout brings back a Set Filter",
-      "a long value list draws only the entries in view",
     ],
     "side-panel-resize.test.tsx": ["*"],
     "side-panel.test.tsx": ["*"],
