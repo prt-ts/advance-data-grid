@@ -26,7 +26,7 @@ function hasEditor<TData extends RowData>(
           ? builtInCellEditors[cellEditor]
           : undefined))
       : cellEditor
-  return editor !== undefined && !editor.toggle
+  return editor?.component !== undefined && !editor.toggle
 }
 
 function withoutMissingParts<TData extends RowData>(
