@@ -7,6 +7,7 @@ import { summarizeSparkline, type FormatOptions } from "@/headless/data-types"
 import type { DataGridFeatures } from "@/headless/features"
 import { defaultDataGridText, type DataGridText } from "@/headless/grid-text"
 import { cn } from "@/lib/utils"
+import { forwardRef } from "@/lib/forward-ref"
 
 export type SparklineType = "line" | "bar" | "area"
 
@@ -115,81 +116,83 @@ function barGeometry(values: readonly SparklineValue[]) {
 }
 
 /** A small trend chart drawn with plain SVG; it stretches to its container's width. */
-export const Sparkline = memo(function Sparkline({
-  values,
-  type = "line",
-  label,
-  locale,
-  formatOptions,
-  text,
-  className,
-  style,
-  height = 20,
-  ...props
-}: SparklineProps) {
-  const series = values ?? noValues
-  const geometry = useMemo(
-    () =>
-      type === "bar"
-        ? { bars: barGeometry(series), line: "", fill: "" }
-        : { bars: [], ...lineGeometry(series, type === "area") },
-    [series, type]
-  )
-  return (
-    <svg
-      role="img"
-      aria-label={
-        label ??
-        summarizeSparkline(series, {
-          locale,
-          formatOptions,
-          text: text ? { ...defaultDataGridText, ...text } : undefined,
-        })
-      }
-      data-slot="sparkline"
-      data-type={type}
-      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-      preserveAspectRatio="none"
-      height={height}
-      className={cn("text-primary", className)}
-      style={{
-        display: "block",
-        flex: "1 1 auto",
-        minWidth: 0,
-        width: "100%",
-        overflow: "visible",
-        ...style,
-      }}
-      {...props}
-    >
-      {geometry.fill && (
-        <path d={geometry.fill} fill="currentColor" fillOpacity={0.2} />
-      )}
-      {geometry.line && (
-        <path
-          d={geometry.line}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.5}
-          strokeLinejoin="round"
-          strokeLinecap="round"
-          vectorEffect="non-scaling-stroke"
-        />
-      )}
-      {geometry.bars.map((bar) => (
-        <rect
-          key={bar.index}
-          x={bar.x}
-          y={bar.y}
-          width={bar.width}
-          height={bar.height}
-          fill="currentColor"
-          className={bar.negative ? "text-destructive" : undefined}
-        />
-      ))}
-    </svg>
-  )
-})
+export const Sparkline = memo(
+  forwardRef(function Sparkline({
+    values,
+    type = "line",
+    label,
+    locale,
+    formatOptions,
+    text,
+    className,
+    style,
+    height = 20,
+    ...props
+  }: SparklineProps) {
+    const series = values ?? noValues
+    const geometry = useMemo(
+      () =>
+        type === "bar"
+          ? { bars: barGeometry(series), line: "", fill: "" }
+          : { bars: [], ...lineGeometry(series, type === "area") },
+      [series, type]
+    )
+    return (
+      <svg
+        role="img"
+        aria-label={
+          label ??
+          summarizeSparkline(series, {
+            locale,
+            formatOptions,
+            text: text ? { ...defaultDataGridText, ...text } : undefined,
+          })
+        }
+        data-slot="sparkline"
+        data-type={type}
+        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+        preserveAspectRatio="none"
+        height={height}
+        className={cn("text-primary", className)}
+        style={{
+          display: "block",
+          flex: "1 1 auto",
+          minWidth: 0,
+          width: "100%",
+          overflow: "visible",
+          ...style,
+        }}
+        {...props}
+      >
+        {geometry.fill && (
+          <path d={geometry.fill} fill="currentColor" fillOpacity={0.2} />
+        )}
+        {geometry.line && (
+          <path
+            d={geometry.line}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.5}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        )}
+        {geometry.bars.map((bar) => (
+          <rect
+            key={bar.index}
+            x={bar.x}
+            y={bar.y}
+            width={bar.width}
+            height={bar.height}
+            fill="currentColor"
+            className={bar.negative ? "text-destructive" : undefined}
+          />
+        ))}
+      </svg>
+    )
+  })
+)
 
 export type SparklineCellOptions = Pick<
   SparklineProps,

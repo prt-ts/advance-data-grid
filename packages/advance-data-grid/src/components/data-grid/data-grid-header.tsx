@@ -68,6 +68,8 @@ import { FocusContext } from "@/components/data-grid/data-grid-focus"
 import { isSelectColumnKey } from "@/components/data-grid/data-grid-keys"
 import { sharedSubscribe } from "@/lib/shared-subscribe"
 import { cn } from "@/lib/utils"
+import { useMergedRef } from "@/lib/use-merged-ref"
+import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridHeaderProps<
   TData extends RowData = RowData,
@@ -83,7 +85,9 @@ const renderHeaderCell = (header: GridHeader<RowData>) => (
   <DataGridHeaderCell header={header} />
 )
 
-export function DataGridHeader<TData extends RowData = RowData>({
+export const DataGridHeader = forwardRef(function DataGridHeader<
+  TData extends RowData = RowData,
+>({
   children,
   columnMenu = <DataGridColumnMenu />,
   filterRow = <DataGridFilterRow />,
@@ -193,7 +197,7 @@ export function DataGridHeader<TData extends RowData = RowData>({
       {columnMenu}
     </div>
   )
-}
+})
 
 function sortableHeaderIds(headers: GridHeader<RowData>[]): string[] {
   return headers.flatMap((header) => [
@@ -210,17 +214,19 @@ export interface DataGridHeaderCellProps<
   header: GridHeader<TData>
 }
 
-export function DataGridHeaderCell<TData extends RowData = RowData>(
-  props: DataGridHeaderCellProps<TData>
-) {
+export const DataGridHeaderCell = forwardRef(function DataGridHeaderCell<
+  TData extends RowData = RowData,
+>(props: DataGridHeaderCellProps<TData>) {
   return props.header.column.columns.length > 0 ? (
     <ColumnGroupHeaderCell {...props} />
   ) : (
     <LeafHeaderCell {...props} />
   )
-}
+})
 
-function ColumnGroupHeaderCell<TData extends RowData>({
+const ColumnGroupHeaderCell = forwardRef(function ColumnGroupHeaderCell<
+  TData extends RowData,
+>({
   header,
   className,
   style,
@@ -228,6 +234,7 @@ function ColumnGroupHeaderCell<TData extends RowData>({
   onKeyDown,
   onMouseDown,
   onClick,
+  ref,
   ...props
 }: DataGridHeaderCellProps<TData>) {
   const columnIndex = useColumnIndex("DataGridHeaderCell")
@@ -260,15 +267,17 @@ function ColumnGroupHeaderCell<TData extends RowData>({
       } satisfies ColumnDragData,
       disabled: { draggable: !canReorder, droppable: true },
     })
+  const cellRef = useMergedRef(
+    ref,
+    setNodeRef,
+    setActivatorNodeRef,
+    setGlideRef
+  )
   const selection = useHeaderSelection(column as unknown as GridColumn<RowData>)
 
   return (
     <div
-      ref={(node) => {
-        setNodeRef(node)
-        setActivatorNodeRef(node)
-        setGlideRef(node)
-      }}
+      ref={cellRef}
       role="columnheader"
       aria-colindex={columnIndex + 1}
       aria-colspan={header.colSpan}
@@ -347,9 +356,11 @@ function ColumnGroupHeaderCell<TData extends RowData>({
       {dropPosition ? <DropIndicator position={dropPosition} /> : null}
     </div>
   )
-}
+})
 
-function LeafHeaderCell<TData extends RowData>({
+const LeafHeaderCell = forwardRef(function LeafHeaderCell<
+  TData extends RowData,
+>({
   header,
   className,
   style,
@@ -358,6 +369,7 @@ function LeafHeaderCell<TData extends RowData>({
   onContextMenu,
   onMouseDown,
   onClick,
+  ref,
   ...props
 }: DataGridHeaderCellProps<TData>) {
   const labelId = useId()
@@ -397,6 +409,12 @@ function LeafHeaderCell<TData extends RowData>({
       } satisfies ColumnDragData,
       disabled: { draggable: !canDrag, droppable: !canReorder || !accepts },
     })
+  const cellRef = useMergedRef(
+    ref,
+    setNodeRef,
+    setActivatorNodeRef,
+    setGlideRef
+  )
 
   const selection = useHeaderSelection(column as unknown as GridColumn<RowData>)
   const { clickSelects } = selection
@@ -411,11 +429,7 @@ function LeafHeaderCell<TData extends RowData>({
   const hasFilter = ownContent && column.getHasFilterUI()
   return (
     <div
-      ref={(node) => {
-        setNodeRef(node)
-        setActivatorNodeRef(node)
-        setGlideRef(node)
-      }}
+      ref={cellRef}
       role="columnheader"
       aria-colindex={columnIndex + 1}
       aria-labelledby={labelId}
@@ -551,7 +565,7 @@ function LeafHeaderCell<TData extends RowData>({
       <DataGridColumnResizeHandle header={header} />
     </div>
   )
-}
+})
 
 function SortIndicator({
   direction,

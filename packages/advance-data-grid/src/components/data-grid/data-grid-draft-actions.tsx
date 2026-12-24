@@ -15,6 +15,7 @@ import {
 } from "@/components/data-grid/data-grid-context"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridDraftActionsProps<
   TData extends RowData = RowData,
@@ -24,11 +25,9 @@ export interface DataGridDraftActionsProps<
 }
 
 /** The Draft's change count with Save and Discard buttons (batch Commit Mode). */
-export function DataGridDraftActions<TData extends RowData = RowData>({
-  grid: gridProp,
-  className,
-  ...props
-}: DataGridDraftActionsProps<TData>) {
+export const DataGridDraftActions = forwardRef(function DataGridDraftActions<
+  TData extends RowData = RowData,
+>({ grid: gridProp, className, ...props }: DataGridDraftActionsProps<TData>) {
   const contextGrid = useContext(GridContext)
   const grid = (gridProp ?? contextGrid) as AnyDataGrid | null
   if (!grid) {
@@ -94,4 +93,4 @@ export function DataGridDraftActions<TData extends RowData = RowData>({
       </Button>
     </div>
   )
-}
+})

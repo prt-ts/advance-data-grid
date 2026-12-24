@@ -1,12 +1,13 @@
 import * as React from "react"
 import { cn } from "cn"
 import { ChevronDownIcon } from "lucide-react"
+import { forwardRef } from "@/lib/forward-ref"
 
 type NativeSelectProps = Omit<React.ComponentProps<"select">, "size"> & {
   size?: "sm" | "default"
 }
 
-function NativeSelect({
+const NativeSelect = forwardRef(function NativeSelect({
   className,
   size = "default",
   ...props
@@ -33,9 +34,9 @@ function NativeSelect({
       />
     </div>
   )
-}
+})
 
-function NativeSelectOption({
+const NativeSelectOption = forwardRef(function NativeSelectOption({
   className,
   ...props
 }: React.ComponentProps<"option">) {
@@ -46,9 +47,9 @@ function NativeSelectOption({
       {...props}
     />
   )
-}
+})
 
-function NativeSelectOptGroup({
+const NativeSelectOptGroup = forwardRef(function NativeSelectOptGroup({
   className,
   ...props
 }: React.ComponentProps<"optgroup">) {
@@ -59,6 +60,6 @@ function NativeSelectOptGroup({
       {...props}
     />
   )
-}
+})
 
 export { NativeSelect, NativeSelectOptGroup, NativeSelectOption }

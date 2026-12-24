@@ -7,6 +7,7 @@ import type { ComponentProps } from "react"
 import type { GridRow } from "@/headless/features"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridRowExpanderProps<
   TData extends RowData = RowData,
@@ -19,7 +20,9 @@ export interface DataGridRowExpanderProps<
 const toggleSize = 24
 
 /** Indents content by the row's depth and toggles the row's expanded state. */
-export function DataGridRowExpander<TData extends RowData = RowData>({
+export const DataGridRowExpander = forwardRef(function DataGridRowExpander<
+  TData extends RowData = RowData,
+>({
   row,
   indent = 20,
   className,
@@ -66,4 +69,4 @@ export function DataGridRowExpander<TData extends RowData = RowData>({
       <span className="truncate">{children}</span>
     </span>
   )
-}
+})

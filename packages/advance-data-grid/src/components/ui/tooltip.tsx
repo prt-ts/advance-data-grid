@@ -2,6 +2,7 @@
 
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip"
 import { cn } from "cn"
+import { forwardRef } from "@/lib/forward-ref"
 
 function TooltipProvider({
   delay = 0,
@@ -20,11 +21,13 @@ function Tooltip({ ...props }: TooltipPrimitive.Root.Props) {
   return <TooltipPrimitive.Root data-slot="tooltip" {...props} />
 }
 
-function TooltipTrigger({ ...props }: TooltipPrimitive.Trigger.Props) {
+const TooltipTrigger = forwardRef(function TooltipTrigger({
+  ...props
+}: TooltipPrimitive.Trigger.Props) {
   return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />
-}
+})
 
-function TooltipContent({
+const TooltipContent = forwardRef(function TooltipContent({
   className,
   side = "top",
   sideOffset = 4,
@@ -60,6 +63,6 @@ function TooltipContent({
       </TooltipPrimitive.Positioner>
     </TooltipPrimitive.Portal>
   )
-}
+})
 
 export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }

@@ -8,6 +8,7 @@ import {
 } from "@/components/data-grid/data-grid-context"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridRowsErrorProps extends Omit<
   ComponentProps<"div">,
@@ -23,7 +24,7 @@ export interface DataGridRowsErrorProps extends Omit<
 }
 
 /** Stands in for a block of Server Row Model rows that failed to load, with a retry. */
-export function DataGridRowsError({
+export const DataGridRowsError = forwardRef(function DataGridRowsError({
   startRow,
   endRow,
   ariaRowIndex,
@@ -83,4 +84,4 @@ export function DataGridRowsError({
       </div>
     </div>
   )
-}
+})

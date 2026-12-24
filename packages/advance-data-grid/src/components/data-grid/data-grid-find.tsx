@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { sharedSubscribe } from "@/lib/shared-subscribe"
 import { cn } from "@/lib/utils"
+import { forwardRef } from "@/lib/forward-ref"
 
 type AnyMatch = FindMatch<DataGridFeatures, RowData>
 
@@ -49,7 +50,7 @@ export interface DataGridFindProps extends ComponentProps<"div"> {
 }
 
 /** The find bar that Ctrl/Cmd+F opens in the grid: highlights matches and steps through them. */
-export function DataGridFind({
+export const DataGridFind = forwardRef(function DataGridFind({
   debounceMs = 150,
   className,
   ...props
@@ -234,4 +235,4 @@ export function DataGridFind({
       </Button>
     </div>
   )
-}
+})

@@ -11,6 +11,7 @@ import {
 } from "@/components/data-grid/data-grid-context"
 import { cn } from "@/lib/utils"
 import { getGridRowModel } from "@/headless/grid-row-model"
+import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridStatusBarProps<
   TData extends RowData = RowData,
@@ -37,11 +38,9 @@ function formatFigure(grid: AnyDataGrid, summary: CellRangeSummary) {
 }
 
 /** The number of rows, and count, sum, average, min and max of the cells in the Cell Ranges. */
-export function DataGridStatusBar<TData extends RowData = RowData>({
-  grid: gridProp,
-  className,
-  ...props
-}: DataGridStatusBarProps<TData>) {
+export const DataGridStatusBar = forwardRef(function DataGridStatusBar<
+  TData extends RowData = RowData,
+>({ grid: gridProp, className, ...props }: DataGridStatusBarProps<TData>) {
   const contextGrid = useContext(GridContext)
   const grid = (gridProp ?? contextGrid) as AnyDataGrid | null
   if (!grid) {
@@ -117,4 +116,4 @@ export function DataGridStatusBar<TData extends RowData = RowData>({
       ))}
     </div>
   )
-}
+})

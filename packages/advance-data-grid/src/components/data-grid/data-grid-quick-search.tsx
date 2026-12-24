@@ -9,6 +9,7 @@ import { GridContext } from "@/components/data-grid/data-grid-context"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { getQuickSearch } from "@/headless/quick-search-feature"
+import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridQuickSearchProps<
   TData extends RowData = RowData,
@@ -20,7 +21,9 @@ export interface DataGridQuickSearchProps<
 }
 
 /** A search box that filters rows across every searchable column. */
-export function DataGridQuickSearch<TData extends RowData = RowData>({
+export const DataGridQuickSearch = forwardRef(function DataGridQuickSearch<
+  TData extends RowData = RowData,
+>({
   grid: gridProp,
   debounceMs = 150,
   className,
@@ -77,4 +80,4 @@ export function DataGridQuickSearch<TData extends RowData = RowData>({
       />
     </div>
   )
-}
+})

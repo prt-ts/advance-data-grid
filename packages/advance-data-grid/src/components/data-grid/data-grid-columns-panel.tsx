@@ -45,6 +45,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
+import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridColumnsPanelProps<
   TData extends RowData = RowData,
@@ -161,7 +162,9 @@ const collisionDetection: CollisionDetection = (args) => {
 }
 
 /** Lists every column to search, show or hide, and drag into a new order or into row groups and values. */
-export function DataGridColumnsPanel<TData extends RowData = RowData>({
+export const DataGridColumnsPanel = forwardRef(function DataGridColumnsPanel<
+  TData extends RowData = RowData,
+>({
   grid: typedGrid,
   grouping = true,
   className,
@@ -189,7 +192,7 @@ export function DataGridColumnsPanel<TData extends RowData = RowData>({
       </Subscribe>
     </div>
   )
-}
+})
 
 function ColumnsPanelContent({
   grid,

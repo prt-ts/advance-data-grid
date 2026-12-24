@@ -40,6 +40,7 @@ import { columnLabel } from "@/components/data-grid/data-grid-header-filter"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { cn } from "@/lib/utils"
+import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridFilterRowProps<
   TData extends RowData = RowData,
@@ -52,12 +53,9 @@ const renderFilterRowCell = (column: GridColumn<RowData>) => (
 )
 
 /** The Filter Row: one compact filter per laid-out column, under the column headers. */
-export function DataGridFilterRow<TData extends RowData = RowData>({
-  children,
-  className,
-  style,
-  ...props
-}: DataGridFilterRowProps<TData>) {
+export const DataGridFilterRow = forwardRef(function DataGridFilterRow<
+  TData extends RowData = RowData,
+>({ children, className, style, ...props }: DataGridFilterRowProps<TData>) {
   const render = (children ?? renderFilterRowCell) as (
     column: GridColumn<TData>
   ) => ReactNode
@@ -87,7 +85,7 @@ export function DataGridFilterRow<TData extends RowData = RowData>({
       )}
     </div>
   )
-}
+})
 
 export interface DataGridFilterRowCellProps<
   TData extends RowData = RowData,
@@ -182,7 +180,9 @@ const singleCondition = (
 })
 
 /** One column's Filter Row input, kept in sync with the column's Condition Filter. */
-export function DataGridFilterRowCell<TData extends RowData = RowData>({
+export const DataGridFilterRowCell = forwardRef(function DataGridFilterRowCell<
+  TData extends RowData = RowData,
+>({
   column,
   className,
   style,
@@ -331,7 +331,7 @@ export function DataGridFilterRowCell<TData extends RowData = RowData>({
         ))}
     </div>
   )
-}
+})
 
 const visuallyHidden: CSSProperties = {
   position: "absolute",

@@ -23,6 +23,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { cn } from "@/lib/utils"
+import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridPaginationProps<
   TData extends RowData = RowData,
@@ -58,7 +59,9 @@ function pageButtons(pageIndex: number, pageCount: number) {
 }
 
 /** Page controls for `enablePagination`, or `serverPaging` with a Data Source. */
-export function DataGridPagination<TData extends RowData = RowData>({
+export const DataGridPagination = forwardRef(function DataGridPagination<
+  TData extends RowData = RowData,
+>({
   grid: gridProp,
   pageSizeOptions = defaultPageSizeOptions,
   className,
@@ -207,4 +210,4 @@ export function DataGridPagination<TData extends RowData = RowData>({
       </div>
     </nav>
   )
-}
+})

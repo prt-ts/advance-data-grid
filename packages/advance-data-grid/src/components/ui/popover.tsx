@@ -1,16 +1,19 @@
 import * as React from "react"
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 import { cn } from "cn"
+import { forwardRef } from "@/lib/forward-ref"
 
 function Popover({ ...props }: PopoverPrimitive.Root.Props) {
   return <PopoverPrimitive.Root data-slot="popover" {...props} />
 }
 
-function PopoverTrigger({ ...props }: PopoverPrimitive.Trigger.Props) {
+const PopoverTrigger = forwardRef(function PopoverTrigger({
+  ...props
+}: PopoverPrimitive.Trigger.Props) {
   return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />
-}
+})
 
-function PopoverContent({
+const PopoverContent = forwardRef(function PopoverContent({
   className,
   align = "center",
   alignOffset = 0,
@@ -42,9 +45,12 @@ function PopoverContent({
       </PopoverPrimitive.Positioner>
     </PopoverPrimitive.Portal>
   )
-}
+})
 
-function PopoverHeader({ className, ...props }: React.ComponentProps<"div">) {
+const PopoverHeader = forwardRef(function PopoverHeader({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="popover-header"
@@ -52,9 +58,12 @@ function PopoverHeader({ className, ...props }: React.ComponentProps<"div">) {
       {...props}
     />
   )
-}
+})
 
-function PopoverTitle({ className, ...props }: PopoverPrimitive.Title.Props) {
+const PopoverTitle = forwardRef(function PopoverTitle({
+  className,
+  ...props
+}: PopoverPrimitive.Title.Props) {
   return (
     <PopoverPrimitive.Title
       data-slot="popover-title"
@@ -62,9 +71,9 @@ function PopoverTitle({ className, ...props }: PopoverPrimitive.Title.Props) {
       {...props}
     />
   )
-}
+})
 
-function PopoverDescription({
+const PopoverDescription = forwardRef(function PopoverDescription({
   className,
   ...props
 }: PopoverPrimitive.Description.Props) {
@@ -75,7 +84,7 @@ function PopoverDescription({
       {...props}
     />
   )
-}
+})
 
 export {
   Popover,

@@ -18,6 +18,7 @@ import {
 import { useRowPosition } from "@/components/data-grid/data-grid-context"
 import { fadeIn, MotionContext } from "@/components/data-grid/data-grid-motion"
 import { cn } from "@/lib/utils"
+import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridDetailRowProps<
   TData extends RowData = RowData,
@@ -26,7 +27,9 @@ export interface DataGridDetailRowProps<
 }
 
 /** The open Detail Row under `row`: one cell across the visible width; `children` replace `renderDetailRow`. */
-export function DataGridDetailRow<TData extends RowData = RowData>({
+export const DataGridDetailRow = forwardRef(function DataGridDetailRow<
+  TData extends RowData = RowData,
+>({
   row,
   className,
   style,
@@ -75,4 +78,4 @@ export function DataGridDetailRow<TData extends RowData = RowData>({
       </div>
     </div>
   )
-}
+})

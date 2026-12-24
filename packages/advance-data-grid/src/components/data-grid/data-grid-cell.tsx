@@ -51,6 +51,7 @@ import {
 } from "@/components/data-grid/data-grid-fill-handle"
 import { sharedSubscribe } from "@/lib/shared-subscribe"
 import { cn } from "@/lib/utils"
+import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridCellProps<
   TData extends RowData = RowData,
@@ -96,7 +97,9 @@ export function defaultCellContent<TData extends RowData>(
   return content
 }
 
-export function DataGridCell<TData extends RowData = RowData>({
+export const DataGridCell = forwardRef(function DataGridCell<
+  TData extends RowData = RowData,
+>({
   cell,
   className,
   style,
@@ -372,4 +375,4 @@ export function DataGridCell<TData extends RowData = RowData>({
       )}
     </div>
   )
-}
+})
