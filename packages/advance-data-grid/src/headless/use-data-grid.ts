@@ -2,6 +2,7 @@ import { useTable, type RowData } from "@tanstack/react-table"
 import {
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -117,15 +118,29 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
     grid.getViewsVersion ?? noVersion,
     grid.getViewsVersion ?? noVersion
   )
+  useSyncExternalStore(
+    grid.subscribeRememberedState ?? noSubscription,
+    grid.getRememberedStateVersion ?? noVersion,
+    grid.getRememberedStateVersion ?? noVersion
+  )
+  // before the first paint, so coming back shows no other state first
+  const [openRememberedState] = useState(() => grid.openRememberedState)
+  useLayoutEffect(() => openRememberedState?.(), [openRememberedState])
+  const waitingForState = grid.getIsWaitingForState?.() ?? false
+  const restoringState = grid.getIsRestoringState?.() ?? false
   // `grid` is a new object after each change; the load must outlive that
   const [openViews] = useState(() => grid.openViews)
   useEffect(() => openViews?.(), [openViews])
   const waitingForViews = grid.getIsWaitingForViews?.() ?? false
   useEffect(() => {
     // the body, which asks for rows, isn't on screen yet
-    if (waitingForViews && server) grid.loadServerRows?.(0, 1)
-  }, [grid, waitingForViews, server])
+    if (waitingForViews && !waitingForState && server) {
+      grid.loadServerRows?.(0, 1)
+    }
+  }, [grid, waitingForViews, waitingForState, server])
   useEffect(() => {
+    // the rows of a restored page may not be here yet
+    if (waitingForState || restoringState) return
     // `pagination` follows the page shown: after a new sort or filter, or when there are fewer pages
     const pageIndex = grid.getIsServerPaging?.()
       ? grid.getServerPageIndex()

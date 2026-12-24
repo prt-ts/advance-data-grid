@@ -77,9 +77,43 @@ const example = (
 - **Slow views:** after 5 seconds the Grid stops waiting and opens with its original layout. Set `viewsTimeout` to change that. Views that arrive later are listed in the panel, not applied.
 - **Rows load meanwhile:** a Data Source is asked for rows at once. It is asked again only if the view changes the sort, filters or grouping.
 - **If `getViews` fails:** the Grid opens with its original layout, and the panel offers a retry. Users can't save until it works, so stored views are never overwritten.
-- **Saving:** `setViews` gets all the views, as plain JSON, after each change. If it fails, the panel offers a retry.
+- **Saving:** `setViews` gets all the views, as plain JSON, after each change. Changes made while a save runs are sent together in the next one. If it fails, the panel offers a retry.
 - **Without `setViews`:** users can switch between your views but not change them. A view may hold only part of a layout, such as a sort; the rest stays as in the original.
 
 See the [saved views example](../../apps/web/examples/saved-views.tsx), which keeps them in IndexedDB.
 
 From code, use `grid.saveView(name)`, `grid.applyView(id)` and the other [Grid methods](../reference/grid-methods.md). With [your own layout](custom-layout.md), the body shows the skeleton while `grid.getIsWaitingForViews()` is true.
+
+## Bring users back to where they were
+
+A user filters, scrolls, opens an order to edit it, and comes back. Without help, the Grid starts from the top. Give it a key and it opens as they left it:
+
+```tsx
+const example = (
+  <DataGrid
+    aria-label="Orders"
+    data={orders}
+    columns={columns}
+    getRowId={(order) => order.id}
+    rememberState="orders"
+  />
+)
+```
+
+- **What comes back:** filters, search, sort, grouping, columns, page, open groups, scroll position and the focused cell. Selected rows and unsaved edits don't.
+- **Scroll position:** the same row is on top, even if rows were added above it. This needs `getRowId`.
+- **When:** each time the Grid opens again in the same browser tab, also after a page reload. The state is used once, and dropped after 30 minutes. To change that, pass `rememberState={{ key: "orders", expiresAfter: 5 * 60 * 1000 }}`.
+- **With Saved Views:** the user's own state wins over the default view, and the view they were in stays selected.
+- **Where it is kept:** in the browser's IndexedDB, never on a server. If IndexedDB is blocked or slow, the Grid opens as usual.
+
+The state includes filter values and search text. On shared computers, put the user's id in the key and forget everything at sign-out:
+
+```tsx
+import { clearRememberedState } from "@prt-ts/advance-data-grid"
+
+async function signOut() {
+  await clearRememberedState()
+}
+```
+
+See the [coming back example](../../apps/web/examples/remember-state.tsx).

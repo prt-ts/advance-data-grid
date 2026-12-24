@@ -32,6 +32,10 @@ import { keyboardCodes } from "@/shared/panel-areas"
 
 type RowAction = { viewId: string; kind: "rename" | "delete"; name: string }
 
+// a view's own id can be anything, "original" included
+const rowKey = (viewId: string | null) =>
+  viewId === null ? "original" : `view-${viewId}`
+
 /** The views panel: a form to save the current layout, and the views to switch to, reorder, rename and delete. */
 export function useViewsPanel(grid: AnyDataGrid) {
   useSyncExternalStore(
@@ -51,8 +55,7 @@ export function useViewsPanel(grid: AnyDataGrid) {
 
   const defaultView = grid.getDefaultView()
 
-  const viewButtonId = (viewId: string | null) =>
-    `${id}-${viewId ?? "original"}`
+  const viewButtonId = (viewId: string | null) => `${id}-${rowKey(viewId)}`
   // the row's form closes, so its view (or the original) takes the focus
   const [focusNext, setFocusNext] = useState<{ id: string } | null>(null)
   useEffect(() => {
@@ -73,8 +76,8 @@ export function useViewsPanel(grid: AnyDataGrid) {
       keyboardCodes,
     })
   )
-  const indexOf = (viewId: unknown) =>
-    views.findIndex(({ id }) => id === viewId)
+  const indexOf = (key: unknown) =>
+    views.findIndex(({ id }) => rowKey(id) === key)
   const place = (source: Active, over: Over | null) => ({
     view: views[indexOf(source.id)]?.name ?? "",
     position: indexOf((over ?? source).id) + 1,
@@ -158,11 +161,14 @@ export function useViewsPanel(grid: AnyDataGrid) {
       onDragCancel: () => setDraggedId(null),
       onDragEnd: ({ active, over }: DragEndEvent) => {
         setDraggedId(null)
-        if (over) grid.moveView(String(active.id), indexOf(over.id))
+        if (over) {
+          const moved = views[indexOf(active.id)]
+          if (moved) grid.moveView(moved.id, indexOf(over.id))
+        }
       },
     },
     sortable: {
-      items: views.map((view) => view.id),
+      items: views.map((view) => rowKey(view.id)),
       strategy: verticalListSortingStrategy,
     },
     // Escape cancels the drag, not the side panel.
@@ -194,7 +200,7 @@ export function useViewsPanel(grid: AnyDataGrid) {
       const isActive = viewId === (active?.id ?? null)
       const open = view && canSave && action?.viewId === viewId ? action : null
       return {
-        key: viewId ?? "original",
+        key: rowKey(viewId),
         name,
         /** The original layout stays first; its row keeps the handle's place empty. */
         move: canMove

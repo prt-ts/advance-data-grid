@@ -46,6 +46,7 @@ import { handleGridKeyDown, isCellKeyTarget } from "@/shared/data-grid-keyboard"
 import { DataGridSortAnnouncer } from "@/shared/data-grid-sort-announcer"
 import { DataGridValidationAnnouncer } from "@/shared/data-grid-validation-announcer"
 import { emptyMessage } from "@/shared/empty-state"
+import { useRememberedScroll } from "@/shared/use-remembered-scroll"
 import { inDetailRow, useGridFocus } from "@/shared/use-grid-focus"
 import { useMergedRef } from "@/lib/use-merged-ref"
 
@@ -154,6 +155,13 @@ export function useDataGridRoot<TData extends RowData>({
     layout as unknown as DataGridVirtualizer<RowData>,
     scrollRef,
     focus
+  )
+
+  // after useGridFocus, which scrolls a new page to its top
+  useRememberedScroll(
+    anyGrid,
+    layout as unknown as DataGridVirtualizer<RowData>,
+    scrollRef
   )
 
   // Ctrl/Cmd+C, X and V fire at the page, not the focused cell: listen there while the Grid has focus.

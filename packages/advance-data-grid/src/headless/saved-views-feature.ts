@@ -28,12 +28,12 @@ export type DataGridViewsState = "loading" | "loaded" | "failed"
 export type DataGridViewsSaveState = "saved" | "saving" | "failed"
 
 export interface TableOptions_SavedViews {
-  /** Loads the saved views, once, when the Grid is created. `<DataGrid>` shows its skeleton until then and opens with the default view, or with its original layout if this fails; rows load meanwhile. */
+  /** Loads the saved views when the Grid is created, and again on a retry. `<DataGrid>` shows its skeleton until then and opens with the default view, or with its original layout if this fails; rows load meanwhile. */
   getViews?: () =>
     DataGridViews | null | undefined | Promise<DataGridViews | null | undefined>
   /** Milliseconds the Grid waits for `getViews` before it opens with its original layout; default 5000, `Infinity` for no limit. Views that arrive later are listed, not applied. */
   viewsTimeout?: number
-  /** Stores all the views after each change to them; users can't save views without it. */
+  /** Stores all the views after they change; changes made while it runs go together in one more call; users can't save views without it. */
   setViews?: (views: DataGridViews) => void | Promise<void>
 }
 
@@ -54,6 +54,8 @@ export interface Table_SavedViews {
   getIsWaitingForViews: () => boolean
   /** Whether views can be saved: `setViews` is set, and loading them didn't fail. */
   getCanSaveViews: () => boolean
+  /** Marks a view as the active one without applying its layout, for a Grid that goes back to where the user was. */
+  resumeView: (viewId: string | null) => void
   /** Shows a view, or the original layout for `null`. */
   applyView: (viewId: string | null) => void
   /** Saves the current layout as a new view and makes it the active one. */
@@ -116,6 +118,8 @@ interface ViewsStore {
   /** The first load is over, whether it worked or not. */
   opened: boolean
   originalLayout?: DataGridLayout
+  /** The view to mark as active once views arrive, in place of the default one. */
+  resumed?: { viewId: string | null }
   /** The load whose result counts. */
   load?: object
   version: number
@@ -208,9 +212,15 @@ function loadViews(table: ViewsTable, store: ViewsStore, open: boolean) {
       store.defaultViewId = defaultViewId
       // late: the user may have started working
       const apply = open && !store.opened
-      store.activeViewId = apply ? defaultViewId : null
+      const activeViewId = store.resumed
+        ? store.resumed.viewId
+        : apply
+          ? defaultViewId
+          : null
+      store.activeViewId = findView(store, activeViewId)?.id ?? null
       store.state = "loaded"
-      if (apply && defaultViewId) table.setLayout(layoutOf(table, store))
+      if (apply && defaultViewId !== null)
+        table.setLayout(layoutOf(table, store))
     })
     .catch(() => {
       if (store.load !== load) return
@@ -294,10 +304,22 @@ export const savedViewsFeature: TableFeature = {
       table_getViewsSaveState: { fn: () => storeOf(table).saveState },
       table_getIsWaitingForViews: { fn: () => !storeOf(table).opened },
       table_getCanSaveViews: { fn: () => canSave(table, storeOf(table)) },
+      table_resumeView: {
+        fn: (viewId: string | null) => {
+          const store = storeOf(table)
+          originalLayoutOf(table, store)
+          if (store.state === "loaded") {
+            store.activeViewId = findView(store, viewId)?.id ?? null
+          } else store.resumed = { viewId }
+          store.opened = true
+          notify(store)
+        },
+      },
       table_applyView: {
         fn: (viewId: string | null) => {
           const store = storeOf(table)
-          if (viewId && !findView(store, viewId)) return
+          if (viewId !== null && !findView(store, viewId)) return
+          store.resumed = undefined
           store.activeViewId = viewId
           table.setLayout(layoutOf(table, store))
           notify(store)
@@ -314,7 +336,7 @@ export const savedViewsFeature: TableFeature = {
       table_updateView: {
         fn: (viewId?: string) => {
           const id = viewId ?? storeOf(table).activeViewId
-          if (id) edit(id, { layout: table.getLayout() })
+          if (id !== null) edit(id, { layout: table.getLayout() })
         },
       },
       table_renameView: {

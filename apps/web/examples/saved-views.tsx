@@ -31,12 +31,7 @@ import { viewsStore } from "@/examples/views-store"
 
 type Loading = "fast" | "slow" | "hang" | "fail"
 
-const delays: Record<Loading, number> = {
-  fast: 300,
-  slow: 3000,
-  hang: 60_000,
-  fail: 300,
-}
+const delays = { fast: 300, slow: 3000, fail: 300 }
 
 const { read: readViews, write: writeViews } = viewsStore("orders")
 
@@ -81,6 +76,7 @@ export function SavedViewsExample() {
   const [saved, setSaved] = useState<DataGridViews | null>(null)
   const [log, setLog] = useState<string[]>([])
   const started = useRef(0)
+  const currentRun = useRef(0)
 
   const report = useCallback((text: string) => {
     if (!started.current) started.current = performance.now()
@@ -89,8 +85,9 @@ export function SavedViewsExample() {
   }, [])
   const reopen = () => {
     started.current = 0
+    currentRun.current++
     setLog([])
-    setRun((count) => count + 1)
+    setRun(currentRun.current)
   }
 
   const dataSource = useMemo<DataGridDataSource<SampleRow>>(() => {
@@ -110,7 +107,9 @@ export function SavedViewsExample() {
 
   const getViews = async () => {
     report("asked for views")
+    if (loading === "hang") return new Promise<never>(() => {})
     await wait(delays[loading])
+    if (currentRun.current !== run) return null
     if (loading === "fail") {
       report("views failed")
       throw new Error("The views service is down")

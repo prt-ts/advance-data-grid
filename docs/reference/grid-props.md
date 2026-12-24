@@ -187,6 +187,12 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 | `onPivotChange` | `OnChangeFn<PivotState>` | Receives changes to the `pivot` state. |
 | `pivotTotals` | `boolean` | Adds a total column per value column after the pivot columns (default true). |
 
+## Remember state
+
+| Prop | Type | What it does |
+| --- | --- | --- |
+| `rememberState` | `string \| DataGridRememberState \| false` | Brings the user back to where they were when they leave the page and return in the same browser tab: filters, search, sort, layout, page, open groups, scroll position and focused cell. Give each Grid its own key. Kept in the browser's IndexedDB, used once, and dropped after 30 minutes. |
+
 ## Row dragging
 
 | Prop | Type | What it does |
@@ -221,9 +227,9 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 
 | Prop | Type | What it does |
 | --- | --- | --- |
-| `getViews` | `() => DataGridViews \| null \| undefined \| Promise<DataGridViews \| null \| undefined>` | Loads the saved views, once, when the Grid is created. `<DataGrid>` shows its skeleton until then and opens with the default view, or with its original layout if this fails; rows load meanwhile. |
+| `getViews` | `() => DataGridViews \| null \| undefined \| Promise<DataGridViews \| null \| undefined>` | Loads the saved views when the Grid is created, and again on a retry. `<DataGrid>` shows its skeleton until then and opens with the default view, or with its original layout if this fails; rows load meanwhile. |
 | `viewsTimeout` | `number` | Milliseconds the Grid waits for `getViews` before it opens with its original layout; default 5000, `Infinity` for no limit. Views that arrive later are listed, not applied. |
-| `setViews` | `(views: DataGridViews) => void \| Promise<void>` | Stores all the views after each change to them; users can't save views without it. |
+| `setViews` | `(views: DataGridViews) => void \| Promise<void>` | Stores all the views after they change; changes made while it runs go together in one more call; users can't save views without it. |
 
 ## Server Row Model
 

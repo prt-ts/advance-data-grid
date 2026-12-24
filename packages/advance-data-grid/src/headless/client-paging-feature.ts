@@ -60,6 +60,7 @@ interface PagingTable extends Table_ClientPaging {
     rowsById: Record<string, AnyRow>
   }
   autoResetPageIndex: () => void
+  getIsRestoringState?: () => boolean
   setPageIndex: (pageIndex: number) => void
   setFocusedCell?: (rowId: string, columnId: string) => void
 }
@@ -191,6 +192,8 @@ export const clientPagingFeature: TableFeature = {
           const previous = queryKeys.get(table)
           queryKeys.set(table, key)
           if (previous === undefined || previous === key) return
+          // the page belongs to the filters and sort that came back with it
+          if (table.getIsRestoringState?.()) return
           if (table.atoms.pagination.get().pageIndex > 0) table.setPageIndex(0)
         },
       },
