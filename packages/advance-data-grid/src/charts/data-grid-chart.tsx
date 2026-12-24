@@ -46,6 +46,7 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart"
 import { cn } from "@/lib/utils"
+import { forwardRef } from "@/lib/forward-ref"
 
 export const dataGridChartTypes: DataGridChartType[] = [
   "bar",
@@ -293,7 +294,9 @@ function renderChart(
 }
 
 /** Charts the selected Cell Range: categories from its text column, one series per number column. */
-export function DataGridChart<TData extends RowData = RowData>({
+export const DataGridChart = forwardRef(function DataGridChart<
+  TData extends RowData = RowData,
+>({
   grid: gridProp,
   type: typeProp,
   defaultType = "bar",
@@ -408,4 +411,4 @@ export function DataGridChart<TData extends RowData = RowData>({
       ) : null}
     </div>
   )
-}
+})

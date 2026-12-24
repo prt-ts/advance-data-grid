@@ -18,6 +18,7 @@ import {
   renderColumnWindow,
 } from "@/components/data-grid/column-window"
 import { cn } from "@/lib/utils"
+import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridGrandTotalRowProps<
   TData extends RowData = RowData,
@@ -30,12 +31,9 @@ const renderGrandTotalCell = (column: GridColumn<RowData>) => (
 )
 
 /** The grand-total row: every column's Aggregation over all filtered rows. */
-export function DataGridGrandTotalRow<TData extends RowData = RowData>({
-  children,
-  className,
-  style,
-  ...props
-}: DataGridGrandTotalRowProps<TData>) {
+export const DataGridGrandTotalRow = forwardRef(function DataGridGrandTotalRow<
+  TData extends RowData = RowData,
+>({ children, className, style, ...props }: DataGridGrandTotalRowProps<TData>) {
   const render = (children ?? renderGrandTotalCell) as (
     column: GridColumn<RowData>
   ) => ReactNode
@@ -68,7 +66,7 @@ export function DataGridGrandTotalRow<TData extends RowData = RowData>({
       ))}
     </div>
   )
-}
+})
 
 export interface DataGridGrandTotalCellProps<
   TData extends RowData = RowData,
@@ -76,51 +74,54 @@ export interface DataGridGrandTotalCellProps<
   column: GridColumn<TData>
 }
 
-export function DataGridGrandTotalCell<TData extends RowData = RowData>({
-  column,
-  className,
-  style,
-  children,
-  ...props
-}: DataGridGrandTotalCellProps<TData>) {
-  const grid = useGridContext("DataGridGrandTotalCell")
-  const columnIndex = useColumnIndex("DataGridGrandTotalCell")
-  const position = useRowPosition("DataGridGrandTotalCell")
-  const align = column.getDataTypeDefinition().align
-  const pinned = column.getIsPinned()
-  const value = column.accessorFn
-    ? column.formatAggregationValue(column.getAggregationValue())
-    : ""
-  // the first value column carries the "Total" label when it has no total of its own
-  const labelled = position.columns.find((other) => other.accessorFn) === column
-  const content =
-    children ?? (value || (labelled ? grid.getText().grandTotal : ""))
-  return (
-    <div
-      role="gridcell"
-      aria-colindex={columnIndex + 1}
-      data-slot="data-grid-grand-total-cell"
-      data-column-id={column.id}
-      data-pinned={pinned || undefined}
-      data-pinned-edge={pinnedColumnEdge(column)}
-      className={cn(
-        "flex items-center overflow-hidden whitespace-nowrap",
-        align === "end" && "justify-end text-end tabular-nums",
-        pinned && "bg-muted",
-        pinnedEdgeClass,
-        className
-      )}
-      style={{
-        flex: "none",
-        width: column.getSize(),
-        boxSizing: "border-box",
-        paddingInline: cellPaddingInline,
-        ...pinnedColumnStyle(column),
-        ...style,
-      }}
-      {...props}
-    >
-      {content}
-    </div>
-  )
-}
+export const DataGridGrandTotalCell = forwardRef(
+  function DataGridGrandTotalCell<TData extends RowData = RowData>({
+    column,
+    className,
+    style,
+    children,
+    ...props
+  }: DataGridGrandTotalCellProps<TData>) {
+    const grid = useGridContext("DataGridGrandTotalCell")
+    const columnIndex = useColumnIndex("DataGridGrandTotalCell")
+    const position = useRowPosition("DataGridGrandTotalCell")
+    const align = column.getDataTypeDefinition().align
+    const pinned = column.getIsPinned()
+    const value = column.accessorFn
+      ? column.formatAggregationValue(column.getAggregationValue())
+      : ""
+    // the first value column carries the "Total" label when it has no total of its own
+    const labelled =
+      position.columns.find((other) => other.accessorFn) === column
+    const content =
+      children ?? (value || (labelled ? grid.getText().grandTotal : ""))
+    return (
+      <div
+        role="gridcell"
+        aria-colindex={columnIndex + 1}
+        data-slot="data-grid-grand-total-cell"
+        data-column-id={column.id}
+        data-pinned={pinned || undefined}
+        data-pinned-edge={pinnedColumnEdge(column)}
+        className={cn(
+          "flex items-center overflow-hidden whitespace-nowrap",
+          align === "end" && "justify-end text-end tabular-nums",
+          pinned && "bg-muted",
+          pinnedEdgeClass,
+          className
+        )}
+        style={{
+          flex: "none",
+          width: column.getSize(),
+          boxSizing: "border-box",
+          paddingInline: cellPaddingInline,
+          ...pinnedColumnStyle(column),
+          ...style,
+        }}
+        {...props}
+      >
+        {content}
+      </div>
+    )
+  }
+)

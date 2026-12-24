@@ -1,6 +1,10 @@
 import { cn } from "cn"
+import { forwardRef } from "@/lib/forward-ref"
 
-function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
+const Skeleton = forwardRef(function Skeleton({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="skeleton"
@@ -8,6 +12,6 @@ function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
       {...props}
     />
   )
-}
+})
 
 export { Skeleton }

@@ -23,6 +23,7 @@ import {
 } from "@/components/data-grid/column-window"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
+import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridSkeletonRowProps<
   TData extends RowData = RowData,
@@ -34,12 +35,9 @@ const renderSkeletonCell = (column: GridColumn<RowData>) => (
   <DataGridSkeletonCell column={column} />
 )
 
-export function DataGridSkeletonRow<TData extends RowData = RowData>({
-  children,
-  className,
-  style,
-  ...props
-}: DataGridSkeletonRowProps<TData>) {
+export const DataGridSkeletonRow = forwardRef(function DataGridSkeletonRow<
+  TData extends RowData = RowData,
+>({ children, className, style, ...props }: DataGridSkeletonRowProps<TData>) {
   const render = (children ?? renderSkeletonCell) as (
     column: GridColumn<RowData>
   ) => ReactNode
@@ -73,7 +71,7 @@ export function DataGridSkeletonRow<TData extends RowData = RowData>({
       ))}
     </div>
   )
-}
+})
 
 export interface DataGridSkeletonCellProps<
   TData extends RowData = RowData,
@@ -81,7 +79,9 @@ export interface DataGridSkeletonCellProps<
   column: GridColumn<TData>
 }
 
-export function DataGridSkeletonCell<TData extends RowData = RowData>({
+export const DataGridSkeletonCell = forwardRef(function DataGridSkeletonCell<
+  TData extends RowData = RowData,
+>({
   column,
   className,
   style,
@@ -134,7 +134,7 @@ export function DataGridSkeletonCell<TData extends RowData = RowData>({
         ))}
     </div>
   )
-}
+})
 
 const textWidths = ["80%", "55%", "70%", "45%", "65%"]
 

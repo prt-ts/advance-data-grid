@@ -1,7 +1,11 @@
 import * as React from "react"
 import { cn } from "cn"
+import { forwardRef } from "@/lib/forward-ref"
 
-function Label({ className, ...props }: React.ComponentProps<"label">) {
+const Label = forwardRef(function Label({
+  className,
+  ...props
+}: React.ComponentProps<"label">) {
   return (
     <label
       data-slot="label"
@@ -12,6 +16,6 @@ function Label({ className, ...props }: React.ComponentProps<"label">) {
       {...props}
     />
   )
-}
+})
 
 export { Label }

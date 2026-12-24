@@ -14,6 +14,7 @@ import { FocusContext } from "@/components/data-grid/data-grid-focus"
 import { Button } from "@/components/ui/button"
 import { sharedSubscribe } from "@/lib/shared-subscribe"
 import { cn } from "@/lib/utils"
+import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridHistoryActionsProps<
   TData extends RowData = RowData,
@@ -23,62 +24,64 @@ export interface DataGridHistoryActionsProps<
 }
 
 /** Undo and Redo buttons for the Grid's Edit Transactions. */
-export function DataGridHistoryActions<TData extends RowData = RowData>({
-  grid: gridProp,
-  className,
-  ...props
-}: DataGridHistoryActionsProps<TData>) {
-  const contextGrid = useContext(GridContext)
-  const focus = useContext(FocusContext)
-  const grid = (gridProp ?? contextGrid) as AnyDataGrid | null
-  if (!grid) {
-    throw new Error(
-      "DataGridHistoryActions needs a grid prop outside <DataGridRoot>."
+export const DataGridHistoryActions = forwardRef(
+  function DataGridHistoryActions<TData extends RowData = RowData>({
+    grid: gridProp,
+    className,
+    ...props
+  }: DataGridHistoryActionsProps<TData>) {
+    const contextGrid = useContext(GridContext)
+    const focus = useContext(FocusContext)
+    const grid = (gridProp ?? contextGrid) as AnyDataGrid | null
+    if (!grid) {
+      throw new Error(
+        "DataGridHistoryActions needs a grid prop outside <DataGridRoot>."
+      )
+    }
+    // a step that touches the row being edited waits for it
+    const getAvailable = () => `${+grid.getCanUndo()}${+grid.getCanRedo()}`
+    const available = useSyncExternalStore(
+      sharedSubscribe(grid.atoms, "editHistory", "editingRow"),
+      getAvailable,
+      getAvailable
+    )
+    const step = (action: EditHistoryAction) => {
+      if (grid[action]()) focus?.reveal()
+    }
+    const text = grid.getText()
+    return (
+      <div
+        role="group"
+        aria-label={text.historyActions}
+        data-slot="data-grid-history-actions"
+        className={cn("flex items-center gap-1", className)}
+        {...props}
+      >
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          focusableWhenDisabled
+          className="data-disabled:pointer-events-none data-disabled:opacity-50"
+          aria-label={text.undo}
+          title={text.undo}
+          disabled={available[0] === "0"}
+          onClick={() => step("undo")}
+        >
+          <Undo2 aria-hidden className="rtl:-scale-x-100" />
+        </Button>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          focusableWhenDisabled
+          className="data-disabled:pointer-events-none data-disabled:opacity-50"
+          aria-label={text.redo}
+          title={text.redo}
+          disabled={available[1] === "0"}
+          onClick={() => step("redo")}
+        >
+          <Redo2 aria-hidden className="rtl:-scale-x-100" />
+        </Button>
+      </div>
     )
   }
-  // a step that touches the row being edited waits for it
-  const getAvailable = () => `${+grid.getCanUndo()}${+grid.getCanRedo()}`
-  const available = useSyncExternalStore(
-    sharedSubscribe(grid.atoms, "editHistory", "editingRow"),
-    getAvailable,
-    getAvailable
-  )
-  const step = (action: EditHistoryAction) => {
-    if (grid[action]()) focus?.reveal()
-  }
-  const text = grid.getText()
-  return (
-    <div
-      role="group"
-      aria-label={text.historyActions}
-      data-slot="data-grid-history-actions"
-      className={cn("flex items-center gap-1", className)}
-      {...props}
-    >
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        focusableWhenDisabled
-        className="data-disabled:pointer-events-none data-disabled:opacity-50"
-        aria-label={text.undo}
-        title={text.undo}
-        disabled={available[0] === "0"}
-        onClick={() => step("undo")}
-      >
-        <Undo2 aria-hidden className="rtl:-scale-x-100" />
-      </Button>
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        focusableWhenDisabled
-        className="data-disabled:pointer-events-none data-disabled:opacity-50"
-        aria-label={text.redo}
-        title={text.redo}
-        disabled={available[1] === "0"}
-        onClick={() => step("redo")}
-      >
-        <Redo2 aria-hidden className="rtl:-scale-x-100" />
-      </Button>
-    </div>
-  )
-}
+)

@@ -48,6 +48,7 @@ import {
   getRowDragShift,
   useRowGlide,
 } from "@/components/data-grid/data-grid-motion"
+import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridBodyProps<
   TData extends RowData = RowData,
@@ -68,7 +69,9 @@ const renderDetailRow = (row: GridRow<RowData>) => (
   <DataGridDetailRow row={row} />
 )
 
-export function DataGridBody<TData extends RowData = RowData>({
+export const DataGridBody = forwardRef(function DataGridBody<
+  TData extends RowData = RowData,
+>({
   children,
   emptyState,
   detailRow,
@@ -243,7 +246,7 @@ export function DataGridBody<TData extends RowData = RowData>({
       </div>
     </SpanIndexContext.Provider>
   )
-}
+})
 
 // Failed blocks touching the rendered rows, as [startRow, endRow).
 function failedBlocks(

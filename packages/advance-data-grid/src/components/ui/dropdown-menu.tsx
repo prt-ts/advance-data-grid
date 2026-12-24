@@ -2,20 +2,25 @@ import * as React from "react"
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 import { cn } from "cn"
 import { ChevronRightIcon, CheckIcon } from "lucide-react"
+import { forwardRef } from "@/lib/forward-ref"
 
 function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
   return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />
 }
 
-function DropdownMenuPortal({ ...props }: MenuPrimitive.Portal.Props) {
+const DropdownMenuPortal = forwardRef(function DropdownMenuPortal({
+  ...props
+}: MenuPrimitive.Portal.Props) {
   return <MenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props} />
-}
+})
 
-function DropdownMenuTrigger({ ...props }: MenuPrimitive.Trigger.Props) {
+const DropdownMenuTrigger = forwardRef(function DropdownMenuTrigger({
+  ...props
+}: MenuPrimitive.Trigger.Props) {
   return <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />
-}
+})
 
-function DropdownMenuContent({
+const DropdownMenuContent = forwardRef(function DropdownMenuContent({
   align = "start",
   alignOffset = 0,
   side = "bottom",
@@ -49,13 +54,15 @@ function DropdownMenuContent({
       </MenuPrimitive.Positioner>
     </MenuPrimitive.Portal>
   )
-}
+})
 
-function DropdownMenuGroup({ ...props }: MenuPrimitive.Group.Props) {
+const DropdownMenuGroup = forwardRef(function DropdownMenuGroup({
+  ...props
+}: MenuPrimitive.Group.Props) {
   return <MenuPrimitive.Group data-slot="dropdown-menu-group" {...props} />
-}
+})
 
-function DropdownMenuLabel({
+const DropdownMenuLabel = forwardRef(function DropdownMenuLabel({
   className,
   inset,
   ...props
@@ -73,9 +80,9 @@ function DropdownMenuLabel({
       {...props}
     />
   )
-}
+})
 
-function DropdownMenuItem({
+const DropdownMenuItem = forwardRef(function DropdownMenuItem({
   className,
   inset,
   variant = "default",
@@ -96,13 +103,13 @@ function DropdownMenuItem({
       {...props}
     />
   )
-}
+})
 
 function DropdownMenuSub({ ...props }: MenuPrimitive.SubmenuRoot.Props) {
   return <MenuPrimitive.SubmenuRoot data-slot="dropdown-menu-sub" {...props} />
 }
 
-function DropdownMenuSubTrigger({
+const DropdownMenuSubTrigger = forwardRef(function DropdownMenuSubTrigger({
   className,
   inset,
   children,
@@ -124,9 +131,9 @@ function DropdownMenuSubTrigger({
       <ChevronRightIcon className="ml-auto" />
     </MenuPrimitive.SubmenuTrigger>
   )
-}
+})
 
-function DropdownMenuSubContent({
+const DropdownMenuSubContent = forwardRef(function DropdownMenuSubContent({
   align = "start",
   alignOffset = -3,
   side = "right",
@@ -148,9 +155,9 @@ function DropdownMenuSubContent({
       {...props}
     />
   )
-}
+})
 
-function DropdownMenuCheckboxItem({
+const DropdownMenuCheckboxItem = forwardRef(function DropdownMenuCheckboxItem({
   className,
   children,
   checked,
@@ -181,18 +188,20 @@ function DropdownMenuCheckboxItem({
       {children}
     </MenuPrimitive.CheckboxItem>
   )
-}
+})
 
-function DropdownMenuRadioGroup({ ...props }: MenuPrimitive.RadioGroup.Props) {
+const DropdownMenuRadioGroup = forwardRef(function DropdownMenuRadioGroup({
+  ...props
+}: MenuPrimitive.RadioGroup.Props) {
   return (
     <MenuPrimitive.RadioGroup
       data-slot="dropdown-menu-radio-group"
       {...props}
     />
   )
-}
+})
 
-function DropdownMenuRadioItem({
+const DropdownMenuRadioItem = forwardRef(function DropdownMenuRadioItem({
   className,
   children,
   inset,
@@ -221,9 +230,9 @@ function DropdownMenuRadioItem({
       {children}
     </MenuPrimitive.RadioItem>
   )
-}
+})
 
-function DropdownMenuSeparator({
+const DropdownMenuSeparator = forwardRef(function DropdownMenuSeparator({
   className,
   ...props
 }: MenuPrimitive.Separator.Props) {
@@ -234,9 +243,9 @@ function DropdownMenuSeparator({
       {...props}
     />
   )
-}
+})
 
-function DropdownMenuShortcut({
+const DropdownMenuShortcut = forwardRef(function DropdownMenuShortcut({
   className,
   ...props
 }: React.ComponentProps<"span">) {
@@ -250,7 +259,7 @@ function DropdownMenuShortcut({
       {...props}
     />
   )
-}
+})
 
 export {
   DropdownMenu,

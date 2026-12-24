@@ -56,6 +56,8 @@ import {
   useGridFocus,
 } from "@/components/data-grid/use-grid-focus"
 import { cn } from "@/lib/utils"
+import { useMergedRef } from "@/lib/use-merged-ref"
+import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridRootProps<TData extends RowData> extends Omit<
   ComponentProps<"div">,
@@ -82,7 +84,9 @@ export interface DataGridRootProps<TData extends RowData> extends Omit<
   striped?: DataGridStripes
 }
 
-export function DataGridRoot<TData extends RowData>({
+export const DataGridRoot = forwardRef(function DataGridRoot<
+  TData extends RowData,
+>({
   grid,
   rowHeight,
   estimatedRowHeight,
@@ -102,9 +106,11 @@ export function DataGridRoot<TData extends RowData>({
   onMouseDown,
   onMouseUp,
   onContextMenu,
+  ref,
   ...props
 }: DataGridRootProps<TData>) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const rootRef = useMergedRef(ref, scrollRef)
   const pointerDown = useRef(false)
   const [focus] = useState(() => new GridFocus())
   const dndId = useId()
@@ -267,7 +273,7 @@ export function DataGridRoot<TData extends RowData>({
 
   const scrollArea = (
     <div
-      ref={scrollRef}
+      ref={rootRef}
       role={
         anyGrid.getIsTreeData() || anyGrid.getIsRowGrouping()
           ? "treegrid"
@@ -413,7 +419,7 @@ export function DataGridRoot<TData extends RowData>({
       </LayoutContext.Provider>
     </GridContext.Provider>
   )
-}
+})
 
 const visuallyHidden: CSSProperties = {
   position: "absolute",

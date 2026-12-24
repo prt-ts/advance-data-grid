@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
+import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridSetFilterProps<
   TData extends RowData = RowData,
@@ -35,7 +36,9 @@ export interface DataGridSetFilterProps<
 }
 
 /** The Set Filter for one column: tick the values to keep; changes apply at once. */
-export function DataGridSetFilter<TData extends RowData = RowData>({
+export const DataGridSetFilter = forwardRef(function DataGridSetFilter<
+  TData extends RowData = RowData,
+>({
   column,
   entryHeight = 28,
   visibleEntries = 8,
@@ -211,7 +214,7 @@ export function DataGridSetFilter<TData extends RowData = RowData>({
       )}
     </div>
   )
-}
+})
 
 function SetFilterEntryRow({
   label,

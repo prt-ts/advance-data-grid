@@ -1,8 +1,9 @@
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox"
 import { cn } from "cn"
 import { CheckIcon, MinusIcon } from "lucide-react"
+import { forwardRef } from "@/lib/forward-ref"
 
-function Checkbox({
+const Checkbox = forwardRef(function Checkbox({
   className,
   indeterminate,
   ...props
@@ -25,6 +26,6 @@ function Checkbox({
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   )
-}
+})
 
 export { Checkbox }

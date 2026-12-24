@@ -14,6 +14,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu"
+import { useMergedRef } from "@/lib/use-merged-ref"
+import { forwardRef } from "@/lib/forward-ref"
 
 export const rowSelectionColumnId = "select"
 
@@ -28,10 +30,9 @@ export interface DataGridRowCheckboxProps<
   row: GridRow<TData>
 }
 
-export function DataGridRowCheckbox<TData extends RowData = RowData>({
-  row,
-  ...props
-}: DataGridRowCheckboxProps<TData>) {
+export const DataGridRowCheckbox = forwardRef(function DataGridRowCheckbox<
+  TData extends RowData = RowData,
+>({ row, ...props }: DataGridRowCheckboxProps<TData>) {
   return (
     <Subscribe
       source={row.table.atoms.rowSelection}
@@ -54,7 +55,7 @@ export function DataGridRowCheckbox<TData extends RowData = RowData>({
       )}
     </Subscribe>
   )
-}
+})
 
 export interface DataGridSelectAllCheckboxProps<
   TData extends RowData = RowData,
@@ -62,94 +63,98 @@ export interface DataGridSelectAllCheckboxProps<
   grid: DataGridInstance<TData, unknown>
 }
 
-export function DataGridSelectAllCheckbox<TData extends RowData = RowData>({
-  grid,
-  ...props
-}: DataGridSelectAllCheckboxProps<TData>) {
-  const [menuOpen, setMenuOpen] = useState(false)
-  const checkboxRef = useRef<HTMLElement>(null)
-  const popupRef = useRef<HTMLDivElement>(null)
-  const text = grid.getText()
-  const server = grid.getIsServerRowModel()
-  const scope = grid.getRowSelectAllScope()
-  const filtered =
-    !server &&
-    scope === "filtered" &&
-    grid.getFilteredRowModel().flatRows.length <
-      grid.getCoreRowModel().flatRows.length
-  const choose = (select: () => void) => {
-    select()
-    setMenuOpen(false)
-  }
-  return (
-    <Subscribe
-      source={grid.store}
-      selector={() => grid.getRowSelectAllCheckedState()}
-    >
-      {(state) => (
-        <>
-          <Checkbox
-            ref={checkboxRef}
-            aria-label={
-              filtered ? text.selectAllMatchingRows : text.selectAllRows
-            }
-            aria-haspopup={server ? "menu" : undefined}
-            aria-expanded={server ? menuOpen : undefined}
-            data-select-all=""
-            tabIndex={-1}
-            {...props}
-            checked={state === "all"}
-            indeterminate={state === "some"}
-            disabled={grid.options.enableMultiRowSelection === false}
-            onCheckedChange={() =>
-              server ? setMenuOpen(true) : grid.toggleRowSelectAll()
-            }
-          />
-          {server ? (
-            <DropdownMenu
-              open={menuOpen}
-              onOpenChange={(open) => setMenuOpen(open)}
-              modal={false}
-              onOpenChangeComplete={(open) => {
-                if (open) {
-                  popupRef.current
-                    ?.querySelector<HTMLElement>('[role="menuitem"]')
-                    ?.focus()
-                }
-              }}
-            >
-              <DropdownMenuContent
-                ref={popupRef}
-                aria-label={text.rowSelectionOptions}
-                className="w-max"
-                anchor={checkboxRef}
-                onKeyDown={(event) => event.stopPropagation()}
+export const DataGridSelectAllCheckbox = forwardRef(
+  function DataGridSelectAllCheckbox<TData extends RowData = RowData>({
+    grid,
+    ref,
+    ...props
+  }: DataGridSelectAllCheckboxProps<TData>) {
+    const [menuOpen, setMenuOpen] = useState(false)
+    const checkboxRef = useRef<HTMLElement>(null)
+    const mergedRef = useMergedRef(ref, checkboxRef)
+    const popupRef = useRef<HTMLDivElement>(null)
+    const text = grid.getText()
+    const server = grid.getIsServerRowModel()
+    const scope = grid.getRowSelectAllScope()
+    const filtered =
+      !server &&
+      scope === "filtered" &&
+      grid.getFilteredRowModel().flatRows.length <
+        grid.getCoreRowModel().flatRows.length
+    const choose = (select: () => void) => {
+      select()
+      setMenuOpen(false)
+    }
+    return (
+      <Subscribe
+        source={grid.store}
+        selector={() => grid.getRowSelectAllCheckedState()}
+      >
+        {(state) => (
+          <>
+            <Checkbox
+              ref={mergedRef}
+              aria-label={
+                filtered ? text.selectAllMatchingRows : text.selectAllRows
+              }
+              aria-haspopup={server ? "menu" : undefined}
+              aria-expanded={server ? menuOpen : undefined}
+              data-select-all=""
+              tabIndex={-1}
+              {...props}
+              checked={state === "all"}
+              indeterminate={state === "some"}
+              disabled={grid.options.enableMultiRowSelection === false}
+              onCheckedChange={() =>
+                server ? setMenuOpen(true) : grid.toggleRowSelectAll()
+              }
+            />
+            {server ? (
+              <DropdownMenu
+                open={menuOpen}
+                onOpenChange={(open) => setMenuOpen(open)}
+                modal={false}
+                onOpenChangeComplete={(open) => {
+                  if (open) {
+                    popupRef.current
+                      ?.querySelector<HTMLElement>('[role="menuitem"]')
+                      ?.focus()
+                  }
+                }}
               >
-                <DropdownMenuItem
-                  onClick={() => choose(() => grid.selectLoadedRows())}
+                <DropdownMenuContent
+                  ref={popupRef}
+                  aria-label={text.rowSelectionOptions}
+                  className="w-max"
+                  anchor={checkboxRef}
+                  onKeyDown={(event) => event.stopPropagation()}
                 >
-                  {text.selectLoadedRows}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => choose(() => grid.selectAllRows())}
-                >
-                  {text.selectAllMatchingRows}
-                </DropdownMenuItem>
-                {state === "none" ? null : (
                   <DropdownMenuItem
-                    onClick={() => choose(() => grid.clearRowSelection())}
+                    onClick={() => choose(() => grid.selectLoadedRows())}
                   >
-                    {text.clearRowSelection}
+                    {text.selectLoadedRows}
                   </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : null}
-        </>
-      )}
-    </Subscribe>
-  )
-}
+                  <DropdownMenuItem
+                    onClick={() => choose(() => grid.selectAllRows())}
+                  >
+                    {text.selectAllMatchingRows}
+                  </DropdownMenuItem>
+                  {state === "none" ? null : (
+                    <DropdownMenuItem
+                      onClick={() => choose(() => grid.clearRowSelection())}
+                    >
+                      {text.clearRowSelection}
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
+          </>
+        )}
+      </Subscribe>
+    )
+  }
+)
 
 /** A checkbox column: a select-all checkbox in the header and one per row. */
 // Stable renderers: flexRender mounts them as components, so new functions would remount the checkboxes.

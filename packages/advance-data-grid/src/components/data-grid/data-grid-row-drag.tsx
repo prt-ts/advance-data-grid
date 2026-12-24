@@ -14,6 +14,8 @@ import {
   type RowDragData,
 } from "@/components/data-grid/data-grid-dnd"
 import { cn } from "@/lib/utils"
+import { useMergedRef } from "@/lib/use-merged-ref"
+import { forwardRef } from "@/lib/forward-ref"
 
 export const rowDragColumnId = "drag"
 
@@ -24,18 +26,15 @@ export interface DataGridRowDragHandleProps<
 }
 
 /** Renders nothing for pinned rows, which keep their place. */
-export function DataGridRowDragHandle<TData extends RowData = RowData>(
-  props: DataGridRowDragHandleProps<TData>
-) {
+export const DataGridRowDragHandle = forwardRef(function DataGridRowDragHandle<
+  TData extends RowData = RowData,
+>(props: DataGridRowDragHandleProps<TData>) {
   return props.row.getIsPinned() ? null : <RowDragHandle {...props} />
-}
+})
 
-function RowDragHandle<TData extends RowData = RowData>({
-  row,
-  className,
-  style,
-  ...props
-}: DataGridRowDragHandleProps<TData>) {
+const RowDragHandle = forwardRef(function RowDragHandle<
+  TData extends RowData = RowData,
+>({ row, className, style, ref, ...props }: DataGridRowDragHandleProps<TData>) {
   const { enabled, describedBy } = useContext(RowDragContext)
   const dragged = useDndContext().active?.data.current
   const otherDrag = dragged !== undefined && !isRowDrag(dragged)
@@ -45,13 +44,11 @@ function RowDragHandle<TData extends RowData = RowData>({
       data: { type: "row", rowId: row.id } satisfies RowDragData,
       disabled: { draggable: !enabled, droppable: !enabled || otherDrag },
     })
+  const handleRef = useMergedRef(ref, setNodeRef, setActivatorNodeRef)
 
   return (
     <button
-      ref={(node) => {
-        setNodeRef(node)
-        setActivatorNodeRef(node)
-      }}
+      ref={handleRef}
       type="button"
       aria-label={row.table.getText().moveRow({ row: row.getLabel() })}
       aria-describedby={enabled ? describedBy : undefined}
@@ -75,7 +72,7 @@ function RowDragHandle<TData extends RowData = RowData>({
       <GripVertical aria-hidden className="size-4" />
     </button>
   )
-}
+})
 
 /** The drag handle column; the ready-made grid adds it when `enableRowDragging` is set. */
 export function createRowDragColumn<

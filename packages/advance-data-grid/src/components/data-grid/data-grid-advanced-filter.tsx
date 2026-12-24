@@ -41,6 +41,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
+import { useMergedRef } from "@/lib/use-merged-ref"
+import { forwardRef } from "@/lib/forward-ref"
 
 type Path = number[]
 type FocusTarget = { path: Path; part: "column" | "add" }
@@ -107,22 +109,25 @@ export interface DataGridAdvancedFilterProps<
 }
 
 /** The Advanced Filter builder; changes apply as the user edits. */
-export function DataGridAdvancedFilter<TData extends RowData = RowData>({
-  grid: gridProp,
-  ...props
-}: DataGridAdvancedFilterProps<TData>) {
-  const grid = useGrid(gridProp, "DataGridAdvancedFilter")
-  return (
-    <Subscribe source={grid.atoms.advancedFilter}>
-      {(model) => <Builder grid={grid} model={model} {...props} />}
-    </Subscribe>
-  )
-}
+export const DataGridAdvancedFilter = forwardRef(
+  function DataGridAdvancedFilter<TData extends RowData = RowData>({
+    grid: gridProp,
+    ...props
+  }: DataGridAdvancedFilterProps<TData>) {
+    const grid = useGrid(gridProp, "DataGridAdvancedFilter")
+    return (
+      <Subscribe source={grid.atoms.advancedFilter}>
+        {(model) => <Builder grid={grid} model={model} {...props} />}
+      </Subscribe>
+    )
+  }
+)
 
-function Builder({
+const Builder = forwardRef(function Builder({
   grid,
   model,
   className,
+  ref,
   ...props
 }: Omit<ComponentProps<"div">, "children"> & {
   grid: AnyDataGrid
@@ -132,6 +137,7 @@ function Builder({
   const root = model ?? createAdvancedFilterGroup()
   const columns = grid.getAdvancedFilterColumns()
   const container = useRef<HTMLDivElement>(null)
+  const containerRef = useMergedRef(ref, container)
   // Set before a state change; focused once the change has rendered.
   const pendingFocus = useRef<FocusTarget | null>(null)
   const setFocus = (target: FocusTarget) => {
@@ -190,7 +196,7 @@ function Builder({
 
   return (
     <div
-      ref={container}
+      ref={containerRef}
       data-slot="data-grid-advanced-filter"
       className={cn("flex flex-col gap-3", className)}
       {...props}
@@ -215,7 +221,7 @@ function Builder({
       </Button>
     </div>
   )
-}
+})
 
 function GroupEditor({
   context,

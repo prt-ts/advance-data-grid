@@ -3,8 +3,12 @@
 import { Radio as RadioPrimitive } from "@base-ui/react/radio"
 import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group"
 import { cn } from "cn"
+import { forwardRef } from "@/lib/forward-ref"
 
-function RadioGroup({ className, ...props }: RadioGroupPrimitive.Props) {
+const RadioGroup = forwardRef(function RadioGroup({
+  className,
+  ...props
+}: RadioGroupPrimitive.Props) {
   return (
     <RadioGroupPrimitive
       data-slot="radio-group"
@@ -12,9 +16,12 @@ function RadioGroup({ className, ...props }: RadioGroupPrimitive.Props) {
       {...props}
     />
   )
-}
+})
 
-function RadioGroupItem({ className, ...props }: RadioPrimitive.Root.Props) {
+const RadioGroupItem = forwardRef(function RadioGroupItem({
+  className,
+  ...props
+}: RadioPrimitive.Root.Props) {
   return (
     <RadioPrimitive.Root
       data-slot="radio-group-item"
@@ -32,6 +39,6 @@ function RadioGroupItem({ className, ...props }: RadioPrimitive.Root.Props) {
       </RadioPrimitive.Indicator>
     </RadioPrimitive.Root>
   )
-}
+})
 
 export { RadioGroup, RadioGroupItem }

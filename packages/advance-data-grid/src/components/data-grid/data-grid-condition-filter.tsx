@@ -23,6 +23,7 @@ import { Label } from "@/components/ui/label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { cn } from "@/lib/utils"
+import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridConditionFilterProps<
   TData extends RowData = RowData,
@@ -57,103 +58,107 @@ const sameFilter = (a: unknown, b: unknown) =>
   a === b || JSON.stringify(a) === JSON.stringify(b)
 
 /** The Condition Filter form for one column; changes apply as the user types. */
-export function DataGridConditionFilter<TData extends RowData = RowData>({
-  column,
-  className,
-  ...props
-}: DataGridConditionFilterProps<TData>) {
-  const filterType = column.getFilterTypeDefinition()
-  const filterValue = column.getFilterValue()
-  const text = column.table.getText()
-  const columnName = columnLabel(column as unknown as GridColumn<RowData>)
-  const [draft, setDraft] = useState(() =>
-    initialDraft(filterValue, filterType)
-  )
-  // follow filters set elsewhere (the Filter Row, the consumer)
-  const outside = isConditionFilterModel(filterValue) ? filterValue : undefined
-  if (!sameFilter(applied(draft, filterType), applied(outside, filterType))) {
-    setDraft(initialDraft(filterValue, filterType))
-  }
-  const [first, second] = draft.conditions
-  const firstComplete = !!first && isConditionComplete(filterType, first)
+export const DataGridConditionFilter = forwardRef(
+  function DataGridConditionFilter<TData extends RowData = RowData>({
+    column,
+    className,
+    ...props
+  }: DataGridConditionFilterProps<TData>) {
+    const filterType = column.getFilterTypeDefinition()
+    const filterValue = column.getFilterValue()
+    const text = column.table.getText()
+    const columnName = columnLabel(column as unknown as GridColumn<RowData>)
+    const [draft, setDraft] = useState(() =>
+      initialDraft(filterValue, filterType)
+    )
+    // follow filters set elsewhere (the Filter Row, the consumer)
+    const outside = isConditionFilterModel(filterValue)
+      ? filterValue
+      : undefined
+    if (!sameFilter(applied(draft, filterType), applied(outside, filterType))) {
+      setDraft(initialDraft(filterValue, filterType))
+    }
+    const [first, second] = draft.conditions
+    const firstComplete = !!first && isConditionComplete(filterType, first)
 
-  function update(next: ConditionFilterModel) {
-    setDraft(next)
-    column.setFilterValue(applied(next, filterType))
-  }
+    function update(next: ConditionFilterModel) {
+      setDraft(next)
+      column.setFilterValue(applied(next, filterType))
+    }
 
-  function updateCondition(index: number, condition: FilterCondition) {
-    const conditions = [...draft.conditions]
-    conditions[index] = condition
-    update({ ...draft, conditions })
-  }
+    function updateCondition(index: number, condition: FilterCondition) {
+      const conditions = [...draft.conditions]
+      conditions[index] = condition
+      update({ ...draft, conditions })
+    }
 
-  function clear() {
-    setDraft(initialDraft(undefined, filterType))
-    column.setFilterValue(undefined)
-  }
+    function clear() {
+      setDraft(initialDraft(undefined, filterType))
+      column.setFilterValue(undefined)
+    }
 
-  return (
-    <div
-      data-slot="data-grid-condition-filter"
-      className={cn("flex flex-col gap-2", className)}
-      {...props}
-    >
-      {first ? (
-        <ConditionRow
-          columnName={columnName}
-          filterType={filterType}
-          condition={first}
-          text={text}
-          second={false}
-          onChange={(condition) => updateCondition(0, condition)}
-        />
-      ) : null}
-      {firstComplete ? (
-        <>
-          <RadioGroup
-            aria-label={text.conditionFilterJoin}
-            value={draft.join}
-            onValueChange={(join) =>
-              update({ ...draft, join: join as FilterJoin })
-            }
-            className="flex gap-4"
-          >
-            <Label className="font-normal">
-              <RadioGroupItem value="and" />
-              {text.conditionFilterAnd}
-            </Label>
-            <Label className="font-normal">
-              <RadioGroupItem value="or" />
-              {text.conditionFilterOr}
-            </Label>
-          </RadioGroup>
+    return (
+      <div
+        data-slot="data-grid-condition-filter"
+        className={cn("flex flex-col gap-2", className)}
+        {...props}
+      >
+        {first ? (
           <ConditionRow
             columnName={columnName}
             filterType={filterType}
-            condition={
-              second ?? {
-                condition: Object.keys(filterType.conditions)[0] ?? "",
-              }
-            }
+            condition={first}
             text={text}
-            second
-            onChange={(condition) => updateCondition(1, condition)}
+            second={false}
+            onChange={(condition) => updateCondition(0, condition)}
           />
-        </>
-      ) : null}
-      <Button
-        variant="ghost"
-        size="sm"
-        className="self-end"
-        onClick={clear}
-        disabled={!column.getIsFiltered()}
-      >
-        {text.conditionFilterClear}
-      </Button>
-    </div>
-  )
-}
+        ) : null}
+        {firstComplete ? (
+          <>
+            <RadioGroup
+              aria-label={text.conditionFilterJoin}
+              value={draft.join}
+              onValueChange={(join) =>
+                update({ ...draft, join: join as FilterJoin })
+              }
+              className="flex gap-4"
+            >
+              <Label className="font-normal">
+                <RadioGroupItem value="and" />
+                {text.conditionFilterAnd}
+              </Label>
+              <Label className="font-normal">
+                <RadioGroupItem value="or" />
+                {text.conditionFilterOr}
+              </Label>
+            </RadioGroup>
+            <ConditionRow
+              columnName={columnName}
+              filterType={filterType}
+              condition={
+                second ?? {
+                  condition: Object.keys(filterType.conditions)[0] ?? "",
+                }
+              }
+              text={text}
+              second
+              onChange={(condition) => updateCondition(1, condition)}
+            />
+          </>
+        ) : null}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="self-end"
+          onClick={clear}
+          disabled={!column.getIsFiltered()}
+        >
+          {text.conditionFilterClear}
+        </Button>
+      </div>
+    )
+  }
+)
 
 function ConditionRow({
   columnName,

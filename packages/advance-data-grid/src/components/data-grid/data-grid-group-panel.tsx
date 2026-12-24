@@ -34,6 +34,8 @@ import {
 } from "@/components/data-grid/data-grid-motion"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { useMergedRef } from "@/lib/use-merged-ref"
+import { forwardRef } from "@/lib/forward-ref"
 
 export type DataGridGroupPanelProps = Omit<ComponentProps<"div">, "role">
 
@@ -42,8 +44,9 @@ const isOtherDrag = (dragged: unknown) =>
   dragged !== undefined && !isColumnDrag(dragged) && !isGroupChipDrag(dragged)
 
 /** The bar where column headers are dropped to set up Row Grouping. Render it in `DataGridRoot`'s `toolbar`. */
-export function DataGridGroupPanel({
+export const DataGridGroupPanel = forwardRef(function DataGridGroupPanel({
   className,
+  ref,
   ...props
 }: DataGridGroupPanelProps) {
   const grid = useGridContext("DataGridGroupPanel")
@@ -60,6 +63,7 @@ export function DataGridGroupPanel({
     data: { type: "group-panel" } satisfies GroupPanelDropData,
     disabled: isOtherDrag(dragged),
   })
+  const panelRef = useMergedRef(ref, setNodeRef)
   const columnOver =
     isOver &&
     isColumnDrag(dragged) &&
@@ -67,7 +71,7 @@ export function DataGridGroupPanel({
 
   return (
     <div
-      ref={setNodeRef}
+      ref={panelRef}
       role="group"
       aria-label={text.groupPanel}
       data-slot="data-grid-group-panel"
@@ -119,7 +123,7 @@ export function DataGridGroupPanel({
       )}
     </div>
   )
-}
+})
 
 function GroupChip({ columnId }: { columnId: string }) {
   const grid = useGridContext("DataGridGroupPanel")

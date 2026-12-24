@@ -41,6 +41,7 @@ import {
 } from "@/components/data-grid/data-grid-panel-areas"
 import { Checkbox } from "@/components/ui/checkbox"
 import { cn } from "@/lib/utils"
+import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridPivotPanelProps<
   TData extends RowData = RowData,
@@ -51,11 +52,9 @@ export interface DataGridPivotPanelProps<
 const areas: PanelArea[] = ["rows", "columns", "values"]
 
 /** Builds a pivot: drag columns into row groups, column labels and values, and pick each value's Aggregation. */
-export function DataGridPivotPanel<TData extends RowData = RowData>({
-  grid: typedGrid,
-  className,
-  ...props
-}: DataGridPivotPanelProps<TData>) {
+export const DataGridPivotPanel = forwardRef(function DataGridPivotPanel<
+  TData extends RowData = RowData,
+>({ grid: typedGrid, className, ...props }: DataGridPivotPanelProps<TData>) {
   const grid = typedGrid as unknown as AnyGrid
   return (
     <div
@@ -76,7 +75,7 @@ export function DataGridPivotPanel<TData extends RowData = RowData>({
       </Subscribe>
     </div>
   )
-}
+})
 
 function PivotPanelContent({ grid }: { grid: AnyGrid }) {
   const text = grid.getText()

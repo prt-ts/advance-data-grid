@@ -1,15 +1,7 @@
 "use client"
 
 import { Subscribe, type RowData } from "@tanstack/react-table"
-import {
-  memo,
-  useContext,
-  useRef,
-  useCallback,
-  type ComponentProps,
-  type ReactNode,
-  type Ref,
-} from "react"
+import { memo, useContext, type ComponentProps, type ReactNode } from "react"
 
 import type { GridCell, GridColumn, GridRow } from "@/headless/features"
 import {
@@ -32,6 +24,8 @@ import {
   useRowGlide,
 } from "@/components/data-grid/data-grid-motion"
 import { cn } from "@/lib/utils"
+import { useMergedRef } from "@/lib/use-merged-ref"
+import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridRowProps<TData extends RowData = RowData> extends Omit<
   ComponentProps<"div">,
@@ -72,14 +66,9 @@ function pinnedPlace(column: GridColumn<RowData>) {
   return `${pinned}:${column.getStart(pinned)}:${column.getAfter(pinned)}`
 }
 
-export function DataGridRow<TData extends RowData = RowData>({
-  row,
-  children,
-  className,
-  style,
-  ref,
-  ...props
-}: DataGridRowProps<TData>) {
+export const DataGridRow = forwardRef(function DataGridRow<
+  TData extends RowData = RowData,
+>({ row, children, className, style, ref, ...props }: DataGridRowProps<TData>) {
   const render = (children ?? renderCell) as (
     cell: GridCell<TData>
   ) => ReactNode
@@ -250,36 +239,4 @@ export function DataGridRow<TData extends RowData = RowData>({
       )}
     </Subscribe>
   )
-}
-
-function useMergedRef(
-  ref: Ref<HTMLDivElement> | undefined,
-  measureElement: ((node: Element | null) => void) | undefined,
-  setGlideRef: (node: HTMLElement | null) => void
-) {
-  const cleanup = useRef<(() => void) | undefined>(undefined)
-  // returns no cleanup function: React 18 warns about one and never calls it
-  return useCallback(
-    (node: HTMLDivElement | null) => {
-      measureElement?.(node)
-      setGlideRef(node)
-      if (node) {
-        cleanup.current = setRef(ref, node)
-      } else if (cleanup.current) {
-        cleanup.current()
-        cleanup.current = undefined
-      } else {
-        setRef(ref, null)
-      }
-    },
-    [ref, measureElement, setGlideRef]
-  )
-}
-
-function setRef(
-  ref: Ref<HTMLDivElement> | undefined,
-  node: HTMLDivElement | null
-): (() => void) | undefined {
-  if (typeof ref === "function") return ref(node) || undefined
-  if (ref) ref.current = node
-}
+})

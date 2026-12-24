@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 import { getQuickSearch } from "@/headless/quick-search-feature"
+import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridFiltersPanelProps<
   TData extends RowData = RowData,
@@ -28,11 +29,9 @@ export interface DataGridFiltersPanelProps<
 type AnyGrid = DataGridInstance<RowData, unknown>
 
 /** Lists the active filters, each with its column's filter UI and a clear button. */
-export function DataGridFiltersPanel<TData extends RowData = RowData>({
-  grid,
-  className,
-  ...props
-}: DataGridFiltersPanelProps<TData>) {
+export const DataGridFiltersPanel = forwardRef(function DataGridFiltersPanel<
+  TData extends RowData = RowData,
+>({ grid, className, ...props }: DataGridFiltersPanelProps<TData>) {
   return (
     <div
       data-slot="data-grid-filters-panel"
@@ -51,7 +50,7 @@ export function DataGridFiltersPanel<TData extends RowData = RowData>({
       </Subscribe>
     </div>
   )
-}
+})
 
 function FilterList({ grid }: { grid: AnyGrid }) {
   const text = grid.getText()

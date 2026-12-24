@@ -21,6 +21,7 @@ import { DataGridFiltersPanel } from "@/components/data-grid/data-grid-filters-p
 import { DataGridPivotPanel } from "@/components/data-grid/data-grid-pivot-panel"
 import { ResizableHandle, ResizablePanel } from "@/components/ui/resizable"
 import { cn } from "@/lib/utils"
+import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridSidePanelContext<TData extends RowData = RowData> {
   grid: DataGridInstance<TData, unknown>
@@ -88,7 +89,9 @@ function resolvePanel<TData extends RowData>(
 }
 
 /** Panels beside the Grid (columns, filters and your own), opened from a strip of buttons. */
-export function DataGridSidePanel<TData extends RowData = RowData>({
+export const DataGridSidePanel = forwardRef(function DataGridSidePanel<
+  TData extends RowData = RowData,
+>({
   grid: gridProp,
   panels = defaultPanels as unknown as DataGridSidePanelItem<TData>[],
   openPanel,
@@ -208,7 +211,7 @@ export function DataGridSidePanel<TData extends RowData = RowData>({
       </div>
     </>
   )
-}
+})
 
 /** Mounted while a panel is open; starts at `width` and reports resizes, so the next opening can start there. */
 function ResizableContent({

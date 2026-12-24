@@ -17,6 +17,8 @@ import {
   useLayoutContext,
 } from "@/components/data-grid/data-grid-context"
 import { Button } from "@/components/ui/button"
+import { useMergedRef } from "@/lib/use-merged-ref"
+import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridEmptyStateContext<TData extends RowData = RowData> {
   reason: DataGridEmptyReason
@@ -39,20 +41,22 @@ export interface DataGridEmptyStateProps extends Omit<
   reason: DataGridEmptyReason
 }
 
-export function DataGridEmptyState({
+export const DataGridEmptyState = forwardRef(function DataGridEmptyState({
   reason,
   className,
   style,
   children,
+  ref,
   ...props
 }: DataGridEmptyStateProps) {
   const grid = useGridContext("DataGridEmptyState")
   const layout = useLayoutContext("DataGridEmptyState")
-  const ref = useRef<HTMLDivElement>(null)
+  const element = useRef<HTMLDivElement>(null)
+  const rowRef = useMergedRef(ref, element)
   const [viewportWidth, setViewportWidth] = useState<number>()
 
   useLayoutEffect(() => {
-    const scroller = ref.current?.closest<HTMLElement>(
+    const scroller = element.current?.closest<HTMLElement>(
       '[data-slot="data-grid"]'
     )
     if (!scroller) return
@@ -65,7 +69,7 @@ export function DataGridEmptyState({
 
   return (
     <div
-      ref={ref}
+      ref={rowRef}
       role="row"
       aria-rowindex={layout.headerRowCount + 1}
       data-slot="data-grid-empty-state"
@@ -103,7 +107,7 @@ export function DataGridEmptyState({
       </div>
     </div>
   )
-}
+})
 
 export function renderEmptyState<TData extends RowData>(
   grid: DataGridInstance<TData, unknown>,
