@@ -97,6 +97,12 @@ See [Columns](../guides/columns.md) for how to use them.
 | --- | --- | --- |
 | `filterUI` | `(context: ColumnFilterUIContext<TFeatures, TData>) => ReactNode` | The column's filter UI, shown in its header filter popup and the filters panel; the Condition Filter by default. |
 
+## Fixed column
+
+| Option | Type | What it does |
+| --- | --- | --- |
+| `fixed` | `"start" \| "end" \| "auto" \| false` | `"start"` or `"end"` keeps the column pinned at that edge, outside the columns users pin; it can't be moved or unpinned. `"auto"` does so at the start only while other columns are pinned there. |
+
 ## Loading skeleton
 
 | Option | Type | What it does |

@@ -16,7 +16,8 @@ import type {
 import {
   isSetFilterModel,
   matchesSetFilter,
-  toSetFilterValues,
+  toRawSetFilterValues,
+  toSetFilterValue,
   type SetFilterValue,
 } from "@/headless/set-filter"
 import { sameValue } from "@/headless/same-value"
@@ -336,13 +337,13 @@ export function createInMemoryDataSource<TData>(
       request.signal.throwIfAborted()
       const found = new Map<SetFilterValue, { raw: unknown; count: number }>()
       for (const row of query({ ...request, sorting: [] })) {
-        const raw = getValue(row, request.columnId)
-        const raws = Array.isArray(raw) && raw.length ? raw : [raw]
-        toSetFilterValues(raw).forEach((value, index) => {
+        const cell = getValue(row, request.columnId)
+        for (const raw of toRawSetFilterValues([cell])) {
+          const value = toSetFilterValue(raw)
           const entry = found.get(value)
           if (entry) entry.count++
-          else found.set(value, { raw: raws[index], count: 1 })
-        })
+          else found.set(value, { raw, count: 1 })
+        }
       }
       return [...found]
         .sort(([, a], [, b]) => compare(a.raw, b.raw))

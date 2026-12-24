@@ -44,6 +44,10 @@ _Avoid_: Spinner, loader
 The input that appears in a cell while its value is being edited, chosen per column (text, number, date, select and so on).
 _Avoid_: Input, edit control
 
+**Fixed Column**:
+A column the developer keeps at the start or end edge, outside the columns users pin. Users can't move or unpin it.
+_Avoid_: Locked column, frozen column
+
 **Column Group**:
 A header that spans several adjacent columns, forming header levels (for example "Q1" above "Jan", "Feb", "Mar").
 _Avoid_: Header group, column band

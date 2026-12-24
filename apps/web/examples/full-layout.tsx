@@ -261,6 +261,7 @@ const columns: DataGridColumnDef<Seller>[] = [
       {
         accessorKey: "language",
         header: "Language",
+        filter: "set",
         size: 140,
         editable: true,
         cellEditor: "select",
@@ -269,6 +270,7 @@ const columns: DataGridColumnDef<Seller>[] = [
       {
         accessorKey: "country",
         header: "Country",
+        filter: "set",
         size: 140,
         editable: true,
         cellEditor: "select",
@@ -292,6 +294,7 @@ const columns: DataGridColumnDef<Seller>[] = [
       {
         accessorKey: "product",
         header: "Product",
+        filter: "set",
         size: 140,
         editable: true,
         cellEditor: "select",
@@ -300,6 +303,7 @@ const columns: DataGridColumnDef<Seller>[] = [
       {
         accessorKey: "channels",
         header: "Channels",
+        filter: "set",
         size: 190,
         editable: true,
         cellEditor: "multiSelect",
@@ -309,6 +313,7 @@ const columns: DataGridColumnDef<Seller>[] = [
       {
         accessorKey: "tags",
         header: "Tags",
+        filter: "set",
         size: 160,
         editable: true,
         cellEditor: "tags",
@@ -392,6 +397,7 @@ const columns: DataGridColumnDef<Seller>[] = [
       {
         accessorKey: "plan",
         header: "Plan",
+        filter: "set",
         size: 110,
         editable: true,
         cellEditor: "plan",

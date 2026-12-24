@@ -71,6 +71,7 @@ import {
   createPivotGroupedRowModel,
   pivotModeFeature,
 } from "@/headless/pivot-mode-feature"
+import { fixedColumnFeature } from "@/headless/fixed-column-feature"
 import { rowSelectAllFeature } from "@/headless/row-select-all-feature"
 import {
   createTreeDataCoreRowModel,
@@ -113,6 +114,8 @@ export const dataGridFeatures = tableFeatures({
   rowSelectAllFeature,
   columnSizingFeature,
   columnPinningFeature,
+  // after columnPinningFeature: it adds the fixed columns to the pinned ones
+  fixedColumnFeature,
   columnResizingFeature,
   columnDataTypeFeature,
   loadingSkeletonFeature,
