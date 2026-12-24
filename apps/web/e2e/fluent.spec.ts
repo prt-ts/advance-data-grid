@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright"
 import { expect, test, type Page } from "@playwright/test"
 
 import { examples, hasFluentPage } from "../examples/registry"
+import { gridReady } from "./grid-ready"
 
 const pages = [
   "/fluent",
@@ -38,6 +39,7 @@ for (const path of pages) {
       await chooseTheme(page, theme)
       const grid = page.locator('[role="grid"], [role="treegrid"]').first()
       if (await grid.count()) {
+        await gridReady(grid)
         await expect(grid.getByRole("columnheader").first()).toBeVisible()
       }
 
@@ -174,6 +176,7 @@ for (const base of ["/examples", "/fluent/examples"]) {
     await page.setViewportSize({ width: 900, height: 600 })
     await page.goto(`${base}/server-paging`)
     const grid = page.getByRole("grid")
+    await gridReady(grid)
     await expect(grid.getByRole("columnheader").first()).toBeVisible()
     const heading = await page
       .getByRole("heading", { name: "Data Source requests" })
