@@ -59,7 +59,7 @@ Every public export of `@prt-ts/advance-data-grid`, by entry.
 | `<DataGridSkeletonRow>` |  |
 | `<DataGridStatusBar>` | The number of rows, and count, sum, average, min and max of the cells in the Cell Ranges. |
 | `<DataGridToolbar>` | A row of grid controls (quick search, export, Draft actions) above the grid; put it first in `<DataGridFrame>`. |
-| `<DataGridViewsPanel>` | Saves the current layout as a view, and lists the saved views to switch to, rename and delete. |
+| `<DataGridViewsPanel>` | Saves the current layout as a view, and lists the saved views to switch to, reorder, rename and delete. |
 | `<Sparkline>` | A small trend chart drawn with plain SVG; it stretches to its container's width. |
 
 ### Functions and values

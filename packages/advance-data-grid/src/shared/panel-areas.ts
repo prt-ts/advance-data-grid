@@ -330,7 +330,7 @@ export function usePivotPanel(grid: AnyGrid) {
     draggedLabel: active ? name(active.data.current) : undefined,
     // Escape cancels the drag, not the side panel.
     onKeyDown: (event: KeyboardEvent) => {
-      if (active && event.key === "Escape") event.stopPropagation()
+      if (active && event.key === "Escape") event.preventDefault()
     },
   }
 }

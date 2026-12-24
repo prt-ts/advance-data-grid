@@ -236,7 +236,7 @@ See [Call the Grid from code](../guides/custom-layout.md#call-the-grid-from-code
 
 | Method | Type | What it does |
 | --- | --- | --- |
-| `getSavedViews` | `() => DataGridView[]` | The saved views, in the order they were added. |
+| `getSavedViews` | `() => DataGridView[]` | The saved views, in the order the panel lists them. |
 | `getActiveView` | `() => DataGridView \| null` | The view in use, or `null` for the original layout. |
 | `getDefaultView` | `() => DataGridView \| null` | The view the Grid opens with, or `null` for the original layout. |
 | `getIsViewChanged` | `() => boolean` | Whether the layout differs from the active view, or from the original layout without one. |
@@ -248,6 +248,7 @@ See [Call the Grid from code](../guides/custom-layout.md#call-the-grid-from-code
 | `saveView` | `(name: string) => void` | Saves the current layout as a new view and makes it the active one. |
 | `updateView` | `(viewId?: string) => void` | Saves the current layout into a view: the active one when no id is given. |
 | `renameView` | `(viewId: string, name: string) => void` |  |
+| `moveView` | `(viewId: string, index: number) => void` | Moves a view to another place in the list, counted from 0. |
 | `setDefaultView` | `(viewId: string \| null) => void` | Makes the Grid open with a view, or with its original layout for `null`. |
 | `deleteView` | `(viewId: string) => void` | Removes a view; the layout stays as it is. |
 | `retryLoadingViews` | `() => void` | Calls `getViews` again after it failed; the layout stays as it is. |

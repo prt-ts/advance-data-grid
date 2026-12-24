@@ -289,6 +289,67 @@ test("a view can be renamed and deleted from the keyboard", async () => {
   expect(products()).toEqual(["Chair", "Desk", "Lamp"])
 })
 
+test("views can be put in another order; the original layout stays first", async () => {
+  const setViews = vi.fn<(views: DataGridViews) => void>()
+  await render(ordersGrid({ getViews: async () => stored, setViews }))
+  const names = () =>
+    [...document.querySelectorAll('[data-slot="data-grid-view"]')].map((item) =>
+      item.textContent.trim()
+    )
+  const move = (name: string) =>
+    panel().getByRole("button", { name: `Move ${name}`, exact: true })
+  await expect.poll(names).toEqual(["Original", "Biggest first", "Names only"])
+  expect(move("Original").query()).toBeNull()
+
+  move("Names only").element().focus()
+  await userEvent.keyboard("{ }")
+  await userEvent.keyboard("{ArrowUp}")
+  await userEvent.keyboard("{Escape}")
+  // Escape cancels the move, not the panel
+  await expect.element(panel()).toBeVisible()
+  expect(names()).toEqual(["Original", "Biggest first", "Names only"])
+  expect(setViews).not.toHaveBeenCalled()
+
+  await userEvent.keyboard("{ }")
+  await userEvent.keyboard("{ArrowUp}")
+  await userEvent.keyboard("{ }")
+  await expect.poll(names).toEqual(["Original", "Names only", "Biggest first"])
+  await expect
+    .poll(() => setViews.mock.lastCall?.[0])
+    .toEqual({
+      defaultViewId: "big",
+      views: [stored.views[1], stored.views[0]],
+    })
+
+  // rows slide while dragging, so aim at where the last one started
+  const region = panel().element().getBoundingClientRect()
+  const last = move("Biggest first").element().getBoundingClientRect()
+  const slot = (dy: number) => ({
+    target: panel(),
+    coords: {
+      x: last.left + 8 - region.left,
+      y: last.top + last.height / 2 + dy - region.top,
+    },
+  })
+  await userEvent.pointer([
+    { target: move("Names only"), keys: "[MouseLeft>]" },
+  ])
+  await userEvent.pointer([slot(-8)])
+  await userEvent.pointer([slot(0)])
+  await userEvent.pointer([{ ...slot(0), keys: "[/MouseLeft]" }])
+  await expect.poll(names).toEqual(["Original", "Biggest first", "Names only"])
+})
+
+test("views keep their order without setViews", async () => {
+  await render(ordersGrid({ getViews: async () => stored }))
+  await expect.element(view("Names only")).toBeVisible()
+  expect(
+    panel()
+      .getByRole("button", { name: /^Move / })
+      .query()
+  ).toBeNull()
+})
+
 test("saves run one at a time, and a failed one can be sent again", async () => {
   const first = deferred<void>()
   const setViews = vi

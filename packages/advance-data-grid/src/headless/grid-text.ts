@@ -4,6 +4,12 @@ export interface ColumnPosition {
   count: number
 }
 
+export interface ViewPosition {
+  view: string
+  position: number
+  count: number
+}
+
 export interface RowPosition {
   row: string
   position: number
@@ -299,6 +305,19 @@ export const defaultDataGridText = {
   viewsPanelDeleteAction: "Delete",
   viewsPanelRenameAction: "Rename",
   viewsPanelCancel: "Cancel",
+  viewsPanelMove: ({ view }: { view: string }) => `Move ${view}`,
+  viewsPanelMoveInstructions:
+    "To move a view, focus its drag handle and press space. Use the up and down arrow keys to choose its new place, then press space to drop it, or escape to cancel.",
+  viewPickedUp: ({ view, position, count }: ViewPosition) =>
+    `Picked up view ${view}, position ${position} of ${count}.`,
+  viewOver: ({ view, position, count }: ViewPosition) =>
+    `View ${view} is over position ${position} of ${count}.`,
+  viewNotOver: ({ view }: { view: string }) =>
+    `View ${view} is not over a view.`,
+  viewMoved: ({ view, position, count }: ViewPosition) =>
+    `View ${view} moved to position ${position} of ${count}.`,
+  viewMoveCancelled: ({ view }: { view: string }) =>
+    `Moving view ${view} was cancelled.`,
   columnsPanelSearch: "Search columns",
   columnsPanelToggleAll: "All columns",
   columnsPanelToggleGroups: "All column groups",

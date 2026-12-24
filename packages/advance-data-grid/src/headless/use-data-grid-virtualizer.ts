@@ -105,6 +105,12 @@ export interface DataGridVirtualizer<TData extends RowData> {
 const noPinnedRows: never[] = []
 const zeroWidth = () => 0
 
+const noUpdates = () => () => {}
+const isServer = () => true
+const isBrowser = () => false
+// a large screen, so the server's page fills most of them
+const serverRect = { width: 1920, height: 1080 }
+
 export function useDataGridVirtualizer<TData extends RowData>(
   grid: DataGridInstance<TData, unknown>,
   {
@@ -150,7 +156,10 @@ export function useDataGridVirtualizer<TData extends RowData>(
     },
     []
   )
-  const loading = grid.getIsLoading()
+  // A server can't measure the Grid or know the user's time zone, so its page holds a Loading Skeleton.
+  const onServer = useSyncExternalStore(noUpdates, isBrowser, isServer)
+  const initialRect = onServer ? serverRect : undefined
+  const loading = grid.getIsLoading() || onServer
   const rowModel = getGridRowModel(grid)
   const rows = rowModel.getRows()
   const topRows = loading ? noPinnedRows : grid.getTopRows()
@@ -249,6 +258,7 @@ export function useDataGridVirtualizer<TData extends RowData>(
   const rowVirtualizer = useVirtualizer<HTMLElement, Element>({
     count: rowCount,
     getScrollElement,
+    ...(initialRect && { initialRect }),
     estimateSize: (index) =>
       getRowHeight(index) +
       (isDetailRowOpen(index) ? estimatedDetailRowHeight : 0),
@@ -300,6 +310,7 @@ export function useDataGridVirtualizer<TData extends RowData>(
     scrollPaddingEnd: endWidth,
     count: columns.length,
     getScrollElement,
+    ...(initialRect && { initialRect }),
     estimateSize: (index) => columns[index]?.getSize() ?? 0,
     getItemKey: getColumnKey,
     overscan: columnOverscan,

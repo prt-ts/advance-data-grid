@@ -1,6 +1,24 @@
 "use client"
 
 import {
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type Active,
+  type Announcements,
+  type DragEndEvent,
+  type DragStartEvent,
+  type Over,
+} from "@dnd-kit/core"
+import {
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable"
+import { CSS } from "@dnd-kit/utilities"
+import {
   useEffect,
   useId,
   useState,
@@ -10,10 +28,11 @@ import {
 } from "react"
 
 import type { AnyDataGrid } from "@/shared/data-grid-context"
+import { keyboardCodes } from "@/shared/panel-areas"
 
 type RowAction = { viewId: string; kind: "rename" | "delete"; name: string }
 
-/** The views panel: a form to save the current layout, and the views to switch to, rename and delete. */
+/** The views panel: a form to save the current layout, and the views to switch to, reorder, rename and delete. */
 export function useViewsPanel(grid: AnyDataGrid) {
   useSyncExternalStore(
     grid.subscribeViews,
@@ -42,6 +61,32 @@ export function useViewsPanel(grid: AnyDataGrid) {
   const closeAction = (viewId: string | null) => {
     setFocusNext({ id: viewButtonId(viewId) })
     setAction(null)
+  }
+
+  const dndId = useId()
+  const [draggedId, setDraggedId] = useState<string | null>(null)
+  const canMove = canSave && views.length > 1
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+      keyboardCodes,
+    })
+  )
+  const indexOf = (viewId: unknown) =>
+    views.findIndex(({ id }) => id === viewId)
+  const place = (source: Active, over: Over | null) => ({
+    view: views[indexOf(source.id)]?.name ?? "",
+    position: indexOf((over ?? source).id) + 1,
+    count: views.length,
+  })
+  const announcements: Announcements = {
+    onDragStart: ({ active }) => text.viewPickedUp(place(active, null)),
+    onDragOver: ({ active, over }) =>
+      text[over ? "viewOver" : "viewNotOver"](place(active, over)),
+    onDragEnd: ({ active, over }) =>
+      text[over ? "viewMoved" : "viewNotOver"](place(active, over)),
+    onDragCancel: ({ active }) => text.viewMoveCancelled(place(active, null)),
   }
 
   const isTaken = (value: string, except?: string) =>
@@ -98,6 +143,34 @@ export function useViewsPanel(grid: AnyDataGrid) {
           : undefined
 
   return {
+    dndProps: {
+      id: dndId,
+      sensors,
+      collisionDetection: closestCenter,
+      accessibility: {
+        announcements,
+        screenReaderInstructions: {
+          draggable: text.viewsPanelMoveInstructions,
+        },
+      },
+      onDragStart: ({ active }: DragStartEvent) =>
+        setDraggedId(String(active.id)),
+      onDragCancel: () => setDraggedId(null),
+      onDragEnd: ({ active, over }: DragEndEvent) => {
+        setDraggedId(null)
+        if (over) grid.moveView(String(active.id), indexOf(over.id))
+      },
+    },
+    sortable: {
+      items: views.map((view) => view.id),
+      strategy: verticalListSortingStrategy,
+    },
+    // Escape cancels the drag, not the side panel.
+    onKeyDown: (event: KeyboardEvent) => {
+      if (draggedId && event.key === "Escape") event.preventDefault()
+    },
+    /** The dragged view's name. */
+    draggedLabel: views[indexOf(draggedId)]?.name,
     message,
     retryLabel: text.viewsRetry,
     cancelLabel: text.viewsPanelCancel,
@@ -123,6 +196,10 @@ export function useViewsPanel(grid: AnyDataGrid) {
       return {
         key: viewId ?? "original",
         name,
+        /** The original layout stays first; its row keeps the handle's place empty. */
+        move: canMove
+          ? { label: text.viewsPanelMove({ view: name }), disabled: !view }
+          : undefined,
         buttonProps: {
           id: viewButtonId(viewId),
           type: "button",
@@ -209,5 +286,40 @@ export function useViewsPanel(grid: AnyDataGrid) {
             : undefined,
       }
     }),
+  }
+}
+
+export type ViewsPanel = ReturnType<typeof useViewsPanel>
+export type ViewsPanelItem = ViewsPanel["items"][number]
+
+/** One view in the list. */
+export function useViewsPanelItem({ key, move }: ViewsPanelItem) {
+  const disabled = !move || move.disabled
+  const {
+    setNodeRef,
+    setActivatorNodeRef,
+    listeners,
+    attributes,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: key, disabled })
+  return {
+    isDragging,
+    itemProps: {
+      ref: setNodeRef,
+      "data-dragging": isDragging || undefined,
+      style: { transform: CSS.Translate.toString(transform), transition },
+    },
+    handleProps: move
+      ? ({
+          ref: setActivatorNodeRef,
+          type: "button",
+          "aria-label": move.label,
+          ...attributes,
+          ...listeners,
+          disabled,
+        } as const)
+      : undefined,
   }
 }
