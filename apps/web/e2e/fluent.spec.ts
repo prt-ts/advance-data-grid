@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright"
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 
 import { examples, hasFluentPage } from "../examples/registry"
 
@@ -9,6 +9,18 @@ const pages = [
     .filter(({ slug }) => hasFluentPage(slug))
     .map(({ slug }) => `/fluent/examples/${slug}`),
 ]
+
+// The server sends the page before it can react: a choice made too early is lost.
+async function chooseTheme(page: Page, theme: string) {
+  await expect(async () => {
+    await page.getByLabel("Theme").selectOption(theme)
+    await expect(page.locator("[data-theme]")).toHaveAttribute(
+      "data-theme",
+      theme.toLowerCase().replace(" ", "-"),
+      { timeout: 500 }
+    )
+  }).toPass()
+}
 
 for (const path of pages) {
   for (const theme of ["Light", "Dark", "High contrast"]) {
@@ -23,11 +35,7 @@ for (const path of pages) {
       // else axe can read a color halfway through its transition
       await page.emulateMedia({ reducedMotion: "reduce" })
       await page.goto(path)
-      await page.getByLabel("Theme").selectOption(theme)
-      await expect(page.locator("[data-theme]")).toHaveAttribute(
-        "data-theme",
-        theme.toLowerCase().replace(" ", "-")
-      )
+      await chooseTheme(page, theme)
       const grid = page.locator('[role="grid"], [role="treegrid"]').first()
       if (await grid.count()) {
         await expect(grid.getByRole("columnheader").first()).toBeVisible()
@@ -64,7 +72,7 @@ test("an example switches between the shadcn and Fluent versions", async ({
 
 test("the chosen Fluent theme is kept between pages", async ({ page }) => {
   await page.goto("/fluent")
-  await page.getByLabel("Theme").selectOption("High contrast")
+  await chooseTheme(page, "High contrast")
   await page
     .getByRole("navigation", { name: "Examples" })
     .getByRole("link", { name: "Basic grid", exact: true })
@@ -114,6 +122,7 @@ test("the Fluent sidebar stays on the Fluent versions, also from the keyboard", 
   page,
 }) => {
   await page.goto("/fluent/examples/sorting")
+  await expect(page.getByRole("gridcell").first()).toBeVisible()
   const sidebar = page.getByRole("navigation", { name: "Examples" })
   await expect(
     sidebar.getByRole("link", { name: "Sorting", exact: true })
@@ -133,7 +142,7 @@ test("the Fluent sidebar stays on the Fluent versions, also from the keyboard", 
 
 test("light and dark carry over between the two versions", async ({ page }) => {
   await page.goto("/fluent/examples/sorting")
-  await page.getByLabel("Theme").selectOption("Dark")
+  await chooseTheme(page, "Dark")
   await page.getByRole("link", { name: "shadcn", exact: true }).click()
   await expect(page).toHaveURL("/examples/sorting")
   await expect(page.locator("html")).toHaveClass(/dark/)
