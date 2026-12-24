@@ -18,3 +18,17 @@ beforeEach(() => {
 afterEach(() => {
   expect(errors, "console.error was called").toEqual([])
 })
+
+// dnd-kit swallows clicks for 50 ms after a drop: keep that out of the next test
+let lastRelease = -Infinity
+document.addEventListener(
+  "pointerup",
+  () => {
+    lastRelease = performance.now()
+  },
+  true
+)
+afterEach(async () => {
+  const left = lastRelease + 60 - performance.now()
+  if (left > 0) await new Promise((resolve) => setTimeout(resolve, left))
+})
