@@ -1,4 +1,4 @@
-import { dateText } from "@/wrangler/table"
+import { dateText } from "@/shared/wrangler/table"
 
 /** A Python literal. JSON escapes quotes, backslashes and line breaks the way Python reads them. */
 export function py(value: unknown): string {

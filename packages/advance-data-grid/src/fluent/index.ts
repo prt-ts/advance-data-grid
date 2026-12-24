@@ -136,6 +136,21 @@ export {
   DataGridRowDragHandle,
   type DataGridRowDragHandleProps,
 } from "@/fluent/data-grid-row-drag"
+export {
+  DataGridCsvExportMenu,
+  DataGridExportMenu,
+  type DataGridCsvExportMenuProps,
+  type DataGridExcelExport,
+  type DataGridExportMenuProps,
+} from "@/fluent/data-grid-export-menu"
+export {
+  Sparkline,
+  sparklineCell,
+  type SparklineCellOptions,
+  type SparklineProps,
+  type SparklineType,
+  type SparklineValue,
+} from "@/fluent/sparkline"
 // takes the place of the headless one below
 export { useDataGrid } from "@/fluent/use-data-grid"
 export * from "@/headless/index"

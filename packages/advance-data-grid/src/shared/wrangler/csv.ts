@@ -5,7 +5,7 @@ import {
   type WranglerColumnInput,
   type WranglerRecord,
   type WranglerTable,
-} from "@/wrangler/table"
+} from "@/shared/wrangler/table"
 
 function splitCsv(text: string, delimiter: string): string[][] {
   const rows: string[][] = []

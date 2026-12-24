@@ -1,25 +1,25 @@
 import { useDeferredValue, useMemo, useState } from "react"
 
-import { diffWranglerTables, type WranglerDiff } from "@/wrangler/diff"
+import { diffWranglerTables, type WranglerDiff } from "@/shared/wrangler/diff"
 import {
   areParamsComplete,
   builtInWranglerOperations,
   completeParams,
   type WranglerOperation,
   type WranglerParams,
-} from "@/wrangler/operations"
+} from "@/shared/wrangler/operations"
 import {
   runWranglerSteps,
   tryOperation,
   wranglerPandasCode,
   type WranglerStep,
   type WranglerStepResult,
-} from "@/wrangler/steps"
+} from "@/shared/wrangler/steps"
 import {
   createWranglerTable,
   type WranglerColumnInput,
   type WranglerTable,
-} from "@/wrangler/table"
+} from "@/shared/wrangler/table"
 
 export interface DataWranglerOptions {
   /** The rows to clean; they are never changed. */

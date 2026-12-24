@@ -4,7 +4,7 @@ import {
   valueKey,
   type WranglerColumn,
   type WranglerTable,
-} from "@/wrangler/table"
+} from "@/shared/wrangler/table"
 
 export interface WranglerValueCount {
   value: unknown

@@ -16,8 +16,10 @@ import {
   DataGridBody,
   DataGridHeader,
   DataGridRoot,
+  sparklineCell,
   useDataGrid,
 } from "@prt-ts/advance-data-grid/fluent"
+import { DataWrangler } from "@prt-ts/advance-data-grid/fluent/wrangler"
 import { createElement, type ComponentProps, type ComponentType } from "react"
 
 import {
@@ -246,6 +248,10 @@ const grids = {
   DataGridBody,
   // charts are shadcn-only
   DataGridChart: () => null,
+  DataWrangler: ({ style, ...props }: ComponentProps<typeof DataWrangler>) => (
+    <DataWrangler style={{ flex: "1 1 0%", ...style }} {...props} />
+  ),
+  sparklineCell,
   useDataGrid,
   createRowSelectionColumn,
 }

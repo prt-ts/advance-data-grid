@@ -58,6 +58,7 @@ import {
 } from "@/components/data-grid/data-grid-root"
 import { Button } from "@/components/ui/button"
 import { rowSelectionColumnId, rowDragColumnId } from "@/shared/control-columns"
+import { withExcelMenuItem } from "@/shared/excel-menu-item"
 import { cn } from "@/lib/utils"
 
 /** A chart of Cell Ranges, e.g. `DataGridChart` from the `/charts` entry. */
@@ -157,18 +158,14 @@ export function DataGrid<TData extends RowData>({
   const cellMenuWithAddOns = useMemo<typeof cellMenuItems>(() => {
     if (!excelExport && !Chart) return cellMenuItems
     return (items, context) => {
-      const next = [...items]
       const { table } = context
-      if (excelExport) {
-        const at = next.findIndex((item) => item.id === "exportCsv")
-        next.splice(at < 0 ? next.length : at + 1, 0, {
-          id: "exportExcel",
-          label: table.getText().excelExportHeading,
-          group: "export",
-          onSelect: () =>
-            excelExport(table as DataGridInstance<TData>, { rows: "visible" }),
-        })
-      }
+      const next = excelExport
+        ? withExcelMenuItem(
+            items,
+            table as DataGridInstance<TData>,
+            excelExport
+          )
+        : [...items]
       if (Chart && table.getHasCellRange()) {
         next.push({
           id: "chartRange",

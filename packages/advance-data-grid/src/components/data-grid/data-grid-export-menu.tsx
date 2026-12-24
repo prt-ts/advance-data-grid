@@ -2,11 +2,7 @@
 
 import type { RowData } from "@tanstack/react-table"
 import { Download } from "lucide-react"
-import type { ReactNode } from "react"
 
-import { downloadCsv, type CsvDownloadOptions } from "@/headless/csv-export"
-import { getExportRows, type ExportRowScope } from "@/headless/export-table"
-import type { DataGridInstance } from "@/headless/features"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -17,67 +13,22 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+  getExportFormats,
+  type DataGridExportMenuProps,
+} from "@/shared/export-menu"
 
-const scopeText = {
-  all: "csvExportAllRows",
-  visible: "csvExportVisibleRows",
-  selected: "csvExportSelectedRows",
-} as const
-
-/** Writes an Excel file for a row scope, e.g. `downloadExcel` from the `/excel` entry. */
-export type DataGridExcelExport<TData extends RowData, TSelected = unknown> = (
-  grid: DataGridInstance<TData, TSelected>,
-  options: { rows: ExportRowScope }
-) => unknown
-
-export interface DataGridExportMenuProps<
-  TData extends RowData,
-  TSelected = unknown,
-> extends Omit<CsvDownloadOptions, "rows"> {
-  grid: DataGridInstance<TData, TSelected>
-  /** Row scopes offered, in order; all three when omitted. */
-  scopes?: ExportRowScope[]
-  /** Offers CSV downloads; true when omitted. */
-  csv?: boolean
-  /** Offers Excel downloads through this function. */
-  excel?: DataGridExcelExport<TData, TSelected>
-  className?: string
-  /** Replaces the trigger's content. */
-  children?: ReactNode
-}
+export type {
+  DataGridExcelExport,
+  DataGridExportMenuProps,
+} from "@/shared/export-menu"
 
 export function DataGridExportMenu<TData extends RowData, TSelected = unknown>({
-  grid,
-  scopes = ["all", "visible", "selected"],
-  csv = true,
-  excel,
   className,
   children,
   ...options
 }: DataGridExportMenuProps<TData, TSelected>) {
-  const text = grid.getText()
-  const counts = scopes.map((scope) =>
-    scope === "all"
-      ? grid.getCoreRowModel().flatRows.length
-      : getExportRows(grid, scope).length
-  )
-  const formats: {
-    heading: string
-    download: (rows: ExportRowScope) => unknown
-  }[] = []
-  if (csv) {
-    formats.push({
-      heading: text.csvExportHeading,
-      download: (rows) => downloadCsv(grid, { ...options, rows }),
-    })
-  }
-  if (excel) {
-    formats.push({
-      heading: text.excelExportHeading,
-      download: (rows) => excel(grid, { rows }),
-    })
-  }
-
+  const text = options.grid.getText()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -93,25 +44,22 @@ export function DataGridExportMenu<TData extends RowData, TSelected = unknown>({
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-auto">
-        {formats.map(({ heading, download }, index) => (
+        {getExportFormats(options).map(({ heading, items }, index) => (
           <DropdownMenuGroup key={heading}>
             {index > 0 ? <DropdownMenuSeparator /> : null}
             <DropdownMenuLabel>{heading}</DropdownMenuLabel>
-            {scopes.map((scope, scopeIndex) => {
-              const rows = counts[scopeIndex] ?? 0
-              return (
-                <DropdownMenuItem
-                  key={scope}
-                  disabled={rows === 0}
-                  onClick={() => download(scope)}
-                >
-                  {text[scopeText[scope]]}
-                  <span className="ml-auto pl-4 text-xs text-muted-foreground tabular-nums">
-                    {rows.toLocaleString(grid.getLocale())}
-                  </span>
-                </DropdownMenuItem>
-              )
-            })}
+            {items.map(({ scope, label, count, disabled, download }) => (
+              <DropdownMenuItem
+                key={scope}
+                disabled={disabled}
+                onClick={download}
+              >
+                {label}
+                <span className="ml-auto pl-4 text-xs text-muted-foreground tabular-nums">
+                  {count}
+                </span>
+              </DropdownMenuItem>
+            ))}
           </DropdownMenuGroup>
         ))}
       </DropdownMenuContent>

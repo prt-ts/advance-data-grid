@@ -6,9 +6,11 @@ import {
   DataGridBody,
   DataGridHeader,
   DataGridRoot,
+  sparklineCell,
   useDataGrid,
 } from "@prt-ts/advance-data-grid"
 import { DataGridChart } from "@prt-ts/advance-data-grid/charts"
+import { DataWrangler } from "@prt-ts/advance-data-grid/wrangler"
 import { createElement } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -111,6 +113,8 @@ const ui: ExampleUi = {
   DataGridHeader,
   DataGridBody,
   DataGridChart,
+  DataWrangler: (props) => <DataWrangler className="flex-1" {...props} />,
+  sparklineCell,
   useDataGrid,
   createRowSelectionColumn,
 }

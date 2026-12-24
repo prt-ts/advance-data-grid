@@ -1,13 +1,9 @@
 "use client"
 
-import {
-  DataWrangler,
-  parseCsv,
-  type WranglerStep,
-} from "@prt-ts/advance-data-grid/wrangler"
+import { parseCsv, type WranglerStep } from "@prt-ts/advance-data-grid/wrangler"
 import { useMemo, useRef, useState } from "react"
 
-import { Button } from "@/components/ui/button"
+import { Button, DataWrangler } from "@/examples/ui"
 
 const people = [
   "ana costa",
@@ -66,7 +62,6 @@ export function DataWranglerExample() {
       // another file starts without steps
       key={file?.version ?? 0}
       aria-label={file?.name ?? "Sales"}
-      className="flex-1"
       data={file?.data ?? sales}
       columns={file?.columns}
       defaultSteps={file ? undefined : firstSteps}
@@ -78,7 +73,7 @@ export function DataWranglerExample() {
             type="file"
             accept=".csv,text/csv"
             aria-label="CSV file"
-            className="hidden"
+            hidden
             onChange={async (event) => {
               const chosen = event.target.files?.[0]
               if (!chosen) return
@@ -90,9 +85,7 @@ export function DataWranglerExample() {
               }))
             }}
           />
-          <Button size="sm" onClick={() => inputRef.current?.click()}>
-            Open CSV
-          </Button>
+          <Button onClick={() => inputRef.current?.click()}>Open CSV</Button>
         </>
       )}
     />

@@ -4,7 +4,11 @@ import { makeStyles, mergeClasses, tokens } from "@fluentui/react-components"
 import type { RowData } from "@tanstack/react-table"
 import { useMemo, type ReactNode } from "react"
 
-import type { DataGridColumnDef, DataGridOptions } from "@/headless/features"
+import type {
+  DataGridColumnDef,
+  DataGridInstance,
+  DataGridOptions,
+} from "@/headless/features"
 import { DataGridAdvancedFilterButton } from "@/fluent/data-grid-advanced-filter"
 import { DataGridBody, type DataGridBodyProps } from "@/fluent/data-grid-body"
 import {
@@ -15,6 +19,11 @@ import {
   DataGridColumnMenu,
   type DataGridColumnMenuContext,
 } from "@/fluent/data-grid-column-menu"
+import {
+  DataGridExportMenu,
+  type DataGridExcelExport,
+  type DataGridExportMenuProps,
+} from "@/fluent/data-grid-export-menu"
 import { DataGridFrame, useFramedGridClass } from "@/fluent/data-grid-frame"
 import { DataGridHeader } from "@/fluent/data-grid-header"
 import { DataGridGroupPanel } from "@/fluent/data-grid-group-panel"
@@ -31,6 +40,7 @@ import { DataGridStatusBar } from "@/fluent/data-grid-status-bar"
 import { DataGridToolbar } from "@/fluent/data-grid-toolbar"
 import { useDataGrid } from "@/fluent/use-data-grid"
 import { rowDragColumnId, rowSelectionColumnId } from "@/shared/control-columns"
+import { withExcelMenuItem } from "@/shared/excel-menu-item"
 
 const useStyles = makeStyles({
   unframed: { display: "contents" },
@@ -77,6 +87,15 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     groupPanel?: boolean
     /** Replaces the cell menu's content. */
     cellMenu?: (context: DataGridCellMenuContext<TData>) => ReactNode
+    /** Shows a CSV export menu above the grid; an object sets its export options. */
+    csvExport?:
+      | boolean
+      | Omit<
+          DataGridExportMenuProps<TData>,
+          "grid" | "children" | "csv" | "excel"
+        >
+    /** Adds Excel downloads to the export menu, e.g. `downloadExcel` from the `/excel` entry. */
+    excelExport?: DataGridExcelExport<TData>
     /** Shows a quick search box above the grid. */
     quickSearch?: boolean
     /** Shows an Advanced Filter button above the grid. */
@@ -105,6 +124,8 @@ export function DataGrid<TData extends RowData>({
   columnMenu,
   groupPanel,
   cellMenu,
+  csvExport,
+  excelExport,
   quickSearch,
   advancedFilter,
   statusBar,
@@ -126,9 +147,24 @@ export function DataGrid<TData extends RowData>({
     }
     return added.length ? [...added, ...columns] : columns
   }, [columns, enableRowSelection, enableRowDragging])
-  const grid = useDataGrid({ ...options, columns: gridColumns })
+  const { cellMenuItems } = options
+  const cellMenuWithExcel = useMemo<typeof cellMenuItems>(() => {
+    if (!excelExport) return cellMenuItems
+    return (items, context) => {
+      const table = context.table as DataGridInstance<TData>
+      const next = withExcelMenuItem(items, table, excelExport)
+      return cellMenuItems?.(next, context) ?? next
+    }
+  }, [cellMenuItems, excelExport])
+  const grid = useDataGrid({
+    ...options,
+    columns: gridColumns,
+    cellMenuItems: cellMenuWithExcel,
+  })
   const paging = grid.getIsServerPaging() || grid.getIsClientPaging()
-  const controls = Boolean(quickSearch || advancedFilter)
+  const controls = Boolean(
+    csvExport || excelExport || quickSearch || advancedFilter
+  )
   const framed = controls || groupPanel || sidePanel || statusBar || paging
   const toolbar =
     controls || groupPanel ? (
@@ -138,6 +174,14 @@ export function DataGrid<TData extends RowData>({
         ) : null}
         {advancedFilter && !quickSearch ? (
           <DataGridAdvancedFilterButton grid={grid} />
+        ) : null}
+        {csvExport || excelExport ? (
+          <DataGridExportMenu
+            grid={grid}
+            {...(typeof csvExport === "object" ? csvExport : {})}
+            csv={!!csvExport}
+            excel={excelExport}
+          />
         ) : null}
         {quickSearch ? (
           <DataGridQuickSearch grid={grid} className={styles.quickSearch} />

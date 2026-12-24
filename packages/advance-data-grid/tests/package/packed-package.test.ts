@@ -27,6 +27,7 @@ const entryPoints = [
   "/formulas",
   "/wrangler",
   "/fluent",
+  "/fluent/wrangler",
 ]
 
 let packedFiles: string[] = []
@@ -88,6 +89,7 @@ test("every entry point imports by package name and ships its types", () => {
     "dist/formulas/index",
     "dist/wrangler/index",
     "dist/fluent/index",
+    "dist/fluent/wrangler/index",
   ]) {
     expect(packedFiles).toContain(`${entry}.d.ts`)
   }
@@ -171,23 +173,24 @@ test("only the /charts entry loads recharts", () => {
 const shadcnSide =
   /^@base-ui\/|^(lucide-react|cn|class-variance-authority|recharts)(\/|$)|advance-data-grid\/dist\/(components|charts|wrangler)\/|dist\/lib\/utils\.js$/
 
-test("the /fluent entry loads nothing from the shadcn Grid", () => {
+test("the /fluent entries load nothing from the shadcn Grid", () => {
   expect(
     runWithout(
       shadcnSide,
       `
       const fluent = await import("@prt-ts/advance-data-grid/fluent")
-      console.log(typeof fluent.DataGrid)
+      const wrangler = await import("@prt-ts/advance-data-grid/fluent/wrangler")
+      console.log(typeof fluent.DataGrid, typeof wrangler.DataWrangler)
     `
     )
-  ).toMatch(/^(function|object)$/)
+  ).toMatch(/^(function|object) function$/)
   expect(() =>
     runWithout(shadcnSide, `await import("@prt-ts/advance-data-grid")`)
   ).toThrow(/was loaded/)
 })
 
-test("only the /fluent entry loads Fluent UI", () => {
-  const others = entryPoints.filter((entry) => entry !== "/fluent")
+test("only the /fluent entries load Fluent UI", () => {
+  const others = entryPoints.filter((entry) => !entry.startsWith("/fluent"))
   expect(
     runWithout(
       /^@fluentui\//,

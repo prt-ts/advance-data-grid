@@ -11,6 +11,7 @@ const entries: Record<string, { shadcn: string; fluent?: string }> = {
   },
   "virtual:fluent-grid/wrangler": {
     shadcn: path("../../src/wrangler/index.ts"),
+    fluent: path("../../src/fluent/wrangler/index.ts"),
   },
 }
 

@@ -12,6 +12,7 @@ export default defineConfig({
     "formulas/index": "src/formulas/index.ts",
     "wrangler/index": "src/wrangler/index.ts",
     "fluent/index": "src/fluent/index.ts",
+    "fluent/wrangler/index": "src/fluent/wrangler/index.ts",
   },
   format: "esm",
   platform: "neutral",
