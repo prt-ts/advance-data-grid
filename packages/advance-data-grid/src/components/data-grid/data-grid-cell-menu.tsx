@@ -3,7 +3,7 @@
 import type { RowData } from "@tanstack/react-table"
 import {
   createContext,
-  use,
+  useContext,
   useLayoutEffect,
   useRef,
   useSyncExternalStore,
@@ -116,7 +116,7 @@ export function DataGridCellMenu<TData extends RowData = RowData>({
 }: DataGridCellMenuProps<TData>) {
   const grid = useGridContext("DataGridCellMenu")
   const layout = useLayoutContext("DataGridCellMenu")
-  const controller = use(CellMenuControllerContext)
+  const controller = useContext(CellMenuControllerContext)
   if (!controller) {
     throw new Error("DataGridCellMenu must be rendered inside <DataGridRoot>.")
   }

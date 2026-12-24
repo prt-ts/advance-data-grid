@@ -80,9 +80,9 @@ export function DataGridFilterRow<TData extends RowData = RowData>({
         getColumnWindow(layout),
         layout.columns,
         (column, index) => (
-          <ColumnIndexContext key={column.id} value={index}>
+          <ColumnIndexContext.Provider key={column.id} value={index}>
             {render(column as GridColumn<TData>)}
-          </ColumnIndexContext>
+          </ColumnIndexContext.Provider>
         )
       )}
     </div>

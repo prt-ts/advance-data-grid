@@ -2,7 +2,7 @@
 
 import type { RowData } from "@tanstack/react-table"
 import { SearchIcon } from "lucide-react"
-import { use, useEffect, useState, type ComponentProps } from "react"
+import { useContext, useEffect, useState, type ComponentProps } from "react"
 
 import type { DataGridInstance } from "@/headless/features"
 import { GridContext } from "@/components/data-grid/data-grid-context"
@@ -27,7 +27,7 @@ export function DataGridQuickSearch<TData extends RowData = RowData>({
   onChange,
   ...props
 }: DataGridQuickSearchProps<TData>) {
-  const contextGrid = use(GridContext)
+  const contextGrid = useContext(GridContext)
   const grid = (gridProp ?? contextGrid) as DataGridInstance<
     RowData,
     unknown

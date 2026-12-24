@@ -13,7 +13,7 @@ import {
   XIcon,
 } from "lucide-react"
 import { CSS } from "@dnd-kit/utilities"
-import { use, useEffect, type ComponentProps } from "react"
+import { useContext, useEffect, type ComponentProps } from "react"
 
 import { useGridContext } from "@/components/data-grid/data-grid-context"
 import {
@@ -125,7 +125,7 @@ function GroupChip({ columnId }: { columnId: string }) {
   const grid = useGridContext("DataGridGroupPanel")
   const label = columnLabel(grid.getAllFlatColumnsById()[columnId])
   const dragged = useDndContext().active?.data.current
-  const animates = use(MotionContext).enabled && !prefersReducedMotion()
+  const animates = useContext(MotionContext).enabled && !prefersReducedMotion()
   const {
     setNodeRef,
     setActivatorNodeRef,

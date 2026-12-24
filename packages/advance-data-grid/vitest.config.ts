@@ -1,3 +1,5 @@
+import { createRequire } from "node:module"
+import { dirname } from "node:path"
 import { fileURLToPath } from "node:url"
 import tailwindcss from "@tailwindcss/vite"
 import { playwright } from "@vitest/browser-playwright"
@@ -12,8 +14,27 @@ declare module "vitest" {
   }
 }
 
+const requireReact18 = createRequire(
+  createRequire(import.meta.url).resolve("@workspace/react-18/package.json")
+)
+const react18 = (name: string) =>
+  dirname(requireReact18.resolve(`${name}/package.json`))
+
 // run in node, without a page
 const serverTests = ["tests/formulas/**", "tests/headless/**"]
+
+// a new object each time: Vitest changes the config it is given
+const browserTest = () => ({
+  provide: { ci: Boolean(process.env.CI) },
+  include: ["tests/**/*.test.{ts,tsx}"],
+  exclude: ["tests/package/**", ...serverTests],
+  browser: {
+    enabled: true,
+    headless: true,
+    provider: playwright(),
+    instances: [{ browser: "chromium" as const }],
+  },
+})
 
 export default defineConfig({
   plugins: [tailwindcss()],
@@ -58,19 +79,20 @@ export default defineConfig({
   },
   test: {
     projects: [
+      { extends: true, test: { ...browserTest(), name: "browser" } },
       {
         extends: true,
+        cacheDir: "node_modules/.vite-react-18",
+        resolve: {
+          alias: [
+            { find: /^react(?=\/|$)/, replacement: react18("react") },
+            { find: /^react-dom(?=\/|$)/, replacement: react18("react-dom") },
+          ],
+        },
         test: {
-          name: "browser",
-          provide: { ci: Boolean(process.env.CI) },
-          include: ["tests/**/*.test.{ts,tsx}"],
-          exclude: ["tests/package/**", ...serverTests],
-          browser: {
-            enabled: true,
-            headless: true,
-            provider: playwright(),
-            instances: [{ browser: "chromium" }],
-          },
+          ...browserTest(),
+          name: "browser-react-18",
+          setupFiles: ["tests/react-18/setup.ts"],
         },
       },
       {

@@ -14,6 +14,7 @@ import { defaultCellContent } from "@/components/data-grid/data-grid-cell"
 import { PreviewCell } from "@/components/data-grid/data-grid-column-drag-preview"
 import { getColumnWindow } from "@/components/data-grid/column-window"
 import { rowDragColumnId } from "@/components/data-grid/data-grid-row-drag"
+import { inert } from "@/lib/inert"
 
 /** Drag preview of a row: every cell in view at its width, laid out like the grid. */
 export function DataGridRowDragPreview({ row }: { row: GridRow<RowData> }) {
@@ -33,7 +34,10 @@ export function DataGridRowDragPreview({ row }: { row: GridRow<RowData> }) {
       layout.totalWidth
     )
     return {
-      left: view && handle ? view.left + (element?.clientLeft ?? 0) - handle.left : 0,
+      left:
+        view && handle
+          ? view.left + (element?.clientLeft ?? 0) - handle.left
+          : 0,
       top: rowRect && handle ? rowRect.top - handle.top : 0,
       height: rowRect?.height ?? layout.getRowHeight(0),
       width,
@@ -84,7 +88,7 @@ export function DataGridRowDragPreview({ row }: { row: GridRow<RowData> }) {
   return (
     <div
       aria-hidden
-      inert
+      inert={inert}
       dir={grid.getDirection()}
       data-slot="data-grid-drag-preview"
       className="flex overflow-hidden rounded-md bg-background text-sm text-foreground shadow-lg ring-1 ring-border"

@@ -1,5 +1,11 @@
 import { useTable, type RowData } from "@tanstack/react-table"
-import { use, useEffect, useMemo, useState, useSyncExternalStore } from "react"
+import {
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react"
 
 import {
   resolveDataGridFeatures,
@@ -28,7 +34,7 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
   const server = options.dataSource !== undefined
   const clientPaging = options.enablePagination === true && !server
   // a Grid inside a Detail Row picks up the state it had when the row last closed
-  const detailRowState = use(getDetailRowStateContext())
+  const detailRowState = useContext(getDetailRowStateContext())
   const [slot] = useState(() => detailRowState?.claim())
   const saved = slot === undefined ? undefined : detailRowState?.get(slot)
   // the feature set is fixed when the table is built

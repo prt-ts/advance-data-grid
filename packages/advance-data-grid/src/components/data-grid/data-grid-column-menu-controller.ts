@@ -1,6 +1,11 @@
 "use client"
 
-import { createContext, use, useSyncExternalStore, type RefObject } from "react"
+import {
+  createContext,
+  useContext,
+  useSyncExternalStore,
+  type RefObject,
+} from "react"
 import { ChangeEmitter } from "@/lib/change-emitter"
 
 export interface ColumnMenuState {
@@ -54,7 +59,7 @@ export const ColumnMenuControllerContext =
   createContext<ColumnMenuController | null>(null)
 
 export function useColumnMenuController(part: string) {
-  const controller = use(ColumnMenuControllerContext)
+  const controller = useContext(ColumnMenuControllerContext)
   if (!controller) {
     throw new Error(`${part} must be rendered inside <DataGridRoot>.`)
   }

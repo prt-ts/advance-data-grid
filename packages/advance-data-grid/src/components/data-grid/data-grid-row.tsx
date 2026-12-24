@@ -3,7 +3,8 @@
 import { Subscribe, type RowData } from "@tanstack/react-table"
 import {
   memo,
-  use,
+  useContext,
+  useRef,
   useCallback,
   type ComponentProps,
   type ReactNode,
@@ -59,9 +60,9 @@ const CellSlot = memo(function CellSlot({
   pinnedPlace: string | undefined
 }) {
   return (
-    <ColumnIndexContext value={columnIndex}>
+    <ColumnIndexContext.Provider value={columnIndex}>
       <DataGridCell cell={cell} />
-    </ColumnIndexContext>
+    </ColumnIndexContext.Provider>
   )
 })
 
@@ -96,7 +97,7 @@ export function DataGridRow<TData extends RowData = RowData>({
   }
   const measureElement = position.measureElement
   const inGroup = position.inDetailGroup === true
-  const rowDrag = use(RowDragContext)
+  const rowDrag = useContext(RowDragContext)
   const [setGlideRef, glideTransform] = useRowGlide(
     position.start,
     getRowDragShift(rowDrag, row, position.index, position.getRowsHeight),
@@ -201,13 +202,16 @@ export function DataGridRow<TData extends RowData = RowData>({
                 )
               }
               const content = (
-                <ColumnIndexContext key={slot.cell.id} value={slot.columnIndex}>
+                <ColumnIndexContext.Provider
+                  key={slot.cell.id}
+                  value={slot.columnIndex}
+                >
                   {render(slot.cell)}
-                </ColumnIndexContext>
+                </ColumnIndexContext.Provider>
               )
               if (single) return content
               return (
-                <CellSpanContext
+                <CellSpanContext.Provider
                   key={slot.cell.id}
                   value={{
                     rowSpan: slot.rowSpan,
@@ -222,7 +226,7 @@ export function DataGridRow<TData extends RowData = RowData>({
                   }}
                 >
                   {content}
-                </CellSpanContext>
+                </CellSpanContext.Provider>
               )
             })
           )}
@@ -253,16 +257,19 @@ function useMergedRef(
   measureElement: ((node: Element | null) => void) | undefined,
   setGlideRef: (node: HTMLElement | null) => void
 ) {
+  const cleanup = useRef<(() => void) | undefined>(undefined)
+  // returns no cleanup function: React 18 warns about one and never calls it
   return useCallback(
     (node: HTMLDivElement | null) => {
       measureElement?.(node)
       setGlideRef(node)
-      const cleanup = setRef(ref, node)
-      return () => {
-        measureElement?.(null)
-        setGlideRef(null)
-        if (cleanup) cleanup()
-        else setRef(ref, null)
+      if (node) {
+        cleanup.current = setRef(ref, node)
+      } else if (cleanup.current) {
+        cleanup.current()
+        cleanup.current = undefined
+      } else {
+        setRef(ref, null)
       }
     },
     [ref, measureElement, setGlideRef]
