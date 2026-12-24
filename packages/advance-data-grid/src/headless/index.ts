@@ -114,6 +114,10 @@ export {
   type Table_ColumnReordering,
 } from "@/headless/column-reordering-feature"
 export {
+  fixedColumnFeature,
+  type ColumnDef_FixedColumn,
+} from "@/headless/fixed-column-feature"
+export {
   columnMenuFeature,
   type ColumnDef_ColumnMenu,
   type ColumnMenuContext,

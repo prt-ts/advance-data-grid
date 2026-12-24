@@ -14,6 +14,8 @@ import {
   type TableFeatures,
 } from "@tanstack/react-table"
 
+import { getColumnDefId, type ColumnDefLike } from "@/headless/column-def-ids"
+
 /** A saved Grid layout: plain JSON, keyed by state slice. Capabilities add their own keys. */
 export interface DataGridLayout {
   columnOrder?: ColumnOrderState
@@ -162,25 +164,12 @@ function restoreLayout(
   return state
 }
 
-interface ColumnDefLike {
-  id?: string
-  accessorKey?: unknown
-  header?: unknown
-  columns?: ColumnDefLike[]
-}
-
-// mirrors TanStack's column id rule, since columns are not built before the table is
 function getColumnDefIds(
   defs: readonly ColumnDefLike[],
   ids = new Set<string>()
 ) {
   for (const def of defs) {
-    const id =
-      def.id ??
-      (def.accessorKey === undefined
-        ? undefined
-        : String(def.accessorKey).replaceAll(".", "_")) ??
-      (typeof def.header === "string" ? def.header : undefined)
+    const id = getColumnDefId(def)
     if (id !== undefined) ids.add(id)
     if (def.columns) getColumnDefIds(def.columns, ids)
   }
@@ -212,7 +201,7 @@ interface LayoutTable {
   _reactivity: { batch: (fn: () => void) => void }
   initialState: Record<string, unknown>
   options: TableOptions_GridLayout
-  atoms: Record<string, { get: () => unknown }>
+  atoms: Record<string, { get: () => unknown; source?: { get: () => unknown } }>
   store: {
     state: Record<string, unknown>
     subscribe: (listener: () => void) => { unsubscribe: () => void }
@@ -226,7 +215,8 @@ const layoutEntries = (table: LayoutTable) =>
 function getLayout(table: LayoutTable): DataGridLayout {
   const layout: DataGridLayout = {}
   for (const [key, entry] of layoutEntries(table)) {
-    const value = table.atoms[key]?.get()
+    const atom = table.atoms[key]
+    const value = (atom?.source ?? atom)?.get()
     layout[key] = entry.save ? entry.save(value) : value
   }
   return layout

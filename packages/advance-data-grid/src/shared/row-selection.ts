@@ -15,6 +15,7 @@ export const rowSelectionColumn = {
   enableColumnFilter: false,
   enableHiding: false,
   enableReordering: false,
+  fixed: "auto",
   enableCellSelection: false,
   columnMenuTrigger: "none",
 } satisfies Partial<DataGridColumnDef<RowData>>

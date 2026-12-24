@@ -7,6 +7,8 @@ import {
   type TableFeatures,
 } from "@tanstack/react-table"
 
+import type { ColumnDef_FixedColumn } from "@/headless/fixed-column-feature"
+
 export interface ColumnDef_ColumnReordering {
   /** `false` keeps the column at its position: it can't be dragged or moved past. */
   enableReordering?: boolean
@@ -175,7 +177,8 @@ export const columnReorderingFeature: TableFeature = {
           (column.table as unknown as ReorderableTable).options
             .enableColumnReordering !== false &&
           (column.columnDef as ColumnDef_ColumnReordering).enableReordering !==
-            false,
+            false &&
+          !(column.columnDef as ColumnDef_FixedColumn).fixed,
       },
     })
   },

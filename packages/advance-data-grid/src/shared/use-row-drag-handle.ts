@@ -72,6 +72,7 @@ export function rowDragColumn<TData extends RowData>(parts: {
     enableColumnFilter: false,
     enableHiding: false,
     enableReordering: false,
+    fixed: "auto",
     enableResizing: false,
     enableCellFlash: false,
     enableCellSelection: false,

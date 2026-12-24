@@ -99,6 +99,18 @@ Pinned columns stay in view while the rest scroll sideways.
 />
 ```
 
+Tick boxes and drag handles stay outside the columns users pin to the start.
+
+To keep a column of your own at an edge, set `fixed: "start"` or `fixed: "end"` on it. You can fix several. They are always pinned, in the order you define them, and users can't move or unpin them. Columns that users pin go inside them.
+
+```tsx
+const columns: DataGridColumnDef<Order>[] = [
+  { accessorKey: "id", header: "Order", fixed: "start" },
+  { accessorKey: "product", header: "Product" },
+  { accessorKey: "status", header: "Status", fixed: "end" },
+]
+```
+
 ## Reorder and hide columns
 
 Users drag headers to reorder, and hide columns from the column menu or the side panel (`sidePanel`).

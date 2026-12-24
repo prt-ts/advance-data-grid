@@ -300,8 +300,15 @@ export function useColumnsPanel(grid: AnyGrid, grouping: boolean) {
       !pivotMode && source && target && movedOrder(grid, source, target)
     if (!moved) return
     const { pinned, order } = moved
-    if (pinned) grid.setColumnPinning((old) => ({ ...old, [pinned]: order }))
-    else grid.setColumnOrder(order)
+    if (pinned) {
+      const place = new Map(order.map((id, index) => [id, index]))
+      grid.setColumnPinning((old) => ({
+        ...old,
+        [pinned]: [...old[pinned]].sort(
+          (a, b) => (place.get(a) ?? -1) - (place.get(b) ?? -1)
+        ),
+      }))
+    } else grid.setColumnOrder(order)
   }
 
   const setVisible = (columns: AnyColumn[], visible: boolean) =>

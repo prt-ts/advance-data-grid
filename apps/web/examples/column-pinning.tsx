@@ -25,7 +25,8 @@ type ColumnPinning = DataGridState["columnPinning"]
 type Side = "none" | "start" | "end"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
-  { accessorKey: "id", header: "Order", size: 110 },
+  // Always first after the tick boxes: users can't move or unpin it.
+  { accessorKey: "id", header: "Order", size: 110, fixed: "start" },
   ...sampleFields.map((field): DataGridColumnDef<SampleRow> => ({
     accessorKey: field.key,
     header: field.header,
@@ -34,11 +35,10 @@ const columns: DataGridColumnDef<SampleRow>[] = [
   })),
 ]
 
-const columnIds = ["id", ...sampleFields.map((field) => field.key)]
-const headers: Record<string, string> = Object.fromEntries([
-  ["id", "Order"],
-  ...sampleFields.map((field) => [field.key, field.header]),
-])
+const columnIds = sampleFields.map((field) => field.key)
+const headers: Record<string, string> = Object.fromEntries(
+  sampleFields.map((field) => [field.key, field.header])
+)
 
 function sideOf(pinning: ColumnPinning, id: string): Side {
   if (pinning.start.includes(id)) return "start"
@@ -57,7 +57,7 @@ function pinTo(pinning: ColumnPinning, id: string, side: Side): ColumnPinning {
 export function ColumnPinningExample() {
   const rows = useMemo(() => makeSampleRows(100_000), [])
   const [columnPinning, setColumnPinning] = useState<ColumnPinning>({
-    start: ["id", "product"],
+    start: ["product"],
     end: ["status"],
   })
 
@@ -88,6 +88,7 @@ export function ColumnPinningExample() {
         data={rows}
         columns={columns}
         getRowId={(row) => row.id}
+        enableRowSelection
         state={{ columnPinning }}
         onColumnPinningChange={setColumnPinning}
       />
