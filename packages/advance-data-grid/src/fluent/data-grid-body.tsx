@@ -5,6 +5,7 @@ import type { RowData } from "@tanstack/react-table"
 import { useMemo, type ComponentProps, type ReactNode } from "react"
 
 import type { GridRow } from "@/headless/features"
+import { DataGridCellMenu } from "@/fluent/data-grid-cell-menu"
 import { DataGridRow } from "@/fluent/data-grid-row"
 import {
   DataGridBodyRows,
@@ -24,6 +25,8 @@ export interface DataGridBodyProps<
   TData extends RowData = RowData,
 > extends Omit<ComponentProps<"div">, "children" | "role"> {
   children?: (row: GridRow<TData>) => ReactNode
+  /** The cell menu; default `<DataGridCellMenu />`, `null` for none. */
+  cellMenu?: ReactNode
 }
 
 const renderRow = (row: GridRow<RowData>) => <DataGridRow row={row} />
@@ -31,7 +34,11 @@ const renderNothing = () => null
 
 export const DataGridBody = forwardRef(function DataGridBody<
   TData extends RowData = RowData,
->({ ref, ...props }: DataGridBodyProps<TData>) {
+>({
+  cellMenu = <DataGridCellMenu />,
+  ref,
+  ...props
+}: DataGridBodyProps<TData>) {
   const styles = useStyles()
   const parts = useMemo<DataGridBodyParts>(
     () => ({
@@ -51,7 +58,7 @@ export const DataGridBody = forwardRef(function DataGridBody<
       bodyRef={ref}
       parts={parts}
       grandTotalRow={null}
-      cellMenu={null}
+      cellMenu={cellMenu}
     />
   )
 })

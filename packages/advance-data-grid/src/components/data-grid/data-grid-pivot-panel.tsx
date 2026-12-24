@@ -26,10 +26,10 @@ import { useId, useState, type ComponentProps, type ReactNode } from "react"
 
 import type { DataGridInstance } from "@/headless/features"
 import { columnLabel } from "@/shared/column-label"
+import { AreaList } from "@/components/data-grid/data-grid-panel-areas"
 import {
   areaIds,
   areaLabel,
-  AreaList,
   collisionDetection,
   keyboardCodes,
   placeColumn,
@@ -38,7 +38,7 @@ import {
   type DragData,
   type DropData,
   type PanelArea,
-} from "@/components/data-grid/data-grid-panel-areas"
+} from "@/shared/panel-areas"
 import { Checkbox } from "@/components/ui/checkbox"
 import { cn } from "@/lib/utils"
 import { forwardRef } from "@/lib/forward-ref"

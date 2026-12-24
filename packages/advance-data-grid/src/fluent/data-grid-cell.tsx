@@ -40,6 +40,22 @@ const useStyles = makeStyles({
   },
   failed: { color: tokens.colorStatusDangerForeground1 },
   dragging: { opacity: 0.5 },
+  found: {
+    backgroundColor: tokens.colorPaletteYellowBackground2,
+    color: tokens.colorNeutralForeground1,
+    boxShadow: `inset 0 0 0 ${tokens.strokeWidthThin} ${tokens.colorPaletteYellowBorderActive}`,
+    "@media (forced-colors: active)": {
+      outline: `${tokens.strokeWidthThin} dashed Highlight`,
+      outlineOffset: `calc(${tokens.strokeWidthThick} * -1)`,
+    },
+  },
+  foundActive: {
+    backgroundColor: tokens.colorPaletteMarigoldBackground2,
+    boxShadow: `inset 0 0 0 ${tokens.strokeWidthThick} ${tokens.colorCompoundBrandStroke}`,
+    "@media (forced-colors: active)": {
+      outline: `${tokens.strokeWidthThick} solid Highlight`,
+    },
+  },
   stickyLabel: { display: "flex", alignItems: "center" },
   range: {
     boxSizing: "border-box",
@@ -105,6 +121,7 @@ export const DataGridCell = forwardRef(function DataGridCell<
     onMouseEnter,
   })
   const pinnedEdgeClass = usePinnedEdgeClass(cellProps["data-pinned-edge"])
+  const findMatch = cellProps["data-find-match"]
   const inner = editing
     ? renderCellContent(contentParts, cell, <DataGridCellEditor cell={cell} />)
     : children !== undefined
@@ -120,6 +137,8 @@ export const DataGridCell = forwardRef(function DataGridCell<
         wraps && styles.wraps,
         (pinned || stickyLabelStyle) && styles.opaque,
         stickyLabelStyle && styles.spansRows,
+        findMatch && styles.found,
+        findMatch === "active" && styles.foundActive,
         editing && styles.editing,
         formulaFailed && styles.failed,
         dragged && styles.dragging,

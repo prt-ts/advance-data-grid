@@ -52,7 +52,7 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
     [options.columns, options.cellEditors]
   )
   return useHeadlessDataGrid(
-    { ...options, columns, enableFilterRow: false, renderDetailRow: undefined },
+    { ...options, columns, renderDetailRow: undefined },
     selector
   )
 }
