@@ -1,5 +1,12 @@
 import { execFileSync } from "node:child_process"
-import { mkdirSync, readFileSync, renameSync, rmSync } from "node:fs"
+import {
+  copyFileSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+} from "node:fs"
+import { createRequire } from "node:module"
 import { fileURLToPath } from "node:url"
 import { beforeAll, expect, test } from "vitest"
 
@@ -9,7 +16,14 @@ const consumerDir = fileURLToPath(
 )
 const installedDir = `${consumerDir}node_modules/@prt-ts/advance-data-grid`
 
-const entryPoints = ["", "/headless", "/excel", "/charts", "/formulas", "/wrangler"]
+const entryPoints = [
+  "",
+  "/headless",
+  "/excel",
+  "/charts",
+  "/formulas",
+  "/wrangler",
+]
 
 let packedFiles: string[] = []
 
@@ -139,3 +153,49 @@ test("only the /charts entry loads recharts", () => {
     /recharts was loaded/
   )
 })
+
+test("every entry point has a fallback for moduleResolution node", () => {
+  const { exports, typesVersions } = JSON.parse(
+    readFileSync(`${installedDir}/package.json`, "utf8")
+  )
+  const fallbacks = Object.entries(exports as Record<string, string>)
+    .filter(([entry, file]) => entry !== "." && file.endsWith(".js"))
+    .map(([entry, file]) => [entry.slice(2), [file.replace(/js$/, "d.ts")]])
+
+  expect(typesVersions["*"]).toEqual(Object.fromEntries(fallbacks))
+  for (const [file] of Object.values<[string]>(typesVersions["*"])) {
+    expect(packedFiles).toContain(file.slice(2))
+  }
+})
+
+test.each(["node", "bundler"])(
+  "types resolve and keep the row type with moduleResolution %s",
+  (moduleResolution) => {
+    copyFileSync(
+      new URL("./consumer/consumer.tsx", import.meta.url),
+      `${consumerDir}consumer.tsx`
+    )
+    const tsc = createRequire(import.meta.url).resolve("typescript-5.8/bin/tsc")
+    const options = {
+      moduleResolution,
+      module: "esnext",
+      target: "es2020",
+      lib: "es2022,dom",
+      jsx: "react-jsx",
+      types: "react",
+    }
+    const args = Object.entries(options).flatMap(([k, v]) => [`--${k}`, v])
+    const flags = ["--noEmit", "--strict", "--skipLibCheck"]
+
+    let errors = ""
+    try {
+      execFileSync("node", [tsc, ...flags, ...args, "consumer.tsx"], {
+        cwd: consumerDir,
+        encoding: "utf8",
+      })
+    } catch (error) {
+      errors = (error as { stdout: string }).stdout
+    }
+    expect(errors).toBe("")
+  }
+)

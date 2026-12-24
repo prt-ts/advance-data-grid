@@ -15,6 +15,26 @@
   "files": [
     "dist"
   ],
+  "types": "./dist/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "headless": [
+        "./dist/headless/index.d.ts"
+      ],
+      "excel": [
+        "./dist/excel/index.d.ts"
+      ],
+      "charts": [
+        "./dist/charts/index.d.ts"
+      ],
+      "formulas": [
+        "./dist/formulas/index.d.ts"
+      ],
+      "wrangler": [
+        "./dist/wrangler/index.d.ts"
+      ]
+    }
+  },
   "exports": {
     ".": "./dist/index.js",
     "./headless": "./dist/headless/index.js",
@@ -80,6 +100,7 @@
     "tailwindcss": "^4.3.5",
     "tsdown": "^0.21.10",
     "typescript": "^5",
+    "typescript-5.8": "npm:typescript@~5.8.3",
     "vitest": "^5.1.2",
     "vitest-browser-react": "^2.3.0"
   }
