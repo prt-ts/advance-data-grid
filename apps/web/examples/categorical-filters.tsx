@@ -28,7 +28,7 @@ const makePeople = (count: number): Person[] =>
     name: `${firstNames[index % firstNames.length]} ${lastNames[index % lastNames.length]}`,
     department: departments[(index * 3) % departments.length]!,
     office: offices[(index * 7 + (index % 3)) % offices.length]!,
-    skills: skills.filter((_, skill) => (index + skill * 2) % 5 === 0),
+    skills: skills.filter((_, skill) => (index * (skill + 2) + skill) % 7 < 2),
     level: (index % 4) + 1,
     salary: 48_000 + ((index * 1_370) % 62_000),
     startedOn: new Date(2016 + (index % 9), index % 12, (index % 27) + 1),
