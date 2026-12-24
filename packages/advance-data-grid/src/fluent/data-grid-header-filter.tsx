@@ -44,7 +44,6 @@ export function DataGridHeaderFilter<TData extends RowData = RowData>({
   const trigger = useRef<HTMLButtonElement>(null)
   return (
     <Popover
-      trapFocus
       size="small"
       positioning={{ position: "below", align: "start", offset: 4 }}
       onOpenChange={(event, { open }) => {
@@ -78,6 +77,8 @@ export function DataGridHeaderFilter<TData extends RowData = RowData>({
         />
       </PopoverTrigger>
       <PopoverSurface
+        // not trapFocus: that hides the filtered Grid from screen readers
+        role="dialog"
         aria-label={label}
         className={styles.popup}
         onPointerDown={(event) => event.stopPropagation()}

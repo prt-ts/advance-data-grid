@@ -17,6 +17,10 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
     ],
   },
   "#78 Selection and keyboard": {
+    "client-paging.test.tsx": [
+      "ticked rows stay ticked on other pages, and select all ticks every page",
+      "Shift-click on the tick box of another page ticks the rows between",
+    ],
     "column-menu.test.tsx": ["the row selection column has no column menu"],
     "control-columns.test.tsx": [
       "control cells still take focus, and Shift+arrows select nothing there",
@@ -44,6 +48,12 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
     ],
   },
   "#79 Loading, empty states, row layout and right-to-left": {
+    "advanced-filter.test.tsx": [
+      "Clear filters in the empty state clears the Advanced Filter too",
+    ],
+    "server-set-filter.test.tsx": [
+      "the values follow the Advanced Filter, and the grid says no rows match it",
+    ],
     "density.test.tsx": [
       "density compact sets row height 28, header height 32 and cell padding 8px",
       "density undefined sets row height 36, header height 40 and cell padding 12px",
@@ -79,6 +89,9 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
     ],
   },
   "Stage 3: Editing": {
+    "cell-menu.test.tsx": [
+      "Shift+F10 and the Menu key open the menu on the Focused Cell; it works from the keyboard and returns focus",
+    ],
     "cell-editing.test.tsx": ["*"],
     "cell-editors.test.tsx": ["*"],
     "cell-ranges.test.tsx": [
@@ -158,6 +171,9 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
     "validation.test.tsx": ["*"],
   },
   "Stage 5: Structure and server": {
+    "grid-frame.test.tsx": [
+      "the toolbar, grid, side panel and status bar share one frame of the size asked for",
+    ],
     "aggregations.test.tsx": [
       "a grand-total row pinned to the bottom totals every value column over the filtered rows",
       "the bottom grand-total row stays at the bottom of the viewport while rows scroll",

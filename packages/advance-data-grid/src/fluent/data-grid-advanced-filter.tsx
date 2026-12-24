@@ -57,10 +57,10 @@ const useStyles = makeStyles({
   },
   row: {
     display: "flex",
+    flexWrap: "wrap",
     alignItems: "center",
     gap: tokens.spacingHorizontalS,
   },
-  wraps: { flexWrap: "wrap" },
   remove: { marginInlineStart: "auto" },
   empty: { margin: 0, color: tokens.colorNeutralForeground3 },
   list: {
@@ -126,7 +126,8 @@ const Builder = forwardRef(function Builder({
         appearance="subtle"
         size="small"
         className={styles.clear}
-        disabled={clear.disabled}
+        // keeps focus, so Escape still closes the popup
+        disabledFocusable={clear.disabled}
         onClick={clear.onClick}
       >
         {clear.label}
@@ -240,7 +241,7 @@ function ConditionEditor(props: ConditionEditorProps) {
       role="group"
       aria-label={label}
       data-advanced-filter-path={pathKey(path)}
-      className={mergeClasses(styles.row, styles.wraps)}
+      className={styles.row}
     >
       <SelectFieldControl
         field={column}
@@ -313,7 +314,6 @@ export function DataGridAdvancedFilterButton<TData extends RowData = RowData>({
         )
         return (
           <Popover
-            trapFocus
             size="small"
             positioning={{
               position: "below",
@@ -331,6 +331,8 @@ export function DataGridAdvancedFilterButton<TData extends RowData = RowData>({
               )}
             </PopoverTrigger>
             <PopoverSurface
+              // not trapFocus: that hides the filtered Grid from screen readers
+              role="dialog"
               aria-label={text.advancedFilter}
               className={styles.popup}
             >

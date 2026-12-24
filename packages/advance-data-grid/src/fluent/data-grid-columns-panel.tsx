@@ -308,7 +308,6 @@ function PanelCheckbox({
     <Checkbox
       id={id}
       aria-label={label}
-      // the native mixed state, said the way every reader hears it
       aria-checked={indeterminate ? "mixed" : undefined}
       className={useStyles().checkbox}
       checked={indeterminate ? "mixed" : checked}
