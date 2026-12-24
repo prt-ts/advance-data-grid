@@ -1,0 +1,32 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/package-solution.schema.json",
+  "solution": {
+    "name": "advance-data-grid-spfx-sample",
+    "id": "bc0f68cb-b868-40dd-91ae-f1d0c3a11fbc",
+    "version": "1.0.0.0",
+    "includeClientSideAssets": true,
+    "skipFeatureDeployment": true,
+    "metadata": {
+      "shortDescription": {
+        "default": "A SharePoint web part with the Fluent Grid"
+      },
+      "longDescription": {
+        "default": "A SharePoint web part with the Fluent Grid"
+      },
+      "screenshotPaths": [],
+      "videoUrl": "",
+      "categories": []
+    },
+    "features": [
+      {
+        "title": "Fluent Grid",
+        "description": "The feature that adds the Fluent Grid web part.",
+        "id": "bb7f40b6-709f-47dd-b203-c6f919a1273e",
+        "version": "1.0.0.0"
+      }
+    ]
+  },
+  "paths": {
+    "zippedPackage": "solution/spfx.sppkg"
+  }
+}
