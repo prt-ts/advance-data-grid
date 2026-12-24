@@ -40,6 +40,16 @@ export const fluentExamples: Record<string, ComponentType> = {
   "tree-data": dynamic(() =>
     import("@/examples/tree-data").then((module) => module.TreeDataExample)
   ),
+  "row-selection": dynamic(() =>
+    import("@/examples/row-selection").then(
+      (module) => module.RowSelectionExample
+    )
+  ),
+  "server-select-all": dynamic(() =>
+    import("@/examples/server-select-all").then(
+      (module) => module.ServerSelectAllExample
+    )
+  ),
   "row-heights": dynamic(() =>
     import("@/examples/row-heights").then((module) => module.RowHeightsExample)
   ),

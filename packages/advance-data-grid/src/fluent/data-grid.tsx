@@ -1,7 +1,7 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import type { ReactNode } from "react"
+import { useMemo, type ReactNode } from "react"
 
 import type { DataGridOptions } from "@/headless/features"
 import { DataGridBody, type DataGridBodyProps } from "@/fluent/data-grid-body"
@@ -11,7 +11,9 @@ import {
 } from "@/fluent/data-grid-column-menu"
 import { DataGridHeader } from "@/fluent/data-grid-header"
 import { DataGridRoot, type DataGridRootProps } from "@/fluent/data-grid-root"
+import { createRowSelectionColumn } from "@/fluent/data-grid-row-selection"
 import { useDataGrid } from "@/fluent/use-data-grid"
+import { rowSelectionColumnId } from "@/shared/control-columns"
 
 export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
   Pick<
@@ -46,7 +48,16 @@ export function DataGrid<TData extends RowData>({
   columnMenu,
   ...options
 }: DataGridProps<TData>) {
-  const grid = useDataGrid(options)
+  const { columns, enableRowSelection } = options
+  const gridColumns = useMemo(
+    () =>
+      enableRowSelection &&
+      !columns.some((column) => column.id === rowSelectionColumnId)
+        ? [createRowSelectionColumn<TData>(), ...columns]
+        : columns,
+    [columns, enableRowSelection]
+  )
+  const grid = useDataGrid({ ...options, columns: gridColumns })
   return (
     <DataGridRoot
       grid={grid}

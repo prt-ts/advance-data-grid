@@ -1,14 +1,9 @@
 "use client"
 
-import {
-  createRowSelectionColumn,
-  DataGridBody,
-  DataGridHeader,
-  DataGridRoot,
-  type DataGridColumnDef,
-  type RowSelectAllScope,
-} from "@prt-ts/advance-data-grid"
-import { useDataGrid } from "@prt-ts/advance-data-grid/headless"
+import type {
+  DataGridColumnDef,
+  RowSelectAllScope,
+} from "@prt-ts/advance-data-grid/headless"
 import {
   makeSampleRows,
   sampleFields,
@@ -16,8 +11,22 @@ import {
 } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
 
-const columns: DataGridColumnDef<SampleRow>[] = [
-  createRowSelectionColumn<SampleRow>(),
+import {
+  Button,
+  Controls,
+  DataGridBody,
+  DataGridHeader,
+  DataGridRoot,
+  Field,
+  Input,
+  Note,
+  Page,
+  Select,
+  useDataGrid,
+  useRowSelectionColumn,
+} from "@/examples/ui"
+
+const dataColumns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "id", header: "Order", size: 110 },
   ...sampleFields.map((field): DataGridColumnDef<SampleRow> => ({
     accessorKey: field.key,
@@ -27,10 +36,12 @@ const columns: DataGridColumnDef<SampleRow>[] = [
   })),
 ]
 
-const controlClass =
-  "h-8 rounded-lg border border-border bg-background px-2 text-sm text-foreground"
-
 export function RowSelectionExample() {
+  const selectionColumn = useRowSelectionColumn<SampleRow>()
+  const columns = useMemo(
+    () => [selectionColumn, ...dataColumns],
+    [selectionColumn]
+  )
   const rows = useMemo(() => makeSampleRows(10_000), [])
   const [search, setSearch] = useState("")
   const [scope, setScope] = useState<RowSelectAllScope>("filtered")
@@ -49,21 +60,19 @@ export function RowSelectionExample() {
   const count = grid.getSelectedRowIds().length
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex flex-wrap items-end gap-4 text-sm">
-        <label className="flex flex-col gap-1">
+    <Page>
+      <Controls>
+        <Field>
           Product contains
-          <input
-            className={controlClass}
+          <Input
             value={search}
             placeholder="e.g. Lamp"
             onChange={(event) => setSearch(event.target.value)}
           />
-        </label>
-        <label className="flex flex-col gap-1">
+        </Field>
+        <Field>
           Header checkbox selects
-          <select
-            className={controlClass}
+          <Select
             value={scope}
             onChange={(event) =>
               setScope(event.target.value as RowSelectAllScope)
@@ -71,30 +80,22 @@ export function RowSelectionExample() {
           >
             <option value="filtered">All rows matching the filter</option>
             <option value="all">All rows</option>
-          </select>
-        </label>
-        <button
-          type="button"
-          className={controlClass}
-          onClick={() => grid.clearRowSelection()}
-        >
+          </Select>
+        </Field>
+        <Button onClick={() => grid.clearRowSelection()}>
           Clear selection
-        </button>
-      </div>
-      <DataGridRoot
-        grid={grid}
-        aria-label="Sample orders"
-        className="min-h-80 flex-1"
-      >
+        </Button>
+      </Controls>
+      <DataGridRoot grid={grid} aria-label="Sample orders">
         <DataGridHeader />
         <DataGridBody />
       </DataGridRoot>
-      <p className="text-sm text-muted-foreground" aria-live="polite">
+      <Note aria-live="polite">
         {count.toLocaleString()} selected.{" "}
         {model.kind === "rows"
           ? `Rows: ${model.rowIds.slice(0, 5).join(", ")}${model.rowIds.length > 5 ? ", …" : ""}`
           : `All ${model.kind === "filtered" ? "matching the filter" : "rows"}, except ${model.exceptRowIds.length.toLocaleString()}`}
-      </p>
-    </div>
+      </Note>
+    </Page>
   )
 }

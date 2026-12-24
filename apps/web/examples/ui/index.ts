@@ -2,10 +2,12 @@
 
 import type * as Shadcn from "@prt-ts/advance-data-grid"
 import type { DataGridChart as ShadcnChart } from "@prt-ts/advance-data-grid/charts"
+import type { RowData } from "@tanstack/react-table"
 import {
   createContext,
   createElement,
   useContext,
+  useMemo,
   type ComponentProps,
   type ComponentType,
 } from "react"
@@ -83,6 +85,7 @@ export interface ExampleUi extends Parts {
   DataGridBody: typeof Shadcn.DataGridBody
   DataGridChart: typeof ShadcnChart
   useDataGrid: typeof Shadcn.useDataGrid
+  createRowSelectionColumn: typeof Shadcn.createRowSelectionColumn
 }
 
 export const ExampleUiContext = createContext<ExampleUi | null>(null)
@@ -94,7 +97,12 @@ function useUi() {
 }
 
 // Examples import these, so the same code runs on the shadcn and the Fluent Grid.
-function part<Name extends keyof Omit<ExampleUi, "useDataGrid">>(name: Name) {
+function part<
+  Name extends keyof Omit<
+    ExampleUi,
+    "useDataGrid" | "createRowSelectionColumn"
+  >,
+>(name: Name) {
   const Part = (props: object) =>
     createElement(useUi()[name] as ComponentType<object>, props)
   Part.displayName = name
@@ -104,6 +112,14 @@ function part<Name extends keyof Omit<ExampleUi, "useDataGrid">>(name: Name) {
 export const useDataGrid: ExampleUi["useDataGrid"] = (options, selector) => {
   const { useDataGrid: useUiDataGrid } = useUi()
   return useUiDataGrid(options, selector)
+}
+
+export function useRowSelectionColumn<TData extends RowData>() {
+  const { createRowSelectionColumn } = useUi()
+  return useMemo(
+    () => createRowSelectionColumn<TData>(),
+    [createRowSelectionColumn]
+  )
 }
 
 export const DataGrid = part("DataGrid")

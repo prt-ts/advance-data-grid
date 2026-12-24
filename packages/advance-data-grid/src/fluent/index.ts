@@ -58,6 +58,13 @@ export {
   DataGridRowsError,
   type DataGridRowsErrorProps,
 } from "@/fluent/data-grid-rows-error"
+export {
+  createRowSelectionColumn,
+  DataGridRowCheckbox,
+  DataGridSelectAllCheckbox,
+  type DataGridRowCheckboxProps,
+  type DataGridSelectAllCheckboxProps,
+} from "@/fluent/data-grid-row-selection"
 // takes the place of the headless one below
 export { useDataGrid } from "@/fluent/use-data-grid"
 export * from "@/headless/index"

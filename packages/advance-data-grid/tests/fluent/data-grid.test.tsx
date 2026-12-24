@@ -465,3 +465,62 @@ test.each(["ltr", "rtl"] as const)(
     await expect.poll(distance).toBe(60)
   }
 )
+
+test.each([
+  ["rtl", "ltr"],
+  ["ltr", "rtl"],
+] as const)(
+  "a %s Grid in a %s app keeps its own direction, also in its menu",
+  async (direction, app) => {
+    await page.viewport(1000, 600)
+    const screen = await renderGrid(
+      { direction, enableRowSelection: true },
+      webLightTheme,
+      app
+    )
+    const grid = screen.getByRole("grid", { name: "Orders" }).element()
+    await openMenu(screen, "Product")
+    const menu = page.getByRole("menu").element()
+    expect(styleOf(grid).direction).toBe(direction)
+    expect(styleOf(menu).direction).toBe(direction)
+    // the menu ends where its header does
+    const side = direction === "rtl" ? "left" : "right"
+    const edge = (element: Element) =>
+      Math.round(element.getBoundingClientRect()[side])
+    const header = screen
+      .getByRole("columnheader", { name: "Product", exact: true })
+      .element()
+    await expect.poll(() => edge(menu)).toBe(edge(header))
+    // a checkbox reads from its cell's start
+    const checkbox = screen.getByRole("checkbox").first().element()
+    const box = checkbox.closest('[role="columnheader"]')!
+    const start = direction === "rtl" ? "right" : "left"
+    expect(
+      Math.abs(
+        checkbox.nextElementSibling!.getBoundingClientRect()[start] -
+          box.getBoundingClientRect()[start]
+      )
+    ).toBe(12)
+  }
+)
+
+test("selected rows have an edge in the high contrast theme only", async () => {
+  const edgeOf = () =>
+    getComputedStyle(
+      document.querySelector('[role="row"][data-selected]')!,
+      "::before"
+    ).borderTopColor
+  const props = {
+    enableRowSelection: true,
+    initialState: { rowSelection: { o1: true } },
+  } as const
+  const light = await renderGrid(props)
+  await expect.element(light.getByRole("grid")).toBeVisible()
+  expect(edgeOf()).toBe("rgba(0, 0, 0, 0)")
+  await light.unmount()
+
+  await renderGrid(props, teamsHighContrastTheme)
+  expect(
+    contrast(edgeOf(), teamsHighContrastTheme.colorNeutralBackground1)
+  ).toBeGreaterThanOrEqual(3)
+})
