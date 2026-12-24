@@ -28,9 +28,11 @@ export type DataGridViewsState = "loading" | "loaded" | "failed"
 export type DataGridViewsSaveState = "saved" | "saving" | "failed"
 
 export interface TableOptions_SavedViews {
-  /** Loads the saved views, once, when the Grid is created. `<DataGrid>` waits for them and opens with the default one, or with its original layout if this fails; rows load meanwhile. */
+  /** Loads the saved views, once, when the Grid is created. `<DataGrid>` shows its skeleton until then and opens with the default view, or with its original layout if this fails; rows load meanwhile. */
   getViews?: () =>
     DataGridViews | null | undefined | Promise<DataGridViews | null | undefined>
+  /** Milliseconds the Grid waits for `getViews` before it opens with its original layout; default 5000, `Infinity` for no limit. Views that arrive later are listed, not applied. */
+  viewsTimeout?: number
   /** Stores all the views after each change to them; users can't save views without it. */
   setViews?: (views: DataGridViews) => void | Promise<void>
 }
@@ -48,7 +50,7 @@ export interface Table_SavedViews {
   getViewsState: () => DataGridViewsState
   /** Whether the last `setViews` is done, still running, or failed. */
   getViewsSaveState: () => DataGridViewsSaveState
-  /** Whether the Grid still waits for its first view. */
+  /** Whether the Grid still waits for its first view and shows its skeleton. */
   getIsWaitingForViews: () => boolean
   /** Whether views can be saved: `setViews` is set, and loading them didn't fail. */
   getCanSaveViews: () => boolean
@@ -186,6 +188,15 @@ function loadViews(table: ViewsTable, store: ViewsStore, open: boolean) {
   const load = {}
   store.load = load
   store.state = "loading"
+  const { viewsTimeout = 5000 } = table.options
+  if (open && Number.isFinite(viewsTimeout)) {
+    setTimeout(() => {
+      if (store.load !== load || store.opened) return
+      store.state = "failed"
+      store.opened = true
+      notify(store)
+    }, viewsTimeout)
+  }
   Promise.resolve()
     .then(getViews)
     .then((result) => {
@@ -193,9 +204,11 @@ function loadViews(table: ViewsTable, store: ViewsStore, open: boolean) {
       const { views, defaultViewId } = readViews(result)
       store.views = views
       store.defaultViewId = defaultViewId
-      store.activeViewId = open ? defaultViewId : null
+      // late: the user may have started working
+      const apply = open && !store.opened
+      store.activeViewId = apply ? defaultViewId : null
       store.state = "loaded"
-      if (open && defaultViewId) table.setLayout(layoutOf(table, store))
+      if (apply && defaultViewId) table.setLayout(layoutOf(table, store))
     })
     .catch(() => {
       if (store.load !== load) return

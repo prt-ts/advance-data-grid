@@ -28,7 +28,14 @@ import {
   SplitPage,
 } from "@/examples/ui"
 
-type Loading = "fast" | "slow" | "fail"
+type Loading = "fast" | "slow" | "hang" | "fail"
+
+const delays: Record<Loading, number> = {
+  fast: 300,
+  slow: 3000,
+  hang: 60_000,
+  fail: 300,
+}
 
 const storeName = "views"
 const recordKey = "orders"
@@ -136,7 +143,7 @@ export function SavedViewsExample() {
 
   const getViews = async () => {
     report("asked for views")
-    await wait(loading === "slow" ? 3000 : 300)
+    await wait(delays[loading])
     if (loading === "fail") {
       report("views failed")
       throw new Error("The views service is down")
@@ -167,6 +174,7 @@ export function SavedViewsExample() {
             >
               <option value="fast">Normally</option>
               <option value="slow">After 3 seconds</option>
+              <option value="hang">Never (the Grid stops waiting)</option>
               <option value="fail">With an error</option>
             </Select>
           </InlineField>
@@ -181,7 +189,7 @@ export function SavedViewsExample() {
           </Button>
         </Controls>
         <DataGrid
-          key={run}
+          key={`run-${run}`}
           aria-label="Orders with saved views"
           dataSource={dataSource}
           columns={columns}
@@ -193,13 +201,13 @@ export function SavedViewsExample() {
         />
       </Page>
       <SidePane>
-        <Heading>What loads when</Heading>
+        <Heading id="views-log">What loads when</Heading>
         <Log>
           {log.map((text, index) => (
             <LogEntry key={index}>{text}</LogEntry>
           ))}
         </Log>
-        <Heading>Saved config in IndexedDB</Heading>
+        <Heading id="views-config">Saved config in IndexedDB</Heading>
         <Code tabIndex={0}>
           {saved ? JSON.stringify(saved, null, 2) : "Not loaded."}
         </Code>

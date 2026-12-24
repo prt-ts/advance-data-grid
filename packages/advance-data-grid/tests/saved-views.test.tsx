@@ -72,6 +72,8 @@ const view = (name: string) =>
     .getByRole("listitem")
     .getByRole("button", { name: new RegExp(`^${name}( Changed)?$`) })
 const nameBox = () => panel().getByRole("textbox", { name: "View name" })
+const skeletonRows = () =>
+  document.querySelectorAll('[data-slot="data-grid-skeleton-row"]')
 const products = () =>
   [
     ...document.querySelectorAll(
@@ -87,14 +89,24 @@ test("the Grid waits for its views, then opens with the default one", async () =
   const views = deferred<DataGridViews>()
   const getViews = vi.fn(() => views.promise)
   await render(ordersGrid({ getViews }))
+  // the original layout as a skeleton, which can't be used yet
+  await expect.poll(() => skeletonRows().length).toBeGreaterThan(3)
   await expect
-    .element(page.getByRole("status", { name: "Loading views" }))
-    .toBeVisible()
-  expect(grid().query()).toBeNull()
+    .element(page.getByText("Loading views").first())
+    .toBeInTheDocument()
+  const headers = [...document.querySelectorAll('[role="columnheader"]')]
+  expect(headers.map((header) => header.textContent)).toEqual([
+    "Product",
+    "Quantity",
+  ])
+  expect(headers.every((header) => header.closest("[inert]"))).toBe(true)
+  expect(products()).toEqual([])
 
   views.resolve(stored)
   await expect.poll(products).toEqual(["Chair", "Desk", "Lamp"])
   expect(getViews).toHaveBeenCalledTimes(1)
+  expect(skeletonRows()).toHaveLength(0)
+  expect(document.querySelector("[inert]")).toBeNull()
   await expect
     .element(view("Biggest first"))
     .toHaveAttribute("aria-pressed", "true")
@@ -132,7 +144,7 @@ test("rows are asked for while the views load, and again only when the view chan
     ordersGrid({ data: undefined, dataSource, getViews: () => views.promise })
   )
   await expect.poll(() => requests.length).toBe(1)
-  expect(grid().query()).toBeNull()
+  expect(document.querySelector("[inert]")).not.toBeNull()
 
   views.resolve({ ...stored, defaultViewId: "names" })
   await expect.poll(products).toEqual(["Lamp", "Chair", "Desk"])
@@ -163,6 +175,24 @@ test("the Grid opens without views when they fail, and can't save over them unti
   // the user may have started working: the layout stays
   expect(products()).toEqual(["Lamp", "Chair", "Desk"])
   expect(setViews).not.toHaveBeenCalled()
+})
+
+test("views that take too long don't hold the Grid up, and are listed when they arrive", async () => {
+  const views = deferred<DataGridViews>()
+  const setViews = vi.fn()
+  await render(
+    ordersGrid({ getViews: () => views.promise, setViews, viewsTimeout: 100 })
+  )
+  await expect.poll(products).toEqual(["Lamp", "Chair", "Desk"])
+  await expect
+    .element(panel().getByText("Couldn't load your views"))
+    .toBeVisible()
+  expect(nameBox().query()).toBeNull()
+
+  views.resolve(stored)
+  await expect.element(view("Biggest first")).toBeVisible()
+  await expect.element(nameBox()).toBeVisible()
+  expect(products()).toEqual(["Lamp", "Chair", "Desk"])
 })
 
 test("a result that isn't views counts as a failure", async () => {

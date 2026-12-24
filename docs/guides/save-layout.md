@@ -73,7 +73,8 @@ const example = (
 )
 ```
 
-- **Opening:** the Grid shows a placeholder until `getViews` finishes, then opens with the default view. Nothing jumps. If your request can hang, give it a time limit.
+- **Opening:** the Grid shows a skeleton of its original layout until `getViews` finishes, then opens with the default view.
+- **Slow views:** after 5 seconds the Grid stops waiting and opens with its original layout. Set `viewsTimeout` to change that. Views that arrive later are listed in the panel, not applied.
 - **Rows load meanwhile:** a Data Source is asked for rows at once. It is asked again only if the view changes the sort, filters or grouping.
 - **If `getViews` fails:** the Grid opens with its original layout, and the panel offers a retry. Users can't save until it works, so stored views are never overwritten.
 - **Saving:** `setViews` gets all the views, as plain JSON, after each change. If it fails, the panel offers a retry.
@@ -81,4 +82,4 @@ const example = (
 
 See the [saved views example](../../apps/web/examples/saved-views.tsx), which keeps them in IndexedDB.
 
-From code, use `grid.saveView(name)`, `grid.applyView(id)` and the other [Grid methods](../reference/grid-methods.md). With [your own layout](custom-layout.md), show something else while `grid.getIsWaitingForViews()` is true.
+From code, use `grid.saveView(name)`, `grid.applyView(id)` and the other [Grid methods](../reference/grid-methods.md). With [your own layout](custom-layout.md), the body shows the skeleton while `grid.getIsWaitingForViews()` is true.

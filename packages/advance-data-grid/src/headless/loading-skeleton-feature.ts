@@ -97,6 +97,8 @@ type AnyLoadingTable = {
   getCoreRowModel: () => { rows: unknown[] }
   getRowModel: () => { rows: unknown[] }
   getDataTypeDefinition: (name: DataGridDataType) => DataTypeDefinition
+  getIsLoading: () => boolean
+  getIsWaitingForViews?: () => boolean
   resetColumnFilters?: (defaultState?: boolean) => void
   resetGlobalFilter?: (defaultState?: boolean) => void
   resetAdvancedFilter?: (defaultState?: boolean) => void
@@ -106,13 +108,17 @@ export const loadingSkeletonFeature: TableFeature = {
   constructTableAPIs: (table) => {
     const grid = table as unknown as AnyLoadingTable
     assignTableAPIs("loadingSkeletonFeature", table, {
-      table_getIsLoading: { fn: () => grid.options.loading ?? false },
+      table_getIsLoading: {
+        // waiting for the saved views shows the skeleton too
+        fn: () =>
+          Boolean(grid.options.loading || grid.getIsWaitingForViews?.()),
+      },
       table_getSkeletonRowCount: {
         fn: () => grid.options.skeletonRowCount ?? 30,
       },
       table_getEmptyReason: {
         fn: () => {
-          if (grid.options.loading) return null
+          if (grid.getIsLoading()) return null
           return getGridRowModel(
             table as unknown as DataGridInstance<RowData, unknown>
           ).getEmptyReason()

@@ -220,7 +220,8 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 
 | Prop | Type | What it does |
 | --- | --- | --- |
-| `getViews` | `() => DataGridViews \| null \| undefined \| Promise<DataGridViews \| null \| undefined>` | Loads the saved views, once, when the Grid is created. `<DataGrid>` waits for them and opens with the default one, or with its original layout if this fails; rows load meanwhile. |
+| `getViews` | `() => DataGridViews \| null \| undefined \| Promise<DataGridViews \| null \| undefined>` | Loads the saved views, once, when the Grid is created. `<DataGrid>` shows its skeleton until then and opens with the default view, or with its original layout if this fails; rows load meanwhile. |
+| `viewsTimeout` | `number` | Milliseconds the Grid waits for `getViews` before it opens with its original layout; default 5000, `Infinity` for no limit. Views that arrive later are listed, not applied. |
 | `setViews` | `(views: DataGridViews) => void \| Promise<void>` | Stores all the views after each change to them; users can't save views without it. |
 
 ## Server Row Model

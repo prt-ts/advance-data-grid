@@ -242,7 +242,7 @@ See [Call the Grid from code](../guides/custom-layout.md#call-the-grid-from-code
 | `getIsViewChanged` | `() => boolean` | Whether the layout differs from the active view, or from the original layout without one. |
 | `getViewsState` | `() => DataGridViewsState` | Where the views are: on their way, ready, or failed to load. |
 | `getViewsSaveState` | `() => DataGridViewsSaveState` | Whether the last `setViews` is done, still running, or failed. |
-| `getIsWaitingForViews` | `() => boolean` | Whether the Grid still waits for its first view. |
+| `getIsWaitingForViews` | `() => boolean` | Whether the Grid still waits for its first view and shows its skeleton. |
 | `getCanSaveViews` | `() => boolean` | Whether views can be saved: `setViews` is set, and loading them didn't fail. |
 | `applyView` | `(viewId: string \| null) => void` | Shows a view, or the original layout for `null`. |
 | `saveView` | `(name: string) => void` | Saves the current layout as a new view and makes it the active one. |
