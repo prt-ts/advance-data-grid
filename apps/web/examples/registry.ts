@@ -32,7 +32,7 @@ export const examples: readonly Example[] = [
     group: "Basics",
     title: "Full layout",
     description:
-      "Everything in one frame: Group Panel, undo and redo, quick search and advanced filter on top, side tabs for columns and filters, cell and row editing with every kind of Cell Editor and a Fill Handle, columns selected by clicking their header, Detail Rows with a table and pie chart of monthly sales, and a status bar and page controls at the bottom. Columns widen to fill the space.",
+      "Everything in one frame: Group Panel, undo and redo, quick search and advanced filter on top, side tabs for columns, filters and saved views, cell and row editing with every kind of Cell Editor and a Fill Handle, columns selected by clicking their header, Detail Rows with a table and pie chart of monthly sales, and a status bar and page controls at the bottom. Columns widen to fill the space.",
   },
   {
     slug: "basic-grid",
@@ -152,6 +152,13 @@ export const examples: readonly Example[] = [
     title: "Merged cells",
     description:
       "Region, city and product merge down repeated values; subtotal rows span two columns. Scroll to see merges that start above the view.",
+  },
+  {
+    slug: "saved-views",
+    group: "Layout and language",
+    title: "Saved views",
+    description:
+      "Save the current layout under a name, switch between views and star the one to open with. Views are kept in IndexedDB and load at the same time as the rows; if they fail, the Grid opens without them.",
   },
   {
     slug: "saving-layout",

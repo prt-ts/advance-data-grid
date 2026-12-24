@@ -112,6 +112,19 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
     grid.getServerRowsVersion ?? noVersion,
     grid.getServerRowsVersion ?? noVersion
   )
+  useSyncExternalStore(
+    grid.subscribeViews ?? noSubscription,
+    grid.getViewsVersion ?? noVersion,
+    grid.getViewsVersion ?? noVersion
+  )
+  // `grid` is a new object after each change; the load must outlive that
+  const [openViews] = useState(() => grid.openViews)
+  useEffect(() => openViews?.(), [openViews])
+  const waitingForViews = grid.getIsWaitingForViews?.() ?? false
+  useEffect(() => {
+    // the body, which asks for rows, isn't on screen yet
+    if (waitingForViews && server) grid.loadServerRows?.(0, 1)
+  }, [grid, waitingForViews, server])
   useEffect(() => {
     // `pagination` follows the page shown: after a new sort or filter, or when there are fewer pages
     const pageIndex = grid.getIsServerPaging?.()

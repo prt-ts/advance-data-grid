@@ -43,6 +43,8 @@ import { DataGridStatusBar } from "@/fluent/data-grid-status-bar"
 import { DataGridToolbar } from "@/fluent/data-grid-toolbar"
 import { useDataGrid } from "@/headless/use-data-grid"
 import { rowDragColumnId, rowSelectionColumnId } from "@/shared/control-columns"
+import { visuallyHidden } from "@/shared/use-filter-row"
+import { useWaitingForViews } from "@/shared/use-waiting-for-views"
 import { withExcelMenuItem } from "@/shared/excel-menu-item"
 
 const useStyles = makeStyles({
@@ -166,6 +168,7 @@ export function DataGrid<TData extends RowData>({
     columns: gridColumns,
     cellMenuItems: cellMenuWithExcel,
   })
+  const { waiting, frameProps, message } = useWaitingForViews(grid)
   const paging = grid.getIsServerPaging() || grid.getIsClientPaging()
   const draftActions = options.commitMode === "batch"
   const rowEditActions = options.editMode === "row"
@@ -218,7 +221,8 @@ export function DataGrid<TData extends RowData>({
       estimatedRowHeight={estimatedRowHeight}
       estimatedDetailRowHeight={estimatedDetailRowHeight}
       headerHeight={headerHeight}
-      animate={animate}
+      // the view takes its place at once
+      animate={waiting ? false : animate}
       striped={striped}
       toolbar={toolbar}
       aside={
@@ -248,22 +252,36 @@ export function DataGrid<TData extends RowData>({
     </DataGridRoot>
   )
   return (
-    <DataGridFrame
-      dir={grid.getDirection()}
-      className={mergeClasses(!framed && styles.unframed, framed && className)}
-      style={framed ? style : undefined}
-    >
-      {root}
-      {statusBar || paging ? (
-        <div data-slot="data-grid-footer" className={styles.footer}>
-          {statusBar ? (
-            <DataGridStatusBar grid={grid} className={styles.statusBar} />
-          ) : null}
-          {paging ? (
-            <DataGridPagination grid={grid} pageSizeOptions={pageSizeOptions} />
-          ) : null}
-        </div>
+    <>
+      {message ? (
+        <span role="status" style={visuallyHidden}>
+          {message}
+        </span>
       ) : null}
-    </DataGridFrame>
+      <DataGridFrame
+        {...frameProps}
+        dir={grid.getDirection()}
+        className={mergeClasses(
+          !framed && styles.unframed,
+          framed && className
+        )}
+        style={framed ? style : undefined}
+      >
+        {root}
+        {statusBar || paging ? (
+          <div data-slot="data-grid-footer" className={styles.footer}>
+            {statusBar ? (
+              <DataGridStatusBar grid={grid} className={styles.statusBar} />
+            ) : null}
+            {paging ? (
+              <DataGridPagination
+                grid={grid}
+                pageSizeOptions={pageSizeOptions}
+              />
+            ) : null}
+          </div>
+        ) : null}
+      </DataGridFrame>
+    </>
   )
 }

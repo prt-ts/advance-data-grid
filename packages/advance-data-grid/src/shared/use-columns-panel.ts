@@ -340,7 +340,7 @@ export function useColumnsPanel(grid: AnyGrid, grouping: boolean) {
     },
     // Escape cancels the drag, not the side panel.
     onKeyDown: (event: KeyboardEvent) => {
-      if (active && event.key === "Escape") event.stopPropagation()
+      if (active && event.key === "Escape") event.preventDefault()
     },
     pivotMode: canGroup
       ? {

@@ -28,14 +28,14 @@ export interface DataGridSidePanelDefinition<TData extends RowData = RowData> {
 
 /** The built-in panels by name ("pivot" is not in the defaults), or a custom panel. */
 export type DataGridSidePanelItem<TData extends RowData = RowData> =
-  "columns" | "filters" | "pivot" | DataGridSidePanelDefinition<TData>
+  "columns" | "filters" | "pivot" | "views" | DataGridSidePanelDefinition<TData>
 
 export interface DataGridSidePanelProps<
   TData extends RowData = RowData,
 > extends Omit<ComponentProps<"div">, "children" | "defaultValue"> {
   /** Needed outside `<DataGridRoot>`; inside it the root's grid is used. */
   grid?: DataGridInstance<TData, unknown>
-  /** The panels in button order; `["columns", "filters"]` by default. */
+  /** The panels in button order; `["columns", "filters"]` by default, and `"views"` with `getViews` or `setViews`. */
   panels?: DataGridSidePanelItem<TData>[]
   /** The open panel's id (`null` = closed), to control it. */
   openPanel?: string | null
@@ -45,7 +45,7 @@ export interface DataGridSidePanelProps<
 
 /** What each UI draws for the built-in panels. */
 export type BuiltInSidePanels = Record<
-  "columns" | "filters" | "pivot",
+  "columns" | "filters" | "pivot" | "views",
   {
     icon: ReactNode
     content: (
@@ -62,6 +62,7 @@ export const sidePanelSizes = {
 }
 
 const defaultPanels = ["columns", "filters"] as const
+const defaultPanelsWithViews = [...defaultPanels, "views"] as const
 
 function resolvePanel<TData extends RowData>(
   item: DataGridSidePanelItem<TData>,
@@ -75,6 +76,7 @@ function resolvePanel<TData extends RowData>(
     columns: text.sidePanelColumns,
     filters: text.sidePanelFilters,
     pivot: text.sidePanelPivot,
+    views: text.sidePanelViews,
   }
   const { icon, content } = builtIns[item]
   return {
@@ -89,7 +91,7 @@ function resolvePanel<TData extends RowData>(
 export function useSidePanel<TData extends RowData>(
   {
     grid: gridProp,
-    panels = defaultPanels as unknown as DataGridSidePanelItem<TData>[],
+    panels: panelsProp,
     openPanel,
     defaultOpenPanel = null,
     onOpenPanelChange,
@@ -106,6 +108,12 @@ export function useSidePanel<TData extends RowData>(
   builtIns: BuiltInSidePanels
 ) {
   const grid = useGridProp(gridProp, "DataGridSidePanel")
+  const { getViews, setViews } = grid.options
+  const panels =
+    panelsProp ??
+    ((getViews || setViews
+      ? defaultPanelsWithViews
+      : defaultPanels) as unknown as DataGridSidePanelItem<TData>[])
   const text = grid.getText()
   const id = useId()
   const buttonId = (panelId: string) => `${id}-${panelId}-button`

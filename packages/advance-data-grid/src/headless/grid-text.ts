@@ -4,6 +4,12 @@ export interface ColumnPosition {
   count: number
 }
 
+export interface ViewPosition {
+  view: string
+  position: number
+  count: number
+}
+
 export interface RowPosition {
   row: string
   position: number
@@ -276,6 +282,42 @@ export const defaultDataGridText = {
   sidePanelResize: "Resize side panel",
   sidePanelColumns: "Columns",
   sidePanelFilters: "Filters",
+  sidePanelViews: "Views",
+  viewsLoading: "Loading views",
+  viewsLoadFailed: "Couldn't load your views",
+  viewsSaveFailed: "Couldn't save your views",
+  viewsRetry: "Retry",
+  viewsPanelName: "View name",
+  viewsPanelNamePlaceholder: "Name this view…",
+  viewsPanelNameTaken: "There is already a view with this name",
+  viewsPanelSave: "Save view",
+  viewsPanelList: "Saved views",
+  viewsPanelOriginal: "Original",
+  viewsPanelMakeDefault: ({ view }: { view: string }) =>
+    `Make ${view} the default`,
+  viewsPanelIsDefault: ({ view }: { view: string }) => `${view} is the default`,
+  viewsPanelChanged: "Changed",
+  viewsPanelSaveChanges: "Save changes",
+  viewsPanelDiscardChanges: "Discard changes",
+  viewsPanelRename: ({ view }: { view: string }) => `Rename ${view}`,
+  viewsPanelDelete: ({ view }: { view: string }) => `Delete ${view}`,
+  viewsPanelConfirmDelete: ({ view }: { view: string }) => `Delete “${view}”?`,
+  viewsPanelDeleteAction: "Delete",
+  viewsPanelRenameAction: "Rename",
+  viewsPanelCancel: "Cancel",
+  viewsPanelMove: ({ view }: { view: string }) => `Move ${view}`,
+  viewsPanelMoveInstructions:
+    "To move a view, focus its drag handle and press space. Use the up and down arrow keys to choose its new place, then press space to drop it, or escape to cancel.",
+  viewPickedUp: ({ view, position, count }: ViewPosition) =>
+    `Picked up view ${view}, position ${position} of ${count}.`,
+  viewOver: ({ view, position, count }: ViewPosition) =>
+    `View ${view} is over position ${position} of ${count}.`,
+  viewNotOver: ({ view }: { view: string }) =>
+    `View ${view} is not over a view.`,
+  viewMoved: ({ view, position, count }: ViewPosition) =>
+    `View ${view} moved to position ${position} of ${count}.`,
+  viewMoveCancelled: ({ view }: { view: string }) =>
+    `Moving view ${view} was cancelled.`,
   columnsPanelSearch: "Search columns",
   columnsPanelToggleAll: "All columns",
   columnsPanelToggleGroups: "All column groups",

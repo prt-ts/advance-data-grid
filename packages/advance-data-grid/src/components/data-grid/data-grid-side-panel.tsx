@@ -1,12 +1,18 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import { Columns3Icon, ListFilterIcon, Table2Icon } from "lucide-react"
+import {
+  BookmarkIcon,
+  Columns3Icon,
+  ListFilterIcon,
+  Table2Icon,
+} from "lucide-react"
 import type { KeyboardEvent, ReactNode } from "react"
 
 import { DataGridColumnsPanel } from "@/components/data-grid/data-grid-columns-panel"
 import { DataGridFiltersPanel } from "@/components/data-grid/data-grid-filters-panel"
 import { DataGridPivotPanel } from "@/components/data-grid/data-grid-pivot-panel"
+import { DataGridViewsPanel } from "@/components/data-grid/data-grid-views-panel"
 import {
   useResizablePanel,
   useSidePanel,
@@ -38,6 +44,10 @@ const builtInPanels: BuiltInSidePanels = {
   pivot: {
     icon: <Table2Icon />,
     content: (grid) => <DataGridPivotPanel grid={grid} />,
+  },
+  views: {
+    icon: <BookmarkIcon />,
+    content: (grid) => <DataGridViewsPanel grid={grid} />,
   },
 }
 

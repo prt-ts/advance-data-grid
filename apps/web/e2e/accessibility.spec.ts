@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright"
 import { expect, test } from "@playwright/test"
 
 import { examples } from "../examples/registry"
+import { gridReady } from "./grid-ready"
 
 const pages = [
   { title: "Example index", path: "/" },
@@ -20,9 +21,9 @@ for (const { title, path } of pages) {
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" })
       const response = await page.goto(path)
       expect(response?.ok()).toBe(true)
-      // the server renders grids without rows or cells; check once the client has laid them out
       const grid = page.locator('[role="grid"], [role="treegrid"]').first()
       if (await grid.count()) {
+        await gridReady(grid)
         await expect(
           grid.locator('[role="columnheader"]').first()
         ).toBeVisible()

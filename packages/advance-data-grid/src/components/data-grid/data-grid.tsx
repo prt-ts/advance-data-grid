@@ -58,6 +58,8 @@ import {
 } from "@/components/data-grid/data-grid-root"
 import { Button } from "@/components/ui/button"
 import { rowSelectionColumnId, rowDragColumnId } from "@/shared/control-columns"
+import { visuallyHidden } from "@/shared/use-filter-row"
+import { useWaitingForViews } from "@/shared/use-waiting-for-views"
 import { withExcelMenuItem } from "@/shared/excel-menu-item"
 import { cn } from "@/lib/utils"
 
@@ -182,6 +184,7 @@ export function DataGrid<TData extends RowData>({
     columns: gridColumns,
     cellMenuItems: cellMenuWithAddOns,
   })
+  const { waiting, frameProps, message } = useWaitingForViews(grid)
   const paging = grid.getIsServerPaging() || grid.getIsClientPaging()
   const draftActions = options.commitMode === "batch"
   const rowEditActions = options.editMode === "row"
@@ -236,7 +239,8 @@ export function DataGrid<TData extends RowData>({
       estimatedRowHeight={estimatedRowHeight}
       estimatedDetailRowHeight={estimatedDetailRowHeight}
       headerHeight={headerHeight}
-      animate={animate}
+      // the view takes its place at once
+      animate={waiting ? false : animate}
       striped={striped}
       toolbar={toolbar}
       aside={
@@ -266,45 +270,56 @@ export function DataGrid<TData extends RowData>({
     </DataGridRoot>
   )
   return (
-    <DataGridFrame
-      dir={grid.getDirection()}
-      className={cn(!framed && "contents", framed && className)}
-      style={framed ? style : undefined}
-    >
-      {root}
-      {chartOpen ? (
-        <div
-          data-slot="data-grid-chart-panel"
-          className="flex flex-none flex-col gap-1 border-t border-border p-2"
-        >
-          <Button
-            variant="ghost"
-            size="sm"
-            className="self-end"
-            onClick={() => setChartSelection(null)}
+    <>
+      {message ? (
+        <span role="status" style={visuallyHidden}>
+          {message}
+        </span>
+      ) : null}
+      <DataGridFrame
+        {...frameProps}
+        dir={grid.getDirection()}
+        className={cn(!framed && "contents", framed && className)}
+        style={framed ? style : undefined}
+      >
+        {root}
+        {chartOpen ? (
+          <div
+            data-slot="data-grid-chart-panel"
+            className="flex flex-none flex-col gap-1 border-t border-border p-2"
           >
-            {grid.getText().chartClose}
-          </Button>
-          <Chart
-            grid={grid as DataGridInstance<TData, unknown>}
-            cellSelection={chartSelection}
-            style={{ height: 280 }}
-          />
-        </div>
-      ) : null}
-      {statusBar || paging ? (
-        <div
-          data-slot="data-grid-footer"
-          className="flex flex-none flex-wrap items-center justify-end border-t border-border"
-        >
-          {statusBar ? (
-            <DataGridStatusBar grid={grid} className="min-w-64 flex-1" />
-          ) : null}
-          {paging ? (
-            <DataGridPagination grid={grid} pageSizeOptions={pageSizeOptions} />
-          ) : null}
-        </div>
-      ) : null}
-    </DataGridFrame>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="self-end"
+              onClick={() => setChartSelection(null)}
+            >
+              {grid.getText().chartClose}
+            </Button>
+            <Chart
+              grid={grid as DataGridInstance<TData, unknown>}
+              cellSelection={chartSelection}
+              style={{ height: 280 }}
+            />
+          </div>
+        ) : null}
+        {statusBar || paging ? (
+          <div
+            data-slot="data-grid-footer"
+            className="flex flex-none flex-wrap items-center justify-end border-t border-border"
+          >
+            {statusBar ? (
+              <DataGridStatusBar grid={grid} className="min-w-64 flex-1" />
+            ) : null}
+            {paging ? (
+              <DataGridPagination
+                grid={grid}
+                pageSizeOptions={pageSizeOptions}
+              />
+            ) : null}
+          </div>
+        ) : null}
+      </DataGridFrame>
+    </>
   )
 }
