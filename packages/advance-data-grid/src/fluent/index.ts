@@ -40,6 +40,10 @@ export {
 } from "@/fluent/data-grid-set-filter"
 export { longTextCellEditor } from "@/fluent/data-grid-popup-editors"
 export {
+  DataGridColumnResizeHandle,
+  type DataGridColumnResizeHandleProps,
+} from "@/fluent/data-grid-column-resize-handle"
+export {
   DataGridEmptyState,
   type DataGridEmptyStateProps,
 } from "@/fluent/data-grid-empty-state"
