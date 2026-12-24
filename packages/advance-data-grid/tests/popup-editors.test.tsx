@@ -134,10 +134,13 @@ test("the long-text Cell Editor opens as a popup next to the cell, with Alt+Ente
   await expect.element(editor).toHaveValue("First line")
   expect(editor.element().tagName).toBe("TEXTAREA")
 
-  const cellBox = cell(1, 1).element().getBoundingClientRect()
-  const popupBox = popup().element().getBoundingClientRect()
-  expect(Math.abs(popupBox.top - cellBox.bottom)).toBeLessThan(8)
-  expect(Math.abs(popupBox.left - cellBox.left)).toBeLessThan(8)
+  const cellBox = () => cell(1, 1).element().getBoundingClientRect()
+  const popupBox = () => popup().element().getBoundingClientRect()
+  // Fluent's popup slides in
+  await expect
+    .poll(() => Math.abs(popupBox().top - cellBox().bottom))
+    .toBeLessThan(8)
+  expect(Math.abs(popupBox().left - cellBox().left)).toBeLessThan(8)
 
   await userEvent.keyboard("{Alt>}{Enter}{/Alt}Second line")
   await expect.element(editor).toHaveValue("First line\nSecond line")

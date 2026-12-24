@@ -19,9 +19,14 @@ function hasEditor<TData extends RowData>(
   { cellEditor }: DataGridColumnDef<TData>,
   named: NamedEditors<TData>
 ) {
-  return typeof cellEditor === "string"
-    ? cellEditor in builtInCellEditors || named?.[cellEditor] !== undefined
-    : cellEditor !== undefined && !cellEditor.toggle
+  const editor =
+    typeof cellEditor === "string"
+      ? (named?.[cellEditor] ??
+        (Object.hasOwn(builtInCellEditors, cellEditor)
+          ? builtInCellEditors[cellEditor]
+          : undefined))
+      : cellEditor
+  return editor !== undefined && !editor.toggle
 }
 
 function withoutMissingParts<TData extends RowData>(
