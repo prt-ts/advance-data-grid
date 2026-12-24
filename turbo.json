@@ -38,6 +38,9 @@
       "dependsOn": ["build"],
       "passThroughEnv": ["CI", "PLAYWRIGHT_PORT"]
     },
+    "test:react-18": {
+      "env": ["CI"]
+    },
     "@prt-ts/advance-data-grid#test": {
       "dependsOn": ["^build", "build"],
       "env": ["CI"]

@@ -194,7 +194,7 @@ test.each(["node", "bundler"])(
         encoding: "utf8",
       })
     } catch (error) {
-      errors = (error as { stdout: string }).stdout
+      errors = (error as { stdout: string }).stdout || String(error)
     }
     expect(errors).toBe("")
   }
