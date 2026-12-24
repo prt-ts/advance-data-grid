@@ -135,7 +135,7 @@ export const DataGridCell = forwardRef(function DataGridCell<
         <span
           aria-hidden
           data-slot="data-grid-dirty-mark"
-          className="pointer-events-none absolute top-0 left-0 size-2 bg-(--data-grid-dirty) [clip-path:polygon(0_0,100%_0,0_100%)] rtl:right-0 rtl:left-auto rtl:[clip-path:polygon(0_0,100%_0,100%_100%)]"
+          className="pointer-events-none absolute inset-x-[0_auto] top-0 size-2 bg-(--data-grid-dirty) [clip-path:polygon(0_0,100%_0,0_100%)] rtl:[clip-path:polygon(0_0,100%_0,100%_100%)]"
         />
       ) : null}
       {invalid || validating ? (
@@ -143,7 +143,7 @@ export const DataGridCell = forwardRef(function DataGridCell<
           aria-hidden
           data-slot="data-grid-validation-mark"
           className={cn(
-            "pointer-events-none absolute top-0 right-0 size-2 rtl:right-auto rtl:left-0",
+            "pointer-events-none absolute inset-x-[auto_0] top-0 size-2",
             validating
               ? "m-0.5 animate-spin rounded-full border border-muted-foreground border-t-transparent"
               : "bg-destructive [clip-path:polygon(0_0,100%_0,100%_100%)] rtl:[clip-path:polygon(0_0,100%_0,0_100%)]"

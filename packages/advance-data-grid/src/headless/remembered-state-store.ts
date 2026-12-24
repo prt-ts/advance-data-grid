@@ -27,16 +27,50 @@ const storeName = "remembered-state"
 const memory = new Map<string, Entry>()
 const clearListeners = new Set<(key: string | undefined) => void>()
 
+const tabIdName = "advance-data-grid-tab"
 let ownTabId: string | undefined
 function tabId() {
   if (ownTabId) return ownTabId
-  const name = "advance-data-grid-tab"
-  ownTabId = sessionStorage.getItem(name) ?? undefined
-  if (!ownTabId) {
-    ownTabId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
-    sessionStorage.setItem(name, ownTabId)
+  const id =
+    sessionStorage.getItem(tabIdName) ??
+    `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+  // a duplicated tab gets a copy of sessionStorage, so the id is only there while the page is away
+  const keep = () => {
+    if (document.visibilityState === "hidden") {
+      sessionStorage.setItem(tabIdName, id)
+    } else sessionStorage.removeItem(tabIdName)
   }
-  return ownTabId
+  keep()
+  document.addEventListener("visibilitychange", keep)
+  window.addEventListener("pageshow", keep)
+  window.addEventListener("pagehide", () =>
+    sessionStorage.setItem(tabIdName, id)
+  )
+  ownTabId = id
+  return id
+}
+
+// a storage event reaches the other tabs
+const clearSignal = "advance-data-grid-clear"
+const lookups = new Set<{ key: string; cleared: boolean }>()
+let listening = false
+function listenForClears() {
+  if (listening) return
+  listening = true
+  window.addEventListener("storage", (event) => {
+    if (event.key !== clearSignal || !event.newValue) return
+    const { key } = JSON.parse(event.newValue) as { key?: string }
+    forget(key)
+  })
+}
+
+function forget(key: string | undefined) {
+  if (key === undefined) memory.clear()
+  else memory.delete(key)
+  for (const lookup of lookups) {
+    if (key === undefined || key === lookup.key) lookup.cleared = true
+  }
+  for (const listener of clearListeners) listener(key)
 }
 
 let database: Promise<IDBDatabase> | undefined
@@ -102,6 +136,9 @@ export function takeFromMemory(key: string) {
 
 /** Takes the state this browser tab stored, and removes what has expired. */
 export async function takeFromDatabase(key: string) {
+  listenForClears()
+  const lookup = { key, cleared: false }
+  lookups.add(lookup)
   try {
     const id = [tabId(), key]
     const entry = await inStore<Entry | undefined>((store) => {
@@ -110,9 +147,11 @@ export async function takeFromDatabase(key: string) {
       deleteAll(store.index("expiresAt"), IDBKeyRange.upperBound(Date.now()))
       return request
     })
-    return freshState(entry)
+    return lookup.cleared ? undefined : freshState(entry)
   } catch {
     return undefined
+  } finally {
+    lookups.delete(lookup)
   }
 }
 
@@ -137,12 +176,16 @@ export function onStateCleared(listener: (key: string | undefined) => void) {
 
 /**
  * Forgets what Grids with `rememberState` stored on this device: one key's state, or all of it.
- * Call it when the user signs out. Grids on screen stop remembering until they open again.
+ * Call it when the user signs out. Grids on screen, in every tab, stop remembering until they open again.
  */
 export async function clearRememberedState(key?: string): Promise<void> {
-  if (key === undefined) memory.clear()
-  else memory.delete(key)
-  for (const listener of clearListeners) listener(key)
+  forget(key)
+  try {
+    localStorage.setItem(clearSignal, JSON.stringify({ key, at: Date.now() }))
+    localStorage.removeItem(clearSignal)
+  } catch {
+    // storage is blocked: there are no other tabs to tell
+  }
   if (typeof indexedDB === "undefined") return
   await inStore((store) => {
     if (key === undefined) return store.clear()

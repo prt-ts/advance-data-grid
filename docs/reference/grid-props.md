@@ -191,7 +191,7 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 
 | Prop | Type | What it does |
 | --- | --- | --- |
-| `rememberState` | `string \| DataGridRememberState \| false` | Brings the user back to where they were when they leave the page and return in the same browser tab: filters, search, sort, layout, page, open groups, scroll position and focused cell. Give each Grid its own key. Kept in the browser's IndexedDB, used once, and dropped after 30 minutes. |
+| `rememberState` | `string \| DataGridRememberState \| false` | Brings the user back to where they were when they leave the page and return in the same browser tab: filters, search, sort, layout, page, open groups, scroll position and focused cell. Give each Grid its own key. Kept in the browser's IndexedDB and used once, within 30 minutes. |
 
 ## Row dragging
 

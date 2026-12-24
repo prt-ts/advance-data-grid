@@ -118,7 +118,7 @@ export function WranglerGrid({ label }: { label: string }) {
       <DataGridHeaderCell
         header={header}
         aria-labelledby={labelId}
-        className="items-start py-2 **:data-[slot=data-grid-column-menu-button]:absolute **:data-[slot=data-grid-column-menu-button]:top-1 **:data-[slot=data-grid-column-menu-button]:right-1 **:data-[slot=data-grid-column-menu-button]:bg-muted rtl:**:data-[slot=data-grid-column-menu-button]:right-auto rtl:**:data-[slot=data-grid-column-menu-button]:left-1"
+        className="items-start py-2 **:data-[slot=data-grid-column-menu-button]:absolute **:data-[slot=data-grid-column-menu-button]:inset-x-[auto_0.25rem] **:data-[slot=data-grid-column-menu-button]:top-1 **:data-[slot=data-grid-column-menu-button]:bg-muted"
       >
         <span id={labelId} hidden>
           {column.name}

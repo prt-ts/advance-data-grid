@@ -101,8 +101,8 @@ const example = (
 ```
 
 - **What comes back:** filters, search, sort, grouping, columns, page, open groups, scroll position and the focused cell. Selected rows and unsaved edits don't.
-- **Scroll position:** the same row is on top, even if rows were added above it. This needs `getRowId`.
-- **When:** each time the Grid opens again in the same browser tab, also after a page reload. The state is used once, and dropped after 30 minutes. To change that, pass `rememberState={{ key: "orders", expiresAfter: 5 * 60 * 1000 }}`.
+- **Scroll position:** the same row is on top, even if rows were added above it. A user who was at the top stays at the top. This needs `getRowId`.
+- **When:** each time the Grid opens again in the same browser tab, also after a page reload. The state is used once, within 30 minutes. To change that, pass `rememberState={{ key: "orders", expiresAfter: 5 * 60 * 1000 }}`.
 - **With Saved Views:** the user's own state wins over the default view, and the view they were in stays selected.
 - **Where it is kept:** in the browser's IndexedDB, never on a server. If IndexedDB is blocked or slow, the Grid opens as usual.
 
@@ -144,7 +144,7 @@ If the user leaves the edit page for somewhere else, the state waits until it is
 
 ### Shared computers
 
-The state includes filter values and search text. On shared computers, put the user's id in the key and forget everything at sign-out:
+The state includes filter values and search text. On shared computers, put the user's id in the key and forget everything at sign-out. This also clears other tabs:
 
 ```tsx
 import { clearRememberedState } from "@prt-ts/advance-data-grid"

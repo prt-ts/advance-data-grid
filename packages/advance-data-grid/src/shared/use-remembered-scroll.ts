@@ -42,29 +42,59 @@ export function useRememberedScroll(
     return () => element.removeEventListener("scroll", onScroll)
   }, [enabled, scrollRef, setScrollReader, rememberStateSoon])
 
+  // where the restore scrolled to while it waits for the rows there
+  const waitingAt = useRef<number>(undefined)
   useLayoutEffect(() => {
     const element = scrollRef.current
     if (!element || layout.loading || !grid.getIsRestoringState()) return
+    const finish = () => {
+      waitingAt.current = undefined
+      grid.finishRestoringState()
+    }
     const { rows, rowVirtualizer, insets } = layout
+    const rowModel = getGridRowModel(grid)
     if (rows.length === 0) {
-      // rows that are still on their way can be scrolled to later
-      if (grid.getEmptyReason() === "no-matches") grid.finishRestoringState()
+      // rows the app is still fetching can be scrolled to later
+      const reason = grid.getEmptyReason()
+      if (reason === "no-matches" || (reason && grid.options.dataSource)) {
+        finish()
+      }
       return
     }
-    if (!getGridRowModel(grid).getIsRowCountKnown() && !rows[0]) return
+    const countKnown = rowModel.getIsRowCountKnown()
+    if (!countKnown && !rows[0]) return
     const scroll = grid.getScrollToRestore()
-    if (scroll) {
-      const { row, left } = scroll
-      if (row) {
-        const found = rows.findIndex(
-          (item) => item !== undefined && item.id === row.id
-        )
-        const index = Math.min(found < 0 ? row.index : found, rows.length - 1)
-        const start = rowVirtualizer.measurementsCache[index]?.start ?? 0
-        element.scrollTop = start - insets.top + row.offset
-      }
-      element.scrollLeft = left
+    if (!scroll?.row) {
+      if (scroll) element.scrollLeft = scroll.left
+      finish()
+      return
     }
-    grid.finishRestoringState()
+    const { row, left } = scroll
+    if (
+      waitingAt.current !== undefined &&
+      Math.abs(element.scrollTop - waitingAt.current) > 1
+    ) {
+      // the user scrolled on
+      finish()
+      return
+    }
+    const found = rows.findIndex(
+      (item) => item !== undefined && item.id === row.id
+    )
+    if (found < 0 && row.id !== undefined) {
+      const page = rowModel.getPage()?.pageIndex
+      grid.showRowPage(row.id)
+      // new rows moved it to another page: go on when that one is drawn
+      if (rowModel.getPage()?.pageIndex !== page) return
+    }
+    const index = found < 0 ? Math.min(row.index, rows.length - 1) : found
+    const start = rowVirtualizer.measurementsCache[index]?.start ?? 0
+    element.scrollTop = start - insets.top + row.offset
+    element.scrollLeft = left
+    const state = rowModel.getRowState(index)
+    const settled = state === "loaded" || state === "failed"
+    if (found >= 0 || (settled && (countKnown || index === row.index))) {
+      finish()
+    } else waitingAt.current = element.scrollTop
   })
 }

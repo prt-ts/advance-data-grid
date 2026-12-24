@@ -337,6 +337,13 @@ function paginationOf(table: ServerTable) {
   }) as { pageIndex: number; pageSize: number }
 }
 
+/** Keeps the page after filters, sort and page were set together. */
+export function keepServerPage(table: object) {
+  const cache = cacheOf(table as ServerTable)
+  cache.pageQuery = undefined
+  cache.stalePageIndex = undefined
+}
+
 // a new sort, filter or Quick Search shows the first page until `pagination` catches up
 function pageIndexOf(table: ServerTable, query: object) {
   const cache = cacheOf(table)

@@ -81,7 +81,7 @@ Every public export of `@prt-ts/advance-data-grid`, by entry.
 | `cellMenuFeature` |  |
 | `cellRangeFeature` |  |
 | `checkboxCellEditor` | A checkbox shown in the cell; Space or a click toggles it without opening an editor. |
-| `clearRememberedState(key)` | Forgets what Grids with `rememberState` stored on this device: one key's state, or all of it. Call it when the user signs out. Grids on screen stop remembering until they open again. |
+| `clearRememberedState(key)` | Forgets what Grids with `rememberState` stored on this device: one key's state, or all of it. Call it when the user signs out. Grids on screen, in every tab, stop remembering until they open again. |
 | `clientPagingFeature` |  |
 | `clipboardFeature` |  |
 | `colourCellEditor` | Hex colour input with a swatch that opens the browser's colour picker. |

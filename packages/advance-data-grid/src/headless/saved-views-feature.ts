@@ -195,9 +195,9 @@ function loadViews(table: ViewsTable, store: ViewsStore, open: boolean) {
   store.load = load
   store.state = "loading"
   const { viewsTimeout = 5000 } = table.options
-  if (open && Number.isFinite(viewsTimeout)) {
+  if ((open || store.resumed) && Number.isFinite(viewsTimeout)) {
     setTimeout(() => {
-      if (store.load !== load || store.opened) return
+      if (store.load !== load || store.state !== "loading") return
       store.state = "failed"
       store.opened = true
       notify(store)
@@ -234,6 +234,15 @@ function loadViews(table: ViewsTable, store: ViewsStore, open: boolean) {
       store.opened = true
       notify(store)
     })
+}
+
+/** The active view's id, also while the views that hold it still load. */
+export function getActiveViewId(table: object) {
+  const store = stores.get(table)
+  if (!store) return null
+  return store.state !== "loaded" && store.resumed
+    ? store.resumed.viewId
+    : store.activeViewId
 }
 
 const canSave = (table: ViewsTable, store: ViewsStore) =>

@@ -481,3 +481,135 @@ test.each(["client", "server"])(
     await expect.poll(() => firstRow()?.name).toBe("Product 8")
   }
 )
+
+const openViews: DataGridViews = {
+  defaultViewId: null,
+  views: [
+    {
+      id: "open",
+      name: "Open orders",
+      layout: { sorting: [{ id: "quantity", desc: true }] },
+    },
+  ],
+}
+const openView = () =>
+  page.getByRole("listitem").getByRole("button", { name: /^Open orders/ })
+
+test("views that never load after a restore can be retried, and the active view isn't lost", async () => {
+  const withViews = (getViews: Props["getViews"]): Props => ({
+    getViews,
+    viewsTimeout: 200,
+    sidePanel: { defaultOpenPanel: "views" },
+  })
+  const first = await render(ordersGrid(withViews(() => openViews)))
+  await openView().click()
+  await expect.poll(() => firstRow()?.name).toBe("Product 999")
+  await first.unmount()
+
+  const second = await render(
+    ordersGrid(withViews(() => new Promise<never>(() => {})))
+  )
+  await expect.poll(() => firstRow()?.name).toBe("Product 999")
+  await expect
+    .element(page.getByRole("button", { name: /try again|retry/i }))
+    .toBeVisible()
+  await second.unmount()
+
+  await render(ordersGrid(withViews(() => openViews)))
+  await expect.element(openView()).toHaveAttribute("aria-pressed", "true")
+})
+
+test("signing out in another tab forgets the state here too", async () => {
+  const first = await render(ordersGrid())
+  await expect.poll(() => firstRow()?.name).toBe("Product 0")
+  await scrollTo(3_600)
+  await first.unmount()
+  // what this tab gets when another one clears; the database is shared
+  window.dispatchEvent(
+    new StorageEvent("storage", {
+      key: "advance-data-grid-clear",
+      newValue: JSON.stringify({ at: 1 }),
+    })
+  )
+  await new Promise<void>((resolve) => {
+    const request = indexedDB.open("advance-data-grid")
+    request.onsuccess = () => {
+      const transaction = request.result.transaction(
+        "remembered-state",
+        "readwrite"
+      )
+      transaction.objectStore("remembered-state").clear()
+      transaction.oncomplete = () => {
+        request.result.close()
+        resolve()
+      }
+    }
+  })
+  await render(ordersGrid())
+  await expect.poll(() => firstRow()?.name).toBe("Product 0")
+})
+
+test("a Data Source goes back to the same row when rows were added above it", async () => {
+  const added = Array.from({ length: 7 }, (_, index) => ({
+    ...orders[0]!,
+    id: `new${index}`,
+    product: `New ${index}`,
+  }))
+  for (const reportRowCount of [true, false]) {
+    const server = (rows: Order[]): Props => ({
+      data: undefined,
+      dataSource: createInMemoryDataSource(rows, { delay: 20, reportRowCount }),
+    })
+    const first = await render(ordersGrid(server(orders)))
+    await expect.poll(() => firstRow()?.name).toBe("Product 0")
+    for (const index of [150, 250, 350, 450]) {
+      await scrollTo(index * 36)
+      await expect.poll(() => firstRow()?.name).toBe(`Product ${index}`)
+    }
+    await first.unmount()
+    const second = await render(ordersGrid(server([...added, ...orders])))
+    await expect.poll(() => firstRow()?.name).toBe("Product 450")
+    await second.unmount()
+    await clearRememberedState()
+  }
+})
+
+test("the page follows the row on top, and a later first page keeps the search's page", async () => {
+  const paged = (pageIndex: number): Props => ({
+    initialState: { pagination: { pageIndex, pageSize: 50 } },
+  })
+  const client: Props = { ...paged(0), enablePagination: true }
+  const first = await render(ordersGrid(client))
+  await expect.poll(() => firstRow()?.name).toBe("Product 0")
+  await scrollTo(38 * 36)
+  await expect.poll(() => firstRow()?.name).toBe("Product 38")
+  await first.unmount()
+  const added = Array.from({ length: 20 }, (_, index) => ({
+    ...orders[0]!,
+    id: `new${index}`,
+    product: `New ${index}`,
+  }))
+  const second = await render(
+    ordersGrid({ ...client, data: [...added, ...orders] })
+  )
+  await expect.poll(() => firstRow()?.name).toBe("Product 38")
+  await second.unmount()
+  await clearRememberedState()
+
+  const server: Props = {
+    ...paged(1),
+    data: undefined,
+    dataSource: createInMemoryDataSource(orders, { delay: 20 }),
+    serverPaging: true,
+    quickSearch: true,
+  }
+  const third = await render(ordersGrid(server))
+  await expect.poll(() => firstRow()?.name).toBe("Product 50")
+  await page.getByRole("searchbox").fill("Product 7")
+  await expect.poll(() => firstRow()?.name).toBe("Product 7")
+  await page.getByRole("button", { name: "Next page", exact: true }).click()
+  await expect.poll(() => firstRow()?.name).toBe("Product 739")
+  await third.unmount()
+  await render(ordersGrid(server))
+  await expect.poll(() => firstRow()?.name).toBe("Product 739")
+})

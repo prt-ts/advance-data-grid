@@ -8,6 +8,8 @@ import {
 
 import { keepClientPage } from "@/headless/client-paging-feature"
 import type { DataGridLayout } from "@/headless/grid-layout-feature"
+import { getActiveViewId } from "@/headless/saved-views-feature"
+import { keepServerPage } from "@/headless/server-row-model-feature"
 import {
   onStateCleared,
   storeState,
@@ -27,7 +29,7 @@ export interface DataGridRememberState {
 }
 
 export interface TableOptions_RememberState {
-  /** Brings the user back to where they were when they leave the page and return in the same browser tab: filters, search, sort, layout, page, open groups, scroll position and focused cell. Give each Grid its own key. Kept in the browser's IndexedDB, used once, and dropped after 30 minutes. */
+  /** Brings the user back to where they were when they leave the page and return in the same browser tab: filters, search, sort, layout, page, open groups, scroll position and focused cell. Give each Grid its own key. Kept in the browser's IndexedDB and used once, within 30 minutes. */
   rememberState?: string | DataGridRememberState | false
 }
 
@@ -89,7 +91,6 @@ interface RememberTable {
   setLayout: (layout: DataGridLayout) => void
   getFocusedCell?: () =>
     { row: { id: string }; column: { id: string } } | undefined
-  getActiveView?: () => { id: string } | null
   resumeView?: (viewId: string | null) => void
 }
 
@@ -169,7 +170,7 @@ function readState(table: RememberTable, store: Store): RememberedState {
   return {
     layout: table.getLayout(),
     slices,
-    viewId: table.getActiveView?.()?.id ?? null,
+    viewId: getActiveViewId(table),
     // left before the rows came: the place to go to is still the old one
     scroll: store.restoring ? store.scroll : store.readScroll?.(),
   }
@@ -212,6 +213,7 @@ function restore(
     }
   })
   keepClientPage(anyTable)
+  keepServerPage(anyTable)
 }
 
 function open(anyTable: object, table: RememberTable, store: Store) {

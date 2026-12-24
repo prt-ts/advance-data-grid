@@ -44,3 +44,23 @@ for (const base of ["", "/fluent"]) {
     await expect(pages).toContainText("51–100 of 328")
   })
 }
+
+test("a tab opened from the page doesn't take its state", async ({ page }) => {
+  await page.goto("/examples/full-layout")
+  await gridReady(page.getByRole("grid").first())
+  await searchBox(page).fill("ana")
+  const pages = page.getByRole("navigation", { name: "Pagination" })
+  await expect(pages).toContainText("1–50 of 328")
+  // long enough for the state to be stored
+  await page.waitForTimeout(800)
+  const opened = page.waitForEvent("popup")
+  await page.evaluate(() => void window.open("/examples/full-layout"))
+  const other = await opened
+  await gridReady(other.getByRole("grid").first())
+  await expect(
+    other.getByRole("navigation", { name: "Pagination" })
+  ).toContainText("1–50 of 1,000")
+  await expect(searchBox(other)).toHaveValue("")
+  await page.reload()
+  await expect(searchBox(page)).toHaveValue("ana")
+})
