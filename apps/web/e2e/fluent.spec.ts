@@ -19,6 +19,8 @@ for (const path of pages) {
       page.on("console", (message) => {
         if (message.type() === "error") errors.push(message.text())
       })
+      // else axe can read a color halfway through its transition
+      await page.emulateMedia({ reducedMotion: "reduce" })
       await page.goto(path)
       await page.getByLabel("Theme").selectOption(theme)
       await expect(page.locator("[data-theme]")).toHaveAttribute(
