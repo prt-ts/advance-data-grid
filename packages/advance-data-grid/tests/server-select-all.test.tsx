@@ -108,9 +108,7 @@ test("select-all offers the loaded rows, which leaves later blocks unselected", 
   await expect
     .element(row(screen, "o62"))
     .toHaveAttribute("aria-selected", "false")
-  await expect
-    .element(selectAll(screen))
-    .toHaveAttribute("aria-checked", "mixed")
+  await expect.element(selectAll(screen)).toBePartiallyChecked()
 })
 
 const productFilter = [{ id: "product", value: "Product 1" }]
@@ -123,9 +121,7 @@ test("all matching is reported as the filter plus exclusions and covers blocks l
   await screen
     .getByRole("menuitem", { name: "Select all matching rows" })
     .click()
-  await expect
-    .element(selectAll(screen))
-    .toHaveAttribute("aria-checked", "true")
+  await expect.element(selectAll(screen)).toBeChecked()
   expect(model(screen)).toEqual({
     kind: "filtered",
     exceptRowIds: [],
@@ -140,9 +136,7 @@ test("all matching is reported as the filter plus exclusions and covers blocks l
   await expect
     .element(row(screen, "o10"))
     .toHaveAttribute("aria-selected", "false")
-  await expect
-    .element(selectAll(screen))
-    .toHaveAttribute("aria-checked", "mixed")
+  await expect.element(selectAll(screen)).toBePartiallyChecked()
   expect(model(screen)).toMatchObject({
     kind: "filtered",
     exceptRowIds: ["o10"],
@@ -199,9 +193,7 @@ test("changing the filter ends a select-all of matching rows", async () => {
   await expect
     .element(row(screen, "o2"))
     .toHaveAttribute("aria-selected", "false")
-  await expect
-    .element(selectAll(screen))
-    .toHaveAttribute("aria-checked", "false")
+  await expect.element(selectAll(screen)).not.toBeChecked()
   expect(model(screen)).toEqual({ kind: "rows", rowIds: [] })
 })
 

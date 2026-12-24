@@ -51,7 +51,6 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
       "the editing row stays in view while the Grid scrolls (open Detail Row: false)",
       "the editing row stays in view while the Grid scrolls (open Detail Row: true)",
       "the cell being edited stays in view while the Grid scrolls (customer)",
-
       "scrolling sideways keeps the open Cell Editor and its text (cell mode)",
       "scrolling sideways keeps the open Cell Editor and its text (row mode)",
       "undo reverts a saved row edit as one step",
@@ -102,7 +101,6 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
     ],
     "condition-filter.test.tsx": [
       "two conditions combine with AND or OR",
-
       "Clear removes the column's filter",
       "quick search keeps rows where a searchable column shows the text",
       "quick search matches the displayed text and can be controlled from outside",
@@ -193,11 +191,6 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
     ],
     "server-row-grouping.test.tsx": [
       "server paging pages through top-level Group Rows; an open group shows all its children",
-    ],
-    "server-select-all.test.tsx": [
-      "select-all offers the loaded rows, which leaves later blocks unselected",
-      "all matching is reported as the filter plus exclusions and covers blocks loaded later",
-      "changing the filter ends a select-all of matching rows",
     ],
   },
   "Stage 6: Remaining parts": {
