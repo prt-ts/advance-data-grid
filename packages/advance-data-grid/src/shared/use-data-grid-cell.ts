@@ -16,7 +16,11 @@ import {
 
 import type { GridCell } from "@/headless/features"
 import { useCellFlash } from "@/headless/use-cell-flash"
-import { isCellControl, useCellRangeState } from "@/shared/cell-range"
+import {
+  isCellControl,
+  isFromPopup,
+  useCellRangeState,
+} from "@/shared/cell-range"
 import { getCellToggle } from "@/shared/cell-toggle"
 import { pinnedColumnEdge, pinnedColumnStyle } from "@/shared/column-window"
 import {
@@ -179,7 +183,8 @@ export function useDataGridCell<TData extends RowData>({
 
   const handleDoubleClick = (event: MouseEvent<HTMLDivElement>) => {
     onDoubleClick?.(event)
-    if (!event.defaultPrevented && !editing && !toggles) cell.startEditing()
+    if (event.defaultPrevented || isFromPopup(event)) return
+    if (!editing && !toggles) cell.startEditing()
   }
 
   const cellProps = {

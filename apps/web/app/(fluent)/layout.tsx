@@ -4,7 +4,7 @@ import { FluentShell } from "@/components/fluent/fluent-shell"
 
 export const metadata: Metadata = {
   title: {
-    default: "Fluent UI preview · @prt-ts/advance-data-grid",
+    default: "Fluent UI · @prt-ts/advance-data-grid",
     template: "%s (Fluent) · @prt-ts/advance-data-grid",
   },
 }

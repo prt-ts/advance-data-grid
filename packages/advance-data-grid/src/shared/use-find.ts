@@ -1,0 +1,173 @@
+"use client"
+
+import type { RowData } from "@tanstack/react-table"
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+} from "react"
+
+import type { DataGridFeatures } from "@/headless/features"
+import type { FindMatch } from "@/headless/find-feature"
+import {
+  useGridContext,
+  useLayoutContext,
+  type AnyDataGrid,
+} from "@/shared/data-grid-context"
+
+type AnyMatch = FindMatch<DataGridFeatures, RowData>
+
+function subscribeFind(grid: AnyDataGrid, listener: () => void) {
+  const subscriptions = [
+    grid.atoms.find.subscribe(() => listener()),
+    grid.atoms.cellSelection.subscribe(() => listener()),
+  ]
+  return () => subscriptions.forEach((item) => item.unsubscribe())
+}
+
+/** The find bar: opens with Ctrl/Cmd+F, and steps through the matches. */
+export function useFind(debounceMs: number) {
+  const grid = useGridContext("DataGridFind")
+  const layout = useLayoutContext("DataGridFind")
+  const inputRef = useRef<HTMLInputElement>(null)
+  const focusInput = useRef(false)
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeFind(grid, listener),
+    [grid]
+  )
+  const readState = () => grid.atoms.find.get()
+  const readIndex = () => grid.getFindMatchIndex()
+  const state = useSyncExternalStore(subscribe, readState, readState)
+  const matchIndex = useSyncExternalStore(subscribe, readIndex, readIndex)
+  const [text, setText] = useState(state.query)
+  const [synced, setSynced] = useState(state.query)
+  if (state.query !== synced) {
+    setSynced(state.query)
+    setText(state.query)
+  }
+
+  const gridElement = () =>
+    layout.rowVirtualizer.scrollElement as HTMLElement | null
+
+  useEffect(() => {
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented || !grid.getCanFind()) return
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return
+      if (event.key.toLowerCase() !== "f") return
+      const element = gridElement()
+      const target = event.target as Element | null
+      // Nested Grids in Detail Rows have their own find.
+      if (!element || target?.closest('[data-slot="data-grid"]') !== element) {
+        return
+      }
+      // a Cell Editor leaves Ctrl/Cmd+F to the browser
+      if (target?.closest('[data-slot="data-grid-cell-editor"]')) return
+      event.preventDefault()
+      focusInput.current = true
+      if (grid.getIsFindOpen()) selectInput()
+      else grid.openFind()
+    }
+    document.addEventListener("keydown", onKeyDown)
+    return () => document.removeEventListener("keydown", onKeyDown)
+  })
+
+  useLayoutEffect(() => {
+    if (!state.open || !focusInput.current) return
+    focusInput.current = false
+    selectInput()
+  })
+
+  useEffect(() => {
+    if (text === state.query) return
+    const timer = setTimeout(() => grid.setFindQuery(text), debounceMs)
+    return () => clearTimeout(timer)
+  }, [text, state.query, grid, debounceMs])
+
+  function selectInput() {
+    inputRef.current?.focus()
+    inputRef.current?.select()
+  }
+
+  const step = (previous: boolean) => {
+    grid.setFindQuery(text)
+    const match = (previous ? grid.findPrevious() : grid.findNext()) as
+      AnyMatch | undefined
+    if (match) scrollToMatch(match)
+  }
+
+  const scrollToMatch = (match: AnyMatch) => {
+    const { row, column } = match.cell
+    const centerIndex = match.rowIndex - layout.topRows.length
+    const rowIndex =
+      layout.rows[centerIndex]?.id === row.id
+        ? centerIndex
+        : layout.rows.findIndex((item) => item?.id === row.id)
+    const columnIndex = layout.columns.findIndex(
+      (item) => item.id === column.id
+    )
+    if (rowIndex >= 0) layout.rowVirtualizer.scrollToIndex(rowIndex)
+    if (columnIndex >= 0) layout.scrollToColumn(columnIndex)
+  }
+
+  const close = () => {
+    grid.closeFind()
+    // The grid moves focus on to its Focused Cell.
+    gridElement()?.focus({ preventScroll: true })
+  }
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") {
+      event.preventDefault()
+      step(event.shiftKey)
+    } else if (event.key === "Escape") {
+      event.preventDefault()
+      close()
+    } else if (
+      (event.ctrlKey || event.metaKey) &&
+      event.key.toLowerCase() === "f"
+    ) {
+      event.preventDefault()
+      selectInput()
+    }
+  }
+
+  const gridText = grid.getText()
+  const count = grid.getFindMatches().length
+  const status = !state.query
+    ? ""
+    : count === 0
+      ? gridText.findNoMatches
+      : matchIndex >= 0
+        ? gridText.findMatchPosition({ index: matchIndex + 1, count })
+        : gridText.findMatchCount({ count })
+
+  return {
+    open: state.open,
+    label: gridText.find,
+    status,
+    inputProps: {
+      ref: inputRef,
+      "aria-label": gridText.findInGrid,
+      placeholder: gridText.findPlaceholder,
+      "data-slot": "data-grid-find-input",
+      value: text,
+      onKeyDown: handleKeyDown,
+    },
+    setText,
+    previous: {
+      "aria-label": gridText.findPrevious,
+      disabled: !text,
+      onClick: () => step(true),
+    },
+    next: {
+      "aria-label": gridText.findNext,
+      disabled: !text,
+      onClick: () => step(false),
+    },
+    close: { "aria-label": gridText.findClose, onClick: close },
+  }
+}

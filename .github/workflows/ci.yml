@@ -41,7 +41,7 @@ jobs:
         env:
           CI: "true"
 
-  # The same tests on the Fluent Grid. Those it can't pass yet are in tests/fluent/not-yet-passing.ts.
+  # The same tests on the Fluent Grid.
   fluent:
     runs-on: ubuntu-latest
     steps:
@@ -99,5 +99,19 @@ jobs:
           echo "| Benchmark | Measure | Result | Limit |" >> "$GITHUB_STEP_SUMMARY"
           echo "| --- | --- | --- | --- |" >> "$GITHUB_STEP_SUMMARY"
       - run: npx turbo benchmark --ui=stream
+        env:
+          CI: "true"
+
+  # A SharePoint web part with the Grid packed as for npm.
+  spfx:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run spfx:build
         env:
           CI: "true"

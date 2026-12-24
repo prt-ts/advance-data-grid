@@ -2,12 +2,17 @@
 
 import type * as Shadcn from "@prt-ts/advance-data-grid"
 import type { DataGridChart as ShadcnChart } from "@prt-ts/advance-data-grid/charts"
+import type { RowData } from "@tanstack/react-table"
+import type { ResponsiveContainer } from "recharts"
+import type { DataWrangler as ShadcnWrangler } from "@prt-ts/advance-data-grid/wrangler"
 import {
   createContext,
   createElement,
   useContext,
+  useMemo,
   type ComponentProps,
   type ComponentType,
+  type ReactNode,
 } from "react"
 
 /** The parts examples are made of, and the element each one is. */
@@ -67,12 +72,28 @@ export const elements = {
   CellSelect: "select",
   CellInput: "input",
   Swatch: "span",
+  Badge: "span",
 } as const
 
 export type PartName = keyof typeof elements
 
 export type Parts = {
   [Name in PartName]: ComponentType<ComponentProps<(typeof elements)[Name]>>
+}
+
+export interface ChartCardProps {
+  title: string
+  description: string
+  action: ReactNode
+  /** A recharts chart; it can use the colors `--chart-surface`, `--chart-text` and `--chart-muted`. */
+  children: ComponentProps<typeof ResponsiveContainer>["children"]
+}
+
+export interface OptionPickerProps {
+  label: string
+  value: string
+  options: { value: string; content: ReactNode }[]
+  onValueChange: (value: string) => void
 }
 
 /** What draws an example: the Grid and the parts around it, in one UI library. */
@@ -82,7 +103,16 @@ export interface ExampleUi extends Parts {
   DataGridHeader: typeof Shadcn.DataGridHeader
   DataGridBody: typeof Shadcn.DataGridBody
   DataGridChart: typeof ShadcnChart
+  DataWrangler: typeof ShadcnWrangler
+  DataGridCsvExportMenu: typeof Shadcn.DataGridCsvExportMenu
+  ChartCard: ComponentType<ChartCardProps>
+  ChartTip: ComponentType<{ children: ReactNode }>
+  OptionPicker: ComponentType<OptionPickerProps>
+  useIsDark: () => boolean
+  sparklineCell: typeof Shadcn.sparklineCell
   useDataGrid: typeof Shadcn.useDataGrid
+  createRowSelectionColumn: typeof Shadcn.createRowSelectionColumn
+  createAsyncPickerCellEditor: typeof Shadcn.createAsyncPickerCellEditor
 }
 
 export const ExampleUiContext = createContext<ExampleUi | null>(null)
@@ -94,7 +124,16 @@ function useUi() {
 }
 
 // Examples import these, so the same code runs on the shadcn and the Fluent Grid.
-function part<Name extends keyof Omit<ExampleUi, "useDataGrid">>(name: Name) {
+function part<
+  Name extends keyof Omit<
+    ExampleUi,
+    | "createAsyncPickerCellEditor"
+    | "createRowSelectionColumn"
+    | "sparklineCell"
+    | "useDataGrid"
+    | "useIsDark"
+  >,
+>(name: Name) {
   const Part = (props: object) =>
     createElement(useUi()[name] as ComponentType<object>, props)
   Part.displayName = name
@@ -106,11 +145,59 @@ export const useDataGrid: ExampleUi["useDataGrid"] = (options, selector) => {
   return useUiDataGrid(options, selector)
 }
 
+export const useIsDark = () => useUi().useIsDark()
+
+export function useRowSelectionColumn<TData extends RowData>() {
+  const { createRowSelectionColumn } = useUi()
+  return useMemo(
+    () => createRowSelectionColumn<TData>(),
+    [createRowSelectionColumn]
+  )
+}
+
+type SparklineCell = ReturnType<ExampleUi["sparklineCell"]>
+
+function UiSparklineCell({
+  options,
+  context,
+}: {
+  options: Parameters<ExampleUi["sparklineCell"]>[0]
+  context: Parameters<SparklineCell>[0]
+}) {
+  return useUi().sparklineCell(options)(context)
+}
+
+export const sparklineCell = ((options) => (context: never) =>
+  createElement(UiSparklineCell, {
+    options,
+    context,
+  })) as ExampleUi["sparklineCell"]
+
+type CreatePicker = ExampleUi["createAsyncPickerCellEditor"]
+
+/** Columns are made outside React, so the picker finds its UI when it opens. */
+export const createAsyncPickerCellEditor: CreatePicker = (options) => {
+  const editors = new Map<CreatePicker, ComponentType<object>>()
+  function Picker(props: object) {
+    const { createAsyncPickerCellEditor: create } = useUi()
+    if (!editors.has(create)) {
+      editors.set(create, create(options).component as ComponentType<object>)
+    }
+    return createElement(editors.get(create)!, props)
+  }
+  return { component: Picker, placement: "popup" }
+}
+
 export const DataGrid = part("DataGrid")
 export const DataGridRoot = part("DataGridRoot")
 export const DataGridHeader = part("DataGridHeader")
 export const DataGridBody = part("DataGridBody")
 export const DataGridChart = part("DataGridChart")
+export const DataWrangler = part("DataWrangler")
+export const DataGridCsvExportMenu = part("DataGridCsvExportMenu")
+export const ChartCard = part("ChartCard")
+export const ChartTip = part("ChartTip")
+export const OptionPicker = part("OptionPicker")
 export const Page = part("Page")
 export const SplitPage = part("SplitPage")
 export const Fill = part("Fill")
@@ -166,3 +253,4 @@ export const SmallButton = part("SmallButton")
 export const CellSelect = part("CellSelect")
 export const CellInput = part("CellInput")
 export const Swatch = part("Swatch")
+export const Badge = part("Badge")

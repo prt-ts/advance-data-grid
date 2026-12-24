@@ -4,11 +4,11 @@ export {
   type DataWranglerInstance,
   type DataWranglerOptions,
   type WranglerDraft,
-} from "@/wrangler/use-data-wrangler"
+} from "@/shared/wrangler/use-data-wrangler"
 export {
   defaultWranglerText,
   type WranglerText,
-} from "@/wrangler/wrangler-text"
+} from "@/shared/wrangler/wrangler-text"
 export {
   builtInWranglerOperations,
   wranglerAggregations,
@@ -17,14 +17,14 @@ export {
   type WranglerOption,
   type WranglerParam,
   type WranglerParams,
-} from "@/wrangler/operations"
+} from "@/shared/wrangler/operations"
 export {
   applyWranglerSteps,
   runWranglerSteps,
   wranglerPandasCode,
   type WranglerStep,
   type WranglerStepResult,
-} from "@/wrangler/steps"
+} from "@/shared/wrangler/steps"
 export {
   profileWranglerColumn,
   profileWranglerTable,
@@ -32,15 +32,15 @@ export {
   type WranglerHistogramBin,
   type WranglerTableProfile,
   type WranglerValueCount,
-} from "@/wrangler/profile"
+} from "@/shared/wrangler/profile"
 export {
   diffWranglerTables,
   type WranglerChange,
   type WranglerDiff,
   type WranglerDiffColumn,
   type WranglerDiffRow,
-} from "@/wrangler/diff"
-export { parseCsv, wranglerCsv } from "@/wrangler/csv"
+} from "@/shared/wrangler/diff"
+export { parseCsv, wranglerCsv } from "@/shared/wrangler/csv"
 export {
   createWranglerTable,
   WranglerError,
@@ -50,4 +50,4 @@ export {
   type WranglerColumnType,
   type WranglerRecord,
   type WranglerTable,
-} from "@/wrangler/table"
+} from "@/shared/wrangler/table"

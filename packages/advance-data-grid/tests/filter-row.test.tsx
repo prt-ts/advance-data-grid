@@ -299,7 +299,9 @@ test("the Filter Row stays aligned with pinned and scrolled columns", async () =
     const cell = input.element().closest('[role="columnheader"]')!
     const a = header.getBoundingClientRect()
     const b = cell.getBoundingClientRect()
-    return [b.left - a.left, b.width - a.width, b.top - a.bottom]
+    // the row's edge, not the cell's: a border may sit between them
+    const row = header.closest('[role="row"]')!.getBoundingClientRect()
+    return [b.left - a.left, b.width - a.width, b.top - row.bottom]
   }
   for (const column of ["c0", "c14", "c29"]) {
     await expect.poll(() => aligned(column)).toEqual([0, 0, 0])

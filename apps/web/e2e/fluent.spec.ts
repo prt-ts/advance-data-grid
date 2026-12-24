@@ -48,7 +48,11 @@ for (const path of pages) {
         )
       )
       expect(tailwind).toBe(false)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      const { violations } = await new AxeBuilder({ page })
+        // Fluent's own focus markers: they pass focus on at once
+        .exclude("[data-tabster-dummy]")
+        .analyze()
+      expect(violations).toEqual([])
       expect(errors).toEqual([])
     })
   }
@@ -60,7 +64,7 @@ test("an example switches between the shadcn and Fluent versions", async ({
   await page.goto("/examples/sorting")
   const versions = page.getByRole("navigation", { name: "Grid version" })
 
-  await versions.getByRole("link", { name: "Fluent (preview)" }).click()
+  await versions.getByRole("link", { name: "Fluent" }).click()
   await expect(page).toHaveURL("/fluent/examples/sorting")
   await expect(page.locator('link[rel="stylesheet"]')).toHaveCount(0)
   await expect(page.getByRole("gridcell").first()).toBeVisible()
@@ -178,3 +182,29 @@ for (const base of ["/examples", "/fluent/examples"]) {
     expect(heading!.y).toBeGreaterThanOrEqual(box.y + box.height)
   })
 }
+
+test("the page stays visible behind an open filter and an open Cell Editor", async ({
+  page,
+}) => {
+  await page.goto("/fluent/examples/full-layout")
+  const cell = page.getByRole("gridcell", { name: "English" }).first()
+  await expect(cell).toBeVisible()
+  const isCovered = () =>
+    cell.evaluate((element) => {
+      const { left, bottom } = element.getBoundingClientRect()
+      return !element.contains(document.elementFromPoint(left + 8, bottom - 8))
+    })
+
+  const heading = page.getByRole("columnheader", { name: "Manager" })
+  await expect(async () => {
+    await heading.locator('[data-slot="data-grid-header-filter"]').click()
+    await expect(page.getByRole("dialog")).toBeVisible({ timeout: 1000 })
+  }).toPass()
+  expect(await isCovered()).toBe(false)
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+
+  await page.getByRole("gridcell", { name: "Ada Lovelace" }).first().dblclick()
+  await expect(page.getByRole("dialog")).toBeVisible()
+  expect(await isCovered()).toBe(false)
+})

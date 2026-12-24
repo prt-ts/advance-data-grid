@@ -486,9 +486,10 @@ test("the menu is non-modal and stays under its header as the grid scrolls, pinn
   await expect
     .poll(() => popupEdges().right)
     .toBe(Math.round(headerRect().right))
-  expect(popupEdges().top).toBeGreaterThanOrEqual(
-    Math.round(headerRect().bottom)
-  )
+  // Fluent's menu slides in
+  await expect
+    .poll(() => popupEdges().top)
+    .toBeGreaterThanOrEqual(Math.round(headerRect().bottom))
   expect(getComputedStyle(document.documentElement).overflow).not.toBe("hidden")
   expect(getComputedStyle(document.body).overflow).not.toBe("hidden")
 

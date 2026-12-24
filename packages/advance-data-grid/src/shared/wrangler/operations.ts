@@ -1,0 +1,1529 @@
+import { profileWranglerColumn } from "@/shared/wrangler/profile"
+import { py, pyColumn } from "@/shared/wrangler/python"
+import {
+  addColumns,
+  compareValues,
+  convertValue,
+  falseWords,
+  getColumn,
+  parseOperand,
+  replaceColumn,
+  rowKeys,
+  takeRows,
+  trueWords,
+  valueKey,
+  WranglerError,
+  type WranglerColumn,
+  type WranglerColumnType,
+  type WranglerTable,
+} from "@/shared/wrangler/table"
+
+export type WranglerParams = Record<string, unknown>
+
+export interface WranglerOption {
+  value: string
+  label: string
+}
+
+export interface WranglerAggregation {
+  column: string
+  function: string
+}
+
+interface ParamBase {
+  name: string
+  label: string
+  /** Leaving it empty is fine. */
+  optional?: boolean
+  /** Hides the field while it doesn't apply. */
+  visible?: (params: WranglerParams, table: WranglerTable) => boolean
+}
+
+/** One field of an operation's form. */
+export type WranglerParam = ParamBase &
+  (
+    | {
+        kind: "column" | "columns"
+        /** Only columns of these types can be chosen. */
+        types?: readonly WranglerColumnType[]
+      }
+    | { kind: "text"; default?: string; placeholder?: string }
+    /** Text the user types to match a column's values; the input suits that column's type. */
+    | { kind: "value"; column: string }
+    | { kind: "number"; default?: number; min?: number; max?: number }
+    | { kind: "boolean"; default?: boolean }
+    | {
+        kind: "select"
+        options:
+          | readonly WranglerOption[]
+          | ((
+              params: WranglerParams,
+              table: WranglerTable
+            ) => readonly WranglerOption[])
+      }
+    | { kind: "aggregations" }
+  )
+
+/** Something the user can do to the data. Register your own through the `operations` prop. */
+export interface WranglerOperation {
+  id: string
+  label: string
+  category: string
+  description: string
+  params: readonly WranglerParam[]
+  /** Returns the new table; throw a `WranglerError` to show a message. Don't change the table you get. */
+  apply: (table: WranglerTable, params: WranglerParams) => WranglerTable
+  /** One line for the list of steps. */
+  describe: (params: WranglerParams) => string
+  /** Lines of pandas code that change the data frame `df`. */
+  toPandas: (params: WranglerParams, table: WranglerTable) => string[]
+}
+
+const text = (params: WranglerParams, name: string) =>
+  String(params[name] ?? "")
+const list = (params: WranglerParams, name: string) =>
+  (params[name] as string[] | undefined) ?? []
+const quoted = (names: readonly string[]) =>
+  names.map((name) => `"${name}"`).join(", ")
+const number = (params: WranglerParams, name: string) => {
+  const value = Number(params[name])
+  if (params[name] === "" || !Number.isFinite(value)) {
+    throw new WranglerError("Enter a number.")
+  }
+  return value
+}
+
+const newName: WranglerParam = {
+  kind: "text",
+  name: "newName",
+  label: "New column name",
+}
+
+function rowIndexes(
+  table: WranglerTable,
+  keep: (index: number) => boolean
+): number[] {
+  const kept: number[] = []
+  for (let index = 0; index < table.rowIds.length; index++) {
+    if (keep(index)) kept.push(index)
+  }
+  return kept
+}
+
+function mapColumns(
+  table: WranglerTable,
+  names: readonly string[],
+  change: (value: never) => unknown
+): WranglerTable {
+  return names.reduce(
+    (result, name) =>
+      replaceColumn(result, name, {
+        values: getColumn(table, name).values.map((value) =>
+          value === null ? null : change(value as never)
+        ),
+      }),
+    table
+  )
+}
+
+function requireType(
+  column: WranglerColumn,
+  ...types: WranglerColumnType[]
+): WranglerColumn {
+  if (!types.includes(column.type)) {
+    throw new WranglerError(
+      `"${column.name}" is a ${column.type} column; this needs ${types.join(" or ")}.`
+    )
+  }
+  return column
+}
+
+// Sort and filter
+
+const directions: WranglerOption[] = [
+  { value: "ascending", label: "Ascending" },
+  { value: "descending", label: "Descending" },
+]
+
+const sort: WranglerOperation = {
+  id: "sort",
+  label: "Sort",
+  category: "Sort and filter",
+  description: "Order the rows by one or two columns. Missing values go last.",
+  params: [
+    { kind: "column", name: "column", label: "Column" },
+    { kind: "select", name: "direction", label: "Order", options: directions },
+    { kind: "column", name: "thenBy", label: "Then by", optional: true },
+    {
+      kind: "select",
+      name: "thenDirection",
+      label: "Then order",
+      options: directions,
+      visible: (params) => !!params.thenBy,
+    },
+  ],
+  apply(table, params) {
+    const keys = sortKeys(params).map((key) => ({
+      ...key,
+      values: getColumn(table, key.column).values,
+    }))
+    const indexes = table.rowIds.map((_, index) => index)
+    indexes.sort((a, b) => {
+      for (const { values, descending } of keys) {
+        const order = compareValues(values[a], values[b], descending)
+        if (order) return order
+      }
+      return 0
+    })
+    return takeRows(table, indexes)
+  },
+  describe: (params) =>
+    `Sort by ${sortKeys(params)
+      .map(
+        (key) =>
+          `"${key.column}" ${key.descending ? "descending" : "ascending"}`
+      )
+      .join(", then ")}`,
+  toPandas(params) {
+    const keys = sortKeys(params)
+    return [
+      `df = df.sort_values(by=${py(keys.map((key) => key.column))}, ascending=${py(keys.map((key) => !key.descending))}, kind="stable")`,
+    ]
+  },
+}
+
+function sortKeys(params: WranglerParams) {
+  const keys = [
+    {
+      column: text(params, "column"),
+      descending: params.direction === "descending",
+    },
+  ]
+  const thenBy = text(params, "thenBy")
+  if (thenBy && thenBy !== keys[0]!.column) {
+    keys.push({
+      column: thenBy,
+      descending: params.thenDirection === "descending",
+    })
+  }
+  return keys
+}
+
+const conditionLabels = {
+  equals: "Equals",
+  notEquals: "Doesn't equal",
+  contains: "Contains",
+  notContains: "Doesn't contain",
+  startsWith: "Starts with",
+  endsWith: "Ends with",
+  lessThan: "Less than",
+  atMost: "Less than or equal",
+  greaterThan: "Greater than",
+  atLeast: "Greater than or equal",
+  missing: "Is missing",
+  notMissing: "Is not missing",
+}
+type Condition = keyof typeof conditionLabels
+
+const conditionsFor = (type: WranglerColumnType | undefined): Condition[] => [
+  "equals",
+  "notEquals",
+  ...((type === "text"
+    ? ["contains", "notContains", "startsWith", "endsWith"]
+    : type === "boolean"
+      ? []
+      : ["lessThan", "atMost", "greaterThan", "atLeast"]) as Condition[]),
+  "missing",
+  "notMissing",
+]
+
+const textConditions = ["contains", "notContains", "startsWith", "endsWith"]
+const needsValue = (params: WranglerParams) =>
+  params.condition !== "missing" && params.condition !== "notMissing"
+
+function filterTest(
+  column: WranglerColumn,
+  params: WranglerParams
+): (value: unknown) => boolean {
+  const condition = params.condition as Condition
+  if (!conditionsFor(column.type).includes(condition)) {
+    throw new WranglerError(`Choose a condition for "${column.name}".`)
+  }
+  if (condition === "missing") return (value) => value === null
+  if (condition === "notMissing") return (value) => value !== null
+  const operand = parseOperand(params.value, column.type)
+  if (textConditions.includes(condition)) {
+    const fold = (value: unknown) =>
+      params.matchCase ? String(value) : String(value).toLowerCase()
+    const needle = fold(operand)
+    switch (condition) {
+      case "contains":
+        return (value) => value !== null && fold(value).includes(needle)
+      case "notContains":
+        return (value) => value === null || !fold(value).includes(needle)
+      case "startsWith":
+        return (value) => value !== null && fold(value).startsWith(needle)
+      default:
+        return (value) => value !== null && fold(value).endsWith(needle)
+    }
+  }
+  const key = valueKey(operand)
+  if (condition === "equals") return (value) => valueKey(value) === key
+  if (condition === "notEquals") return (value) => valueKey(value) !== key
+  return (value) => {
+    if (value === null) return false
+    const order = compareValues(value, operand)
+    if (condition === "lessThan") return order < 0
+    if (condition === "atMost") return order <= 0
+    return condition === "greaterThan" ? order > 0 : order >= 0
+  }
+}
+
+function filterMask(column: WranglerColumn, params: WranglerParams): string {
+  const target = pyColumn(column.name)
+  const condition = params.condition as Condition
+  if (condition === "missing") return `${target}.isna()`
+  if (condition === "notMissing") return `${target}.notna()`
+  const operand = parseOperand(params.value, column.type)
+  if (textConditions.includes(condition)) {
+    const folded = params.matchCase ? target : `${target}.str.lower()`
+    const needle = py(
+      params.matchCase ? operand : String(operand).toLowerCase()
+    )
+    if (condition === "startsWith" || condition === "endsWith") {
+      return `${folded}.str.${condition.toLowerCase()}(${needle}, na=False)`
+    }
+    return `${condition === "notContains" ? "~" : ""}${folded}.str.contains(${needle}, regex=False, na=False)`
+  }
+  const symbols: Partial<Record<Condition, string>> = {
+    equals: "==",
+    notEquals: "!=",
+    lessThan: "<",
+    atMost: "<=",
+    greaterThan: ">",
+    atLeast: ">=",
+  }
+  return `${target} ${symbols[condition]} ${py(operand)}`
+}
+
+const filter: WranglerOperation = {
+  id: "filter",
+  label: "Filter",
+  category: "Sort and filter",
+  description: "Keep the rows that meet a condition.",
+  params: [
+    { kind: "column", name: "column", label: "Column" },
+    {
+      kind: "select",
+      name: "condition",
+      label: "Condition",
+      options: (params, table) =>
+        conditionsFor(
+          table.columns.find((column) => column.name === params.column)?.type
+        ).map((value) => ({ value, label: conditionLabels[value] })),
+    },
+    {
+      kind: "value",
+      name: "value",
+      label: "Value",
+      column: "column",
+      visible: needsValue,
+    },
+    {
+      kind: "boolean",
+      name: "matchCase",
+      label: "Match case",
+      visible: (params) => textConditions.includes(text(params, "condition")),
+    },
+  ],
+  apply(table, params) {
+    const column = getColumn(table, text(params, "column"))
+    const test = filterTest(column, params)
+    return takeRows(
+      table,
+      rowIndexes(table, (index) => test(column.values[index]))
+    )
+  },
+  describe: (params) =>
+    `Keep rows where "${text(params, "column")}" ${(
+      conditionLabels[params.condition as Condition] ?? ""
+    ).toLowerCase()}${needsValue(params) ? ` "${text(params, "value")}"` : ""}`,
+  toPandas(params, table) {
+    const column = getColumn(table, text(params, "column"))
+    return [`df = df[${filterMask(column, params)}].copy()`]
+  },
+}
+
+// Schema
+
+const dropColumns: WranglerOperation = {
+  id: "dropColumns",
+  label: "Drop columns",
+  category: "Schema",
+  description: "Remove columns.",
+  params: [{ kind: "columns", name: "columns", label: "Columns" }],
+  apply(table, params) {
+    const names = list(params, "columns")
+    names.forEach((name) => getColumn(table, name))
+    return {
+      ...table,
+      columns: table.columns.filter((column) => !names.includes(column.name)),
+    }
+  },
+  describe: (params) => `Drop ${quoted(list(params, "columns"))}`,
+  toPandas: (params) => [
+    `df = df.drop(columns=${py(list(params, "columns"))})`,
+  ],
+}
+
+const keepColumns: WranglerOperation = {
+  id: "keepColumns",
+  label: "Keep columns",
+  category: "Schema",
+  description: "Keep only the chosen columns and remove the rest.",
+  params: [{ kind: "columns", name: "columns", label: "Columns" }],
+  apply(table, params) {
+    const names = list(params, "columns")
+    names.forEach((name) => getColumn(table, name))
+    return {
+      ...table,
+      columns: table.columns.filter((column) => names.includes(column.name)),
+    }
+  },
+  describe: (params) => `Keep only ${quoted(list(params, "columns"))}`,
+  toPandas(params, table) {
+    const names = list(params, "columns")
+    const kept = table.columns.filter((column) => names.includes(column.name))
+    return [`df = df[${py(kept.map((column) => column.name))}].copy()`]
+  },
+}
+
+const renameColumn: WranglerOperation = {
+  id: "renameColumn",
+  label: "Rename column",
+  category: "Schema",
+  description: "Give a column another name.",
+  params: [{ kind: "column", name: "column", label: "Column" }, newName],
+  apply(table, params) {
+    const column = getColumn(table, text(params, "column"))
+    const name = text(params, "newName")
+    if (!name) throw new WranglerError("Enter a column name.")
+    if (table.columns.some((item) => item !== column && item.name === name)) {
+      throw new WranglerError(`There is already a column "${name}".`)
+    }
+    return replaceColumn(table, column.name, { name })
+  },
+  describe: (params) =>
+    `Rename "${text(params, "column")}" to "${text(params, "newName")}"`,
+  toPandas: (params) => [
+    `df = df.rename(columns={${py(params.column)}: ${py(params.newName)}})`,
+  ],
+}
+
+const cloneColumn: WranglerOperation = {
+  id: "cloneColumn",
+  label: "Clone column",
+  category: "Schema",
+  description: "Copy a column to the end of the table.",
+  params: [{ kind: "column", name: "column", label: "Column" }, newName],
+  apply(table, params) {
+    const column = getColumn(table, text(params, "column"))
+    return addColumns(table, [{ ...column, name: text(params, "newName") }])
+  },
+  describe: (params) =>
+    `Clone "${text(params, "column")}" as "${text(params, "newName")}"`,
+  toPandas: (params) => [
+    `${pyColumn(text(params, "newName"))} = ${pyColumn(text(params, "column"))}`,
+  ],
+}
+
+const typeLabels: Record<WranglerColumnType, string> = {
+  text: "Text",
+  number: "Number",
+  boolean: "True or false",
+  date: "Date",
+}
+
+// dates only turn into text, and only text turns into dates
+const typesFrom = (
+  from: WranglerColumnType | undefined
+): WranglerColumnType[] =>
+  from === "date"
+    ? ["text"]
+    : from === "text"
+      ? ["number", "boolean", "date"]
+      : from === "number"
+        ? ["text", "boolean"]
+        : ["text", "number"]
+
+const changeType: WranglerOperation = {
+  id: "changeType",
+  label: "Change column type",
+  category: "Schema",
+  description:
+    "Read the values as another type. Values that don't fit become missing.",
+  params: [
+    { kind: "column", name: "column", label: "Column" },
+    {
+      kind: "select",
+      name: "type",
+      label: "New type",
+      options: (params, table) =>
+        typesFrom(
+          table.columns.find((column) => column.name === params.column)?.type
+        ).map((value) => ({ value, label: typeLabels[value] })),
+    },
+  ],
+  apply(table, params) {
+    const column = getColumn(table, text(params, "column"))
+    const type = params.type as WranglerColumnType
+    if (column.type === type) return table
+    if (!typesFrom(column.type).includes(type)) {
+      throw new WranglerError(
+        `A ${column.type} column can't become a ${type} column.`
+      )
+    }
+    return replaceColumn(table, column.name, {
+      type,
+      values: column.values.map((value) => convertValue(value, type)),
+    })
+  },
+  describe: (params) =>
+    `Change "${text(params, "column")}" to ${(typeLabels[params.type as WranglerColumnType] ?? "").toLowerCase()}`,
+  toPandas(params, table) {
+    const column = getColumn(table, text(params, "column"))
+    const target = pyColumn(column.name)
+    const from = column.type
+    const map = (body: string) => [
+      `${target} = ${target}.map(${body}, na_action="ignore")`,
+    ]
+    switch (params.type as WranglerColumnType) {
+      case from:
+        return []
+      case "text":
+        if (from === "boolean") {
+          return [`${target} = ${target}.map({True: "true", False: "false"})`]
+        }
+        return from === "date"
+          ? map(
+              `lambda value: value.strftime("%Y-%m-%d" if value == value.normalize() else "%Y-%m-%dT%H:%M:%S")`
+            )
+          : map(
+              `lambda value: str(int(value)) if float(value).is_integer() else str(value)`
+            )
+      case "number":
+        return from === "boolean"
+          ? [`${target} = ${target}.map({True: 1, False: 0})`]
+          : [`${target} = pd.to_numeric(${target}, errors="coerce")`]
+      case "boolean": {
+        if (from === "number") return map("lambda value: value != 0")
+        const words = [
+          ...trueWords.map((word) => `${py(word)}: True`),
+          ...falseWords.map((word) => `${py(word)}: False`),
+        ]
+        return [
+          `${target} = ${target}.str.strip().str.lower().map({${words.join(", ")}})`,
+        ]
+      }
+      case "date":
+        return [
+          `${target} = pd.to_datetime(${target}, format="mixed", errors="coerce")`,
+        ]
+      default:
+        return []
+    }
+  },
+}
+
+// Find and replace
+
+const chosenColumns = (table: WranglerTable, names: readonly string[]) =>
+  names.length ? names.map((name) => getColumn(table, name)) : table.columns
+
+const optionalColumns: WranglerParam = {
+  kind: "columns",
+  name: "columns",
+  label: "Columns to check (all when empty)",
+  optional: true,
+}
+
+const inColumns = (params: WranglerParams) => {
+  const names = list(params, "columns")
+  return names.length ? ` in ${quoted(names)}` : ""
+}
+
+const dropDuplicates: WranglerOperation = {
+  id: "dropDuplicates",
+  label: "Drop duplicate rows",
+  category: "Find and replace",
+  description: "Keep one of each set of rows with the same values.",
+  params: [
+    optionalColumns,
+    {
+      kind: "select",
+      name: "keep",
+      label: "Keep",
+      options: [
+        { value: "first", label: "First" },
+        { value: "last", label: "Last" },
+      ],
+    },
+  ],
+  apply(table, params) {
+    const keys = rowKeys(
+      chosenColumns(table, list(params, "columns")),
+      table.rowIds.length
+    )
+    const kept = new Map<unknown, number>()
+    keys.forEach((key, index) => {
+      if (params.keep === "last" || !kept.has(key)) kept.set(key, index)
+    })
+    return takeRows(
+      table,
+      rowIndexes(table, (index) => kept.get(keys[index]) === index)
+    )
+  },
+  describe: (params) => `Drop duplicate rows${inColumns(params)}`,
+  toPandas(params) {
+    const names = list(params, "columns")
+    return [
+      `df = df.drop_duplicates(${names.length ? `subset=${py(names)}, ` : ""}keep=${py(params.keep)})`,
+    ]
+  },
+}
+
+const dropMissing: WranglerOperation = {
+  id: "dropMissing",
+  label: "Drop rows with missing values",
+  category: "Find and replace",
+  description: "Remove rows that have missing values.",
+  params: [
+    optionalColumns,
+    {
+      kind: "select",
+      name: "how",
+      label: "Drop a row when",
+      options: [
+        { value: "any", label: "Any value is missing" },
+        { value: "all", label: "All values are missing" },
+      ],
+    },
+  ],
+  apply(table, params) {
+    const columns = chosenColumns(table, list(params, "columns"))
+    const missing = (index: number) => (column: WranglerColumn) =>
+      column.values[index] === null
+    return takeRows(
+      table,
+      rowIndexes(table, (index) =>
+        params.how === "all"
+          ? !columns.every(missing(index))
+          : !columns.some(missing(index))
+      )
+    )
+  },
+  describe: (params) =>
+    `Drop rows with ${params.how === "all" ? "only " : ""}missing values${inColumns(params)}`,
+  toPandas(params) {
+    const names = list(params, "columns")
+    return [
+      `df = df.dropna(${names.length ? `subset=${py(names)}, ` : ""}how=${py(params.how)})`,
+    ]
+  },
+}
+
+const fillLabels = {
+  value: "A value",
+  mode: "The most common value",
+  previous: "The value above",
+  next: "The value below",
+  mean: "The mean",
+  median: "The median",
+}
+type Fill = keyof typeof fillLabels
+
+function fillValue(column: WranglerColumn, params: WranglerParams): unknown {
+  if (params.method === "value") return parseOperand(params.value, column.type)
+  const profile = profileWranglerColumn(column)
+  if (!profile.top.length) {
+    throw new WranglerError(`"${column.name}" has no values to fill from.`)
+  }
+  if (params.method === "mode") return profile.top[0]!.value
+  requireType(column, "number")
+  return params.method === "mean"
+    ? profile.numbers?.mean
+    : profile.numbers?.median
+}
+
+const fillMissing: WranglerOperation = {
+  id: "fillMissing",
+  label: "Fill missing values",
+  category: "Find and replace",
+  description: "Replace missing values in a column.",
+  params: [
+    { kind: "column", name: "column", label: "Column" },
+    {
+      kind: "select",
+      name: "method",
+      label: "Fill with",
+      options: (params, table) => {
+        const type = table.columns.find(
+          (column) => column.name === params.column
+        )?.type
+        return (Object.keys(fillLabels) as Fill[])
+          .filter(
+            (value) =>
+              type === "number" || (value !== "mean" && value !== "median")
+          )
+          .map((value) => ({ value, label: fillLabels[value] }))
+      },
+    },
+    {
+      kind: "value",
+      name: "value",
+      label: "Value",
+      column: "column",
+      visible: (params) => params.method === "value",
+    },
+  ],
+  apply(table, params) {
+    const column = getColumn(table, text(params, "column"))
+    if (params.method === "previous" || params.method === "next") {
+      const values = [...column.values]
+      const step = params.method === "previous" ? 1 : -1
+      for (
+        let index = step === 1 ? 1 : values.length - 2;
+        index >= 0 && index < values.length;
+        index += step
+      ) {
+        if (values[index] === null) values[index] = values[index - step]
+      }
+      return replaceColumn(table, column.name, { values })
+    }
+    const value = fillValue(column, params)
+    return replaceColumn(table, column.name, {
+      values: column.values.map((old) => (old === null ? value : old)),
+    })
+  },
+  describe: (params) =>
+    `Fill missing "${text(params, "column")}" with ${
+      params.method === "value"
+        ? `"${text(params, "value")}"`
+        : (fillLabels[params.method as Fill] ?? "").toLowerCase()
+    }`,
+  toPandas(params, table) {
+    const column = getColumn(table, text(params, "column"))
+    const target = pyColumn(column.name)
+    const fills: Record<Fill, () => string> = {
+      previous: () => "ffill()",
+      next: () => "bfill()",
+      mean: () => `fillna(${target}.mean())`,
+      median: () => `fillna(${target}.median())`,
+      mode: () => `fillna(${target}.mode().iloc[0])`,
+      value: () => `fillna(${py(parseOperand(params.value, column.type))})`,
+    }
+    return [`${target} = ${target}.${fills[params.method as Fill]()}`]
+  },
+}
+
+const escapeRegExp = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+const wholeCell = (params: WranglerParams, column: WranglerColumn) =>
+  column.type !== "text" || params.wholeCell === true
+
+const isTextColumn = (params: WranglerParams, table: WranglerTable) =>
+  table.columns.find((column) => column.name === params.column)?.type === "text"
+
+const findReplace: WranglerOperation = {
+  id: "findReplace",
+  label: "Find and replace",
+  category: "Find and replace",
+  description: "Replace text or values in a column.",
+  params: [
+    { kind: "column", name: "column", label: "Column" },
+    { kind: "value", name: "find", label: "Find", column: "column" },
+    {
+      kind: "value",
+      name: "replacement",
+      label: "Replace with",
+      column: "column",
+      optional: true,
+    },
+    {
+      kind: "boolean",
+      name: "matchCase",
+      label: "Match case",
+      visible: isTextColumn,
+    },
+    {
+      kind: "boolean",
+      name: "wholeCell",
+      label: "Match the whole cell",
+      visible: isTextColumn,
+    },
+  ],
+  apply(table, params) {
+    const column = getColumn(table, text(params, "column"))
+    const find = parseOperand(params.find, column.type)
+    const replacement = parseOperand(params.replacement, column.type)
+    if (find === "") throw new WranglerError("Enter the text to find.")
+    if (wholeCell(params, column)) {
+      const fold = (value: unknown) =>
+        typeof value === "string" && !params.matchCase
+          ? value.toLowerCase()
+          : valueKey(value)
+      const key = fold(find)
+      return mapColumns(table, [column.name], (value: unknown) =>
+        fold(value) === key ? replacement : value
+      )
+    }
+    const pattern = new RegExp(
+      escapeRegExp(String(find)),
+      params.matchCase ? "gu" : "giu"
+    )
+    return mapColumns(table, [column.name], (value: string) =>
+      value.replace(pattern, () => String(replacement))
+    )
+  },
+  describe: (params) =>
+    `Replace "${text(params, "find")}" with "${text(params, "replacement")}" in "${text(params, "column")}"`,
+  toPandas(params, table) {
+    const column = getColumn(table, text(params, "column"))
+    const target = pyColumn(column.name)
+    const find = parseOperand(params.find, column.type)
+    const replacement = py(parseOperand(params.replacement, column.type))
+    if (wholeCell(params, column)) {
+      const folds = column.type === "text" && !params.matchCase
+      const mask = folds
+        ? `${target}.str.lower() == ${py(String(find).toLowerCase())}`
+        : `${target} == ${py(find)}`
+      return [`df.loc[${mask}, ${py(column.name)}] = ${replacement}`]
+    }
+    return [
+      params.matchCase
+        ? `${target} = ${target}.str.replace(${py(find)}, ${replacement}, regex=False)`
+        : `${target} = ${target}.str.replace(re.escape(${py(find)}), lambda match: ${replacement}, case=False, regex=True)`,
+    ]
+  },
+}
+
+// Format
+
+function formatText(
+  id: string,
+  label: string,
+  description: string,
+  method: string,
+  change: (value: string) => string
+): WranglerOperation {
+  return {
+    id,
+    label,
+    category: "Format",
+    description,
+    params: [
+      { kind: "columns", name: "columns", label: "Columns", types: ["text"] },
+    ],
+    apply(table, params) {
+      const names = list(params, "columns")
+      names.forEach((name) => requireType(getColumn(table, name), "text"))
+      return mapColumns(table, names, change)
+    },
+    describe: (params) => `${label}: ${quoted(list(params, "columns"))}`,
+    toPandas: (params) =>
+      list(params, "columns").map(
+        (name) => `${pyColumn(name)} = ${pyColumn(name)}.str.${method}()`
+      ),
+  }
+}
+
+const trimText = formatText(
+  "trimText",
+  "Trim spaces",
+  "Remove spaces from the start and end of text.",
+  "strip",
+  (value) => value.trim()
+)
+const lowercase = formatText(
+  "lowercase",
+  "Convert to lowercase",
+  "Change text to lowercase.",
+  "lower",
+  (value) => value.toLowerCase()
+)
+const uppercase = formatText(
+  "uppercase",
+  "Convert to uppercase",
+  "Change text to uppercase.",
+  "upper",
+  (value) => value.toUpperCase()
+)
+const capitalize = formatText(
+  "capitalize",
+  "Capitalize first letter",
+  "Make the first letter uppercase and the rest lowercase.",
+  "capitalize",
+  (value) => value.charAt(0).toUpperCase() + value.slice(1).toLowerCase()
+)
+
+const splitCount = (params: WranglerParams) => {
+  const parts = number(params, "parts")
+  if (!Number.isInteger(parts) || parts < 2 || parts > 20) {
+    throw new WranglerError("Split into 2 to 20 columns.")
+  }
+  return parts
+}
+
+const splitText: WranglerOperation = {
+  id: "splitText",
+  label: "Split text",
+  category: "Format",
+  description:
+    "Split text into new columns. The last one holds whatever is left.",
+  params: [
+    { kind: "column", name: "column", label: "Column", types: ["text"] },
+    { kind: "text", name: "delimiter", label: "Split at", default: "," },
+    {
+      kind: "number",
+      name: "parts",
+      label: "Number of columns",
+      default: 2,
+      min: 2,
+      max: 20,
+    },
+  ],
+  apply(table, params) {
+    const column = requireType(getColumn(table, text(params, "column")), "text")
+    const delimiter = text(params, "delimiter")
+    if (!delimiter) throw new WranglerError("Enter the text to split at.")
+    const parts = splitCount(params)
+    const split = (column.values as (string | null)[]).map((value) => {
+      if (value === null) return []
+      const pieces = value.split(delimiter)
+      return pieces.length <= parts
+        ? pieces
+        : [
+            ...pieces.slice(0, parts - 1),
+            pieces.slice(parts - 1).join(delimiter),
+          ]
+    })
+    return addColumns(
+      table,
+      Array.from({ length: parts }, (_, part) => ({
+        name: `${column.name}_${part + 1}`,
+        type: "text" as const,
+        values: split.map((pieces) => pieces[part] ?? null),
+      }))
+    )
+  },
+  describe: (params) =>
+    `Split "${text(params, "column")}" at "${text(params, "delimiter")}"`,
+  toPandas(params) {
+    const name = text(params, "column")
+    const parts = splitCount(params)
+    const names = Array.from({ length: parts }, (_, i) => `${name}_${i + 1}`)
+    return [
+      `df[${py(names)}] = ${pyColumn(name)}.str.split(${py(params.delimiter)}, n=${parts - 1}, expand=True, regex=False).reindex(columns=range(${parts}))`,
+    ]
+  },
+}
+
+const dateParts = {
+  year: { label: "Year", read: (date: Date) => date.getFullYear() },
+  month: { label: "Month", read: (date: Date) => date.getMonth() + 1 },
+  day: { label: "Day", read: (date: Date) => date.getDate() },
+  hour: { label: "Hour", read: (date: Date) => date.getHours() },
+  weekday: {
+    label: "Weekday",
+    read: (date: Date) => date.toLocaleDateString("en-US", { weekday: "long" }),
+  },
+}
+type DatePart = keyof typeof dateParts
+
+const datePart: WranglerOperation = {
+  id: "datePart",
+  label: "Extract part of a date",
+  category: "Format",
+  description: "Put the year, month, day, hour or weekday in a new column.",
+  params: [
+    { kind: "column", name: "column", label: "Column", types: ["date"] },
+    {
+      kind: "select",
+      name: "part",
+      label: "Part",
+      options: Object.entries(dateParts).map(([value, { label }]) => ({
+        value,
+        label,
+      })),
+    },
+    newName,
+  ],
+  apply(table, params) {
+    const column = requireType(getColumn(table, text(params, "column")), "date")
+    const part = params.part as DatePart
+    return addColumns(table, [
+      {
+        name: text(params, "newName"),
+        type: part === "weekday" ? "text" : "number",
+        values: (column.values as (Date | null)[]).map(
+          (value) => value && dateParts[part].read(value)
+        ),
+      },
+    ])
+  },
+  describe: (params) =>
+    `Extract the ${text(params, "part")} of "${text(params, "column")}" as "${text(params, "newName")}"`,
+  toPandas: (params) => [
+    `${pyColumn(text(params, "newName"))} = ${pyColumn(text(params, "column"))}.dt.${params.part === "weekday" ? "day_name()" : text(params, "part")}`,
+  ],
+}
+
+// Numeric
+
+const numberColumns: WranglerParam = {
+  kind: "columns",
+  name: "columns",
+  label: "Columns",
+  types: ["number"],
+}
+
+/** Rounds halves to the even digit, like NumPy. */
+function roundEven(value: number, decimals: number): number {
+  const factor = 10 ** decimals
+  const scaled = value * factor
+  if (!Number.isFinite(scaled)) return value
+  const floor = Math.floor(scaled)
+  const rest = scaled - floor
+  const whole = rest === 0.5 ? floor + Math.abs(floor % 2) : Math.round(scaled)
+  return whole / factor || 0
+}
+
+const decimalsOf = (params: WranglerParams) => {
+  const decimals = number(params, "decimals")
+  if (!Number.isInteger(decimals) || decimals < 0 || decimals > 10) {
+    throw new WranglerError("Use 0 to 10 decimals.")
+  }
+  return decimals
+}
+
+const round: WranglerOperation = {
+  id: "round",
+  label: "Round",
+  category: "Numeric",
+  description:
+    "Round to a number of decimals. Halves go to the even digit, as in pandas.",
+  params: [
+    numberColumns,
+    {
+      kind: "number",
+      name: "decimals",
+      label: "Decimals",
+      default: 0,
+      min: 0,
+      max: 10,
+    },
+  ],
+  apply(table, params) {
+    const names = list(params, "columns")
+    const decimals = decimalsOf(params)
+    names.forEach((name) => requireType(getColumn(table, name), "number"))
+    return mapColumns(table, names, (value: number) =>
+      roundEven(value, decimals)
+    )
+  },
+  describe: (params) =>
+    `Round ${quoted(list(params, "columns"))} to ${text(params, "decimals")} decimals`,
+  toPandas: (params) =>
+    list(params, "columns").map(
+      (name) =>
+        `${pyColumn(name)} = ${pyColumn(name)}.round(${decimalsOf(params)})`
+    ),
+}
+
+function roundTo(
+  id: string,
+  label: string,
+  description: string,
+  method: "floor" | "ceil"
+): WranglerOperation {
+  return {
+    id,
+    label,
+    category: "Numeric",
+    description,
+    params: [numberColumns],
+    apply(table, params) {
+      const names = list(params, "columns")
+      names.forEach((name) => requireType(getColumn(table, name), "number"))
+      return mapColumns(
+        table,
+        names,
+        (value: number) => Math[method](value) || 0
+      )
+    },
+    describe: (params) => `${label}: ${quoted(list(params, "columns"))}`,
+    toPandas: (params) =>
+      list(params, "columns").map(
+        (name) => `${pyColumn(name)} = np.${method}(${pyColumn(name)})`
+      ),
+  }
+}
+
+const roundDown = roundTo(
+  "roundDown",
+  "Round down",
+  "Round down to a whole number.",
+  "floor"
+)
+const roundUp = roundTo(
+  "roundUp",
+  "Round up",
+  "Round up to a whole number.",
+  "ceil"
+)
+
+const scale: WranglerOperation = {
+  id: "scale",
+  label: "Scale to a range",
+  category: "Numeric",
+  description:
+    "Stretch or shrink numbers to fit between a minimum and maximum.",
+  params: [
+    { kind: "column", name: "column", label: "Column", types: ["number"] },
+    { kind: "number", name: "minimum", label: "New minimum", default: 0 },
+    { kind: "number", name: "maximum", label: "New maximum", default: 1 },
+  ],
+  apply(table, params) {
+    const column = requireType(
+      getColumn(table, text(params, "column")),
+      "number"
+    )
+    const minimum = number(params, "minimum")
+    const maximum = number(params, "maximum")
+    if (minimum >= maximum) {
+      throw new WranglerError("The new maximum must be above the new minimum.")
+    }
+    const { min, max } = profileWranglerColumn(column)
+    if (min === max) {
+      throw new WranglerError(
+        `"${column.name}" needs at least two different values.`
+      )
+    }
+    const low = min as number
+    const span = (max as number) - low
+    return mapColumns(
+      table,
+      [column.name],
+      (value: number) => ((value - low) / span) * (maximum - minimum) + minimum
+    )
+  },
+  describe: (params) =>
+    `Scale "${text(params, "column")}" to ${text(params, "minimum")}–${text(params, "maximum")}`,
+  toPandas(params) {
+    const target = pyColumn(text(params, "column"))
+    const minimum = number(params, "minimum")
+    return [
+      `low, high = ${target}.min(), ${target}.max()`,
+      `${target} = (${target} - low) / (high - low) * ${py(number(params, "maximum") - minimum)} + ${py(minimum)}`,
+    ]
+  },
+}
+
+// Formulas
+
+const operators: WranglerOption[] = [
+  { value: "+", label: "+ plus" },
+  { value: "-", label: "− minus" },
+  { value: "*", label: "× times" },
+  { value: "/", label: "÷ divided by" },
+]
+
+const calculate: WranglerOperation = {
+  id: "calculate",
+  label: "Calculate a column",
+  category: "Formulas",
+  description:
+    "Add, subtract, multiply or divide a column by another column or a number.",
+  params: [
+    { kind: "column", name: "column", label: "Column", types: ["number"] },
+    { kind: "select", name: "operator", label: "Operator", options: operators },
+    {
+      kind: "select",
+      name: "with",
+      label: "With",
+      options: [
+        { value: "column", label: "Another column" },
+        { value: "number", label: "A number" },
+      ],
+    },
+    {
+      kind: "column",
+      name: "other",
+      label: "Other column",
+      types: ["number"],
+      visible: (params) => params.with !== "number",
+    },
+    {
+      kind: "number",
+      name: "amount",
+      label: "Number",
+      default: 1,
+      visible: (params) => params.with === "number",
+    },
+    newName,
+  ],
+  apply(table, params) {
+    const left = requireType(getColumn(table, text(params, "column")), "number")
+    const amount = params.with === "number" ? number(params, "amount") : 0
+    const right =
+      params.with === "number"
+        ? undefined
+        : requireType(getColumn(table, text(params, "other")), "number")
+    const values = (left.values as (number | null)[]).map((a, index) => {
+      const b = right ? (right.values[index] as number | null) : amount
+      if (a === null || b === null) return null
+      const result =
+        params.operator === "+"
+          ? a + b
+          : params.operator === "-"
+            ? a - b
+            : params.operator === "*"
+              ? a * b
+              : a / b
+      return Number.isNaN(result) ? null : result
+    })
+    return addColumns(table, [
+      { name: text(params, "newName"), type: "number", values },
+    ])
+  },
+  describe: (params) =>
+    `Calculate "${text(params, "newName")}" = "${text(params, "column")}" ${text(params, "operator")} ${
+      params.with === "number"
+        ? text(params, "amount")
+        : `"${text(params, "other")}"`
+    }`,
+  toPandas: (params) => [
+    `${pyColumn(text(params, "newName"))} = ${pyColumn(text(params, "column"))} ${text(params, "operator")} ${
+      params.with === "number"
+        ? py(number(params, "amount"))
+        : pyColumn(text(params, "other"))
+    }`,
+  ],
+}
+
+const textLength: WranglerOperation = {
+  id: "textLength",
+  label: "Calculate text length",
+  category: "Formulas",
+  description: "Put the number of characters in a new column.",
+  params: [
+    { kind: "column", name: "column", label: "Column", types: ["text"] },
+    newName,
+  ],
+  apply(table, params) {
+    const column = requireType(getColumn(table, text(params, "column")), "text")
+    return addColumns(table, [
+      {
+        name: text(params, "newName"),
+        type: "number",
+        values: (column.values as (string | null)[]).map((value) =>
+          value === null ? null : [...value].length
+        ),
+      },
+    ])
+  },
+  describe: (params) =>
+    `Text length of "${text(params, "column")}" as "${text(params, "newName")}"`,
+  toPandas: (params) => [
+    `${pyColumn(text(params, "newName"))} = ${pyColumn(text(params, "column"))}.str.len()`,
+  ],
+}
+
+const oneHotLimit = 100
+
+const oneHotEncode: WranglerOperation = {
+  id: "oneHotEncode",
+  label: "One-hot encode",
+  category: "Formulas",
+  description: "Replace a column with one true-or-false column per value.",
+  params: [
+    {
+      kind: "column",
+      name: "column",
+      label: "Column",
+      types: ["text", "boolean"],
+    },
+  ],
+  apply(table, params) {
+    const column = requireType(
+      getColumn(table, text(params, "column")),
+      "text",
+      "boolean"
+    )
+    const distinct = [...new Set(column.values)]
+      .filter((value) => value !== null)
+      .sort((a, b) => compareValues(a, b))
+    if (distinct.length > oneHotLimit) {
+      throw new WranglerError(
+        `"${column.name}" has ${distinct.length} different values; one-hot encoding allows ${oneHotLimit}.`
+      )
+    }
+    return addColumns(
+      {
+        ...table,
+        columns: table.columns.filter((item) => item !== column),
+      },
+      distinct.map((value) => ({
+        // Python's spelling of booleans, as pandas names them
+        name: `${column.name}_${typeof value === "boolean" ? py(value) : String(value)}`,
+        type: "boolean",
+        values: column.values.map((item) => item === value),
+      }))
+    )
+  },
+  describe: (params) => `One-hot encode "${text(params, "column")}"`,
+  toPandas: (params) => [
+    `df = pd.get_dummies(df, columns=[${py(params.column)}], dtype=bool)`,
+  ],
+}
+
+// Group by and aggregate
+
+export const wranglerAggregations: readonly (WranglerOption & {
+  pandas: string
+  numbersOnly?: boolean
+})[] = [
+  { value: "count", label: "Count", pandas: "count" },
+  { value: "distinct", label: "Distinct values", pandas: "nunique" },
+  { value: "sum", label: "Sum", pandas: "sum", numbersOnly: true },
+  { value: "mean", label: "Mean", pandas: "mean", numbersOnly: true },
+  { value: "median", label: "Median", pandas: "median", numbersOnly: true },
+  { value: "min", label: "Minimum", pandas: "min", numbersOnly: true },
+  { value: "max", label: "Maximum", pandas: "max", numbersOnly: true },
+  { value: "first", label: "First", pandas: "first" },
+  { value: "last", label: "Last", pandas: "last" },
+]
+
+function aggregate(values: unknown[], name: string): unknown {
+  switch (name) {
+    case "count":
+      return values.length
+    case "distinct":
+      return new Set(values.map(valueKey)).size
+    case "first":
+      return values[0] ?? null
+    case "last":
+      return values.at(-1) ?? null
+  }
+  const numbers = [...(values as number[])].sort((a, b) => a - b)
+  if (name === "sum") return numbers.reduce((sum, value) => sum + value, 0)
+  if (!numbers.length) return null
+  const middle = (numbers.length - 1) / 2
+  switch (name) {
+    case "mean":
+      return numbers.reduce((sum, value) => sum + value, 0) / numbers.length
+    case "median":
+      return (numbers[Math.floor(middle)]! + numbers[Math.ceil(middle)]!) / 2
+    case "min":
+      return numbers[0]
+    case "max":
+      return numbers.at(-1)
+  }
+  throw new WranglerError(`There is no aggregation "${name}".`)
+}
+
+const aggregationsOf = (params: WranglerParams) =>
+  ((params.aggregations as WranglerAggregation[] | undefined) ?? []).filter(
+    (item) => item.column
+  )
+
+const aggregationName = (item: WranglerAggregation) =>
+  `${item.column}_${item.function}`
+
+const groupBy: WranglerOperation = {
+  id: "groupBy",
+  label: "Group by and aggregate",
+  category: "Group by and aggregate",
+  description:
+    "Turn each group of equal values into one row. Counts rows when you add no aggregation.",
+  params: [
+    { kind: "columns", name: "columns", label: "Group by" },
+    {
+      kind: "aggregations",
+      name: "aggregations",
+      label: "Aggregations",
+      optional: true,
+    },
+  ],
+  apply(table, params) {
+    const keys = list(params, "columns").map((name) => getColumn(table, name))
+    const groups = new Map<unknown, number[]>()
+    rowKeys(keys, table.rowIds.length).forEach((key, index) => {
+      const rows = groups.get(key)
+      if (rows) rows.push(index)
+      else groups.set(key, [index])
+    })
+    const sorted = [...groups.values()].sort((a, b) => {
+      for (const { values } of keys) {
+        const order = compareValues(values[a[0]!], values[b[0]!])
+        if (order) return order
+      }
+      return 0
+    })
+    const aggregations = aggregationsOf(params)
+    const results = aggregations.map((item): WranglerColumn => {
+      const column = getColumn(table, item.column)
+      const definition = wranglerAggregations.find(
+        (option) => option.value === item.function
+      )
+      if (!definition) {
+        throw new WranglerError(`There is no aggregation "${item.function}".`)
+      }
+      if (definition.numbersOnly) requireType(column, "number")
+      const keepsType = item.function === "first" || item.function === "last"
+      return {
+        name: aggregationName(item),
+        type: keepsType ? column.type : "number",
+        values: sorted.map((rows) =>
+          aggregate(
+            rows
+              .map((index) => column.values[index])
+              .filter((value) => value !== null),
+            item.function
+          )
+        ),
+      }
+    })
+    return addColumns(
+      {
+        rowSet: {},
+        rowIds: sorted.map((_, index) => index),
+        columns: keys.map((column) => ({
+          ...column,
+          values: sorted.map((rows) => column.values[rows[0]!]),
+        })),
+      },
+      results.length
+        ? results
+        : [
+            {
+              name: "count",
+              type: "number",
+              values: sorted.map((rows) => rows.length),
+            },
+          ]
+    )
+  },
+  describe: (params) =>
+    `Group by ${quoted(list(params, "columns"))}: ${
+      aggregationsOf(params).map(aggregationName).join(", ") || "count"
+    }`,
+  toPandas(params) {
+    const grouped = `df = df.groupby(${py(list(params, "columns"))}, dropna=False)`
+    const aggregations = aggregationsOf(params)
+    if (!aggregations.length) {
+      return [`${grouped}.size().reset_index(name="count")`]
+    }
+    const entries = aggregations.map((item) => {
+      const { pandas } = wranglerAggregations.find(
+        (option) => option.value === item.function
+      )!
+      return `    ${py(aggregationName(item))}: (${py(item.column)}, ${py(pandas)}),`
+    })
+    return [`${grouped}.agg(**{`, ...entries, `}).reset_index()`]
+  },
+}
+
+/** The operations `<DataWrangler>` offers when `operations` is omitted, in the order they are listed. */
+export const builtInWranglerOperations: readonly WranglerOperation[] = [
+  sort,
+  filter,
+  dropColumns,
+  keepColumns,
+  renameColumn,
+  cloneColumn,
+  changeType,
+  dropDuplicates,
+  dropMissing,
+  fillMissing,
+  findReplace,
+  trimText,
+  lowercase,
+  uppercase,
+  capitalize,
+  splitText,
+  datePart,
+  round,
+  roundDown,
+  roundUp,
+  scale,
+  calculate,
+  textLength,
+  oneHotEncode,
+  groupBy,
+]
+
+export const optionsOf = (
+  param: Extract<WranglerParam, { kind: "select" }>,
+  params: WranglerParams,
+  table: WranglerTable
+) =>
+  typeof param.options === "function"
+    ? param.options(params, table)
+    : param.options
+
+export const isVisible = (
+  param: WranglerParam,
+  params: WranglerParams,
+  table: WranglerTable
+) => param.visible?.(params, table) ?? true
+
+/** Fills in defaults and replaces choices that no longer apply. */
+export function completeParams(
+  operation: WranglerOperation,
+  params: WranglerParams,
+  table: WranglerTable
+): WranglerParams {
+  const next = { ...params }
+  for (const param of operation.params) {
+    if (param.kind === "select") {
+      const options = optionsOf(param, next, table)
+      if (!options.some((option) => option.value === next[param.name])) {
+        next[param.name] = options[0]?.value
+      }
+    } else if (next[param.name] === undefined && "default" in param) {
+      next[param.name] = param.default
+    }
+  }
+  return next
+}
+
+/** True once every visible field that needs a value has one. */
+export function areParamsComplete(
+  operation: WranglerOperation,
+  params: WranglerParams,
+  table: WranglerTable
+): boolean {
+  return operation.params.every((param) => {
+    if (param.optional || param.kind === "boolean") return true
+    if (!isVisible(param, params, table)) return true
+    const value = params[param.name]
+    return Array.isArray(value)
+      ? value.length > 0
+      : value !== undefined && value !== null && value !== ""
+  })
+}
+
+/** Parameters with the operation's first column field set to this column; `undefined` when it doesn't take one. */
+export function paramsForColumn(
+  operation: WranglerOperation,
+  column: Pick<WranglerColumn, "name" | "type">
+): WranglerParams | undefined {
+  const [first] = operation.params
+  if (first?.kind !== "column" && first?.kind !== "columns") return undefined
+  if (first.types && !first.types.includes(column.type)) return undefined
+  return {
+    [first.name]: first.kind === "column" ? column.name : [column.name],
+  }
+}

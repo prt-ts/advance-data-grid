@@ -1,15 +1,10 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import {
-  useContext,
-  useState,
-  useSyncExternalStore,
-  type ComponentProps,
-} from "react"
+import type { ComponentProps } from "react"
 
 import type { DataGridInstance } from "@/headless/features"
-import { GridContext, type AnyDataGrid } from "@/shared/data-grid-context"
+import { useDraftActions } from "@/shared/use-edit-actions"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { forwardRef } from "@/lib/forward-ref"
@@ -24,30 +19,8 @@ export interface DataGridDraftActionsProps<
 /** The Draft's change count with Save and Discard buttons (batch Commit Mode). */
 export const DataGridDraftActions = forwardRef(function DataGridDraftActions<
   TData extends RowData = RowData,
->({ grid: gridProp, className, ...props }: DataGridDraftActionsProps<TData>) {
-  const contextGrid = useContext(GridContext)
-  const grid = (gridProp ?? contextGrid) as AnyDataGrid | null
-  if (!grid) {
-    throw new Error(
-      "DataGridDraftActions needs a grid prop outside <DataGridRoot>."
-    )
-  }
-  const draft = grid.atoms.editDraft
-  useSyncExternalStore(
-    (listener) => {
-      const subscription = draft.subscribe(() => listener())
-      return () => subscription.unsubscribe()
-    },
-    () => draft.get(),
-    () => draft.get()
-  )
-  const count = grid.getDraftChanges().length
-  const text = grid.getText()
-  // cells a save left behind; shown until they are fixed or gone
-  const [notSaved, setNotSaved] = useState(0)
-  const issues = grid.getValidationIssues().length
-  if (notSaved > issues) setNotSaved(issues)
-  const blocked = notSaved
+>({ grid, className, ...props }: DataGridDraftActionsProps<TData>) {
+  const { text, count, notSaved, save, discard } = useDraftActions(grid)
   return (
     <div
       role="group"
@@ -68,24 +41,12 @@ export const DataGridDraftActions = forwardRef(function DataGridDraftActions<
         className="text-destructive"
         data-slot="data-grid-draft-not-saved"
       >
-        {blocked ? text.draftNotSaved({ count: blocked }) : ""}
+        {notSaved ? text.draftNotSaved({ count: notSaved }) : ""}
       </span>
-      <Button
-        size="sm"
-        disabled={!count}
-        onClick={() => setNotSaved(grid.saveDraft().length)}
-      >
+      <Button size="sm" disabled={!count} onClick={save}>
         {text.saveDraft}
       </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={!count}
-        onClick={() => {
-          setNotSaved(0)
-          grid.discardDraft()
-        }}
-      >
+      <Button size="sm" variant="outline" disabled={!count} onClick={discard}>
         {text.discardDraft}
       </Button>
     </div>

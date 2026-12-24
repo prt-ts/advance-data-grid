@@ -5,6 +5,12 @@ import type { ComponentType } from "react"
 
 /** The examples that run on the Fluent Grid, by slug. */
 export const fluentExamples: Record<string, ComponentType> = {
+  "full-layout": dynamic(() =>
+    import("@/examples/full-layout").then((module) => module.FullLayoutExample)
+  ),
+  "csv-export": dynamic(() =>
+    import("@/examples/csv-export").then((module) => module.CsvExportExample)
+  ),
   "basic-grid": dynamic(() =>
     import("@/examples/basic-grid").then((module) => module.BasicGridExample)
   ),
@@ -39,6 +45,16 @@ export const fluentExamples: Record<string, ComponentType> = {
   ),
   "tree-data": dynamic(() =>
     import("@/examples/tree-data").then((module) => module.TreeDataExample)
+  ),
+  "row-selection": dynamic(() =>
+    import("@/examples/row-selection").then(
+      (module) => module.RowSelectionExample
+    )
+  ),
+  "server-select-all": dynamic(() =>
+    import("@/examples/server-select-all").then(
+      (module) => module.ServerSelectAllExample
+    )
   ),
   "row-heights": dynamic(() =>
     import("@/examples/row-heights").then((module) => module.RowHeightsExample)
@@ -161,6 +177,11 @@ export const fluentExamples: Record<string, ComponentType> = {
   editing: dynamic(() =>
     import("@/examples/editing").then((module) => module.EditingExample)
   ),
+  "choice-editors": dynamic(() =>
+    import("@/examples/choice-editors").then(
+      (module) => module.ChoiceEditorsExample
+    )
+  ),
   "undo-redo": dynamic(() =>
     import("@/examples/undo-redo").then((module) => module.UndoRedoExample)
   ),
@@ -201,5 +222,13 @@ export const fluentExamples: Record<string, ComponentType> = {
   ),
   "cell-menu": dynamic(() =>
     import("@/examples/cell-menu").then((module) => module.CellMenuExample)
+  ),
+  sparklines: dynamic(() =>
+    import("@/examples/sparklines").then((module) => module.SparklinesExample)
+  ),
+  "data-wrangler": dynamic(() =>
+    import("@/examples/data-wrangler").then(
+      (module) => module.DataWranglerExample
+    )
   ),
 }

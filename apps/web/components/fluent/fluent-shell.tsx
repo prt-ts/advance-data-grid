@@ -102,7 +102,6 @@ function Shell({ children }: { children: ReactNode }) {
     <FluentProvider
       theme={fluentThemes[themeName].theme}
       data-theme={themeName}
-      className={styles.app}
     >
       <FluentShellContext
         value={{
@@ -111,23 +110,26 @@ function Shell({ children }: { children: ReactNode }) {
             mobile ? setMobileOpen(!mobileOpen) : setDesktopOpen(!desktopOpen),
         }}
       >
-        {mobile ? (
-          <OverlayDrawer
-            open={mobileOpen}
-            onOpenChange={(_, { open }) => setMobileOpen(open)}
-            className={styles.drawer}
-            aria-label="Playground"
-          >
-            {sidebar}
-          </OverlayDrawer>
-        ) : (
-          desktopOpen && (
-            <aside aria-label="Playground" className={styles.side}>
+        {/* not on the provider: Fluent copies its classes to every popup's container */}
+        <div className={styles.app}>
+          {mobile ? (
+            <OverlayDrawer
+              open={mobileOpen}
+              onOpenChange={(_, { open }) => setMobileOpen(open)}
+              className={styles.drawer}
+              aria-label="Playground"
+            >
               {sidebar}
-            </aside>
-          )
-        )}
-        <main className={styles.main}>{children}</main>
+            </OverlayDrawer>
+          ) : (
+            desktopOpen && (
+              <aside aria-label="Playground" className={styles.side}>
+                {sidebar}
+              </aside>
+            )
+          )}
+          <main className={styles.main}>{children}</main>
+        </div>
       </FluentShellContext>
     </FluentProvider>
   )

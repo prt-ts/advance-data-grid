@@ -1,13 +1,11 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import { useContext, useSyncExternalStore, type ComponentProps } from "react"
+import type { ComponentProps } from "react"
 
-import type { CellRangeSummary } from "@/headless/cell-range-feature"
 import type { DataGridInstance } from "@/headless/features"
-import { GridContext, type AnyDataGrid } from "@/shared/data-grid-context"
+import { useStatusBar } from "@/shared/use-status-bar"
 import { cn } from "@/lib/utils"
-import { getGridRowModel } from "@/headless/grid-row-model"
 import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridStatusBarProps<
@@ -17,72 +15,15 @@ export interface DataGridStatusBarProps<
   grid?: DataGridInstance<TData, unknown>
 }
 
-function formatFigure(grid: AnyDataGrid, summary: CellRangeSummary) {
-  const locale = grid.getLocale()
-  const columnDef = summary.column?.columnDef as
-    { dataType?: string; formatOptions?: Intl.NumberFormatOptions } | undefined
-  if (columnDef) {
-    const type = grid.getDataTypeDefinition(columnDef.dataType ?? "number")
-    return (value: number) =>
-      type.format(value, {
-        locale,
-        formatOptions: columnDef.formatOptions,
-        text: grid.getText(),
-      })
-  }
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
-  return (value: number) => number.format(value)
-}
-
 /** The number of rows, and count, sum, average, min and max of the cells in the Cell Ranges. */
 export const DataGridStatusBar = forwardRef(function DataGridStatusBar<
   TData extends RowData = RowData,
 >({ grid: gridProp, className, ...props }: DataGridStatusBarProps<TData>) {
-  const contextGrid = useContext(GridContext)
-  const grid = (gridProp ?? contextGrid) as AnyDataGrid | null
-  if (!grid) {
-    throw new Error(
-      "DataGridStatusBar needs a grid prop outside <DataGridRoot>."
-    )
-  }
-  const selection = grid.atoms.cellSelection
-  useSyncExternalStore(
-    (listener) => {
-      const subscription = selection.subscribe(() => listener())
-      return () => subscription.unsubscribe()
-    },
-    () => selection.get(),
-    () => selection.get()
-  )
-  useSyncExternalStore(
-    grid.subscribeServerRows,
-    grid.getServerRowsVersion,
-    grid.getServerRowsVersion
-  )
-  const summary = grid.getCellRangeSummary()
-  const counts = getGridRowModel(grid).getRowCounts()
-  const number = new Intl.NumberFormat(grid.getLocale())
-  const text = grid.getText()
-  const items: [string, string][] = []
-  if (summary) {
-    items.push([
-      text.statusBarCount,
-      new Intl.NumberFormat(grid.getLocale()).format(summary.count),
-    ])
-    if (summary.numericCount) {
-      const format = formatFigure(grid, summary)
-      items.push(
-        [text.statusBarSum, format(summary.sum)],
-        [text.statusBarAverage, format(summary.average)],
-        [text.statusBarMin, format(summary.min)],
-        [text.statusBarMax, format(summary.max)]
-      )
-    }
-  }
+  const { label, rows, items } = useStatusBar(gridProp)
   return (
     <div
       role="group"
-      aria-label={text.statusBarLabel}
+      aria-label={label}
       data-slot="data-grid-status-bar"
       className={cn(
         "flex min-h-9 flex-none flex-wrap items-center justify-end gap-x-4 px-3 py-1 text-xs text-muted-foreground",
@@ -90,16 +31,11 @@ export const DataGridStatusBar = forwardRef(function DataGridStatusBar<
       )}
       {...props}
     >
-      {counts ? (
+      {rows ? (
         <span data-slot="data-grid-status-bar-rows" className="me-auto">
-          {text.statusBarRows}:{" "}
+          {rows.label}:{" "}
           <span className="font-medium text-foreground tabular-nums">
-            {counts.shown === counts.total
-              ? number.format(counts.total)
-              : text.statusBarFilteredRows({
-                  shown: number.format(counts.shown),
-                  total: number.format(counts.total),
-                })}
+            {rows.value}
           </span>
         </span>
       ) : null}

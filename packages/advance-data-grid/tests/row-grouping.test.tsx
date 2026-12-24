@@ -86,10 +86,17 @@ test("Group Rows show the group value and child count and expand to their rows",
 async function drag(from: Locator, to: Locator) {
   await userEvent.pointer([{ target: from, keys: "[MouseLeft>]" }])
   await userEvent.pointer([{ target: from, coords: { x: 20, y: 5 } }])
-  await userEvent.pointer([{ target: to, coords: { x: 20, y: 10 } }])
-  await userEvent.pointer([
-    { target: to, coords: { x: 20, y: 10 }, keys: "[/MouseLeft]" },
-  ])
+  // a fixed point: the chip dropped on may step aside before the release
+  const { left, top } = to.element().getBoundingClientRect()
+  const point = {
+    target: document.body,
+    coords: {
+      x: left + 20 - document.body.getBoundingClientRect().left,
+      y: top + 10 - document.body.getBoundingClientRect().top,
+    },
+  }
+  await userEvent.pointer([point])
+  await userEvent.pointer([{ ...point, keys: "[/MouseLeft]" }])
 }
 
 function chipNames(panel: Locator) {

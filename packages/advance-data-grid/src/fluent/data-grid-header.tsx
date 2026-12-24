@@ -18,7 +18,15 @@ import { flexRender, type RowData } from "@tanstack/react-table"
 import type { ComponentProps, CSSProperties, ReactNode } from "react"
 
 import type { GridHeader } from "@/headless/features"
+import {
+  DataGridColumnMenu,
+  DataGridColumnMenuButton,
+} from "@/fluent/data-grid-column-menu"
+import { DataGridFilterRow } from "@/fluent/data-grid-filter-row"
+import { DataGridHeaderFilter } from "@/fluent/data-grid-header-filter"
+import { DataGridColumnResizeHandle } from "@/fluent/data-grid-column-resize-handle"
 import { usePinnedEdgeClass } from "@/fluent/use-pinned-edge-class"
+import { useRowStyles } from "@/fluent/use-row-styles"
 import { useDataGridHeader } from "@/shared/use-data-grid-header"
 import {
   useColumnGroupHeaderCell,
@@ -31,15 +39,31 @@ const useStyles = makeStyles({
     backgroundColor: tokens.colorNeutralBackground2,
     fontWeight: tokens.fontWeightSemibold,
   },
+  // cells that hide what scrolls under them match the header
   row: {
-    borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+    position: "relative",
+    "--data-grid-row-background": tokens.colorNeutralBackground2,
   },
   cell: {
     display: "flex",
     alignItems: "center",
     gap: tokens.spacingHorizontalXS,
     overflow: "hidden",
+    "--data-grid-header-controls": "0",
+    "--data-grid-header-sort": "none",
+    "@media (pointer: coarse)": { "--data-grid-header-sort": "inline-flex" },
+    ":hover": {
+      "--data-grid-header-controls": "1",
+      "--data-grid-header-hovered": "1",
+      "--data-grid-header-sort": "inline-flex",
+    },
+    ":focus-within": {
+      "--data-grid-header-controls": "1",
+      "--data-grid-header-sort": "inline-flex",
+    },
     ":focus": {
+      // above the row's line
+      zIndex: 1,
       outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
       outlineOffset: `calc(${tokens.strokeWidthThick} * -1)`,
     },
@@ -50,10 +74,12 @@ const useStyles = makeStyles({
     borderInlineEndColor: tokens.colorNeutralStroke2,
   },
   end: { justifyContent: "flex-end", textAlign: "end" },
-  opaque: { backgroundColor: tokens.colorNeutralBackground2 },
   selected: {
     backgroundColor: tokens.colorBrandBackground2,
     color: tokens.colorBrandForeground2,
+    // shows only in high contrast, where the background doesn't
+    outline: `${tokens.strokeWidthThick} solid ${tokens.colorTransparentStrokeInteractive}`,
+    outlineOffset: `calc(${tokens.strokeWidthThick} * -1)`,
   },
   clickSelects: { cursor: "pointer", userSelect: "none" },
   dragging: { opacity: 0.5 },
@@ -85,6 +111,8 @@ const useStyles = makeStyles({
     cursor: "pointer",
   },
   labelButtonEnd: { flexDirection: "row-reverse" },
+  // takes no room from the label until it is wanted
+  unsorted: { display: "var(--data-grid-header-sort)" },
   sortIndicator: {
     display: "flex",
     alignItems: "center",
@@ -92,13 +120,23 @@ const useStyles = makeStyles({
     color: tokens.colorNeutralForeground3,
     fontSize: tokens.fontSizeBase200,
   },
-  dropIndicator: { backgroundColor: tokens.colorCompoundBrandStroke },
+  dropIndicator: {
+    backgroundColor: tokens.colorCompoundBrandStroke,
+    "@media (forced-colors: active)": {
+      forcedColorAdjust: "none",
+      backgroundColor: "Highlight",
+    },
+  },
 })
 
 export interface DataGridHeaderProps<
   TData extends RowData = RowData,
 > extends Omit<ComponentProps<"div">, "children" | "role"> {
   children?: (header: GridHeader<TData>) => ReactNode
+  /** The column menu; default `<DataGridColumnMenu />`, `null` for none. */
+  columnMenu?: ReactNode
+  /** Drawn under the column headers when the grid's `enableFilterRow` is on; default `<DataGridFilterRow />`. */
+  filterRow?: ReactNode
 }
 
 const renderHeaderCell = (header: GridHeader<RowData>) => (
@@ -107,9 +145,17 @@ const renderHeaderCell = (header: GridHeader<RowData>) => (
 
 export const DataGridHeader = forwardRef(function DataGridHeader<
   TData extends RowData = RowData,
->({ children, className, style, ...props }: DataGridHeaderProps<TData>) {
+>({
+  children,
+  columnMenu = <DataGridColumnMenu />,
+  filterRow = <DataGridFilterRow />,
+  className,
+  style,
+  ...props
+}: DataGridHeaderProps<TData>) {
   const styles = useStyles()
-  const { headerProps, sortable, rows } = useDataGridHeader({
+  const rowStyles = useRowStyles()
+  const { headerProps, sortable, rows, hasFilterRow } = useDataGridHeader({
     renderCell: (children ?? renderHeaderCell) as typeof renderHeaderCell,
     style,
   })
@@ -121,11 +167,17 @@ export const DataGridHeader = forwardRef(function DataGridHeader<
     >
       <SortableContext {...sortable}>
         {rows.map(({ key, rowProps, cells }) => (
-          <div key={key} {...rowProps} className={styles.row}>
+          <div
+            key={key}
+            {...rowProps}
+            className={mergeClasses(styles.row, rowStyles.line)}
+          >
             {cells}
           </div>
         ))}
       </SortableContext>
+      {hasFilterRow ? filterRow : null}
+      {columnMenu}
     </div>
   )
 })
@@ -160,6 +212,7 @@ const ColumnGroupHeaderCell = forwardRef(function ColumnGroupHeaderCell<
   ...props
 }: DataGridHeaderCellProps<TData>) {
   const styles = useStyles()
+  const rowStyles = useRowStyles()
   const {
     cellProps,
     labelId,
@@ -191,7 +244,7 @@ const ColumnGroupHeaderCell = forwardRef(function ColumnGroupHeaderCell<
         styles.cell,
         styles.group,
         dragging && styles.dragging,
-        pinned && styles.opaque,
+        pinned && rowStyles.pinnedCell,
         selected && styles.selected,
         clickSelects && styles.clickSelects,
         pinnedEdgeClass,
@@ -237,6 +290,7 @@ const LeafHeaderCell = forwardRef(function LeafHeaderCell<
   ...props
 }: DataGridHeaderCellProps<TData>) {
   const styles = useStyles()
+  const rowStyles = useRowStyles()
   const {
     cellProps,
     labelId,
@@ -245,6 +299,8 @@ const LeafHeaderCell = forwardRef(function LeafHeaderCell<
     sortIndex,
     labelSortProps,
     sortButtonProps,
+    hasFilter,
+    hasMenuButton,
     dragging,
     overlaps,
     selected,
@@ -275,7 +331,7 @@ const LeafHeaderCell = forwardRef(function LeafHeaderCell<
         styles.cell,
         align === "end" && styles.end,
         dragging && styles.dragging,
-        overlaps && styles.opaque,
+        overlaps && rowStyles.pinnedCell,
         selected && styles.selected,
         clickSelects && styles.clickSelects,
         pinnedEdgeClass,
@@ -309,9 +365,13 @@ const LeafHeaderCell = forwardRef(function LeafHeaderCell<
           appearance="subtle"
           size="small"
           icon={sortIndicator ?? <ArrowSort16Regular />}
+          className={sorted ? undefined : styles.unsorted}
         />
       ) : null}
+      {hasFilter ? <DataGridHeaderFilter header={header} /> : null}
+      {hasMenuButton ? <DataGridColumnMenuButton header={header} /> : null}
       {dropIndicatorStyle ? <DropIndicator style={dropIndicatorStyle} /> : null}
+      <DataGridColumnResizeHandle header={header} />
     </div>
   )
 })

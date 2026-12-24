@@ -1,6 +1,6 @@
 # @prt-ts/advance-data-grid
 
-Enterprise data grid for React, built on TanStack Table and shadcn/ui, with a Fluent UI version in preview.
+Enterprise data grid for React, built on TanStack Table and shadcn/ui, with a Fluent UI version.
 
 - Fast with 100,000+ rows, in the browser or loaded from your server
 - Sort, filter, search, group, pivot and page
@@ -59,7 +59,7 @@ export function Orders() {
 }
 ```
 
-## Fluent UI (preview)
+## Fluent UI
 
 Apps that use Fluent UI v9 can use the Fluent Grid instead. It needs no Tailwind and no stylesheet, and follows your `FluentProvider` theme.
 
@@ -67,7 +67,7 @@ Apps that use Fluent UI v9 can use the Fluent Grid instead. It needs no Tailwind
 npm install @prt-ts/advance-data-grid @tanstack/react-table @fluentui/react-components @fluentui/react-icons
 ```
 
-Then import `DataGrid` from `@prt-ts/advance-data-grid/fluent`. For now it only shows data; the [quick start](https://github.com/prt-ts/advance-data-grid/blob/main/docs/quick-start.md) lists what is missing.
+Then import `DataGrid` from `@prt-ts/advance-data-grid/fluent`. It has every feature but charts; the [quick start](https://github.com/prt-ts/advance-data-grid/blob/main/docs/quick-start.md) has an example.
 
 ## Documentation
 

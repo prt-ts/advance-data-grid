@@ -1,11 +1,9 @@
 "use client"
 
-import {
-  DataGrid,
-  sparklineCell,
-  type DataGridColumnDef,
-} from "@prt-ts/advance-data-grid"
+import type { DataGridColumnDef } from "@prt-ts/advance-data-grid/headless"
 import { useMemo } from "react"
+
+import { DataGrid, sparklineCell } from "@/examples/ui"
 
 interface Product {
   id: string
@@ -74,7 +72,6 @@ export function SparklinesExample() {
       data={rows}
       columns={columns}
       getRowId={(row) => row.id}
-      className="min-h-80 flex-1"
     />
   )
 }

@@ -1,10 +1,10 @@
-interface ColumnPosition {
+export interface ColumnPosition {
   column: string
   position: number
   count: number
 }
 
-interface RowPosition {
+export interface RowPosition {
   row: string
   position: number
   count: number

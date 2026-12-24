@@ -16,7 +16,8 @@ for (const { title, path } of pages) {
     test(`${title} (${colorScheme}) has no accessibility violations`, async ({
       page,
     }) => {
-      await page.emulateMedia({ colorScheme })
+      // rows fade in, and a color read halfway has too little contrast
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" })
       const response = await page.goto(path)
       expect(response?.ok()).toBe(true)
       // the server renders grids without rows or cells; check once the client has laid them out

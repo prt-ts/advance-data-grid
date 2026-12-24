@@ -7,90 +7,32 @@ import {
   RedoIcon,
   UndoIcon,
 } from "lucide-react"
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react"
 
 import { DataGridFrame } from "@/components/data-grid/data-grid-frame"
 import { DataGridToolbar } from "@/components/data-grid/data-grid-toolbar"
 import { Button } from "@/components/ui/button"
-import { downloadFile } from "@/headless/download-file"
 import { cn } from "@/lib/utils"
-import { wranglerCsv } from "@/wrangler/csv"
-import type { WranglerChange } from "@/wrangler/diff"
 import {
-  useDataWrangler,
-  type DataWranglerInstance,
-  type DataWranglerOptions,
-} from "@/wrangler/use-data-wrangler"
-import {
-  formatNumber,
-  useWrangler,
-  WranglerContext,
-} from "@/wrangler/wrangler-context"
+  useViewStatus,
+  useWranglerCode,
+  useWranglerWorkspace,
+  type DataWranglerProps,
+} from "@/shared/wrangler/use-wrangler-workspace"
+import { WranglerContext } from "@/shared/wrangler/wrangler-context"
 import { WranglerGrid } from "@/wrangler/wrangler-grid"
 import { WranglerPanel } from "@/wrangler/wrangler-panel"
-import {
-  defaultWranglerText,
-  type WranglerText,
-} from "@/wrangler/wrangler-text"
 
-export interface DataWranglerProps extends DataWranglerOptions {
-  /** Names the grid for assistive technology. */
-  "aria-label": string
-  className?: string
-  style?: CSSProperties
-  /** Formats counts and statistics. Values in cells show as they are. */
-  locale?: string
-  /** Translates the texts; missing keys stay English. */
-  text?: Partial<WranglerText>
-  /** File name of the CSV export. */
-  fileName?: string
-  defaultPanelOpen?: boolean
-  defaultCodeOpen?: boolean
-  /** Extra controls in the toolbar, e.g. a save button that reads `wranglerRecords(wrangler.table)`. */
-  actions?: (wrangler: DataWranglerInstance) => ReactNode
-}
+export type { DataWranglerProps } from "@/shared/wrangler/use-wrangler-workspace"
 
 function ViewStatus() {
-  const { wrangler, text, locale } = useWrangler()
-  const { view, viewing, draft, table } = wrangler
-  const show = (count: number) => ({
-    count,
-    label: formatNumber(count, locale),
-  })
-  const viewed = wrangler.results.find(
-    ({ step }) => step.id === wrangler.viewedStepId
-  )
-  const title =
-    viewing === "preview"
-      ? text.preview({ operation: draft!.operation.label })
-      : viewing === "original"
-        ? text.viewingOriginal
-        : viewing === "step"
-          ? text.viewingStep({
-              step: viewed!.operation!.describe(viewed!.step.params),
-            })
-          : text.shape({
-              rows: show(table.rowIds.length),
-              columns: show(table.columns.length),
-            })
-  const count = (change: WranglerChange) =>
-    view.columns.filter((column) => column.change === change).length
-  const changes = view.replaced
-    ? [text.rowsReplaced(show(view.rows.length))]
-    : [
-        view.removedRows && text.rowsRemoved(show(view.removedRows)),
-        count("added") && text.columnsAdded(show(count("added"))),
-        count("removed") && text.columnsRemoved(show(count("removed"))),
-        count("changed") && text.columnsChanged(show(count("changed"))),
-      ].filter(Boolean)
-  const compares = viewing === "step" || (viewing === "preview" && draft!.ready)
+  const { title, changes } = useViewStatus()
   return (
     <p role="status" className="min-w-0 truncate text-sm">
       {title}
-      {compares ? (
+      {changes ? (
         <span className="text-muted-foreground">
           {" · "}
-          {changes.length ? changes.join(", ") : text.noChanges}
+          {changes}
         </span>
       ) : null}
     </p>
@@ -98,33 +40,17 @@ function ViewStatus() {
 }
 
 function CodePanel() {
-  const { wrangler, text } = useWrangler()
-  const [copied, setCopied] = useState<{ code: string; ok: boolean }>()
-  const { code } = wrangler
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(code)
-      setCopied({ code, ok: true })
-    } catch {
-      setCopied({ code, ok: false })
-    }
-  }
+  const { code, label, copy, copyLabel } = useWranglerCode()
   return (
     <section
-      aria-label={text.code}
+      aria-label={label}
       data-slot="data-wrangler-code"
       className="flex max-h-56 flex-none flex-col border-t border-border"
     >
       <div className="flex items-center justify-between gap-2 bg-muted/50 px-3 py-1">
-        <h2 className="text-sm font-medium">{text.code}</h2>
+        <h2 className="text-sm font-medium">{label}</h2>
         <Button variant="ghost" size="xs" onClick={copy}>
-          <span aria-live="polite">
-            {copied?.code !== code
-              ? text.copyCode
-              : copied.ok
-                ? text.codeCopied
-                : text.copyFailed}
-          </span>
+          <span aria-live="polite">{copyLabel}</span>
         </Button>
       </div>
       <pre
@@ -147,24 +73,19 @@ export function DataWrangler({
   "aria-label": ariaLabel,
   className,
   style,
-  locale,
-  text: textProp,
-  fileName = "cleaned.csv",
-  defaultPanelOpen = true,
-  defaultCodeOpen = false,
   actions,
   ...options
 }: DataWranglerProps) {
-  const wrangler = useDataWrangler(options)
-  const [panelOpen, setPanelOpen] = useState(defaultPanelOpen)
-  const [codeOpen, setCodeOpen] = useState(defaultCodeOpen)
-  const text = useMemo(
-    () => ({ ...defaultWranglerText, ...textProp }),
-    [textProp]
-  )
-  const context = { wrangler, text, locale }
-  // a form needs the panel, e.g. when it was opened from a column's menu
-  const showPanel = panelOpen || wrangler.draft !== undefined
+  const {
+    context,
+    showPanel,
+    togglePanel,
+    codeOpen,
+    toggleCode,
+    viewsPast,
+    exportCsv,
+  } = useWranglerWorkspace(options)
+  const { wrangler, text } = context
   return (
     <WranglerContext.Provider value={context}>
       <DataGridFrame
@@ -179,12 +100,12 @@ export function DataWrangler({
             aria-label={text.panel}
             aria-expanded={showPanel}
             disabled={wrangler.draft !== undefined}
-            onClick={() => setPanelOpen(!panelOpen)}
+            onClick={togglePanel}
           >
             <PanelLeftIcon aria-hidden="true" className="rtl:rotate-180" />
           </Button>
           <ViewStatus />
-          {wrangler.viewing === "step" || wrangler.viewing === "original" ? (
+          {viewsPast ? (
             <Button
               variant="outline"
               size="xs"
@@ -216,23 +137,12 @@ export function DataWrangler({
               variant="ghost"
               size="sm"
               aria-expanded={codeOpen}
-              onClick={() => setCodeOpen(!codeOpen)}
+              onClick={toggleCode}
             >
               <CodeXmlIcon aria-hidden="true" />
               {codeOpen ? text.hideCode : text.showCode}
             </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() =>
-                downloadFile(
-                  new Blob([`\uFEFF${wranglerCsv(wrangler.table)}`], {
-                    type: "text/csv;charset=utf-8",
-                  }),
-                  fileName
-                )
-              }
-            >
+            <Button variant="ghost" size="sm" onClick={exportCsv}>
               <DownloadIcon aria-hidden="true" />
               {text.exportCsv}
             </Button>

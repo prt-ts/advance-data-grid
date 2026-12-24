@@ -2,12 +2,21 @@
 
 import {
   applyEditTransactionToRows,
-  createAsyncPickerCellEditor,
-  DataGrid,
   type DataGridColumnDef,
   type EditTransaction,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import { useState } from "react"
+
+import {
+  Badge,
+  Block,
+  CellRow,
+  createAsyncPickerCellEditor,
+  DataGrid,
+  Heading,
+  Page,
+  PlainList,
+} from "@/examples/ui"
 
 interface Ticket {
   id: string
@@ -82,13 +91,11 @@ const statusLabel = (value: string) =>
   statuses.find((status) => status.value === value)?.label ?? value
 
 const Badges = ({ values }: { values: string[] }) => (
-  <span className="flex gap-1 overflow-hidden">
+  <CellRow>
     {values.map((value) => (
-      <span key={value} className="rounded-sm bg-muted px-1.5 text-xs">
-        {value}
-      </span>
+      <Badge key={value}>{value}</Badge>
     ))}
-  </span>
+  </CellRow>
 )
 
 const columns: DataGridColumnDef<Ticket>[] = [
@@ -136,7 +143,7 @@ export function ChoiceEditorsExample() {
   const [log, setLog] = useState<EditTransaction[]>([])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <Page>
       <DataGrid
         aria-label="Tickets"
         data={rows}
@@ -148,11 +155,10 @@ export function ChoiceEditorsExample() {
             applyEditTransactionToRows(old, transaction, (row) => row.id)
           )
         }}
-        className="min-h-80 flex-1"
       />
-      <div className="text-sm">
-        <h2 className="font-medium">Edit Transactions received</h2>
-        <ol aria-live="polite" className="text-muted-foreground">
+      <Block>
+        <Heading>Edit Transactions received</Heading>
+        <PlainList aria-live="polite">
           {log.length === 0 ? (
             <li>none yet</li>
           ) : (
@@ -167,8 +173,8 @@ export function ChoiceEditorsExample() {
               </li>
             ))
           )}
-        </ol>
-      </div>
-    </div>
+        </PlainList>
+      </Block>
+    </Page>
   )
 }

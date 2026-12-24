@@ -485,6 +485,22 @@ test("a press on a popup editor's cell in the editing row opens it, and a second
   expect(at("o1", "notes")!.textContent).toBe("Call first")
 })
 
+test("a popup editor in the editing row keeps the typed text when the user comes back to it", async () => {
+  const { at } = await renderOrders()
+  const notes = () => page.getByRole("dialog").getByRole("textbox")
+  await userEvent.click(at("o1", "notes")!)
+  await userEvent.keyboard("Call")
+  await expect.element(notes()).toHaveValue("Call")
+
+  await userEvent.click(at("o1", "customer")!)
+  await expect.element(page.getByRole("dialog")).not.toBeInTheDocument()
+  await userEvent.click(at("o1", "notes")!)
+  await expect.element(notes()).toHaveValue("Call")
+  await userEvent.keyboard(" first{Enter}")
+  await expect.element(page.getByRole("dialog")).not.toBeInTheDocument()
+  expect(at("o1", "notes")!.textContent).toBe("Call first")
+})
+
 test.each([false, true])(
   "the editing row stays in view while the Grid scrolls (open Detail Row: %s)",
   async (detail) => {

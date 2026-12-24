@@ -35,6 +35,9 @@
       ],
       "fluent": [
         "./dist/fluent/index.d.ts"
+      ],
+      "fluent/wrangler": [
+        "./dist/fluent/wrangler/index.d.ts"
       ]
     }
   },
@@ -46,6 +49,7 @@
     "./formulas": "./dist/formulas/index.js",
     "./wrangler": "./dist/wrangler/index.js",
     "./fluent": "./dist/fluent/index.js",
+    "./fluent/wrangler": "./dist/fluent/wrangler/index.js",
     "./theme.css": "./dist/theme.css",
     "./package.json": "./package.json"
   },

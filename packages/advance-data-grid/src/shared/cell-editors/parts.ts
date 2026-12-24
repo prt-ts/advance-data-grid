@@ -1,0 +1,61 @@
+import type { CellData, RowData } from "@tanstack/react-table"
+import type { ComponentType } from "react"
+
+import type { GridCellEditorProps } from "@/headless/cell-editing-feature"
+
+export type AnyEditorProps = GridCellEditorProps<RowData, CellData>
+
+type EditorPart =
+  | "inlineInput"
+  | "inlineRow"
+  | "affix"
+  | "colourSwatch"
+  | "rating"
+  | "ratingStar"
+  | "textarea"
+  | "field"
+  | "hint"
+  | "status"
+  | "calendar"
+  | "calendarHeader"
+  | "monthButton"
+  | "monthName"
+  | "calendarTable"
+  | "weekday"
+  | "day"
+  | "dayButton"
+  | "timeList"
+  | "timeOption"
+  | "optionList"
+  | "option"
+  | "tagBox"
+  | "tag"
+  | "tagRemove"
+  | "tagInput"
+
+interface ToggleProps {
+  label: string
+  checked: boolean
+  onCheckedChange: (checked: boolean) => void
+}
+
+/** What a UI brings to the built-in Cell Editors: class names, icons and toggles. */
+export interface CellEditorParts {
+  useClasses: () => Record<EditorPart, string>
+  Checkbox: ComponentType<ToggleProps>
+  Switch: ComponentType<ToggleProps>
+  Star: ComponentType<{ filled: boolean }>
+  PreviousMonth: ComponentType<{ rtl: boolean }>
+  NextMonth: ComponentType<{ rtl: boolean }>
+  Selected: ComponentType<{ visible: boolean }>
+  RemoveTag: ComponentType
+}
+
+// A stable ref callback, so it focuses only on mount.
+export const focusAtEnd = (
+  field: HTMLInputElement | HTMLTextAreaElement | null
+) => {
+  if (!field || field === document.activeElement) return
+  field.focus({ preventScroll: true })
+  field.setSelectionRange(field.value.length, field.value.length)
+}

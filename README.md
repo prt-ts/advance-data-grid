@@ -42,7 +42,7 @@ npx vitest run --project fluent tests/sorting.test.tsx -t "part of the test's na
 | `fluent` | Fluent | 19 |
 | `fluent-react-18` | Fluent | 18 |
 
-`tests/fluent/not-yet-passing.ts` lists the tests the Fluent Grid can't pass yet. A listed test must fail: when it starts to pass, the run fails until you take it off the list. Tests of Fluent's own look are in `tests/fluent`.
+Tests of Fluent's own look are in `tests/fluent`.
 
 ## Release
 

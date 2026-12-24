@@ -5,6 +5,7 @@ import {
   DataGrid as FluentDataGrid,
   type DataGridColumnDef as FluentColumnDef,
 } from "@prt-ts/advance-data-grid/fluent"
+import { DataWrangler as FluentDataWrangler } from "@prt-ts/advance-data-grid/fluent/wrangler"
 import { createFormulaEngine } from "@prt-ts/advance-data-grid/formulas"
 import {
   createDataGridColumnHelper,
@@ -26,6 +27,7 @@ typed<typeof exportToExcel>(exportToExcel)
 typed<typeof createFormulaEngine>(createFormulaEngine)
 typed<typeof useDataGrid>(useDataGrid)
 typed<typeof DataWrangler>(DataWrangler)
+typed<typeof FluentDataWrangler>(FluentDataWrangler)
 typed<typeof useDataWrangler>(useDataWrangler)
 
 interface Order {

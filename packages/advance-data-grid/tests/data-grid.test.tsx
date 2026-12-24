@@ -492,8 +492,16 @@ function ToolbarBlocks() {
 
 test("the toolbar building block matches the ready-made grid's toolbar", async () => {
   const blocks = await render(<ToolbarBlocks />)
-  const toolbar = () =>
-    document.querySelector('[data-slot="data-grid-toolbar"]')!
+  const toolbar = () => {
+    const toolbar = document
+      .querySelector('[data-slot="data-grid-toolbar"]')!
+      .cloneNode(true) as Element
+    // each UI places the search box with its own classes
+    toolbar
+      .querySelector('[data-slot="data-grid-quick-search"]')!
+      .removeAttribute("class")
+    return toolbar
+  }
   await expect.element(blocks.getByRole("searchbox")).toBeVisible()
   const blocksMarkup = markup(toolbar())
   await blocks.unmount()

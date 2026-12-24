@@ -150,7 +150,9 @@ test("pinned rows scroll sideways with the columns and line up with them", async
   const headerBox = header.element().getBoundingClientRect()
   expect(top.element().getBoundingClientRect().top).toBe(headerBox.bottom)
   expect(bottom.element().getBoundingClientRect().bottom).toBe(
-    scroller.getBoundingClientRect().top + scroller.clientHeight
+    scroller.getBoundingClientRect().top +
+      scroller.clientTop +
+      scroller.clientHeight
   )
 })
 
@@ -293,7 +295,9 @@ test("pinned rows take their height from rowHeight and the scrolling rows start 
   expect(box(first).top).toBe(box(top).bottom)
   const scroller = grid.element() as HTMLElement
   expect(box(bottom).bottom).toBe(
-    scroller.getBoundingClientRect().top + scroller.clientHeight
+    scroller.getBoundingClientRect().top +
+      scroller.clientTop +
+      scroller.clientHeight
   )
 })
 
@@ -418,7 +422,8 @@ function PinnedOrders() {
 const nextFrame = () =>
   new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))
 
-const orderRow = (id: string) => new RegExp(`^Pin ${id} top Pin ${id} bottom ${id} `)
+const orderRow = (id: string) =>
+  new RegExp(`^Pin ${id} top Pin ${id} bottom ${id} `)
 
 test("scrolling a large grid with pinned rows stays responsive and keeps drawing rows", async () => {
   const screen = await render(<PinnedOrders />)

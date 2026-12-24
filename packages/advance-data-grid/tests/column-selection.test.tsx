@@ -228,3 +228,20 @@ test("a column group's header selects its columns, and its toggle still only col
   await expect.element(header(grid, "Price")).not.toBeInTheDocument()
   expect(selected(grid)).toEqual(["North", "South", "East"])
 })
+
+test("a header's filter popup keeps the presses and typing inside it", async () => {
+  const { grid } = await setup({ enableColumnSelection: true })
+  const region = header(grid, "Region")
+  await region.getByRole("button", { name: /filter/i }).click()
+  const popup = page.getByRole("dialog")
+  const input = popup.getByRole("textbox").first()
+  await input.click()
+  await userEvent.keyboard("nor")
+  await expect.element(input).toHaveValue("nor")
+  await expect.element(input).toHaveFocus()
+  expect(selected(grid)).toEqual([])
+
+  await input.click({ button: "right" })
+  await expect.element(popup).toBeVisible()
+  expect(page.getByRole("menu").query()).toBeNull()
+})
