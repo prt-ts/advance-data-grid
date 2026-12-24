@@ -35,7 +35,7 @@ jobs:
           fi
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npx turbo build typecheck lint test --filter="$PACKAGE" --ui=stream
+      - run: npx turbo build typecheck lint test test:react-18 --concurrency=1 --filter="$PACKAGE" --ui=stream
       - name: Publish to npm
         run: |
           case "$TAG_NAME" in
