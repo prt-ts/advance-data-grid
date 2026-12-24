@@ -114,6 +114,15 @@ export {
   type Table_ColumnReordering,
 } from "@/headless/column-reordering-feature"
 export {
+  savedViewsFeature,
+  type DataGridView,
+  type DataGridViews,
+  type DataGridViewsSaveState,
+  type DataGridViewsState,
+  type TableOptions_SavedViews,
+  type Table_SavedViews,
+} from "@/headless/saved-views-feature"
+export {
   fixedColumnFeature,
   type ColumnDef_FixedColumn,
 } from "@/headless/fixed-column-feature"

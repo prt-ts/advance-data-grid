@@ -77,6 +77,9 @@ export const fluentExamples: Record<string, ComponentType> = {
       (module) => module.MergedCellsExample
     )
   ),
+  "saved-views": dynamic(() =>
+    import("@/examples/saved-views").then((module) => module.SavedViewsExample)
+  ),
   "saving-layout": dynamic(() =>
     import("@/examples/saving-layout").then(
       (module) => module.SavingLayoutExample

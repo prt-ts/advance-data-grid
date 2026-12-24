@@ -154,6 +154,13 @@ export const examples: readonly Example[] = [
       "Region, city and product merge down repeated values; subtotal rows span two columns. Scroll to see merges that start above the view.",
   },
   {
+    slug: "saved-views",
+    group: "Layout and language",
+    title: "Saved views",
+    description:
+      "Save the current layout under a name, switch between views and star the one to open with. Views are kept in IndexedDB and load at the same time as the rows; if they fail, the Grid opens without them.",
+  },
+  {
     slug: "saving-layout",
     group: "Layout and language",
     title: "Saving and restoring layout",

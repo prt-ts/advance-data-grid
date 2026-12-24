@@ -39,6 +39,7 @@ import {
 import { DataGridGroupPanel } from "@/components/data-grid/data-grid-group-panel"
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
 import { DataGridQuickSearch } from "@/components/data-grid/data-grid-quick-search"
+import { DataGridViewsLoading } from "@/components/data-grid/data-grid-views-loading"
 import { DataGridToolbar } from "@/components/data-grid/data-grid-toolbar"
 import { DataGridStatusBar } from "@/components/data-grid/data-grid-status-bar"
 import { DataGridPagination } from "@/components/data-grid/data-grid-pagination"
@@ -182,6 +183,16 @@ export function DataGrid<TData extends RowData>({
     columns: gridColumns,
     cellMenuItems: cellMenuWithAddOns,
   })
+  if (grid.getIsWaitingForViews()) {
+    return (
+      <DataGridViewsLoading
+        label={grid.getText().viewsLoading}
+        dir={grid.getDirection()}
+        className={className}
+        style={style}
+      />
+    )
+  }
   const paging = grid.getIsServerPaging() || grid.getIsClientPaging()
   const draftActions = options.commitMode === "batch"
   const rowEditActions = options.editMode === "row"

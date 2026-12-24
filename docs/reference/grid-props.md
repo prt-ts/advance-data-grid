@@ -216,6 +216,13 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 | `initialLayout` | `DataGridLayout \| null` | Layout restored when the Grid is created (read once); controlled slices ignore it. |
 | `onLayoutChange` | `(layout: DataGridLayout) => void` | Called with the whole layout whenever a part of it changes. |
 
+## Saved views
+
+| Prop | Type | What it does |
+| --- | --- | --- |
+| `getViews` | `() => DataGridViews \| null \| undefined \| Promise<DataGridViews \| null \| undefined>` | Loads the saved views, once, when the Grid is created. `<DataGrid>` waits for them and opens with the default one, or with its original layout if this fails; rows load meanwhile. |
+| `setViews` | `(views: DataGridViews) => void \| Promise<void>` | Stores all the views after each change to them; users can't save views without it. |
+
 ## Server Row Model
 
 | Prop | Type | What it does |

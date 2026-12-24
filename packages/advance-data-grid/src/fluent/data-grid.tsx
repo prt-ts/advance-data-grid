@@ -40,6 +40,7 @@ import {
   type DataGridSidePanelProps,
 } from "@/fluent/data-grid-side-panel"
 import { DataGridStatusBar } from "@/fluent/data-grid-status-bar"
+import { DataGridViewsLoading } from "@/fluent/data-grid-views-loading"
 import { DataGridToolbar } from "@/fluent/data-grid-toolbar"
 import { useDataGrid } from "@/headless/use-data-grid"
 import { rowDragColumnId, rowSelectionColumnId } from "@/shared/control-columns"
@@ -166,6 +167,16 @@ export function DataGrid<TData extends RowData>({
     columns: gridColumns,
     cellMenuItems: cellMenuWithExcel,
   })
+  if (grid.getIsWaitingForViews()) {
+    return (
+      <DataGridViewsLoading
+        label={grid.getText().viewsLoading}
+        dir={grid.getDirection()}
+        className={className}
+        style={style}
+      />
+    )
+  }
   const paging = grid.getIsServerPaging() || grid.getIsClientPaging()
   const draftActions = options.commitMode === "batch"
   const rowEditActions = options.editMode === "row"

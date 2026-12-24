@@ -232,6 +232,30 @@ See [Call the Grid from code](../guides/custom-layout.md#call-the-grid-from-code
 | `getLayout` | `() => DataGridLayout` | The current layout as JSON-safe data, for `setLayout` or `initialLayout`. |
 | `setLayout` | `(layout: DataGridLayout) => void` | Applies a saved layout through each slice's `on*Change`; unknown columns are ignored. |
 
+## Saved views
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `getSavedViews` | `() => DataGridView[]` | The saved views, in the order they were added. |
+| `getActiveView` | `() => DataGridView \| null` | The view in use, or `null` for the original layout. |
+| `getDefaultView` | `() => DataGridView \| null` | The view the Grid opens with, or `null` for the original layout. |
+| `getIsViewChanged` | `() => boolean` | Whether the layout differs from the active view, or from the original layout without one. |
+| `getViewsState` | `() => DataGridViewsState` | Where the views are: on their way, ready, or failed to load. |
+| `getViewsSaveState` | `() => DataGridViewsSaveState` | Whether the last `setViews` is done, still running, or failed. |
+| `getIsWaitingForViews` | `() => boolean` | Whether the Grid still waits for its first view. |
+| `getCanSaveViews` | `() => boolean` | Whether views can be saved: `setViews` is set, and loading them didn't fail. |
+| `applyView` | `(viewId: string \| null) => void` | Shows a view, or the original layout for `null`. |
+| `saveView` | `(name: string) => void` | Saves the current layout as a new view and makes it the active one. |
+| `updateView` | `(viewId?: string) => void` | Saves the current layout into a view: the active one when no id is given. |
+| `renameView` | `(viewId: string, name: string) => void` |  |
+| `setDefaultView` | `(viewId: string \| null) => void` | Makes the Grid open with a view, or with its original layout for `null`. |
+| `deleteView` | `(viewId: string) => void` | Removes a view; the layout stays as it is. |
+| `retryLoadingViews` | `() => void` | Calls `getViews` again after it failed; the layout stays as it is. |
+| `retrySavingViews` | `() => void` | Calls `setViews` again after it failed. |
+| `openViews` | `() => () => void` | Starts the first load; `useDataGrid` calls it. Returns a function that ignores the result. |
+| `subscribeViews` | `(listener: () => void) => () => void` | For `useSyncExternalStore`: called when the views or their states change. |
+| `getViewsVersion` | `() => number` | Goes up each time the views or their states change. |
+
 ## Server Row Model
 
 | Method | Type | What it does |

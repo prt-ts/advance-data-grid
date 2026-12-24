@@ -44,6 +44,10 @@ _Avoid_: Spinner, loader
 The input that appears in a cell while its value is being edited, chosen per column (text, number, date, select and so on).
 _Avoid_: Input, edit control
 
+**Saved View**:
+A layout a user saved under a name, to switch back to later. One can be the default that the Grid opens with.
+_Avoid_: Preset, bookmark
+
 **Fixed Column**:
 A column the developer keeps at the start or end edge, outside the columns users pin. Users can't move or unpin it.
 _Avoid_: Locked column, frozen column

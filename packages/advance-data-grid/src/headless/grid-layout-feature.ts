@@ -222,6 +222,43 @@ function getLayout(table: LayoutTable): DataGridLayout {
   return layout
 }
 
+const sortKeys = (_: string, value: unknown) =>
+  isRecord(value)
+    ? Object.fromEntries(
+        Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))
+      )
+    : value
+
+function comparable(key: string, value: unknown) {
+  // a column shown again is stored as `true`
+  if (key === "columnVisibility" && isRecord(value)) {
+    value = Object.fromEntries(
+      Object.entries(value).filter(([, visible]) => visible === false)
+    )
+  }
+  return JSON.stringify(value, sortKeys)
+}
+
+/** Whether the Grid already looks as `setLayout(layout)` would make it. */
+export function isCurrentLayout(
+  anyTable: unknown,
+  layout: DataGridLayout
+): boolean {
+  const table = anyTable as LayoutTable
+  const entries = layoutEntries(table)
+  const current = getLayout(table)
+  const next = restoreLayout(entries, layout, {
+    columnIds: new Set(table.getAllFlatColumns().map((column) => column.id)),
+  })
+  return Object.entries(next).every(([key, value]) => {
+    const { save } = entries.get(key)!
+    return (
+      comparable(key, save ? save(value) : value) ===
+      comparable(key, current[key])
+    )
+  })
+}
+
 /** Calls `onLayoutChange` whenever a layout slice changes; returns the unsubscribe. */
 export function subscribeToLayoutChanges(anyTable: unknown): () => void {
   const table = anyTable as LayoutTable

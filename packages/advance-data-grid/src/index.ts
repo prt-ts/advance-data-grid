@@ -214,3 +214,7 @@ export {
   type DataGridPivotPanelProps,
 } from "@/components/data-grid/data-grid-pivot-panel"
 export * from "@/headless/index"
+export {
+  DataGridViewsPanel,
+  type DataGridViewsPanelProps,
+} from "@/components/data-grid/data-grid-views-panel"
