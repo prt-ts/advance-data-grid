@@ -182,3 +182,29 @@ for (const base of ["/examples", "/fluent/examples"]) {
     expect(heading!.y).toBeGreaterThanOrEqual(box.y + box.height)
   })
 }
+
+test("the page stays visible behind an open filter and an open Cell Editor", async ({
+  page,
+}) => {
+  await page.goto("/fluent/examples/full-layout")
+  const cell = page.getByRole("gridcell", { name: "English" }).first()
+  await expect(cell).toBeVisible()
+  const isCovered = () =>
+    cell.evaluate((element) => {
+      const { left, bottom } = element.getBoundingClientRect()
+      return !element.contains(document.elementFromPoint(left + 8, bottom - 8))
+    })
+
+  const heading = page.getByRole("columnheader", { name: "Manager" })
+  await expect(async () => {
+    await heading.locator('[data-slot="data-grid-header-filter"]').click()
+    await expect(page.getByRole("dialog")).toBeVisible({ timeout: 1000 })
+  }).toPass()
+  expect(await isCovered()).toBe(false)
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+
+  await page.getByRole("gridcell", { name: "Ada Lovelace" }).first().dblclick()
+  await expect(page.getByRole("dialog")).toBeVisible()
+  expect(await isCovered()).toBe(false)
+})
