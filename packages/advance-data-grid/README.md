@@ -11,7 +11,7 @@ Enterprise data grid for React, built on TanStack Table and shadcn/ui.
 
 ## Install
 
-You need React 19 and Tailwind CSS v4.
+You need React 18 or later and Tailwind CSS v4.
 
 ```sh
 npm install @prt-ts/advance-data-grid @tanstack/react-table

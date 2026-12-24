@@ -2,7 +2,6 @@ import "./host-theme.css"
 
 import { DataGrid, type DataGridColumnDef } from "@prt-ts/advance-data-grid"
 import { useDataGrid } from "@prt-ts/advance-data-grid/headless"
-import { act } from "react"
 import { expect, test } from "vitest"
 import { render, renderHook } from "vitest-browser-react"
 
@@ -244,7 +243,7 @@ test("a cell spanning columns draws when its first column is scrolled out of vie
 })
 
 test("moving the focused cell and selecting a Cell Range treat a merged cell as one", async () => {
-  const { result } = await renderHook(() =>
+  const { result, act } = await renderHook(() =>
     useDataGrid({
       data: sales,
       columns: saleColumns,
@@ -256,16 +255,16 @@ test("moving the focused cell and selecting a Cell Range treat a merged cell as 
     return cell && `${cell.row.id}:${cell.column.id}`
   }
 
-  act(() => result.current.setFocusedCell("1", "region"))
-  act(() => result.current.moveCellSelection("down"))
+  await act(() => result.current.setFocusedCell("1", "region"))
+  await act(() => result.current.moveCellSelection("down"))
   expect(focused()).toBe("4:region")
-  act(() => result.current.moveCellSelection("up"))
+  await act(() => result.current.moveCellSelection("up"))
   expect(focused()).toBe("1:region")
-  act(() => result.current.setFocusedCell("3", "rep"))
-  act(() => result.current.moveCellSelection("left"))
+  await act(() => result.current.setFocusedCell("3", "rep"))
+  await act(() => result.current.moveCellSelection("left"))
   expect(focused()).toBe("1:region")
 
-  act(() =>
+  await act(() =>
     result.current.selectCellRange({
       anchorRowId: "2",
       anchorColumnId: "region",
@@ -276,7 +275,7 @@ test("moving the focused cell and selecting a Cell Range treat a merged cell as 
   expect(result.current.getSelectedCellCount()).toBe(1)
   expect(result.current.getCellSelectionRowIds()).toEqual(["1", "2", "3"])
 
-  act(() =>
+  await act(() =>
     result.current.selectCellRange({
       anchorRowId: "2",
       anchorColumnId: "rep",

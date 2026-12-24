@@ -43,7 +43,7 @@ import {
 import { DataGridChart } from "@prt-ts/advance-data-grid/charts"
 import { useDataGrid } from "@prt-ts/advance-data-grid/headless"
 import { useState, type ComponentProps } from "react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import { expect, test, vi } from "vitest"
 import { userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 
@@ -64,22 +64,6 @@ const columns: DataGridColumnDef<Order>[] = [
   { accessorKey: "product", header: "Product", dataType: "text" },
   { accessorKey: "quantity", header: "Quantity", dataType: "number" },
 ]
-
-const refWarnings: string[] = []
-
-beforeEach(() => {
-  refWarnings.length = 0
-  const original = console.error
-  vi.spyOn(console, "error").mockImplementation((...args) => {
-    if (/\brefs?\b/.test(String(args[0]))) refWarnings.push(String(args[0]))
-    else original(...args)
-  })
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
-  expect(refWarnings).toEqual([])
-})
 
 /** A ref for each name; `nodes` holds what each one was last given. */
 function trackRefs() {

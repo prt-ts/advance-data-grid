@@ -11,6 +11,8 @@ const src = (path: string) =>
 declare module "vitest" {
   export interface ProvidedContext {
     ci: boolean
+    /** The major version of React the browser tests must run on. */
+    reactVersion: string
   }
 }
 
@@ -24,8 +26,9 @@ const react18 = (name: string) =>
 const serverTests = ["tests/formulas/**", "tests/headless/**"]
 
 // a new object each time: Vitest changes the config it is given
-const browserTest = () => ({
-  provide: { ci: Boolean(process.env.CI) },
+const browserTest = (reactVersion: string) => ({
+  provide: { ci: Boolean(process.env.CI), reactVersion },
+  setupFiles: ["tests/setup.ts"],
   include: ["tests/**/*.test.{ts,tsx}"],
   exclude: ["tests/package/**", ...serverTests],
   browser: {
@@ -79,7 +82,7 @@ export default defineConfig({
   },
   test: {
     projects: [
-      { extends: true, test: { ...browserTest(), name: "browser" } },
+      { extends: true, test: { ...browserTest("19"), name: "browser" } },
       {
         extends: true,
         cacheDir: "node_modules/.vite-react-18",
@@ -90,9 +93,8 @@ export default defineConfig({
           ],
         },
         test: {
-          ...browserTest(),
+          ...browserTest("18"),
           name: "browser-react-18",
-          setupFiles: ["tests/react-18/setup.ts"],
         },
       },
       {
