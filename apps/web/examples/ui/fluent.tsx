@@ -2,12 +2,18 @@
 
 import {
   Button,
+  Caption1,
+  Card,
+  CardHeader,
   Checkbox,
+  Dropdown,
   Input,
   makeStyles,
   mergeClasses,
+  Option,
   Radio,
   Select,
+  Subtitle2,
   tokens,
 } from "@fluentui/react-components"
 import {
@@ -15,6 +21,7 @@ import {
   createAsyncPickerCellEditor,
   DataGrid,
   DataGridBody,
+  DataGridCsvExportMenu,
   DataGridHeader,
   DataGridRoot,
   sparklineCell,
@@ -22,11 +29,15 @@ import {
 } from "@prt-ts/advance-data-grid/fluent"
 import { DataWrangler } from "@prt-ts/advance-data-grid/fluent/wrangler"
 import { createElement, type ComponentProps, type ComponentType } from "react"
+import { ResponsiveContainer } from "recharts"
 
+import { useFluentTheme } from "@/components/fluent/theme"
 import {
   elements,
   ExampleUiContext,
+  type ChartCardProps,
   type ExampleUi,
+  type OptionPickerProps,
   type PartName,
   type Parts,
 } from "@/examples/ui"
@@ -243,7 +254,78 @@ const controls: Partial<Parts> = {
   Radio: Radio as Control<"input">,
 }
 
-// The preview takes fewer props than the shadcn Grid, and leaves the rest alone.
+const useChartStyles = makeStyles({
+  card: { flexShrink: 0, boxSizing: "border-box", width: "320px" },
+  title: { display: "block" },
+  chart: {
+    alignSelf: "center",
+    width: "208px",
+    height: "208px",
+    fontSize: tokens.fontSizeBase200,
+    "--chart-surface": tokens.colorNeutralBackground1,
+    "--chart-text": tokens.colorNeutralForeground1,
+    "--chart-muted": tokens.colorNeutralForeground2,
+  },
+  tip: {
+    ...row,
+    gap: tokens.spacingHorizontalS,
+    padding: `${tokens.spacingVerticalSNudge} ${tokens.spacingHorizontalMNudge}`,
+    borderRadius: tokens.borderRadiusMedium,
+    border: `${tokens.strokeWidthThin} solid ${tokens.colorTransparentStroke}`,
+    backgroundColor: tokens.colorNeutralBackground1,
+    color: tokens.colorNeutralForeground1,
+    boxShadow: tokens.shadow16,
+  },
+  picker: { minWidth: "128px" },
+})
+
+function ChartCard({ title, description, action, children }: ChartCardProps) {
+  const styles = useChartStyles()
+  return (
+    <Card className={styles.card}>
+      <CardHeader
+        header={<Subtitle2 className={styles.title}>{title}</Subtitle2>}
+        description={<Caption1>{description}</Caption1>}
+        action={{ children: action }}
+      />
+      <div className={styles.chart}>
+        <ResponsiveContainer initialDimension={{ width: 208, height: 208 }}>
+          {children}
+        </ResponsiveContainer>
+      </div>
+    </Card>
+  )
+}
+
+function OptionPicker({
+  label,
+  value,
+  options,
+  onValueChange,
+}: OptionPickerProps) {
+  return (
+    <Dropdown
+      size="small"
+      className={useChartStyles().picker}
+      aria-label={label}
+      value={value}
+      button={{
+        children: options.find((option) => option.value === value)?.content,
+      }}
+      selectedOptions={[value]}
+      onOptionSelect={(_, { optionValue }) =>
+        optionValue && onValueChange(optionValue)
+      }
+    >
+      {options.map((option) => (
+        <Option key={option.value} value={option.value} text={option.value}>
+          {option.content}
+        </Option>
+      ))}
+    </Dropdown>
+  )
+}
+
 const grids = {
   DataGrid: ({ style, ...props }: ComponentProps<typeof DataGrid>) => (
     <DataGrid style={{ ...fill, ...style }} {...props} />
@@ -255,6 +337,13 @@ const grids = {
   DataGridBody,
   // charts are shadcn-only
   DataGridChart: () => null,
+  DataGridCsvExportMenu,
+  ChartCard,
+  ChartTip: (props: ComponentProps<"div">) => (
+    <div className={useChartStyles().tip} {...props} />
+  ),
+  OptionPicker,
+  useIsDark: () => useFluentTheme()[0] !== "light",
   DataWrangler: ({ style, ...props }: ComponentProps<typeof DataWrangler>) => (
     <DataWrangler style={{ flex: "1 1 0%", ...style }} {...props} />
   ),

@@ -113,7 +113,6 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     pageSizeOptions?: number[]
   }
 
-/** The ready-made Fluent Grid. A preview: not every feature of the shadcn Grid is here yet. */
 export function DataGrid<TData extends RowData>({
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,

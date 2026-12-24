@@ -3,6 +3,7 @@
 import type * as Shadcn from "@prt-ts/advance-data-grid"
 import type { DataGridChart as ShadcnChart } from "@prt-ts/advance-data-grid/charts"
 import type { RowData } from "@tanstack/react-table"
+import type { ResponsiveContainer } from "recharts"
 import type { DataWrangler as ShadcnWrangler } from "@prt-ts/advance-data-grid/wrangler"
 import {
   createContext,
@@ -11,6 +12,7 @@ import {
   useMemo,
   type ComponentProps,
   type ComponentType,
+  type ReactNode,
 } from "react"
 
 /** The parts examples are made of, and the element each one is. */
@@ -79,6 +81,21 @@ export type Parts = {
   [Name in PartName]: ComponentType<ComponentProps<(typeof elements)[Name]>>
 }
 
+export interface ChartCardProps {
+  title: string
+  description: string
+  action: ReactNode
+  /** A recharts chart; it can use the colors `--chart-surface`, `--chart-text` and `--chart-muted`. */
+  children: ComponentProps<typeof ResponsiveContainer>["children"]
+}
+
+export interface OptionPickerProps {
+  label: string
+  value: string
+  options: { value: string; content: ReactNode }[]
+  onValueChange: (value: string) => void
+}
+
 /** What draws an example: the Grid and the parts around it, in one UI library. */
 export interface ExampleUi extends Parts {
   DataGrid: typeof Shadcn.DataGrid
@@ -87,6 +104,11 @@ export interface ExampleUi extends Parts {
   DataGridBody: typeof Shadcn.DataGridBody
   DataGridChart: typeof ShadcnChart
   DataWrangler: typeof ShadcnWrangler
+  DataGridCsvExportMenu: typeof Shadcn.DataGridCsvExportMenu
+  ChartCard: ComponentType<ChartCardProps>
+  ChartTip: ComponentType<{ children: ReactNode }>
+  OptionPicker: ComponentType<OptionPickerProps>
+  useIsDark: () => boolean
   sparklineCell: typeof Shadcn.sparklineCell
   useDataGrid: typeof Shadcn.useDataGrid
   createRowSelectionColumn: typeof Shadcn.createRowSelectionColumn
@@ -109,6 +131,7 @@ function part<
     | "createRowSelectionColumn"
     | "sparklineCell"
     | "useDataGrid"
+    | "useIsDark"
   >,
 >(name: Name) {
   const Part = (props: object) =>
@@ -121,6 +144,8 @@ export const useDataGrid: ExampleUi["useDataGrid"] = (options, selector) => {
   const { useDataGrid: useUiDataGrid } = useUi()
   return useUiDataGrid(options, selector)
 }
+
+export const useIsDark = () => useUi().useIsDark()
 
 export function useRowSelectionColumn<TData extends RowData>() {
   const { createRowSelectionColumn } = useUi()
@@ -169,6 +194,10 @@ export const DataGridHeader = part("DataGridHeader")
 export const DataGridBody = part("DataGridBody")
 export const DataGridChart = part("DataGridChart")
 export const DataWrangler = part("DataWrangler")
+export const DataGridCsvExportMenu = part("DataGridCsvExportMenu")
+export const ChartCard = part("ChartCard")
+export const ChartTip = part("ChartTip")
+export const OptionPicker = part("OptionPicker")
 export const Page = part("Page")
 export const SplitPage = part("SplitPage")
 export const Fill = part("Fill")

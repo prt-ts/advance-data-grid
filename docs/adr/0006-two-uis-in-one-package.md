@@ -1,6 +1,6 @@
 # Two UIs in one package, sharing behaviour but not visual components
 
-The package has two versions of the Grid. The shadcn Grid is the main entry. The Fluent Grid, at `/fluent`, is drawn with Fluent UI v9 for apps that already use it, such as SharePoint web parts. The goal is the same features, component names, props and keyboard behaviour in both. Until it has them all, the Fluent Grid is a read-only preview.
+The package has two versions of the Grid. The shadcn Grid is the main entry. The Fluent Grid, at `/fluent`, is drawn with Fluent UI v9 for apps that already use it, such as SharePoint web parts. Both have the same features, component names, props and keyboard behaviour, except charts.
 
 They share everything that isn't visual: `src/headless`, and the hooks, contexts, focus, keyboard, drag and drop and motion in `src/shared`. Each has its own visual components, in `src/components` and `src/fluent`.
 
@@ -14,4 +14,4 @@ We considered two other ways:
 - Logic goes in a shared hook first, and each UI then draws it. A lint rule keeps `src/shared` free of both UIs, and keeps the UIs out of each other.
 - Fluent UI is an optional peer dependency. Package tests check that only `/fluent` loads it, and that `/fluent` loads nothing from the shadcn Grid.
 - Fluent users still install Base UI and the other shadcn-side dependencies, but never bundle them.
-- Once the Fluent Grid has every feature, a new feature lands in both versions in the same PR. `/charts` stays with the shadcn Grid.
+- A new feature lands in both versions in the same PR. `/charts` stays with the shadcn Grid.

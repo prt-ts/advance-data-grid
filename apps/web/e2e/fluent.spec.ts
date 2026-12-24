@@ -64,7 +64,7 @@ test("an example switches between the shadcn and Fluent versions", async ({
   await page.goto("/examples/sorting")
   const versions = page.getByRole("navigation", { name: "Grid version" })
 
-  await versions.getByRole("link", { name: "Fluent (preview)" }).click()
+  await versions.getByRole("link", { name: "Fluent" }).click()
   await expect(page).toHaveURL("/fluent/examples/sorting")
   await expect(page.locator('link[rel="stylesheet"]')).toHaveCount(0)
   await expect(page.getByRole("gridcell").first()).toBeVisible()

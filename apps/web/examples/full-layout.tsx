@@ -2,8 +2,6 @@
 
 import {
   applyRowMove,
-  createAsyncPickerCellEditor,
-  DataGrid,
   functionalUpdate,
   type DataGridColumnDef,
   type DataGridInstance,
@@ -12,38 +10,31 @@ import {
   type EditTransaction,
   type GridCellEditor,
   type GridCellEditorProps,
-} from "@prt-ts/advance-data-grid"
-import {
-  useMemo,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent,
-} from "react"
-import { Label, Pie, PieChart, Sector } from "recharts"
+} from "@prt-ts/advance-data-grid/headless"
+import { useMemo, useState, type KeyboardEvent } from "react"
+import { Label, Pie, PieChart, Sector, Tooltip } from "recharts"
 import type { PieSectorShapeProps } from "recharts/types/polar/Pie"
 
-import { Button } from "@/components/ui/button"
 import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/components/ui/chart"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+  Badge,
+  Button,
+  CellRow,
+  CellSelect,
+  ChartCard,
+  ChartTip,
+  createAsyncPickerCellEditor,
+  DataGrid,
+  FieldGroup,
+  Hidden,
+  HiddenLegend,
+  Muted,
+  Note,
+  OptionPicker,
+  Page,
+  Strong,
+  Swatch,
+  useIsDark,
+} from "@/examples/ui"
 
 const months = ["January", "February", "March", "April", "May", "June"]
 const people = ["Ana", "Bram", "Chidi", "Dara", "Elif", "Femi", "Gita", "Hugo"]
@@ -192,49 +183,50 @@ function PlanEditor({
   onValueChange,
 }: GridCellEditorProps<Seller, string>) {
   return (
-    <select
+    <CellSelect
       aria-label={label}
       defaultValue={value}
       onChange={(event) => onValueChange(event.target.value)}
-      className="h-full w-full bg-transparent outline-none"
     >
       {plans.map((plan) => (
         <option key={plan}>{plan}</option>
       ))}
-    </select>
+    </CellSelect>
   )
 }
 
 const planEditor: GridCellEditor<Seller, string> = { component: PlanEditor }
 
+// the shadcn theme's chart colors, else the same ones fixed
 const badgeColors: Record<string, string> = {
-  Online: "var(--chart-1)",
-  Retail: "var(--chart-7)",
-  Wholesale: "var(--chart-3)",
-  Marketplace: "var(--chart-2)",
-  priority: "var(--chart-8)",
-  seasonal: "var(--chart-4)",
-  trial: "var(--chart-5)",
-  export: "var(--chart-6)",
+  Online: "var(--chart-1, #2563eb)",
+  Retail: "var(--chart-7, #0d9488)",
+  Wholesale: "var(--chart-3, #16a34a)",
+  Marketplace: "var(--chart-2, #e11d48)",
+  priority: "var(--chart-8, #dc2626)",
+  seasonal: "var(--chart-4, #f59e0b)",
+  trial: "var(--chart-5, #7c3aed)",
+  export: "var(--chart-6, #0891b2)",
 }
 
 function Badges({ values }: { values: string[] }) {
   return (
-    <span className="flex gap-1 overflow-hidden">
+    <CellRow style={{ gap: 4, overflow: "hidden" }}>
       {values.map((value) => (
-        <span
-          key={value}
-          className="flex items-center gap-1.5 rounded-md border border-border bg-background px-1.5 py-0.5 text-xs font-medium"
-        >
+        <Badge key={value}>
           <span
             aria-hidden
-            className="size-1.5 rounded-full"
-            style={{ background: badgeColors[value] ?? "var(--primary)" }}
+            style={{
+              width: 6,
+              height: 6,
+              borderRadius: 3,
+              background: badgeColors[value],
+            }}
           />
           {value}
-        </span>
+        </Badge>
       ))}
-    </span>
+    </CellRow>
   )
 }
 
@@ -244,11 +236,11 @@ function Stars({ value }: { value: unknown }) {
   const filled = Math.min(5, Math.max(0, Math.round(rating) || 0))
   return (
     <span>
-      <span aria-hidden className="text-(--chart-4)">
+      <span aria-hidden style={{ color: "var(--chart-4, #f59e0b)" }}>
         {"★".repeat(filled)}
-        <span className="text-muted-foreground">{"☆".repeat(5 - filled)}</span>
+        <Muted>{"☆".repeat(5 - filled)}</Muted>
       </span>
-      <span className="sr-only">{rating} of 5</span>
+      <Hidden>{rating} of 5</Hidden>
     </span>
   )
 }
@@ -329,14 +321,10 @@ const columns: DataGridColumnDef<Seller>[] = [
         editable: true,
         cellEditor: "colour",
         cell: ({ getValue }) => (
-          <span className="flex items-center gap-2">
-            <span
-              aria-hidden
-              className="size-4 rounded-sm border border-border"
-              style={{ background: getValue<string>() }}
-            />
+          <CellRow>
+            <Swatch aria-hidden style={{ background: getValue<string>() }} />
             {getValue<string>()}
-          </span>
+          </CellRow>
         ),
       },
       {
@@ -476,7 +464,6 @@ interface MonthSales {
   month: string
   sales: number
   share: number
-  fill: string
 }
 
 const currency = new Intl.NumberFormat("en-US", {
@@ -494,28 +481,25 @@ const monthColors = [
   { light: "#0e3d7e", dark: "#1757ac" },
 ]
 
-const chartConfig: ChartConfig = Object.fromEntries(
-  months.map((month, index) => [
-    month,
-    { label: month, theme: monthColors[index]! },
-  ])
-)
+const monthColor = (month: string, dark: boolean) =>
+  monthColors[months.indexOf(month)]?.[dark ? "dark" : "light"]
 
 function MonthLabel({ month }: { month: string }) {
+  const dark = useIsDark()
   return (
-    <span className="flex items-center gap-2">
+    <CellRow>
       <span
         aria-hidden
-        className="size-3 shrink-0 rounded-xs bg-(--light) dark:bg-(--dark)"
-        style={
-          {
-            "--light": monthColors[months.indexOf(month)]?.light,
-            "--dark": monthColors[months.indexOf(month)]?.dark,
-          } as CSSProperties
-        }
+        style={{
+          flex: "none",
+          width: 12,
+          height: 12,
+          borderRadius: 2,
+          background: monthColor(month, dark),
+        }}
       />
       {month}
-    </span>
+    </CellRow>
   )
 }
 
@@ -576,13 +560,20 @@ function SellerDetail({
           month,
           sales,
           share: sales / (total(seller) || 1),
-          fill: `var(--color-${month})`,
         }
       }),
     [seller]
   )
   return (
-    <div className="flex flex-wrap items-start gap-6" onKeyDown={handleKeyDown}>
+    <div
+      style={{
+        display: "flex",
+        flexWrap: "wrap",
+        alignItems: "flex-start",
+        gap: 24,
+      }}
+      onKeyDown={handleKeyDown}
+    >
       <DataGrid
         aria-label={`Monthly sales of ${seller.name}`}
         data={rows}
@@ -602,8 +593,12 @@ function SellerDetail({
             })),
           })
         }
-        className="min-w-96 flex-1"
-        style={{ height: 40 + rows.length * 36 + 2 }}
+        style={{
+          flex: "1 1 0%",
+          minWidth: 384,
+          minHeight: 0,
+          height: 40 + rows.length * 36 + 2,
+        }}
       />
       <MonthChart
         seller={seller}
@@ -626,7 +621,12 @@ function MonthChart({
   activeMonth: string
   onMonthChange: (month: string) => void
 }) {
+  const dark = useIsDark()
   const activeIndex = months.indexOf(activeMonth)
+  const data = rows.map((row) => ({
+    ...row,
+    fill: monthColor(row.month, dark),
+  }))
 
   const renderSector = ({
     index,
@@ -647,97 +647,73 @@ function MonthChart({
     )
 
   return (
-    <Card size="sm" className="w-80 flex-none gap-2">
-      <CardHeader>
-        <CardTitle>Sales per month</CardTitle>
-        <CardDescription>January - June</CardDescription>
-        <CardAction>
-          <Select
-            value={activeMonth}
-            onValueChange={(month) => month && onMonthChange(month)}
-          >
-            <SelectTrigger
-              size="sm"
-              className="w-32"
-              aria-label={`Month of ${seller.name}'s sales`}
-            >
-              <SelectValue>
-                {(month: string) => <MonthLabel month={month} />}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent align="end">
-              {months.map((month) => (
-                <SelectItem key={month} value={month}>
-                  <MonthLabel month={month} />
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </CardAction>
-      </CardHeader>
-      <CardContent>
-        <ChartContainer
-          config={chartConfig}
-          className="mx-auto aspect-square w-full max-w-52"
+    <ChartCard
+      title="Sales per month"
+      description="January - June"
+      action={
+        <OptionPicker
+          label={`Month of ${seller.name}'s sales`}
+          value={activeMonth}
+          options={months.map((month) => ({
+            value: month,
+            content: <MonthLabel month={month} />,
+          }))}
+          onValueChange={onMonthChange}
+        />
+      }
+    >
+      <PieChart>
+        <Tooltip
+          cursor={false}
+          content={({ active, payload }) => {
+            const item = active ? payload[0] : undefined
+            return item ? (
+              <ChartTip>
+                <MonthLabel month={String(item.name)} />
+                <Strong style={{ marginInlineStart: "auto" }}>
+                  {currency.format(Number(item.value))}
+                </Strong>
+              </ChartTip>
+            ) : null
+          }}
+        />
+        <Pie
+          data={data}
+          dataKey="sales"
+          nameKey="month"
+          innerRadius={52}
+          outerRadius={82}
+          stroke="var(--chart-surface)"
+          strokeWidth={2}
+          shape={renderSector}
+          onClick={(_, index) => onMonthChange(months[index]!)}
+          isAnimationActive={false}
         >
-          <PieChart>
-            <ChartTooltip
-              cursor={false}
-              content={
-                <ChartTooltipContent
-                  hideLabel
-                  formatter={(value, name) => (
-                    <>
-                      <MonthLabel month={String(name)} />
-                      <span className="ms-auto font-medium tabular-nums">
-                        {currency.format(Number(value))}
-                      </span>
-                    </>
-                  )}
-                />
-              }
-            />
-            <Pie
-              data={rows}
-              dataKey="sales"
-              nameKey="month"
-              innerRadius={52}
-              outerRadius={82}
-              stroke="var(--card)"
-              strokeWidth={2}
-              shape={renderSector}
-              onClick={(_, index) => onMonthChange(months[index]!)}
-              isAnimationActive={false}
-            >
-              <Label
-                content={({ viewBox }) => {
-                  if (!viewBox || !("cx" in viewBox)) return null
-                  const { cx, cy = 0 } = viewBox
-                  return (
-                    <text x={cx} y={cy} textAnchor="middle">
-                      <tspan
-                        x={cx}
-                        y={cy + 2}
-                        className="fill-foreground text-xl font-bold"
-                      >
-                        {currency.format(rows[activeIndex]?.sales ?? 0)}
-                      </tspan>
-                      <tspan
-                        x={cx}
-                        y={cy + 20}
-                        className="fill-muted-foreground"
-                      >
-                        Sales
-                      </tspan>
-                    </text>
-                  )
-                }}
-              />
-            </Pie>
-          </PieChart>
-        </ChartContainer>
-      </CardContent>
-    </Card>
+          <Label
+            content={({ viewBox }) => {
+              if (!viewBox || !("cx" in viewBox)) return null
+              const { cx, cy = 0 } = viewBox
+              return (
+                <text x={cx} y={cy} textAnchor="middle">
+                  <tspan
+                    x={cx}
+                    y={cy + 2}
+                    fill="var(--chart-text)"
+                    fontSize={20}
+                    fontWeight={700}
+                  >
+                    {currency.format(rows[activeIndex]?.sales ?? 0)}
+                  </tspan>
+                  <tspan x={cx} y={cy + 20} fill="var(--chart-muted)">
+                    Sales
+                  </tspan>
+                </text>
+              )
+            }}
+          />
+        </Pie>
+      </PieChart>
+    </ChartCard>
   )
 }
 
@@ -762,38 +738,30 @@ export function FullLayoutExample() {
   // the month each seller's chart shows, kept while its Detail Row is closed
   const [chartMonths, setChartMonths] = useState<Record<string, string>>({})
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <div
-          role="group"
-          aria-label="Edit by"
-          className="flex items-center gap-1"
-        >
-          <span className="me-1 font-medium">Edit by</span>
-          {editModes.map(({ mode, label }) => (
-            <Button
-              key={mode}
-              size="sm"
-              variant={mode === editMode ? "secondary" : "ghost"}
-              aria-pressed={mode === editMode}
-              // the open row is saved or cancelled first
-              disabled={editingRow !== null}
-              onClick={() => setEditMode(mode)}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
-        <p className="text-muted-foreground">
+    <Page>
+      <FieldGroup>
+        <HiddenLegend>Edit by</HiddenLegend>
+        <Strong aria-hidden>Edit by</Strong>
+        {editModes.map(({ mode, label }) => (
+          <Button
+            key={mode}
+            aria-pressed={mode === editMode}
+            // the open row is saved or cancelled first
+            disabled={editingRow !== null}
+            onClick={() => setEditMode(mode)}
+          >
+            {label}
+          </Button>
+        ))}
+        <Note>
           {editModes.find(({ mode }) => mode === editMode)?.hint} Drag the
           square on a selected cell&apos;s corner to fill the next rows. Click a
           column or group header to select its columns; the button in a header
           sorts.
-        </p>
-      </div>
+        </Note>
+      </FieldGroup>
       <DataGrid
         aria-label="Sellers"
-        className="min-h-96 flex-1"
         data={rows}
         columns={columns}
         getRowId={(seller) => seller.id}
@@ -831,6 +799,6 @@ export function FullLayoutExample() {
         initialState={{ pagination: { pageIndex: 0, pageSize: 50 } }}
         sidePanel
       />
-    </div>
+    </Page>
   )
 }

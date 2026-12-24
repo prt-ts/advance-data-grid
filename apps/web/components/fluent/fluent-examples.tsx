@@ -5,6 +5,12 @@ import type { ComponentType } from "react"
 
 /** The examples that run on the Fluent Grid, by slug. */
 export const fluentExamples: Record<string, ComponentType> = {
+  "full-layout": dynamic(() =>
+    import("@/examples/full-layout").then((module) => module.FullLayoutExample)
+  ),
+  "csv-export": dynamic(() =>
+    import("@/examples/csv-export").then((module) => module.CsvExportExample)
+  ),
   "basic-grid": dynamic(() =>
     import("@/examples/basic-grid").then((module) => module.BasicGridExample)
   ),

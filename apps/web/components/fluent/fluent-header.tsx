@@ -98,7 +98,7 @@ export function FluentHeader({
             aria-current="page"
             className={mergeClasses(styles.version, styles.current)}
           >
-            Fluent (preview)
+            Fluent
           </Link>
         </nav>
       )}

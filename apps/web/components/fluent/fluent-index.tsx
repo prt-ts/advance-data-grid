@@ -39,9 +39,8 @@ export function FluentIndex() {
   return (
     <>
       <FluentHeader title="Fluent UI version of the Grid">
-        The same Grid and the same examples, drawn with Fluent UI v9. It is a
-        preview: each example says what isn&apos;t there yet. Press D to switch
-        theme.{" "}
+        The same Grid and the same examples, drawn with Fluent UI v9. Press D to
+        switch theme.{" "}
         <Link href="/" className={styles.inline}>
           All shadcn examples
         </Link>

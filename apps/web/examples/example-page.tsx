@@ -38,7 +38,7 @@ export function ExamplePage({
               href={`/fluent/examples/${slug}`}
               className="rounded-md px-3 py-1 hover:bg-background/60"
             >
-              Fluent (preview)
+              Fluent
             </Link>
           </nav>
         ) : null}

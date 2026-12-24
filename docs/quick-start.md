@@ -79,7 +79,7 @@ Four things matter here:
 - **`getRowId`.** It ties selection, edits and undo to the row, not to its position.
 - **`aria-label`.** It names the Grid for screen readers.
 
-## With Fluent UI (preview)
+## With Fluent UI
 
 Apps that use Fluent UI v9 can use the Fluent Grid instead. It needs no Tailwind and no stylesheet, and follows your `FluentProvider` theme.
 
@@ -122,7 +122,7 @@ export function Orders() {
 }
 ```
 
-**The Fluent Grid is a preview.** It has every feature but charts, which need the shadcn Grid.
+It has the same features, props and building blocks as the shadcn Grid, except charts, which need the shadcn one. The Data Wrangler is at `@prt-ts/advance-data-grid/fluent/wrangler`.
 
 For SharePoint web parts, see [Use the Grid in SharePoint](guides/sharepoint.md).
 

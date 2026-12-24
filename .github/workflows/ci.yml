@@ -41,7 +41,7 @@ jobs:
         env:
           CI: "true"
 
-  # The same tests on the Fluent Grid. Those it can't pass yet are in tests/fluent/not-yet-passing.ts.
+  # The same tests on the Fluent Grid.
   fluent:
     runs-on: ubuntu-latest
     steps:

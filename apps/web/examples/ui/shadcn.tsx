@@ -5,6 +5,7 @@ import {
   createAsyncPickerCellEditor,
   DataGrid,
   DataGridBody,
+  DataGridCsvExportMenu,
   DataGridHeader,
   DataGridRoot,
   sparklineCell,
@@ -12,9 +13,26 @@ import {
 } from "@prt-ts/advance-data-grid"
 import { DataGridChart } from "@prt-ts/advance-data-grid/charts"
 import { DataWrangler } from "@prt-ts/advance-data-grid/wrangler"
-import { createElement } from "react"
+import { useTheme } from "next-themes"
+import { createElement, type CSSProperties } from "react"
 
 import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { ChartContainer } from "@/components/ui/chart"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import {
   elements,
   ExampleUiContext,
@@ -96,6 +114,12 @@ const parts = Object.fromEntries(
 // a basis in pixels: from "0%" the Grid would grow to the height of all its rows
 const fill = "min-h-80 flex-[1_1_20rem]"
 
+const chartColors = {
+  "--chart-surface": "var(--card)",
+  "--chart-text": "var(--foreground)",
+  "--chart-muted": "var(--muted-foreground)",
+} as CSSProperties
+
 const ui: ExampleUi = {
   ...parts,
   Button: (props) => (
@@ -115,6 +139,50 @@ const ui: ExampleUi = {
   DataGridHeader,
   DataGridBody,
   DataGridChart,
+  DataGridCsvExportMenu,
+  ChartCard: ({ title, description, action, children }) => (
+    <Card size="sm" className="w-80 flex-none gap-2">
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>{description}</CardDescription>
+        <CardAction>{action}</CardAction>
+      </CardHeader>
+      <CardContent>
+        <ChartContainer
+          config={{}}
+          className="mx-auto aspect-square w-full max-w-52"
+          style={chartColors}
+        >
+          {children}
+        </ChartContainer>
+      </CardContent>
+    </Card>
+  ),
+  ChartTip: (props) => (
+    <div
+      className="flex min-w-32 items-center gap-2 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl"
+      {...props}
+    />
+  ),
+  OptionPicker: ({ label, value, options, onValueChange }) => (
+    <Select value={value} onValueChange={(next) => next && onValueChange(next)}>
+      <SelectTrigger size="sm" className="w-32" aria-label={label}>
+        <SelectValue>
+          {(shown: string) =>
+            options.find((option) => option.value === shown)?.content
+          }
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent align="end">
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.content}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  ),
+  useIsDark: () => useTheme().resolvedTheme === "dark",
   DataWrangler: (props) => <DataWrangler className="flex-1" {...props} />,
   sparklineCell,
   useDataGrid,

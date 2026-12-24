@@ -1,24 +1,34 @@
 "use client"
 
-import {
-  createRowSelectionColumn,
-  DataGridBody,
-  DataGridCsvExportMenu,
-  DataGridHeader,
-  DataGridRoot,
-  type DataGridColumnDef,
-} from "@prt-ts/advance-data-grid"
+import type { DataGridColumnDef } from "@prt-ts/advance-data-grid"
 import {
   exportToCsv,
-  useDataGrid,
   type ExportOptions,
   type ExportRowScope,
 } from "@prt-ts/advance-data-grid/headless"
 import { makeSampleRows, type SampleRow } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
 
-const columns: DataGridColumnDef<SampleRow>[] = [
-  createRowSelectionColumn<SampleRow>(),
+import {
+  Button,
+  Checkbox,
+  Code,
+  Controls,
+  DataGridBody,
+  DataGridCsvExportMenu,
+  DataGridHeader,
+  DataGridRoot,
+  Field,
+  InlineField,
+  Input,
+  Muted,
+  Page,
+  Select,
+  useDataGrid,
+  useRowSelectionColumn,
+} from "@/examples/ui"
+
+const dataColumns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "id", header: "Order", size: 110 },
   { accessorKey: "product", header: "Product", size: 160 },
   {
@@ -41,11 +51,13 @@ const columns: DataGridColumnDef<SampleRow>[] = [
   },
 ]
 
-const controlClass =
-  "h-8 rounded-lg border border-border bg-background px-2 text-sm text-foreground"
-
 export function CsvExportExample() {
   const rows = useMemo(() => makeSampleRows(1_000), [])
+  const selectionColumn = useRowSelectionColumn<SampleRow>()
+  const columns = useMemo(
+    () => [selectionColumn, ...dataColumns],
+    [selectionColumn]
+  )
   const [search, setSearch] = useState("")
   const [hideDiscount, setHideDiscount] = useState(true)
   const [options, setOptions] = useState<ExportOptions>({
@@ -78,21 +90,19 @@ export function CsvExportExample() {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex flex-wrap items-end gap-4 text-sm">
-        <label className="flex flex-col gap-1">
+    <Page>
+      <Controls>
+        <Field>
           Product contains
-          <input
-            className={controlClass}
+          <Input
             value={search}
             placeholder="e.g. Lamp"
             onChange={(event) => setSearch(event.target.value)}
           />
-        </label>
-        <label className="flex flex-col gap-1">
+        </Field>
+        <Field>
           Values
-          <select
-            className={controlClass}
+          <Select
             value={options.values}
             onChange={(event) =>
               setOptions({
@@ -103,19 +113,17 @@ export function CsvExportExample() {
           >
             <option value="formatted">As displayed</option>
             <option value="raw">Raw</option>
-          </select>
-        </label>
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
+          </Select>
+        </Field>
+        <InlineField>
+          <Checkbox
             checked={hideDiscount}
             onChange={(event) => setHideDiscount(event.target.checked)}
           />
           Hide the Discount column
-        </label>
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
+        </InlineField>
+        <InlineField>
+          <Checkbox
             checked={options.columns === "all"}
             onChange={(event) =>
               setOptions({
@@ -125,10 +133,9 @@ export function CsvExportExample() {
             }
           />
           Export hidden columns
-        </label>
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
+        </InlineField>
+        <InlineField>
+          <Checkbox
             checked={options.includeColumnGroups}
             onChange={(event) =>
               setOptions({
@@ -138,40 +145,26 @@ export function CsvExportExample() {
             }
           />
           Column Group headers
-        </label>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 text-sm">
+        </InlineField>
+      </Controls>
+      <Controls>
         <DataGridCsvExportMenu grid={grid} fileName="orders.csv" {...options} />
-        <span className="text-muted-foreground">Preview from code:</span>
+        <Muted>Preview from code:</Muted>
         {(["all", "visible", "selected"] as const).map((scope) => (
-          <button
-            key={scope}
-            type="button"
-            className={controlClass}
-            onClick={() => showPreview(scope)}
-          >
+          <Button key={scope} onClick={() => showPreview(scope)}>
             {scope[0]?.toUpperCase() + scope.slice(1)} rows
-          </button>
+          </Button>
         ))}
-      </div>
-      <DataGridRoot
-        grid={grid}
-        aria-label="Sample orders"
-        className="min-h-80 flex-1"
-      >
+      </Controls>
+      <DataGridRoot grid={grid} aria-label="Sample orders">
         <DataGridHeader />
         <DataGridBody />
       </DataGridRoot>
       {preview && (
-        <pre
-          role="region"
-          aria-label="CSV preview"
-          tabIndex={0}
-          className="max-h-48 shrink-0 overflow-auto rounded-lg border border-border bg-muted p-3 text-xs"
-        >
+        <Code role="region" aria-label="CSV preview" tabIndex={0}>
           {preview}
-        </pre>
+        </Code>
       )}
-    </div>
+    </Page>
   )
 }

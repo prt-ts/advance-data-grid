@@ -21,9 +21,15 @@ const orders: IOrder[] = Array.from({ length: 1000 }, (_, index) => ({
 
 const columns: DataGridColumnDef<IOrder>[] = [
   { accessorKey: 'id', header: 'Order', dataType: 'number', size: 100 },
-  { accessorKey: 'product', header: 'Product' },
-  { accessorKey: 'region', header: 'Region' },
-  { accessorKey: 'quantity', header: 'Quantity', dataType: 'number' }
+  { accessorKey: 'product', header: 'Product', editable: true },
+  {
+    accessorKey: 'region',
+    header: 'Region',
+    dataType: 'select',
+    editable: true,
+    editorOptions: regions
+  },
+  { accessorKey: 'quantity', header: 'Quantity', dataType: 'number', editable: true }
 ];
 
 export interface IOrdersProps {
@@ -37,6 +43,10 @@ export const Orders: React.FunctionComponent<IOrdersProps> = ({ isDarkTheme }) =
       data={orders}
       columns={columns}
       getRowId={(order) => String(order.id)}
+      editOwnership="uncontrolled"
+      enableFilterRow
+      quickSearch
+      csvExport
       style={{ height: 480 }}
     />
   </FluentProvider>
