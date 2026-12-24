@@ -13,7 +13,8 @@ export function useFocusReturn(
   useLayoutEffect(() => {
     const { activeElement, body } = document
     if (open) {
-      opener.current = activeElement
+      // the first one: StrictMode runs this again with focus in the popup
+      opener.current ??= activeElement
       return
     }
     const element = opener.current
