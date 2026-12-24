@@ -135,51 +135,13 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
     ],
   },
   "Stage 5: Structure and server": {
-    "aggregations.test.tsx": [
-      "a grand-total row pinned to the bottom totals every value column over the filtered rows",
-      "the bottom grand-total row stays at the bottom of the viewport while rows scroll",
-      "a grand-total row pinned to the top sits under the header, and Group Rows keep their Aggregations",
-      "custom Aggregations registered by name merge subgroup results and can be chosen in the menu",
-      "built from blocks, the grand-total row takes custom cells and the totals reach the consumer",
-    ],
     "cell-ranges.test.tsx": [
       "the grand-total row stays out of Cell Ranges, the status bar and Find",
     ],
     "control-columns.test.tsx": [
       "dragging over drag handles and tick boxes selects no cells",
     ],
-    "detail-rows.test.tsx": [
-      "expanding a row draws its Detail Row underneath and moves the next row down",
-      "only rows with a detail can expand, and open Detail Rows count as rows",
-      "a nested Grid in a Detail Row keeps its own state through collapsing and scrolling",
-      "opening a Detail Row leaves the rows above it, and the row itself, where they were",
-      "rows closed while scrolled away take back their own height",
-      "a Detail Row spans the visible width and stays in view while the grid scrolls sideways",
-      "building blocks draw Detail Rows through the Body's detail slot",
-      "pinned rows have no Detail Row",
-      "with drag handles and checkboxes the expand button sits in the first data column",
-      "group rows have no Detail Row; the rows in them do",
-      "open Detail Rows stay open when the data is replaced",
-    ],
-    "keyboard-navigation.test.tsx": [
-      "navigation skips Detail Rows and leaves keys in a nested Grid to it",
-    ],
-    "motion.test.tsx": [
-      "while a row is moved from the keyboard the other rows already show the order it would make, and Escape puts them back",
-      "a dropped row stays where the drag showed it",
-      "the row drag preview shows the whole row at the grid's column widths",
-    ],
-    "pivot-mode.test.tsx": [
-      "Pivot Mode turns the pivot column's values into Column Groups of value columns",
-    ],
     "pivot-panel.test.tsx": ["*"],
-    "row-dragging.test.tsx": ["*"],
-    "row-grouping.test.tsx": [
-      "dragging headers into the Group Panel groups rows; chips reorder and remove groups",
-      "expand all and collapse all open and close every Group Row at every level",
-      "a header can be dropped on the Group Panel from the keyboard, even when columns can't be reordered",
-      "grouping set from code drives the grid, built from blocks",
-    ],
     "server-row-grouping.test.tsx": [
       "server paging pages through top-level Group Rows; an open group shows all its children",
     ],

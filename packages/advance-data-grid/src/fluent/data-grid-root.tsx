@@ -44,6 +44,8 @@ export interface DataGridRootProps<TData extends RowData> extends Omit<
   rowHeight?: DataGridRowHeight<TData>
   /** First guess of an automatic row height, in pixels. */
   estimatedRowHeight?: number
+  /** First guess of an open Detail Row's height, in pixels. */
+  estimatedDetailRowHeight?: number
   /** Height of a header row in pixels; the density's when omitted. */
   headerHeight?: number
   /** Rendered above the scroll area, inside the grid's contexts. */
@@ -60,6 +62,7 @@ export const DataGridRoot = forwardRef(function DataGridRoot<
   grid,
   rowHeight,
   estimatedRowHeight,
+  estimatedDetailRowHeight,
   headerHeight,
   toolbar,
   animate,
@@ -81,6 +84,7 @@ export const DataGridRoot = forwardRef(function DataGridRoot<
     grid,
     rowHeight,
     estimatedRowHeight,
+    estimatedDetailRowHeight,
     headerHeight,
     style,
     onKeyDown,
