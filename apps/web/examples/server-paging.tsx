@@ -1,6 +1,6 @@
 "use client"
 
-import { DataGrid, type DataGridColumnDef } from "@prt-ts/advance-data-grid"
+import { type DataGridColumnDef } from "@prt-ts/advance-data-grid/headless"
 import {
   createInMemoryDataSource,
   type DataGridDataSource,
@@ -12,6 +12,25 @@ import {
   type SampleRow,
 } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
+
+import {
+  Button,
+  Checkbox,
+  Controls,
+  DataGrid,
+  Field,
+  Heading,
+  InlineField,
+  InlineForm,
+  Input,
+  Log,
+  LogEntry,
+  MutedCode,
+  Page,
+  Select,
+  SidePane,
+  SplitPage,
+} from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "id", header: "Order", size: 110 },
@@ -60,31 +79,28 @@ export function ServerPagingExample() {
   }, [delay, reportRowCount])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
-      <div className="flex min-h-0 flex-1 flex-col gap-3">
-        <div className="flex flex-wrap items-end gap-4 text-sm">
-          <label className="flex flex-col gap-1">
+    <SplitPage>
+      <Page>
+        <Controls>
+          <Field>
             Response time
-            <select
-              className="rounded-md border border-border bg-background px-2 py-1"
+            <Select
               value={delay}
               onChange={(event) => setDelay(Number(event.target.value))}
             >
               <option value={0}>Instant</option>
               <option value={400}>400 ms</option>
               <option value={1500}>1.5 s</option>
-            </select>
-          </label>
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
+            </Select>
+          </Field>
+          <InlineField>
+            <Checkbox
               checked={reportRowCount}
               onChange={(event) => setReportRowCount(event.target.checked)}
             />
             Server reports the row count
-          </label>
-          <form
-            className="flex items-end gap-2"
+          </InlineField>
+          <InlineForm
             onSubmit={(event) => {
               event.preventDefault()
               const page = Number(pageInput)
@@ -93,30 +109,21 @@ export function ServerPagingExample() {
               }
             }}
           >
-            <label className="flex flex-col gap-1">
+            <Field>
               Go to page
-              <input
+              <Input
                 type="number"
                 min={1}
-                className="w-24 rounded-md border border-border bg-background px-2 py-1"
                 value={pageInput}
                 onChange={(event) => setPageInput(event.target.value)}
               />
-            </label>
-            <button
-              type="submit"
-              className="rounded-md border border-border px-3 py-1"
-            >
-              Go
-            </button>
-          </form>
-          <output className="font-mono text-xs text-muted-foreground">
-            pagination: {JSON.stringify(pagination)}
-          </output>
-        </div>
+            </Field>
+            <Button type="submit">Go</Button>
+          </InlineForm>
+          <MutedCode>pagination: {JSON.stringify(pagination)}</MutedCode>
+        </Controls>
         <DataGrid
           aria-label="Orders from the server"
-          className="min-h-80 flex-1"
           columns={columns}
           dataSource={dataSource}
           serverPaging
@@ -126,23 +133,15 @@ export function ServerPagingExample() {
           getRowId={(row) => row.id}
           quickSearch
         />
-      </div>
-      <section
-        aria-label="Data Source requests"
-        className="flex w-full flex-col gap-2 text-sm lg:w-72"
-      >
-        <h2 className="font-medium">Data Source requests</h2>
-        <ol className="flex flex-col gap-1">
+      </Page>
+      <SidePane aria-label="Data Source requests">
+        <Heading>Data Source requests</Heading>
+        <Log>
           {log.map((entry) => (
-            <li
-              key={entry.id}
-              className="rounded-md border border-border px-2 py-1 font-mono text-xs"
-            >
-              {entry.text}
-            </li>
+            <LogEntry key={entry.id}>{entry.text}</LogEntry>
           ))}
-        </ol>
-      </section>
-    </div>
+        </Log>
+      </SidePane>
+    </SplitPage>
   )
 }

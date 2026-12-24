@@ -1,4 +1,5 @@
-import { ExamplePage, exampleMetadata } from "@/examples/example-page"
+import { ExamplePage } from "@/examples/example-page"
+import { exampleMetadata } from "@/examples/find-example"
 import { PivotModeExample } from "@/examples/pivot-mode"
 
 export const metadata = exampleMetadata("pivot-mode")

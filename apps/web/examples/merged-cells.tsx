@@ -1,7 +1,9 @@
 "use client"
 
-import { DataGrid, type DataGridColumnDef } from "@prt-ts/advance-data-grid"
+import { type DataGridColumnDef } from "@prt-ts/advance-data-grid/headless"
 import { useMemo } from "react"
+
+import { DataGrid } from "@/examples/ui"
 
 interface SalesLine {
   id: string
@@ -77,7 +79,6 @@ export function MergedCellsExample() {
       data={lines}
       columns={columns}
       getRowId={(line) => line.id}
-      className="min-h-80 flex-1"
     />
   )
 }

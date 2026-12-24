@@ -2,18 +2,29 @@
 
 import {
   applyRowMove,
-  DataGrid,
   functionalUpdate,
   type DataGridColumnDef,
   type DataGridRowMove,
   type SortingState,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import {
   makeSampleRows,
   sampleFields,
   type SampleRow,
 } from "@workspace/sample-data"
 import { useState } from "react"
+
+import {
+  Button,
+  Checkbox,
+  Controls,
+  DataGrid,
+  InlineField,
+  Muted,
+  Note,
+  Page,
+  Strong,
+} from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "id", header: "Order", size: 110 },
@@ -32,31 +43,25 @@ export function RowDraggingExample() {
   const [animate, setAnimate] = useState(true)
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <span className="text-muted-foreground">Last move:</span>
-        <output aria-live="polite" className="font-medium">
+    <Page>
+      <Controls>
+        <Muted>Last move:</Muted>
+        <Strong aria-live="polite">
           {lastMove
             ? `${lastMove.rowId} from row ${lastMove.fromIndex + 1} to row ${lastMove.toIndex + 1}`
             : "none yet"}
-        </output>
-        <button
-          type="button"
-          className="rounded-md border border-border px-2 py-1 hover:bg-muted disabled:opacity-50"
-          disabled={!sorting.length}
-          onClick={() => setSorting([])}
-        >
+        </Strong>
+        <Button disabled={!sorting.length} onClick={() => setSorting([])}>
           Clear sort
-        </button>
-        <label className="flex items-center gap-1.5">
-          <input
-            type="checkbox"
+        </Button>
+        <InlineField>
+          <Checkbox
             checked={animate}
             onChange={(event) => setAnimate(event.target.checked)}
           />
           Animate
-        </label>
-      </div>
+        </InlineField>
+      </Controls>
       <DataGrid
         aria-label="Sample orders"
         data={rows}
@@ -72,15 +77,14 @@ export function RowDraggingExample() {
         onSortingChange={(updater) =>
           setSorting((old) => functionalUpdate(updater, old))
         }
-        className="min-h-80 flex-1"
       />
-      <p className="text-sm text-muted-foreground">
+      <Note>
         Drag a row by its handle: the preview carries the whole row and the
         other rows step aside to show where it will land. Hold it near the top
         or bottom edge to scroll. From the keyboard, focus a handle, press
         space, use the up and down arrows, then press space again (Escape puts
         it back). Rows can&apos;t be moved while the grid is sorted.
-      </p>
-    </div>
+      </Note>
+    </Page>
   )
 }

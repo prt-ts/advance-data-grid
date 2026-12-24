@@ -1,13 +1,23 @@
 "use client"
 
 import {
-  DataGrid,
   type CommitMode,
   type DataGridColumnDef,
   type EditTransaction,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import { makeSampleRows, type SampleRow } from "@workspace/sample-data"
 import { useState } from "react"
+
+import {
+  Block,
+  DataGrid,
+  Field,
+  Heading,
+  Note,
+  Page,
+  PlainList,
+  Select,
+} from "@/examples/ui"
 
 const wait = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve) => {
@@ -48,9 +58,6 @@ const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "status", header: "Status", dataType: "select", size: 120 },
 ]
 
-const controlClass =
-  "h-8 rounded-lg border border-border bg-background px-2 text-sm text-foreground"
-
 const describe = (transaction: EditTransaction) =>
   transaction.changes
     .map(
@@ -65,18 +72,17 @@ export function ValidationExample() {
   const [log, setLog] = useState<string[]>([])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <label className="flex flex-col gap-1 self-start text-sm">
+    <Page>
+      <Field>
         Commit Mode
-        <select
-          className={controlClass}
+        <Select
           value={commitMode}
           onChange={(event) => setCommitMode(event.target.value as CommitMode)}
         >
           <option value="batch">Batch (Save and Discard)</option>
           <option value="immediate">Immediate (after each edit)</option>
-        </select>
-      </label>
+        </Select>
+      </Field>
       <DataGrid
         key={commitMode}
         aria-label="Sample orders"
@@ -90,24 +96,23 @@ export function ValidationExample() {
             [`saved: ${describe(transaction)}`, ...old].slice(0, 5)
           )
         }
-        className="min-h-80 flex-1"
       />
-      <div className="text-sm">
-        <h2 className="font-medium">Received by the host</h2>
-        <ol aria-live="polite" className="text-muted-foreground">
+      <Block>
+        <Heading>Received by the host</Heading>
+        <PlainList aria-live="polite">
           {log.length === 0 ? (
             <li>nothing saved yet</li>
           ) : (
             log.map((entry, index) => <li key={log.length - index}>{entry}</li>)
           )}
-        </ol>
-      </div>
-      <p className="text-sm text-muted-foreground">
+        </PlainList>
+      </Block>
+      <Note>
         Product needs 3 letters and Price must be above 0 (instant checks).
         Quantity is checked against stock on a pretend server: the cell shows a
         spinner meanwhile, and a newer edit replaces the older check. Invalid
         cells stay in the Draft and are not saved.
-      </p>
-    </div>
+      </Note>
+    </Page>
   )
 }

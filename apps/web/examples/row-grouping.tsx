@@ -1,17 +1,18 @@
 "use client"
 
 import {
-  DataGrid,
   functionalUpdate,
   type DataGridColumnDef,
   type GroupingState,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import {
   makeSampleRows,
   sampleFields,
   type SampleRow,
 } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
+
+import { Button, Controls, DataGrid, Muted, Page, Strong } from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "id", header: "Order", size: 110, enableGrouping: false },
@@ -31,29 +32,19 @@ export function RowGroupingExample() {
   const rows = useMemo(() => makeSampleRows(50_000), [])
   const [grouping, setGrouping] = useState<GroupingState>(["status"])
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <span className="text-muted-foreground">Grouped by:</span>
-        <output aria-live="polite" className="font-medium">
+    <Page>
+      <Controls>
+        <Muted>Grouped by:</Muted>
+        <Strong aria-live="polite">
           {grouping.length
             ? grouping.map((id) => headers.get(id) ?? id).join(", then ")
             : "nothing"}
-        </output>
-        <button
-          type="button"
-          onClick={() => setGrouping(["status", "inStock"])}
-          className="h-8 rounded-md border border-border px-2"
-        >
+        </Strong>
+        <Button onClick={() => setGrouping(["status", "inStock"])}>
           Group by status and stock
-        </button>
-        <button
-          type="button"
-          onClick={() => setGrouping([])}
-          className="h-8 rounded-md border border-border px-2"
-        >
-          Clear grouping
-        </button>
-      </div>
+        </Button>
+        <Button onClick={() => setGrouping([])}>Clear grouping</Button>
+      </Controls>
       <DataGrid
         aria-label="Grouped orders"
         groupPanel
@@ -64,8 +55,7 @@ export function RowGroupingExample() {
         onGroupingChange={(updater) =>
           setGrouping((old) => functionalUpdate(updater, old))
         }
-        className="min-h-80 flex-1"
       />
-    </div>
+    </Page>
   )
 }

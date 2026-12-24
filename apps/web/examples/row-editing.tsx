@@ -1,13 +1,14 @@
 "use client"
 
 import {
-  DataGrid,
   type DataGridColumnDef,
   type EditTransaction,
   type RowValidator,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import { makeSampleRows, type SampleRow } from "@workspace/sample-data"
 import { useState } from "react"
+
+import { Block, DataGrid, Heading, Note, Page, PlainList } from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "id", header: "Order", size: 110 },
@@ -63,7 +64,7 @@ export function RowEditingExample() {
   const [log, setLog] = useState<string[]>([])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <Page>
       <DataGrid
         aria-label="Sample orders"
         data={rows}
@@ -80,24 +81,23 @@ export function RowEditingExample() {
             ].slice(0, 5)
           )
         }
-        className="min-h-80 flex-1"
       />
-      <div className="text-sm">
-        <h2 className="font-medium">Edit Transactions received</h2>
-        <ol aria-live="polite" className="text-muted-foreground">
+      <Block>
+        <Heading>Edit Transactions received</Heading>
+        <PlainList aria-live="polite">
           {log.length === 0 ? (
             <li>nothing saved yet</li>
           ) : (
             log.map((entry, index) => <li key={log.length - index}>{entry}</li>)
           )}
-        </ol>
-      </div>
-      <p className="text-sm text-muted-foreground">
+        </PlainList>
+      </Block>
+      <Note>
         Double-click a cell or press Enter to edit the whole row. Tab moves
         between the row&apos;s editors, Enter or Save row saves the row as one
         Edit Transaction, Escape or Cancel restores it. A row with an invalid
         cell, or a discount over 30% with fewer than 10 items, is not saved.
-      </p>
-    </div>
+      </Note>
+    </Page>
   )
 }

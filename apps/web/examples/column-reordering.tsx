@@ -1,12 +1,23 @@
 "use client"
 
-import { DataGrid, type DataGridColumnDef } from "@prt-ts/advance-data-grid"
+import { type DataGridColumnDef } from "@prt-ts/advance-data-grid/headless"
 import {
   makeSampleRows,
   sampleFields,
   type SampleRow,
 } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
+
+import {
+  Button,
+  Checkbox,
+  DataGrid,
+  FieldGroup,
+  InlineField,
+  Legend,
+  Note,
+  Page,
+} from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "id", header: "Order", size: 110, enableReordering: false },
@@ -32,13 +43,12 @@ export function ColumnReorderingExample() {
   const [animate, setAnimate] = useState(true)
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-        <legend className="mb-2 font-medium">Shown columns</legend>
+    <Page>
+      <FieldGroup>
+        <Legend>Shown columns</Legend>
         {columnLabels.map(({ id, label }) => (
-          <label key={id} className="flex items-center gap-1.5">
-            <input
-              type="checkbox"
+          <InlineField key={id}>
+            <Checkbox
               checked={columnVisibility[id] !== false}
               onChange={(event) =>
                 setColumnVisibility((old) => ({
@@ -48,21 +58,17 @@ export function ColumnReorderingExample() {
               }
             />
             {label}
-          </label>
+          </InlineField>
         ))}
-        <button
-          type="button"
-          className="rounded-md border px-2 py-1 hover:bg-muted"
+        <Button
           onClick={() => {
             setColumnOrder([])
             setColumnVisibility({})
           }}
         >
           Reset columns
-        </button>
-        <button
-          type="button"
-          className="rounded-md border px-2 py-1 hover:bg-muted"
+        </Button>
+        <Button
           onClick={() =>
             setColumnOrder((old) => {
               const order = old.length ? old : columnLabels.map(({ id }) => id)
@@ -72,16 +78,15 @@ export function ColumnReorderingExample() {
           }
         >
           Reverse order
-        </button>
-        <label className="flex items-center gap-1.5">
-          <input
-            type="checkbox"
+        </Button>
+        <InlineField>
+          <Checkbox
             checked={animate}
             onChange={(event) => setAnimate(event.target.checked)}
           />
           Animate
-        </label>
-      </fieldset>
+        </InlineField>
+      </FieldGroup>
       <DataGrid
         aria-label="Sample orders"
         data={rows}
@@ -91,14 +96,13 @@ export function ColumnReorderingExample() {
         state={{ columnOrder, columnVisibility }}
         onColumnOrderChange={setColumnOrder}
         onColumnVisibilityChange={setColumnVisibility}
-        className="min-h-80 flex-1"
       />
-      <p className="text-sm text-muted-foreground">
+      <Note>
         Column order:{" "}
         <output>
           {columnOrder.length ? columnOrder.join(", ") : "as defined"}
         </output>
-      </p>
-    </div>
+      </Note>
+    </Page>
   )
 }

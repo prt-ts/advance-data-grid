@@ -1,10 +1,9 @@
 "use client"
 
 import {
-  DataGrid,
   type AdvancedFilterModel,
   type DataGridColumnDef,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import type { ColumnFiltersState } from "@tanstack/react-table"
 import {
   makeSampleRows,
@@ -13,7 +12,17 @@ import {
 } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
 
-import { Button } from "@/components/ui/button"
+import {
+  BulletList,
+  Button,
+  Code,
+  Columns,
+  Controls,
+  DataGrid,
+  Heading,
+  Page,
+  Section,
+} from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "id", header: "Order", size: 110 },
@@ -66,7 +75,7 @@ export function AdvancedFilterExample() {
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [saved, setSaved] = useState(false)
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    <Page>
       <DataGrid
         aria-label="Sample orders"
         advancedFilter
@@ -77,21 +86,14 @@ export function AdvancedFilterExample() {
         state={{ advancedFilter, columnFilters }}
         onAdvancedFilterChange={setAdvancedFilter}
         onColumnFiltersChange={setColumnFilters}
-        className="min-h-80 flex-1"
       />
-      <div className="grid shrink-0 gap-4 md:grid-cols-2">
-        <section
-          aria-labelledby="advanced-filter-model"
-          className="flex min-w-0 flex-col gap-2"
-        >
-          <div className="flex items-center gap-2">
-            <h2 id="advanced-filter-model" className="text-sm font-medium">
+      <Columns>
+        <Section aria-labelledby="advanced-filter-model">
+          <Controls>
+            <Heading id="advanced-filter-model">
               Advanced Filter state the consumer receives
-            </h2>
+            </Heading>
             <Button
-              size="sm"
-              variant="outline"
-              className="ms-auto"
               onClick={() => {
                 localStorage.setItem(storageKey, JSON.stringify(advancedFilter))
                 setSaved(true)
@@ -100,8 +102,6 @@ export function AdvancedFilterExample() {
               Save
             </Button>
             <Button
-              size="sm"
-              variant="outline"
               disabled={!saved}
               onClick={() => {
                 const stored = localStorage.getItem(storageKey)
@@ -110,22 +110,12 @@ export function AdvancedFilterExample() {
             >
               Restore saved
             </Button>
-          </div>
-          <pre
-            tabIndex={0}
-            className="max-h-48 overflow-auto rounded-lg border border-border bg-muted p-3 text-xs"
-          >
-            {JSON.stringify(advancedFilter, null, 2)}
-          </pre>
-        </section>
-        <section
-          aria-labelledby="advanced-filter-rules"
-          className="flex flex-col gap-2 text-sm"
-        >
-          <h2 id="advanced-filter-rules" className="font-medium">
-            How filters combine
-          </h2>
-          <ul className="list-disc space-y-1 ps-5 text-muted-foreground">
+          </Controls>
+          <Code tabIndex={0}>{JSON.stringify(advancedFilter, null, 2)}</Code>
+        </Section>
+        <Section aria-labelledby="advanced-filter-rules">
+          <Heading id="advanced-filter-rules">How filters combine</Heading>
+          <BulletList>
             <li>
               A row shows only when it passes every column filter, the quick
               search and the Advanced Filter.
@@ -142,9 +132,9 @@ export function AdvancedFilterExample() {
               Clear filters (in the empty state) clears all three; the
               builder&apos;s Clear only clears the Advanced Filter.
             </li>
-          </ul>
-        </section>
-      </div>
-    </div>
+          </BulletList>
+        </Section>
+      </Columns>
+    </Page>
   )
 }

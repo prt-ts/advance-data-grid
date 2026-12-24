@@ -1,16 +1,25 @@
 "use client"
 
 import {
-  DataGrid,
   type DataGridColumnDef,
   type DataGridState,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import {
   makeSampleRows,
   sampleFields,
   type SampleRow,
 } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
+
+import {
+  DataGrid,
+  FieldGroup,
+  InlineField,
+  Legend,
+  Note,
+  Page,
+  Select,
+} from "@/examples/ui"
 
 type ColumnPinning = DataGridState["columnPinning"]
 type Side = "none" | "start" | "end"
@@ -53,14 +62,13 @@ export function ColumnPinningExample() {
   })
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <fieldset className="flex flex-wrap gap-3 text-sm">
-        <legend className="mb-2 font-medium">Pin columns</legend>
+    <Page>
+      <FieldGroup>
+        <Legend>Pin columns</Legend>
         {columnIds.map((id) => (
-          <label key={id} className="flex items-center gap-2">
+          <InlineField key={id}>
             {headers[id]}
-            <select
-              className="rounded-md border border-border bg-background px-2 py-1"
+            <Select
               value={sideOf(columnPinning, id)}
               onChange={(event) =>
                 setColumnPinning((pinning) =>
@@ -71,10 +79,10 @@ export function ColumnPinningExample() {
               <option value="none">None</option>
               <option value="start">Start</option>
               <option value="end">End</option>
-            </select>
-          </label>
+            </Select>
+          </InlineField>
         ))}
-      </fieldset>
+      </FieldGroup>
       <DataGrid
         aria-label="Sample orders with pinned columns"
         data={rows}
@@ -82,11 +90,10 @@ export function ColumnPinningExample() {
         getRowId={(row) => row.id}
         state={{ columnPinning }}
         onColumnPinningChange={setColumnPinning}
-        className="min-h-80 flex-1"
       />
-      <p className="text-sm text-muted-foreground">
+      <Note>
         Pinning state: <code>{JSON.stringify(columnPinning)}</code>
-      </p>
-    </div>
+      </Note>
+    </Page>
   )
 }

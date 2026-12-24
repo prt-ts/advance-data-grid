@@ -1,16 +1,27 @@
 "use client"
 
 import {
-  DataGrid,
   type DataGridColumnDef,
   type DataGridLayout,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import {
   makeSampleRows,
   sampleFields,
   type SampleRow,
 } from "@workspace/sample-data"
 import { useMemo, useState, useSyncExternalStore } from "react"
+
+import {
+  Button,
+  Code,
+  Controls,
+  DataGrid,
+  Details,
+  Note,
+  Page,
+  Slot,
+  Summary,
+} from "@/examples/ui"
 
 const storageKey = "advance-data-grid:saving-layout-example"
 const savedEvent = "saving-layout-example:saved"
@@ -58,25 +69,23 @@ export function SavingLayoutExample() {
   )
   const [resets, setResets] = useState(0)
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <p className="text-muted-foreground">
+    <Page>
+      <Controls>
+        <Note>
           Sort, filter, group, resize, move, pin or hide columns, then reload
           the page: the layout is saved to local storage as you go.
-        </p>
-        <button
-          type="button"
+        </Note>
+        <Button
           onClick={() => {
             writeLayout(null)
             setResets((count) => count + 1)
           }}
-          className="h-8 rounded-md border border-border px-2"
         >
           Reset layout
-        </button>
-      </div>
+        </Button>
+      </Controls>
       {stored === undefined ? (
-        <div className="min-h-80 flex-1" />
+        <Slot />
       ) : (
         <DataGrid
           key={`layout-${resets}`}
@@ -87,22 +96,16 @@ export function SavingLayoutExample() {
           getRowId={(row) => row.id}
           initialLayout={parseLayout(stored)}
           onLayoutChange={(layout) => writeLayout(JSON.stringify(layout))}
-          className="min-h-80 flex-1"
         />
       )}
-      <details className="shrink-0 text-sm">
-        <summary className="cursor-pointer font-medium">
-          Saved layout JSON
-        </summary>
-        <pre
-          tabIndex={0}
-          className="mt-2 max-h-48 overflow-auto rounded-lg border border-border bg-muted p-3 text-xs"
-        >
+      <Details>
+        <Summary>Saved layout JSON</Summary>
+        <Code tabIndex={0}>
           {stored
             ? JSON.stringify(parseLayout(stored), null, 2)
             : "Nothing saved yet."}
-        </pre>
-      </details>
-    </div>
+        </Code>
+      </Details>
+    </Page>
   )
 }

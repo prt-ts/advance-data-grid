@@ -2,13 +2,23 @@
 
 import {
   applyEditTransactionToRows,
-  DataGrid,
   type DataGridColumnDef,
   type EditTransaction,
   type PasteRejection,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import { makeSampleRows, type SampleRow } from "@workspace/sample-data"
 import { useState } from "react"
+
+import {
+  Checkbox,
+  Columns,
+  DataGrid,
+  Heading,
+  InlineField,
+  Note,
+  Page,
+  PlainList,
+} from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "id", header: "Order", size: 110 },
@@ -57,18 +67,16 @@ export function ClipboardExample() {
   const [rejected, setRejected] = useState<PasteRejection[]>([])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
+    <Page>
+      <InlineField>
+        <Checkbox
           checked={copyHeaders}
           onChange={(event) => setCopyHeaders(event.target.checked)}
         />
         Copy with headers
-      </label>
+      </InlineField>
       <DataGrid
         aria-label="Sample orders"
-        className="min-h-80 flex-1"
         data={rows}
         columns={columns}
         getRowId={(row) => row.id}
@@ -84,10 +92,10 @@ export function ClipboardExample() {
           )
         }}
       />
-      <div className="grid gap-3 text-sm sm:grid-cols-2">
+      <Columns>
         <div>
-          <h2 className="font-medium">Edit Transactions received</h2>
-          <ol aria-live="polite" className="text-muted-foreground">
+          <Heading>Edit Transactions received</Heading>
+          <PlainList aria-live="polite">
             {log.length === 0 ? (
               <li>none yet</li>
             ) : (
@@ -97,11 +105,11 @@ export function ClipboardExample() {
                 </li>
               ))
             )}
-          </ol>
+          </PlainList>
         </div>
         <div>
-          <h2 className="font-medium">Cells that kept their value</h2>
-          <ul aria-live="polite" className="text-muted-foreground">
+          <Heading>Cells that kept their value</Heading>
+          <PlainList aria-live="polite">
             {rejected.length === 0 ? (
               <li>none</li>
             ) : (
@@ -111,16 +119,16 @@ export function ClipboardExample() {
                 </li>
               ))
             )}
-          </ul>
+          </PlainList>
         </div>
-      </div>
-      <p className="text-sm text-muted-foreground">
+      </Columns>
+      <Note>
         Select cells and press Ctrl/Cmd+C, then paste into Excel or Google
         Sheets, or copy cells there and press Ctrl/Cmd+V here. One value fills
         the whole selection; a bigger block stops at the edge of the Grid. Cut
         (Ctrl/Cmd+X) clears the source when you paste, Escape cancels it, and
         Ctrl/Cmd+Z undoes a paste in one step. The Order column is read-only.
-      </p>
-    </div>
+      </Note>
+    </Page>
   )
 }

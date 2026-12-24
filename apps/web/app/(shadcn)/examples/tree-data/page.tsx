@@ -1,4 +1,5 @@
-import { ExamplePage, exampleMetadata } from "@/examples/example-page"
+import { ExamplePage } from "@/examples/example-page"
+import { exampleMetadata } from "@/examples/find-example"
 import { TreeDataExample } from "@/examples/tree-data"
 
 export const metadata = exampleMetadata("tree-data")

@@ -1,16 +1,26 @@
 "use client"
 
 import {
-  DataGrid,
   functionalUpdate,
   type AggregationFnRegistry,
   type ColumnAggregationState,
   type DataGridColumnDef,
   type GrandTotalRowPosition,
   type GroupingState,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import { makeSampleRows, type SampleRow } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
+
+import {
+  Button,
+  Controls,
+  DataGrid,
+  InlineField,
+  Muted,
+  Page,
+  Select,
+  Strong,
+} from "@/examples/ui"
 
 const quantityOf = (rows: ReadonlyArray<{ original: SampleRow }>) =>
   rows.reduce((total, row) => total + row.original.quantity, 0)
@@ -88,12 +98,11 @@ export function AggregationsExample() {
   const [total, setTotal] = useState<GrandTotalRowPosition | "none">("bottom")
   const chosen = Object.entries(columnAggregation)
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <label className="flex items-center gap-2">
-          <span className="text-muted-foreground">Grand-total row</span>
-          <select
-            className="rounded-md border border-border bg-background px-2 py-1"
+    <Page>
+      <Controls>
+        <InlineField>
+          <Muted>Grand-total row</Muted>
+          <Select
             value={total}
             onChange={(event) =>
               setTotal(event.target.value as GrandTotalRowPosition | "none")
@@ -104,26 +113,20 @@ export function AggregationsExample() {
                 {position.label}
               </option>
             ))}
-          </select>
-        </label>
-        <span className="text-muted-foreground">
-          Chosen in the column menu:
-        </span>
-        <output aria-live="polite" className="font-medium">
+          </Select>
+        </InlineField>
+        <Muted>Chosen in the column menu:</Muted>
+        <Strong aria-live="polite">
           {chosen.length
             ? chosen.map(([id, name]) => `${id}: ${name ?? "none"}`).join(", ")
             : "nothing yet"}
-        </output>
+        </Strong>
         {chosen.length ? (
-          <button
-            type="button"
-            onClick={() => setColumnAggregation({})}
-            className="h-8 rounded-md border border-border px-2"
-          >
+          <Button onClick={() => setColumnAggregation({})}>
             Reset Aggregations
-          </button>
+          </Button>
         ) : null}
-      </div>
+      </Controls>
       <DataGrid
         aria-label="Order totals"
         groupPanel
@@ -139,8 +142,7 @@ export function AggregationsExample() {
         onColumnAggregationChange={(updater) =>
           setColumnAggregation((old) => functionalUpdate(updater, old))
         }
-        className="min-h-80 flex-1"
       />
-    </div>
+    </Page>
   )
 }

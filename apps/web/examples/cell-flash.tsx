@@ -1,7 +1,9 @@
 "use client"
 
-import { DataGrid, type DataGridColumnDef } from "@prt-ts/advance-data-grid"
+import { type DataGridColumnDef } from "@prt-ts/advance-data-grid/headless"
 import { useEffect, useState } from "react"
+
+import { Checkbox, DataGrid, InlineField, Note, Page } from "@/examples/ui"
 
 interface Quote {
   symbol: string
@@ -84,26 +86,24 @@ export function CellFlashExample() {
   }, [live])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
+    <Page>
+      <InlineField>
+        <Checkbox
           checked={live}
           onChange={(event) => setLive(event.target.checked)}
         />
         Live updates
-      </label>
+      </InlineField>
       <DataGrid
         aria-label="Live quotes"
         data={quotes}
         columns={columns}
         getRowId={(quote) => quote.symbol}
-        className="min-h-80 flex-1"
       />
-      <p className="text-sm text-muted-foreground">
+      <Note>
         With reduced motion turned on in your system settings, changed cells are
         highlighted without fading.
-      </p>
-    </div>
+      </Note>
+    </Page>
   )
 }

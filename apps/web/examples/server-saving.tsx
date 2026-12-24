@@ -1,16 +1,27 @@
 "use client"
 
 import {
-  DataGrid,
   type CommitMode,
   type DataGridColumnDef,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import {
   createInMemoryDataSource,
   type DataGridDataSource,
 } from "@prt-ts/advance-data-grid/headless"
 import { makeSampleRows, type SampleRow } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
+
+import {
+  Block,
+  Controls,
+  DataGrid,
+  Field,
+  Heading,
+  Note,
+  Page,
+  PlainList,
+  Select,
+} from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "id", header: "Order", size: 110 },
@@ -33,9 +44,6 @@ const columns: DataGridColumnDef<SampleRow>[] = [
 ]
 
 const sampleRows = makeSampleRows(10_000)
-
-const controlClass =
-  "h-8 rounded-lg border border-border bg-background px-2 text-sm text-foreground"
 
 export function ServerSavingExample() {
   const [commitMode, setCommitMode] = useState<CommitMode>("immediate")
@@ -72,12 +80,11 @@ export function ServerSavingExample() {
   }, [])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex flex-wrap items-end gap-3 text-sm">
-        <label className="flex flex-col gap-1">
+    <Page>
+      <Controls>
+        <Field>
           Commit Mode
-          <select
-            className={controlClass}
+          <Select
             value={commitMode}
             onChange={(event) =>
               setCommitMode(event.target.value as CommitMode)
@@ -85,9 +92,9 @@ export function ServerSavingExample() {
           >
             <option value="immediate">Immediate (after each edit)</option>
             <option value="batch">Batch (Save and Discard)</option>
-          </select>
-        </label>
-      </div>
+          </Select>
+        </Field>
+      </Controls>
       <DataGrid
         key={commitMode}
         aria-label="Server orders"
@@ -95,23 +102,22 @@ export function ServerSavingExample() {
         dataSource={dataSource}
         getRowId={(row) => row.id}
         commitMode={commitMode}
-        className="min-h-80 flex-1"
       />
-      <div className="text-sm">
-        <h2 className="font-medium">Data Source requests</h2>
-        <ol aria-live="polite" className="text-muted-foreground">
+      <Block>
+        <Heading>Data Source requests</Heading>
+        <PlainList aria-live="polite">
           {log.length === 0 ? (
             <li>nothing saved yet</li>
           ) : (
             log.map((entry, index) => <li key={log.length - index}>{entry}</li>)
           )}
-        </ol>
-      </div>
-      <p className="text-sm text-muted-foreground">
+        </PlainList>
+      </Block>
+      <Note>
         Edit Product, Quantity or Price. Saves go to the Data Source; a Quantity
         over 500 is refused, so that cell stays marked with the error and keeps
         your value in the Draft.
-      </p>
-    </div>
+      </Note>
+    </Page>
   )
 }

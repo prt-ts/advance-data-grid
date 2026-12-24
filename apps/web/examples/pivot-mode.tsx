@@ -1,14 +1,24 @@
 "use client"
 
 import {
-  DataGrid,
   functionalUpdate,
   type DataGridColumnDef,
   type GroupingState,
   type PivotState,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import { makeSampleRows, type SampleRow } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
+
+import {
+  Checkbox,
+  Controls,
+  DataGrid,
+  FieldGroup,
+  HiddenLegend,
+  InlineField,
+  Muted,
+  Page,
+} from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "status", header: "Status", dataType: "select", size: 170 },
@@ -53,22 +63,19 @@ function Choices({
   onToggle: (id: string) => void
 }) {
   return (
-    <fieldset className="flex flex-wrap items-center gap-2">
-      <legend className="sr-only">{legend}</legend>
-      <span aria-hidden className="text-muted-foreground">
-        {legend}
-      </span>
+    <FieldGroup>
+      <HiddenLegend>{legend}</HiddenLegend>
+      <Muted aria-hidden>{legend}</Muted>
       {options.map((option) => (
-        <label key={option.id} className="flex items-center gap-1">
-          <input
-            type="checkbox"
+        <InlineField key={option.id}>
+          <Checkbox
             checked={chosen.includes(option.id)}
             onChange={() => onToggle(option.id)}
           />
           {option.label}
-        </label>
+        </InlineField>
       ))}
-    </fieldset>
+    </FieldGroup>
   )
 }
 
@@ -81,18 +88,17 @@ export function PivotModeExample() {
     values: ["quantity", "discount"],
   })
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-        <label className="flex items-center gap-2 font-medium">
-          <input
-            type="checkbox"
+    <Page>
+      <Controls>
+        <InlineField>
+          <Checkbox
             checked={pivot.enabled}
             onChange={(event) =>
               setPivot({ ...pivot, enabled: event.target.checked })
             }
           />
           Pivot Mode
-        </label>
+        </InlineField>
         <Choices
           legend="Row groups"
           options={fields}
@@ -115,7 +121,7 @@ export function PivotModeExample() {
             setPivot({ ...pivot, values: toggle(pivot.values, id) })
           }
         />
-      </div>
+      </Controls>
       <DataGrid
         aria-label="Order pivot"
         data={rows}
@@ -128,8 +134,7 @@ export function PivotModeExample() {
         onPivotChange={(updater) =>
           setPivot((old) => functionalUpdate(updater, old))
         }
-        className="min-h-80 flex-1"
       />
-    </div>
+    </Page>
   )
 }

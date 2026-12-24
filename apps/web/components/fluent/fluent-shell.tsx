@@ -3,74 +3,46 @@
 import {
   createDOMRenderer,
   FluentProvider,
-  Label,
   makeStyles,
-  mergeClasses,
+  OverlayDrawer,
   RendererProvider,
   renderToStyleElements,
-  Select,
   SSRProvider,
   tokens,
 } from "@fluentui/react-components"
-import Link from "next/link"
-import { usePathname, useServerInsertedHTML } from "next/navigation"
-import { useId, useRef, useState } from "react"
-
+import { useServerInsertedHTML } from "next/navigation"
 import {
-  fluentThemes,
-  useFluentTheme,
-  type FluentThemeName,
-} from "@/components/fluent/theme"
-import { examples, isFluentSlug } from "@/examples/registry"
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react"
+
+import { FluentSidebar } from "@/components/fluent/fluent-sidebar"
+import { fluentThemes, useFluentTheme } from "@/components/fluent/theme"
+import { useIsMobile } from "@/hooks/use-mobile"
+import { isTypingTarget } from "@/lib/is-typing-target"
+
+const FluentShellContext = createContext({
+  sidebarOpen: true,
+  toggleSidebar: () => {},
+})
+
+export const useFluentShell = () => useContext(FluentShellContext)
 
 const useStyles = makeStyles({
-  app: {
-    display: "flex",
-    height: "100dvh",
-    "@media (max-width: 700px)": { flexDirection: "column" },
-  },
+  app: { display: "flex", height: "100dvh" },
   side: {
-    display: "flex",
-    flexDirection: "column",
     flexShrink: 0,
-    gap: tokens.spacingVerticalM,
     boxSizing: "border-box",
-    width: "240px",
-    padding: tokens.spacingHorizontalM,
-    overflowY: "auto",
-    backgroundColor: tokens.colorNeutralBackground2,
+    width: "256px",
     borderInlineEndWidth: tokens.strokeWidthThin,
     borderInlineEndStyle: "solid",
     borderInlineEndColor: tokens.colorNeutralStroke2,
-    "@media (max-width: 700px)": { width: "100%", maxHeight: "40%" },
   },
-  list: { listStyleType: "none", margin: 0, padding: 0 },
-  link: {
-    display: "block",
-    padding: `${tokens.spacingVerticalSNudge} ${tokens.spacingHorizontalS}`,
-    borderRadius: tokens.borderRadiusMedium,
-    color: tokens.colorNeutralForeground1,
-    textDecorationLine: "none",
-    ":hover": {
-      backgroundColor: tokens.colorNeutralBackground1Hover,
-      color: tokens.colorNeutralForeground1Hover,
-    },
-    ":focus-visible": {
-      outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
-    },
-  },
-  title: { fontWeight: tokens.fontWeightSemibold },
-  current: {
-    backgroundColor: tokens.colorNeutralBackground1Selected,
-    color: tokens.colorNeutralForeground1Selected,
-    fontWeight: tokens.fontWeightSemibold,
-  },
-  theme: {
-    display: "flex",
-    flexDirection: "column",
-    gap: tokens.spacingVerticalXS,
-    marginTop: "auto",
-  },
+  drawer: { width: "288px" },
   main: {
     display: "flex",
     flexDirection: "column",
@@ -80,7 +52,7 @@ const useStyles = makeStyles({
   },
 })
 
-export function FluentShell({ children }: { children: React.ReactNode }) {
+export function FluentShell({ children }: { children: ReactNode }) {
   const [renderer] = useState(() => createDOMRenderer())
   const flushed = useRef(false)
   // Next calls this on every streamed flush, but Griffel returns all styles each time.
@@ -98,68 +70,65 @@ export function FluentShell({ children }: { children: React.ReactNode }) {
   )
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ children }: { children: ReactNode }) {
   const styles = useStyles()
-  // GitHub Pages adds a trailing slash
-  const pathname = usePathname().replace(/(.)\/$/, "$1")
   const [themeName, setTheme] = useFluentTheme()
-  const themeId = useId()
+  const mobile = useIsMobile()
+  const [desktopOpen, setDesktopOpen] = useState(true)
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const sidebarOpen = mobile ? mobileOpen : desktopOpen
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.repeat) return
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      if (event.key.toLowerCase() !== "d" || isTypingTarget(event.target)) {
+        return
+      }
+      setTheme(themeName === "light" ? "dark" : "light")
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [themeName, setTheme])
+
+  const sidebar = (
+    <FluentSidebar
+      theme={themeName}
+      onThemeChange={setTheme}
+      onNavigate={() => setMobileOpen(false)}
+    />
+  )
   return (
     <FluentProvider
       theme={fluentThemes[themeName].theme}
       data-theme={themeName}
       className={styles.app}
     >
-      <aside aria-label="Playground" className={styles.side}>
-        <Link
-          href="/fluent"
-          className={mergeClasses(styles.link, styles.title)}
-        >
-          Fluent UI preview
-        </Link>
-        <nav aria-label="Examples">
-          <ul className={styles.list}>
-            {examples
-              .filter(({ slug }) => isFluentSlug(slug))
-              .map(({ slug, title }) => {
-                const href = `/fluent/examples/${slug}`
-                const current = pathname === href
-                return (
-                  <li key={slug}>
-                    <Link
-                      href={href}
-                      aria-current={current ? "page" : undefined}
-                      className={mergeClasses(
-                        styles.link,
-                        current && styles.current
-                      )}
-                    >
-                      {title}
-                    </Link>
-                  </li>
-                )
-              })}
-          </ul>
-        </nav>
-        <Link href="/" className={styles.link}>
-          All shadcn examples
-        </Link>
-        <div className={styles.theme}>
-          <Label htmlFor={themeId}>Theme</Label>
-          <Select
-            id={themeId}
-            value={themeName}
-            onChange={(_, { value }) => setTheme(value as FluentThemeName)}
+      <FluentShellContext
+        value={{
+          sidebarOpen,
+          toggleSidebar: () =>
+            mobile ? setMobileOpen(!mobileOpen) : setDesktopOpen(!desktopOpen),
+        }}
+      >
+        {mobile ? (
+          <OverlayDrawer
+            open={mobileOpen}
+            onOpenChange={(_, { open }) => setMobileOpen(open)}
+            className={styles.drawer}
+            aria-label="Playground"
           >
-            {Object.entries(fluentThemes).map(([name, { label }]) => (
-              <option key={name} value={name}>
-                {label}
-              </option>
-            ))}
-          </Select>
-        </div>
-      </aside>
-      <main className={styles.main}>{children}</main>
+            {sidebar}
+          </OverlayDrawer>
+        ) : (
+          desktopOpen && (
+            <aside aria-label="Playground" className={styles.side}>
+              {sidebar}
+            </aside>
+          )
+        )}
+        <main className={styles.main}>{children}</main>
+      </FluentShellContext>
     </FluentProvider>
   )
 }

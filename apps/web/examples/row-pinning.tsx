@@ -1,11 +1,10 @@
 "use client"
 
 import {
-  DataGrid,
   functionalUpdate,
   type DataGridColumnDef,
   type RowPinningState,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import {
   makeSampleRows,
   sampleFields,
@@ -13,8 +12,15 @@ import {
 } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
 
-const pinButton =
-  "rounded border border-border px-1.5 text-xs hover:bg-muted disabled:opacity-40"
+import {
+  Button,
+  CellButtons,
+  Controls,
+  DataGrid,
+  Note,
+  Page,
+  SmallButton,
+} from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   {
@@ -25,35 +31,29 @@ const columns: DataGridColumnDef<SampleRow>[] = [
     cell: ({ row }) => {
       const pinned = row.getIsPinned()
       return (
-        <div className="flex gap-1">
-          <button
-            type="button"
-            className={pinButton}
+        <CellButtons>
+          <SmallButton
             aria-label={`Pin order ${row.id} to top`}
             disabled={pinned === "top"}
             onClick={() => row.pin("top")}
           >
             Top
-          </button>
-          <button
-            type="button"
-            className={pinButton}
+          </SmallButton>
+          <SmallButton
             aria-label={`Pin order ${row.id} to bottom`}
             disabled={pinned === "bottom"}
             onClick={() => row.pin("bottom")}
           >
             Bottom
-          </button>
-          <button
-            type="button"
-            className={pinButton}
+          </SmallButton>
+          <SmallButton
             aria-label={`Unpin order ${row.id}`}
             disabled={!pinned}
             onClick={() => row.pin(false)}
           >
             Unpin
-          </button>
-        </div>
+          </SmallButton>
+        </CellButtons>
       )
     },
   },
@@ -74,17 +74,15 @@ export function RowPinningExample() {
   })
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <button
-          type="button"
-          className="rounded-md border border-border px-2 py-1 hover:bg-muted disabled:opacity-50"
+    <Page>
+      <Controls>
+        <Button
           disabled={!rowPinning.top.length && !rowPinning.bottom.length}
           onClick={() => setRowPinning({ top: [], bottom: [] })}
         >
           Unpin all
-        </button>
-      </div>
+        </Button>
+      </Controls>
       <DataGrid
         aria-label="Sample orders with pinned rows"
         data={rows}
@@ -94,13 +92,12 @@ export function RowPinningExample() {
         onRowPinningChange={(updater) =>
           setRowPinning((old) => functionalUpdate(updater, old))
         }
-        className="min-h-80 flex-1"
       />
-      <p className="text-sm text-muted-foreground">
+      <Note>
         Pinned rows stay at the top or bottom while the rest scroll, and keep
         their place when you sort by clicking a header. Pinning state:{" "}
         <code>{JSON.stringify(rowPinning)}</code>
-      </p>
-    </div>
+      </Note>
+    </Page>
   )
 }

@@ -17,8 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
-import { useId, useState } from "react"
+import { useId } from "react"
 
 import { ThemeToggle } from "@/components/theme-toggle"
 import {
@@ -41,12 +40,8 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar"
-import {
-  examples as allExamples,
-  examplesByGroup,
-  type Example,
-  type ExampleGroup,
-} from "@/examples/registry"
+import type { ExampleGroup } from "@/examples/registry"
+import { useExampleNav } from "@/hooks/use-example-nav"
 
 const groupIcons: Record<ExampleGroup, LucideIcon> = {
   Basics: TableIcon,
@@ -63,55 +58,18 @@ const groupIcons: Record<ExampleGroup, LucideIcon> = {
   "Layout and language": LanguagesIcon,
 }
 
-function matches(example: Example, query: string) {
-  const needle = query.trim().toLowerCase()
-  if (!needle) return true
-  return [example.title, example.description, example.group].some((text) =>
-    text.toLowerCase().includes(needle)
-  )
-}
-
 export function AppSidebar() {
-  // GitHub Pages adds a trailing slash
-  const pathname = usePathname().replace(/(.)\/$/, "$1")
-  const router = useRouter()
   const { setOpenMobile } = useSidebar()
   const filterId = useId()
-  const [query, setQuery] = useState("")
-  const currentGroup = allExamples.find(
-    ({ slug }) => pathname === `/examples/${slug}`
-  )?.group
-  const [openGroups, setOpenGroups] = useState<ReadonlySet<ExampleGroup>>(
-    () => new Set([currentGroup ?? "Basics"])
-  )
-  // Going to another group opens it; the others stay as they are, so the list doesn't jump.
-  const [lastGroup, setLastGroup] = useState(currentGroup)
-  if (currentGroup !== lastGroup) {
-    setLastGroup(currentGroup)
-    if (currentGroup) toggleGroup(currentGroup, true)
-  }
-
-  const groups = examplesByGroup()
-    .map(({ group, examples }) => ({
-      group,
-      examples: examples.filter((example) => matches(example, query)),
-    }))
-    .filter(({ examples }) => examples.length > 0)
-  const filtering = query.trim() !== ""
-
-  function go(href: string) {
-    setOpenMobile(false)
-    router.push(href)
-  }
-
-  function toggleGroup(group: ExampleGroup, open: boolean) {
-    setOpenGroups((groups) => {
-      const next = new Set(groups)
-      if (open) next.add(group)
-      else next.delete(group)
-      return next
-    })
-  }
+  const {
+    query,
+    setQuery,
+    groups,
+    toggleGroup,
+    openFirstMatch,
+    currentSlug,
+    currentGroup,
+  } = useExampleNav("/examples", () => setOpenMobile(false))
 
   return (
     <Sidebar>
@@ -134,19 +92,16 @@ export function AppSidebar() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
-              const first = groups[0]?.examples[0]
-              if (event.key === "Enter" && filtering && first) {
+              if (event.key === "Enter" && openFirstMatch()) {
                 event.preventDefault()
-                go(`/examples/${first.slug}`)
               }
             }}
           />
         </SidebarHeader>
         <SidebarContent>
           <nav aria-label="Examples">
-            {groups.map(({ group, examples }) => {
+            {groups.map(({ group, open, examples }) => {
               const Icon = groupIcons[group]
-              const open = filtering || openGroups.has(group)
               return (
                 <Collapsible
                   key={group}
@@ -182,7 +137,7 @@ export function AppSidebar() {
                         <SidebarMenuSub className="ms-4 me-0 gap-0.5 ps-2 pe-0">
                           {examples.map((example) => {
                             const href = `/examples/${example.slug}`
-                            const active = pathname === href
+                            const active = example.slug === currentSlug
                             return (
                               <SidebarMenuSubItem key={example.slug}>
                                 <SidebarMenuSubButton

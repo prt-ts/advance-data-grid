@@ -2,12 +2,13 @@
 
 import {
   applyEditTransactionToRows,
-  DataGrid,
   type DataGridColumnDef,
   type EditTransaction,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import { createGridFormulas } from "@prt-ts/advance-data-grid/formulas"
 import { useState } from "react"
+
+import { Block, DataGrid, Heading, Note, Page, PlainList } from "@/examples/ui"
 
 interface Line {
   id: string
@@ -104,7 +105,7 @@ export function FormulasExample() {
   const [log, setLog] = useState<EditTransaction[]>([])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <Page>
       <DataGrid
         aria-label="Order lines with formulas"
         data={rows}
@@ -117,11 +118,10 @@ export function FormulasExample() {
             applyEditTransactionToRows(old, transaction, (row) => row.id)
           )
         }}
-        className="min-h-80 flex-1"
       />
-      <div className="text-sm">
-        <h2 className="font-medium">Stored values received</h2>
-        <ol aria-live="polite" className="break-all text-muted-foreground">
+      <Block>
+        <Heading>Stored values received</Heading>
+        <PlainList aria-live="polite">
           {log.length === 0 ? (
             <li>none yet</li>
           ) : (
@@ -136,15 +136,15 @@ export function FormulasExample() {
               </li>
             ))
           )}
-        </ol>
-      </div>
-      <p className="text-sm text-muted-foreground">
+        </PlainList>
+      </Block>
+      <Note>
         Price and Total accept formulas such as =B1*C1, =SUM(D1:D6) or
         =DISCOUNT(D1,10). References use the letters in the headers and the row
         numbers on screen; the Grid stores them by row id, so sorting or
         filtering keeps every result. Change a price or quantity and the totals
         recalculate. Try =1/0 to see an error.
-      </p>
-    </div>
+      </Note>
+    </Page>
   )
 }

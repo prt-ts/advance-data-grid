@@ -14,6 +14,8 @@ export const fluentThemes = {
 export type FluentThemeName = keyof typeof fluentThemes
 
 const storageKey = "fluent-theme"
+// where next-themes keeps the shadcn pages' theme, so light and dark carry over
+const sharedKey = "theme"
 const listeners = new Set<() => void>()
 
 function subscribe(listener: () => void) {
@@ -24,8 +26,11 @@ function subscribe(listener: () => void) {
 }
 
 function read(): FluentThemeName {
-  const saved = localStorage.getItem(storageKey)
-  if (saved && saved in fluentThemes) return saved as FluentThemeName
+  if (localStorage.getItem(storageKey) === "high-contrast") {
+    return "high-contrast"
+  }
+  const shared = localStorage.getItem(sharedKey)
+  if (shared === "light" || shared === "dark") return shared
   return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
 }
 
@@ -33,6 +38,7 @@ export function useFluentTheme() {
   const name = useSyncExternalStore(subscribe, read, () => "light" as const)
   const setTheme = (next: FluentThemeName) => {
     localStorage.setItem(storageKey, next)
+    if (next !== "high-contrast") localStorage.setItem(sharedKey, next)
     for (const listener of listeners) listener()
   }
   return [name, setTheme] as const

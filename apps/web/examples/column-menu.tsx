@@ -1,17 +1,28 @@
 "use client"
 
 import {
-  DataGrid,
   type ColumnMenuTrigger,
   type DataGridColumnDef,
   type DataGridState,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import {
   makeSampleRows,
   sampleFields,
   type SampleRow,
 } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
+
+import {
+  Button,
+  Controls,
+  DataGrid,
+  InlineField,
+  Muted,
+  Note,
+  Page,
+  Select,
+  Strong,
+} from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   {
@@ -48,12 +59,11 @@ export function ColumnMenuExample() {
     .map(([id]) => id)
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <label className="flex items-center gap-2">
-          <span className="text-muted-foreground">Open the menu from</span>
-          <select
-            className="rounded-md border border-border bg-background px-2 py-1"
+    <Page>
+      <Controls>
+        <InlineField>
+          <Muted>Open the menu from</Muted>
+          <Select
             value={trigger}
             onChange={(event) =>
               setTrigger(event.target.value as ColumnMenuTrigger)
@@ -64,21 +74,17 @@ export function ColumnMenuExample() {
                 {option.label}
               </option>
             ))}
-          </select>
-        </label>
-        <button
-          type="button"
-          className="rounded-md border border-border px-2 py-1 hover:bg-muted disabled:opacity-50"
+          </Select>
+        </InlineField>
+        <Button
           disabled={hidden.length === 0}
           onClick={() => setColumnVisibility({})}
         >
           Show hidden columns ({hidden.length})
-        </button>
-        <span className="text-muted-foreground">Custom item:</span>
-        <output aria-live="polite" className="font-medium">
-          {lastAction}
-        </output>
-      </div>
+        </Button>
+        <Muted>Custom item:</Muted>
+        <Strong aria-live="polite">{lastAction}</Strong>
+      </Controls>
       <DataGrid
         aria-label="Sample orders"
         data={rows}
@@ -100,15 +106,14 @@ export function ColumnMenuExample() {
               ),
           },
         ]}
-        className="min-h-80 flex-1"
       />
-      <p className="text-sm text-muted-foreground">
+      <Note>
         Hover a header for its ⋮ button, or right-click it. From the keyboard,
         focus a header and press Shift+F10, the Menu key or Alt+Down. The menu
         sorts, pins, auto-sizes and hides columns; the last item is added by
         this page through <code>columnMenuItems</code>. The Order column has no
         menu.
-      </p>
-    </div>
+      </Note>
+    </Page>
   )
 }

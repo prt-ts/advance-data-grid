@@ -1,10 +1,7 @@
 "use client"
 
-import {
-  DataGrid,
-  type DataGridColumnDef,
-  type DataGridSidePanelItem,
-} from "@prt-ts/advance-data-grid"
+import { type DataGridColumnDef } from "@prt-ts/advance-data-grid/headless"
+import type { DataGridSidePanelItem } from "@prt-ts/advance-data-grid"
 import {
   makeSampleRows,
   sampleFields,
@@ -14,6 +11,20 @@ import {
 } from "@workspace/sample-data"
 import { InfoIcon } from "lucide-react"
 import { useMemo, useState } from "react"
+
+import {
+  Checkbox,
+  DataGrid,
+  FactName,
+  FactValue,
+  Facts,
+  FieldGroup,
+  InlineField,
+  Legend,
+  Note,
+  Page,
+  Strong,
+} from "@/examples/ui"
 
 // Status declares its own filter UI; the header popup and the filters panel both show it.
 const statusColumn: DataGridColumnDef<SampleRow> = {
@@ -26,12 +37,11 @@ const statusColumn: DataGridColumnDef<SampleRow> = {
   filterUI: ({ column }) => {
     const chosen = (column.getFilterValue() as SampleStatus[] | undefined) ?? []
     return (
-      <fieldset className="flex flex-col gap-1">
-        <legend className="mb-1 text-muted-foreground">Show statuses</legend>
+      <FieldGroup>
+        <Legend>Show statuses</Legend>
         {sampleStatuses.map((status) => (
-          <label key={status} className="flex items-center gap-2">
-            <input
-              type="checkbox"
+          <InlineField key={status}>
+            <Checkbox
               checked={chosen.includes(status)}
               onChange={(event) => {
                 const next = event.target.checked
@@ -41,9 +51,9 @@ const statusColumn: DataGridColumnDef<SampleRow> = {
               }}
             />
             {status}
-          </label>
+          </InlineField>
         ))}
-      </fieldset>
+      </FieldGroup>
     )
   },
 }
@@ -72,39 +82,33 @@ export function SidePanelExample() {
       label: "About this view",
       icon: <InfoIcon />,
       content: ({ grid }) => (
-        <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 p-3">
-          <dt className="text-muted-foreground">Rows shown</dt>
-          <dd className="tabular-nums">
+        <Facts>
+          <FactName>Rows shown</FactName>
+          <FactValue>
             {grid.getRowModel().rows.length.toLocaleString()}
-          </dd>
-          <dt className="text-muted-foreground">Columns shown</dt>
-          <dd className="tabular-nums">
-            {grid.getVisibleLeafColumns().length}
-          </dd>
-          <dt className="text-muted-foreground">Active filters</dt>
-          <dd className="tabular-nums">
-            {grid.atoms.columnFilters.get().length}
-          </dd>
-        </dl>
+          </FactValue>
+          <FactName>Columns shown</FactName>
+          <FactValue>{grid.getVisibleLeafColumns().length}</FactValue>
+          <FactName>Active filters</FactName>
+          <FactValue>{grid.atoms.columnFilters.get().length}</FactValue>
+        </Facts>
       ),
     },
   ]
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <p className="text-sm text-muted-foreground">
-        Open panel:{" "}
-        <output className="font-medium">{openPanel ?? "none"}</output>
-      </p>
+    <Page>
+      <Note>
+        Open panel: <Strong>{openPanel ?? "none"}</Strong>
+      </Note>
       <DataGrid
         aria-label="Orders"
-        className="min-h-80 flex-1"
         data={rows}
         columns={columns}
         getRowId={(row) => row.id}
         quickSearch
         sidePanel={{ panels, openPanel, onOpenPanelChange: setOpenPanel }}
       />
-    </div>
+    </Page>
   )
 }
