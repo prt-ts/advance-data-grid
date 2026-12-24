@@ -23,7 +23,7 @@ import { sortableKeyboardCoordinates } from "@dnd-kit/sortable"
 import { flexRender, type RowData } from "@tanstack/react-table"
 import {
   createContext,
-  use,
+  useContext,
   useCallback,
   useMemo,
   useState,
@@ -124,7 +124,7 @@ const GroupPanelPresenceContext = createContext<{
 
 /** True while a Group Panel is rendered in this grid, so headers can be dragged to it. */
 export function useGroupPanelPresence() {
-  return use(GroupPanelPresenceContext)
+  return useContext(GroupPanelPresenceContext)
 }
 export interface RowDragData {
   type: "row"
@@ -526,17 +526,17 @@ export function DataGridDndContext({
         onRowDragChange?.(null)
       }}
     >
-      <MotionContext value={motion}>
-        <RowDragContext value={rowDragState}>
-          <GroupPanelPresenceContext value={groupPanelPresence}>
-            <ColumnDragContext value={draggedIds}>
-              <ColumnMotionContext value={columnMotion}>
+      <MotionContext.Provider value={motion}>
+        <RowDragContext.Provider value={rowDragState}>
+          <GroupPanelPresenceContext.Provider value={groupPanelPresence}>
+            <ColumnDragContext.Provider value={draggedIds}>
+              <ColumnMotionContext.Provider value={columnMotion}>
                 {children}
-              </ColumnMotionContext>
-            </ColumnDragContext>
-          </GroupPanelPresenceContext>
-        </RowDragContext>
-      </MotionContext>
+              </ColumnMotionContext.Provider>
+            </ColumnDragContext.Provider>
+          </GroupPanelPresenceContext.Provider>
+        </RowDragContext.Provider>
+      </MotionContext.Provider>
       <DragOverlay
         dropAnimation={
           animates ? { duration: motionDuration, easing: motionEasing } : null

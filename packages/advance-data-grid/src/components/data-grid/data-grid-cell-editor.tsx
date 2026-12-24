@@ -9,7 +9,7 @@ import {
   type TableFeatures,
 } from "@tanstack/react-table"
 import {
-  use,
+  useContext,
   useLayoutEffect,
   useRef,
   useState,
@@ -80,7 +80,7 @@ export function DataGridCellEditor<TData extends RowData = RowData>({
   cell,
 }: DataGridCellEditorProps<TData>) {
   const grid = useGridContext("DataGridCellEditor")
-  const focus = use(FocusContext)
+  const focus = useContext(FocusContext)
   const container = useRef<HTMLDivElement>(null)
   const popup = useRef<HTMLDivElement>(null)
   const editingCell = grid.atoms.editingCell

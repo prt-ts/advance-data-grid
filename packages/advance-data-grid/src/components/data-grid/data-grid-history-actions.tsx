@@ -2,7 +2,7 @@
 
 import type { RowData } from "@tanstack/react-table"
 import { Redo2, Undo2 } from "lucide-react"
-import { use, useSyncExternalStore, type ComponentProps } from "react"
+import { useContext, useSyncExternalStore, type ComponentProps } from "react"
 
 import type { EditHistoryAction } from "@/headless/edit-history-feature"
 import type { DataGridInstance } from "@/headless/features"
@@ -28,8 +28,8 @@ export function DataGridHistoryActions<TData extends RowData = RowData>({
   className,
   ...props
 }: DataGridHistoryActionsProps<TData>) {
-  const contextGrid = use(GridContext)
-  const focus = use(FocusContext)
+  const contextGrid = useContext(GridContext)
+  const focus = useContext(FocusContext)
   const grid = (gridProp ?? contextGrid) as AnyDataGrid | null
   if (!grid) {
     throw new Error(

@@ -3,7 +3,7 @@
 import type { RowData } from "@tanstack/react-table"
 import { Columns3Icon, ListFilterIcon, Table2Icon } from "lucide-react"
 import {
-  use,
+  useContext,
   useId,
   useState,
   type ComponentProps,
@@ -98,7 +98,7 @@ export function DataGridSidePanel<TData extends RowData = RowData>({
   onKeyDown,
   ...props
 }: DataGridSidePanelProps<TData>) {
-  const contextGrid = use(GridContext)
+  const contextGrid = useContext(GridContext)
   const grid = (gridProp ?? contextGrid) as DataGridInstance<
     TData,
     unknown
@@ -118,7 +118,7 @@ export function DataGridSidePanel<TData extends RowData = RowData>({
   )
   const active = definitions.find((panel) => panel.id === open)
 
-  const resizable = use(ResizableAsideContext)
+  const resizable = useContext(ResizableAsideContext)
   const [width, setWidth] = useState<number | string>(defaultWidth)
 
   const setOpen = (next: string | null) => {

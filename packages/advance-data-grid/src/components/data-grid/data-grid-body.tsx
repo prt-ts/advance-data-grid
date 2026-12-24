@@ -4,7 +4,7 @@ import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import type { RowData } from "@tanstack/react-table"
 import {
   memo,
-  use,
+  useContext,
   useCallback,
   useLayoutEffect,
   useMemo,
@@ -124,7 +124,7 @@ export function DataGridBody<TData extends RowData = RowData>({
     ))
   const grandTotalRow = (position: "top" | "bottom") =>
     placed.grandTotal && grandTotal?.position === position ? (
-      <RowPositionContext
+      <RowPositionContext.Provider
         value={{
           ...placed.grandTotal,
           ...columnWindow,
@@ -133,19 +133,19 @@ export function DataGridBody<TData extends RowData = RowData>({
         }}
       >
         {grandTotalSlot}
-      </RowPositionContext>
+      </RowPositionContext.Provider>
     ) : null
   // The sticky row is in flow after a spacer, as only then it can stick.
   const { sticky } = placed
   const stickyOffset = sticky ? sticky.start - layout.insets.top : 0
-  const canDragRows = use(RowDragContext).enabled
+  const canDragRows = useContext(RowDragContext).enabled
   const rowIds = useMemo(
     () => (canDragRows ? layout.rows.map((row) => rowDragId(row.id)) : []),
     [canDragRows, layout.rows]
   )
 
   return (
-    <SpanIndexContext value={spanIndex}>
+    <SpanIndexContext.Provider value={spanIndex}>
       <div
         role="rowgroup"
         data-slot="data-grid-body"
@@ -241,7 +241,7 @@ export function DataGridBody<TData extends RowData = RowData>({
           </>
         ) : null}
       </div>
-    </SpanIndexContext>
+    </SpanIndexContext.Provider>
   )
 }
 
@@ -329,7 +329,7 @@ const RowSlot = memo(function RowSlot({
   autoHeight,
   viewportWidth,
 }: RowSlotProps) {
-  const spanIndex = use(SpanIndexContext)!
+  const spanIndex = useContext(SpanIndexContext)!
   const { spanRowIndex, stickyTop, stickyBottom } = placement
   // everything the cells show besides their size and place
   const cellsVersion = useMemo(
@@ -369,9 +369,9 @@ const RowSlot = memo(function RowSlot({
   }
   if (!row || !renderDetail) {
     return (
-      <RowPositionContext value={position}>
+      <RowPositionContext.Provider value={position}>
         {row ? render(row) : <DataGridSkeletonRow />}
-      </RowPositionContext>
+      </RowPositionContext.Provider>
     )
   }
   return (
@@ -380,7 +380,7 @@ const RowSlot = memo(function RowSlot({
       placement={placement}
       measureElement={groupMeasureElement}
     >
-      <RowPositionContext
+      <RowPositionContext.Provider
         value={{
           ...position,
           start: 0,
@@ -393,7 +393,7 @@ const RowSlot = memo(function RowSlot({
       >
         {render(row)}
         {detailOpen ? renderDetail(row) : null}
-      </RowPositionContext>
+      </RowPositionContext.Provider>
     </RowGroup>
   )
 }, sameSlot)
@@ -410,7 +410,7 @@ function RowGroup({
   children: ReactNode
 }) {
   const { index, start, size, rowHeight, stickyTop, stickyBottom } = placement
-  const rowDrag = use(RowDragContext)
+  const rowDrag = useContext(RowDragContext)
   const element = useRef<HTMLDivElement | null>(null)
   const sticky = stickyBottom !== undefined
   const [ownHeight, setOwnHeight] = useState(rowHeight)

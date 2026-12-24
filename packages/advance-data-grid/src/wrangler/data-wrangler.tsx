@@ -166,7 +166,7 @@ export function DataWrangler({
   // a form needs the panel, e.g. when it was opened from a column's menu
   const showPanel = panelOpen || wrangler.draft !== undefined
   return (
-    <WranglerContext value={context}>
+    <WranglerContext.Provider value={context}>
       <DataGridFrame
         data-slot="data-wrangler"
         className={cn("@container min-h-96", className)}
@@ -247,6 +247,6 @@ export function DataWrangler({
         </div>
         {codeOpen ? <CodePanel /> : null}
       </DataGridFrame>
-    </WranglerContext>
+    </WranglerContext.Provider>
   )
 }

@@ -1,7 +1,7 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import { use, useSyncExternalStore, type ComponentProps } from "react"
+import { useContext, useSyncExternalStore, type ComponentProps } from "react"
 
 import type { CellRangeSummary } from "@/headless/cell-range-feature"
 import type { DataGridInstance } from "@/headless/features"
@@ -42,7 +42,7 @@ export function DataGridStatusBar<TData extends RowData = RowData>({
   className,
   ...props
 }: DataGridStatusBarProps<TData>) {
-  const contextGrid = use(GridContext)
+  const contextGrid = useContext(GridContext)
   const grid = (gridProp ?? contextGrid) as AnyDataGrid | null
   if (!grid) {
     throw new Error(

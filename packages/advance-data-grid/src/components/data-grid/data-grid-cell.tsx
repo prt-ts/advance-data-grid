@@ -2,7 +2,7 @@
 
 import { flexRender, type RowData } from "@tanstack/react-table"
 import {
-  use,
+  useContext,
   useCallback,
   useImperativeHandle,
   useLayoutEffect,
@@ -140,7 +140,7 @@ export function DataGridCell<TData extends RowData = RowData>({
   ]
     .filter(Boolean)
     .join(", ")
-  const span = use(CellSpanContext)
+  const span = useContext(CellSpanContext)
   const spansRows = !!span && span.rowSpan > 1
   const element = useRef<HTMLDivElement>(null)
   const pointerFocus = useRef(false)
@@ -166,19 +166,16 @@ export function DataGridCell<TData extends RowData = RowData>({
             <ToggleCellEditor cell={cell} editor={toggle} />
           )
         : defaultCellContent(cell)
-  const dragged = use(ColumnDragContext)?.has(column.id) === true
+  const dragged = useContext(ColumnDragContext)?.has(column.id) === true
   const [setGlideRef, glideTransform] = useColumnGlide(column.id)
 
+  // returns no cleanup function: React 18 warns about one and never calls it
   const cellRef = useCallback(
     (node: HTMLDivElement | null) => {
+      const previous = element.current
       element.current = node
       setGlideRef(node)
-      if (!node) return
-      return () => {
-        element.current = null
-        setGlideRef(null)
-        if (node.contains(document.activeElement)) focus.holdFocus()
-      }
+      if (!node && previous?.contains(document.activeElement)) focus.holdFocus()
     },
     [focus, setGlideRef]
   )

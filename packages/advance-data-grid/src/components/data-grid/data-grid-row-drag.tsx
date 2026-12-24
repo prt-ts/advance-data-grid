@@ -4,7 +4,7 @@ import { useDndContext } from "@dnd-kit/core"
 import { useSortable } from "@dnd-kit/sortable"
 import type { RowData } from "@tanstack/react-table"
 import { GripVertical } from "lucide-react"
-import { use, type ComponentProps } from "react"
+import { useContext, type ComponentProps } from "react"
 
 import type { DataGridColumnDef, GridRow } from "@/headless/features"
 import {
@@ -36,7 +36,7 @@ function RowDragHandle<TData extends RowData = RowData>({
   style,
   ...props
 }: DataGridRowDragHandleProps<TData>) {
-  const { enabled, describedBy } = use(RowDragContext)
+  const { enabled, describedBy } = useContext(RowDragContext)
   const dragged = useDndContext().active?.data.current
   const otherDrag = dragged !== undefined && !isRowDrag(dragged)
   const { setNodeRef, setActivatorNodeRef, listeners, isDragging } =

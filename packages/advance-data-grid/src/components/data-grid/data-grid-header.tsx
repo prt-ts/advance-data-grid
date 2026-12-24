@@ -15,7 +15,7 @@ import {
   ChevronRight,
 } from "lucide-react"
 import {
-  use,
+  useContext,
   useId,
   useMemo,
   useRef,
@@ -119,9 +119,9 @@ export function DataGridHeader<TData extends RowData = RowData>({
         style={{ flex: "none", width: header.getSize() }}
       />
     ) : (
-      <ColumnIndexContext key={header.id} value={index}>
+      <ColumnIndexContext.Provider key={header.id} value={index}>
         {render(header as GridHeader<TData>)}
-      </ColumnIndexContext>
+      </ColumnIndexContext.Provider>
     )
   const rowStyle = {
     display: "flex",
@@ -248,7 +248,7 @@ function ColumnGroupHeaderCell<TData extends RowData>({
     column as unknown as GridColumn<RowData>,
     pinned
   )
-  const dragged = use(ColumnDragContext)?.has(column.id) === true
+  const dragged = useContext(ColumnDragContext)?.has(column.id) === true
   const [setGlideRef, glideTransform] = useColumnGlide(column.id)
   const { setNodeRef, setActivatorNodeRef, listeners, isDragging } =
     useSortable({
@@ -385,7 +385,7 @@ function LeafHeaderCell<TData extends RowData>({
     column as unknown as GridColumn<RowData>,
     pinned
   )
-  const dragged = use(ColumnDragContext)?.has(column.id) === true
+  const dragged = useContext(ColumnDragContext)?.has(column.id) === true
   const [setGlideRef, glideTransform] = useColumnGlide(column.id)
   const { setNodeRef, setActivatorNodeRef, listeners, isDragging } =
     useSortable({
@@ -584,7 +584,7 @@ const isHeaderControl = ({ target, currentTarget }: MouseEvent) =>
 /** Selecting a header's column, or a Column Group's columns, by click and by key. */
 function useHeaderSelection(column: GridColumn<RowData>) {
   const grid = useGridContext("DataGridHeaderCell")
-  const focus = use(FocusContext)
+  const focus = useContext(FocusContext)
   const pressed = useRef(false)
   const isSelected = () => column.getIsSelected()
   const selected = useSyncExternalStore(

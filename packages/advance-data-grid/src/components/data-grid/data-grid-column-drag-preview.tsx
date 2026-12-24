@@ -14,6 +14,7 @@ import {
 } from "@/components/data-grid/data-grid-context"
 import { defaultCellContent } from "@/components/data-grid/data-grid-cell"
 import { useFindMatch } from "@/components/data-grid/data-grid-find"
+import { inert } from "@/lib/inert"
 import { cn } from "@/lib/utils"
 
 /** The visible leaf columns a drag of `columnId` in pinned area `pinned` moves, in laid-out order. */
@@ -134,7 +135,7 @@ export function DataGridColumnDragPreview({
   return (
     <div
       aria-hidden
-      inert
+      inert={inert}
       dir={grid.getDirection()}
       data-slot="data-grid-drag-preview"
       className="relative h-full text-sm text-foreground"

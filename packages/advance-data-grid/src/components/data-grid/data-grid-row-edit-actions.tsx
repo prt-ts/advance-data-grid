@@ -1,7 +1,12 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import { use, useState, useSyncExternalStore, type ComponentProps } from "react"
+import {
+  useContext,
+  useState,
+  useSyncExternalStore,
+  type ComponentProps,
+} from "react"
 
 import type { DataGridInstance } from "@/headless/features"
 import {
@@ -24,7 +29,7 @@ export function DataGridRowEditActions<TData extends RowData = RowData>({
   className,
   ...props
 }: DataGridRowEditActionsProps<TData>) {
-  const contextGrid = use(GridContext)
+  const contextGrid = useContext(GridContext)
   const grid = (gridProp ?? contextGrid) as AnyDataGrid | null
   if (!grid) {
     throw new Error(

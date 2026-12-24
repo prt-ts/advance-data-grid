@@ -1,4 +1,4 @@
-import { createContext, use } from "react"
+import { createContext, useContext } from "react"
 
 import type { WranglerColumnType } from "@/wrangler/table"
 import type { DataWranglerInstance } from "@/wrangler/use-data-wrangler"
@@ -14,7 +14,7 @@ export interface WranglerContextValue {
 export const WranglerContext = createContext<WranglerContextValue | null>(null)
 
 export function useWrangler(): WranglerContextValue {
-  const value = use(WranglerContext)
+  const value = useContext(WranglerContext)
   if (!value) throw new Error("Data Wrangler parts go inside <DataWrangler>.")
   return value
 }

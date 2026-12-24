@@ -26,7 +26,7 @@ import {
 } from "lucide-react"
 import {
   Fragment,
-  use,
+  useContext,
   useLayoutEffect,
   useRef,
   useSyncExternalStore,
@@ -108,7 +108,7 @@ export function DataGridColumnMenu<TData extends RowData = RowData>({
   )
   const column = state ? grid.getColumn(state.columnId) : undefined
   const popupRef = useRef<HTMLDivElement>(null)
-  const focus = use(FocusContext)
+  const focus = useContext(FocusContext)
   const focusInCells = useRef(false)
 
   useLayoutEffect(() => {

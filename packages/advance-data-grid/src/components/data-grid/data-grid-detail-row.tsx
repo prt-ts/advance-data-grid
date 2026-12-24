@@ -3,7 +3,7 @@
 import type { RowData } from "@tanstack/react-table"
 import {
   createElement,
-  use,
+  useContext,
   useLayoutEffect,
   useRef,
   useState,
@@ -37,7 +37,7 @@ export function DataGridDetailRow<TData extends RowData = RowData>({
   const content = children ?? row.table.options.renderDetailRow?.({ row })
   const [states] = useState(() => createDetailRowStateStore(row.table, row.id))
   const cell = useRef<HTMLDivElement>(null)
-  const motion = use(MotionContext)
+  const motion = useContext(MotionContext)
   useLayoutEffect(() => {
     if (cell.current && motion.isActive()) fadeIn(cell.current)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the Detail Row opens
@@ -67,7 +67,11 @@ export function DataGridDetailRow<TData extends RowData = RowData>({
           minWidth: 0,
         }}
       >
-        {createElement(getDetailRowStateContext(), { value: states }, content)}
+        {createElement(
+          getDetailRowStateContext().Provider,
+          { value: states },
+          content
+        )}
       </div>
     </div>
   )
