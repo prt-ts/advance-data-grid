@@ -221,7 +221,7 @@ export function CellEditorsExample() {
           <code>rating</code>, <code>colour</code>) replaces that editor
           everywhere.
         </Text>
-        <Code>
+        <Code tabIndex={0}>
           <code>{customEditorCode}</code>
         </Code>
       </Hints>
