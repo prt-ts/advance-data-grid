@@ -1,12 +1,11 @@
 "use client"
 
 import {
-  DataGrid,
   functionalUpdate,
   type DataGridColumnDef,
   type MultiSortModifier,
   type SortingState,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import {
   makeSampleRows,
   sampleFields,
@@ -14,7 +13,17 @@ import {
 } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
 
-import { sortModifiers } from "@/examples/data/sort-modifiers"
+import {
+  Button,
+  Controls,
+  DataGrid,
+  InlineField,
+  Muted,
+  Note,
+  Page,
+  Select,
+  Strong,
+} from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "id", header: "Order", size: 110, enableSorting: false },
@@ -24,6 +33,13 @@ const columns: DataGridColumnDef<SampleRow>[] = [
     dataType: field.dataType,
     size: field.dataType === "datetime" ? 200 : 150,
   })),
+]
+
+const modifiers: { value: MultiSortModifier; label: string }[] = [
+  { value: "either", label: "Shift or Ctrl/Cmd" },
+  { value: "shift", label: "Shift" },
+  { value: "ctrl", label: "Ctrl/Cmd" },
+  { value: "none", label: "None (single column)" },
 ]
 
 const headers = new Map<string, string>(
@@ -39,10 +55,10 @@ export function SortingExample() {
     useState<MultiSortModifier>("either")
   const [maxSortColumns, setMaxSortColumns] = useState(0)
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <span className="text-muted-foreground">Sorted by:</span>
-        <output aria-live="polite" className="font-medium">
+    <Page>
+      <Controls>
+        <Muted>Sorted by:</Muted>
+        <Strong aria-live="polite">
           {sorting.length
             ? sorting
                 .map(
@@ -51,35 +67,28 @@ export function SortingExample() {
                 )
                 .join(", then ")
             : "nothing"}
-        </output>
-        <button
-          type="button"
-          className="rounded-md border border-border px-2 py-1 hover:bg-muted disabled:opacity-50"
-          disabled={!sorting.length}
-          onClick={() => setSorting([])}
-        >
+        </Strong>
+        <Button disabled={!sorting.length} onClick={() => setSorting([])}>
           Clear sort
-        </button>
-        <label className="flex items-center gap-2">
-          <span className="text-muted-foreground">Add to sort with</span>
-          <select
-            className="rounded-md border border-border bg-background px-2 py-1"
+        </Button>
+        <InlineField>
+          <Muted>Add to sort with</Muted>
+          <Select
             value={multiSortModifier}
             onChange={(event) =>
               setMultiSortModifier(event.target.value as MultiSortModifier)
             }
           >
-            {sortModifiers.map((modifier) => (
+            {modifiers.map((modifier) => (
               <option key={modifier.value} value={modifier.value}>
                 {modifier.label}
               </option>
             ))}
-          </select>
-        </label>
-        <label className="flex items-center gap-2">
-          <span className="text-muted-foreground">Most sort columns</span>
-          <select
-            className="rounded-md border border-border bg-background px-2 py-1"
+          </Select>
+        </InlineField>
+        <InlineField>
+          <Muted>Most sort columns</Muted>
+          <Select
             value={maxSortColumns}
             onChange={(event) => setMaxSortColumns(Number(event.target.value))}
           >
@@ -89,9 +98,9 @@ export function SortingExample() {
                 {count}
               </option>
             ))}
-          </select>
-        </label>
-      </div>
+          </Select>
+        </InlineField>
+      </Controls>
       <DataGrid
         aria-label="Sample orders"
         data={rows}
@@ -103,13 +112,12 @@ export function SortingExample() {
         onSortingChange={(updater) =>
           setSorting((old) => functionalUpdate(updater, old))
         }
-        className="min-h-80 flex-1"
       />
-      <p className="text-sm text-muted-foreground">
+      <Note>
         Click a header to sort. Shift-click or Ctrl-click (Cmd-click on macOS)
         adds a column, and on a focused header Enter sorts while Shift+Enter or
         Ctrl/Cmd+Enter adds. The Order column cannot be sorted.
-      </p>
-    </div>
+      </Note>
+    </Page>
   )
 }

@@ -1,14 +1,15 @@
 "use client"
 
 import {
-  DataGrid,
   functionalUpdate,
   type DataGridColumnDef,
   type GroupingState,
   type PivotState,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import { makeSampleRows, type SampleRow } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
+
+import { DataGrid, Note, Page } from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "status", header: "Status", dataType: "select", size: 170 },
@@ -29,12 +30,12 @@ export function PivotPanelExample() {
     values: ["quantity"],
   })
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <p className="text-sm text-muted-foreground">
+    <Page>
+      <Note>
         Row groups: {grouping.join(", ") || "none"} · Column labels:{" "}
         {pivot.columns.join(", ") || "none"} · Values:{" "}
         {pivot.values.join(", ") || "none"}
-      </p>
+      </Note>
       <DataGrid
         aria-label="Order pivot"
         data={rows}
@@ -51,8 +52,7 @@ export function PivotPanelExample() {
           panels: ["pivot", "columns", "filters"],
           defaultOpenPanel: "pivot",
         }}
-        className="min-h-80 flex-1"
       />
-    </div>
+    </Page>
   )
 }

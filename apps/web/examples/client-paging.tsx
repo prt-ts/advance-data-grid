@@ -1,12 +1,14 @@
 "use client"
 
-import { DataGrid, type DataGridColumnDef } from "@prt-ts/advance-data-grid"
+import { type DataGridColumnDef } from "@prt-ts/advance-data-grid/headless"
 import {
   makeSampleRows,
   sampleFields,
   type SampleRow,
 } from "@workspace/sample-data"
 import { useMemo } from "react"
+
+import { DataGrid } from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "id", header: "Order", size: 110 },
@@ -23,7 +25,6 @@ export function ClientPagingExample() {
   return (
     <DataGrid
       aria-label="Orders in pages"
-      className="min-h-80 flex-1"
       data={rows}
       columns={columns}
       getRowId={(row) => row.id}

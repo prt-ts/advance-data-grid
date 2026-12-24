@@ -1,17 +1,31 @@
 "use client"
 
 import {
-  DataGrid,
   type DataGridColumnDef,
   type DataGridDensity,
   type DataGridState,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import {
   makeSampleRows,
   sampleFields,
   type SampleRow,
 } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
+
+import {
+  Button,
+  Capitalized,
+  CodeLine,
+  Controls,
+  DataGrid,
+  FieldGroup,
+  HiddenLegend,
+  InlineField,
+  Note,
+  Page,
+  Radio,
+  Strong,
+} from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "id", header: "Order", size: 110, enableResizing: false },
@@ -35,32 +49,25 @@ export function ColumnSizingExample() {
   >({})
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-6 text-sm">
-        <fieldset className="flex items-center gap-3">
-          <legend className="sr-only">Density</legend>
-          <span className="font-medium">Density</span>
+    <Page>
+      <Controls>
+        <FieldGroup>
+          <HiddenLegend>Density</HiddenLegend>
+          <Strong>Density</Strong>
           {densities.map((option) => (
-            <label key={option} className="flex items-center gap-1.5">
-              <input
-                type="radio"
+            <InlineField key={option}>
+              <Radio
                 name="density"
                 value={option}
                 checked={density === option}
                 onChange={() => setDensity(option)}
               />
-              <span className="capitalize">{option}</span>
-            </label>
+              <Capitalized>{option}</Capitalized>
+            </InlineField>
           ))}
-        </fieldset>
-        <button
-          type="button"
-          className="rounded-md border border-border px-3 py-1 hover:bg-muted"
-          onClick={() => setColumnSizing({})}
-        >
-          Reset widths
-        </button>
-      </div>
+        </FieldGroup>
+        <Button onClick={() => setColumnSizing({})}>Reset widths</Button>
+      </Controls>
       <DataGrid
         aria-label="Sample orders"
         data={rows}
@@ -69,18 +76,14 @@ export function ColumnSizingExample() {
         density={density}
         state={{ columnSizing }}
         onColumnSizingChange={setColumnSizing}
-        className="min-h-80 flex-1"
       />
-      <p className="text-sm text-muted-foreground">
+      <Note>
         Drag a header edge to resize (Order is fixed), double-click it to fit
         the column to what is on screen.
-      </p>
-      <output
-        aria-label="Column widths"
-        className="block rounded-md bg-muted p-3 font-mono text-xs"
-      >
+      </Note>
+      <CodeLine aria-label="Column widths">
         {JSON.stringify(columnSizing)}
-      </output>
-    </div>
+      </CodeLine>
+    </Page>
   )
 }

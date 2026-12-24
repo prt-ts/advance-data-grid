@@ -1,8 +1,19 @@
 "use client"
 
-import { DataGrid, type DataGridColumnDef } from "@prt-ts/advance-data-grid"
+import { type DataGridColumnDef } from "@prt-ts/advance-data-grid/headless"
 import type { ColumnFiltersState } from "@tanstack/react-table"
 import { useId, useMemo, useState } from "react"
+
+import {
+  Controls,
+  DataGrid,
+  FillSection,
+  Heading,
+  InlineField,
+  Input,
+  Muted,
+  Page,
+} from "@/examples/ui"
 
 interface FileNode {
   id: string
@@ -117,14 +128,12 @@ export function TreeDataExample() {
   const search = String(columnFilters[0]?.value ?? "")
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-8">
-      <section className="flex min-h-0 flex-1 flex-col gap-3">
-        <h2 className="font-medium">From sub-rows</h2>
-        <div className="flex items-center gap-2">
-          <label htmlFor={filterId} className="text-sm">
-            Filter by name
-          </label>
-          <input
+    <Page>
+      <FillSection>
+        <Heading>From sub-rows</Heading>
+        <Controls>
+          <InlineField htmlFor={filterId}>Filter by name</InlineField>
+          <Input
             id={filterId}
             value={search}
             onChange={(event) =>
@@ -135,14 +144,12 @@ export function TreeDataExample() {
               )
             }
             placeholder="e.g. report"
-            className="h-8 rounded-md border border-border bg-background px-2 text-sm"
           />
-          <span className="text-sm text-muted-foreground">
-            Matching rows keep their folders.
-          </span>
-        </div>
+          <Muted>Matching rows keep their folders.</Muted>
+        </Controls>
         <DataGrid
           aria-label="Files"
+          style={{ minHeight: 256 }}
           data={files}
           columns={fileColumns}
           getRowId={(file) => file.id}
@@ -150,11 +157,10 @@ export function TreeDataExample() {
           initialState={{ expanded: { home: true } }}
           state={{ columnFilters }}
           onColumnFiltersChange={setColumnFilters}
-          className="min-h-80 flex-1"
         />
-      </section>
-      <section className="flex min-h-0 flex-1 flex-col gap-3">
-        <h2 className="font-medium">From a parent path</h2>
+      </FillSection>
+      <FillSection>
+        <Heading>From a parent path</Heading>
         <DataGrid
           aria-label="Staff"
           data={staff}
@@ -162,9 +168,8 @@ export function TreeDataExample() {
           getRowId={(employee) => employee.path.join("/")}
           getDataPath={(employee) => employee.path}
           initialState={{ expanded: true }}
-          className="min-h-64 flex-1"
         />
-      </section>
-    </div>
+      </FillSection>
+    </Page>
   )
 }

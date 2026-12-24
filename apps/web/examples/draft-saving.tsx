@@ -2,14 +2,25 @@
 
 import {
   applyEditTransactionToRows,
-  DataGrid,
   type CommitMode,
   type DataGridColumnDef,
   type EditOwnership,
   type EditTransaction,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import { makeSampleRows, type SampleRow } from "@workspace/sample-data"
 import { useState } from "react"
+
+import {
+  Block,
+  Controls,
+  DataGrid,
+  Field,
+  Heading,
+  Note,
+  Page,
+  PlainList,
+  Select,
+} from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "id", header: "Order", size: 110 },
@@ -31,9 +42,6 @@ const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "status", header: "Status", dataType: "select", size: 120 },
 ]
 
-const controlClass =
-  "h-8 rounded-lg border border-border bg-background px-2 text-sm text-foreground"
-
 const describe = (transaction: EditTransaction) =>
   transaction.changes
     .map(
@@ -49,12 +57,11 @@ export function DraftSavingExample() {
   const [log, setLog] = useState<string[]>([])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex flex-wrap items-end gap-3 text-sm">
-        <label className="flex flex-col gap-1">
+    <Page>
+      <Controls>
+        <Field>
           Ownership
-          <select
-            className={controlClass}
+          <Select
             value={ownership}
             onChange={(event) =>
               setOwnership(event.target.value as EditOwnership)
@@ -64,12 +71,11 @@ export function DraftSavingExample() {
               Uncontrolled (Grid keeps a Draft)
             </option>
             <option value="controlled">Controlled (host owns the rows)</option>
-          </select>
-        </label>
-        <label className="flex flex-col gap-1">
+          </Select>
+        </Field>
+        <Field>
           Commit Mode
-          <select
-            className={controlClass}
+          <Select
             value={commitMode}
             onChange={(event) =>
               setCommitMode(event.target.value as CommitMode)
@@ -77,9 +83,9 @@ export function DraftSavingExample() {
           >
             <option value="batch">Batch (Save and Discard)</option>
             <option value="immediate">Immediate (after each edit)</option>
-          </select>
-        </label>
-      </div>
+          </Select>
+        </Field>
+      </Controls>
       <DataGrid
         // a new choice starts a fresh Grid
         key={`${ownership}-${commitMode}`}
@@ -107,23 +113,22 @@ export function DraftSavingExample() {
             [`Draft saved: ${changes.length} changes`, ...old].slice(0, 5)
           )
         }
-        className="min-h-80 flex-1"
       />
-      <div className="text-sm">
-        <h2 className="font-medium">Received by the host</h2>
-        <ol aria-live="polite" className="text-muted-foreground">
+      <Block>
+        <Heading>Received by the host</Heading>
+        <PlainList aria-live="polite">
           {log.length === 0 ? (
             <li>nothing saved yet</li>
           ) : (
             log.map((entry, index) => <li key={log.length - index}>{entry}</li>)
           )}
-        </ol>
-      </div>
-      <p className="text-sm text-muted-foreground">
+        </PlainList>
+      </Block>
+      <Note>
         Edit Product, Quantity or Price. In batch Commit Mode edited cells are
         marked until you choose Save or Discard; in immediate Commit Mode each
         edit is saved straight away.
-      </p>
-    </div>
+      </Note>
+    </Page>
   )
 }

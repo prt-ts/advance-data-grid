@@ -2,80 +2,18 @@
 
 import {
   makeStyles,
-  mergeClasses,
-  Spinner,
-  Subtitle2,
-  Text,
+  MessageBar,
+  MessageBarBody,
   tokens,
 } from "@fluentui/react-components"
-import dynamic from "next/dynamic"
-import Link from "next/link"
-import type { ComponentType } from "react"
 
-import { examples, type FluentSlug } from "@/examples/registry"
-
-const loading = () => <Spinner label="Loading example" />
-
-const components: Record<FluentSlug, ComponentType> = {
-  "basic-grid": dynamic(
-    () => import("@/examples/fluent/basic-grid").then((m) => m.BasicGrid),
-    { loading }
-  ),
-  "virtual-scrolling": dynamic(
-    () =>
-      import("@/examples/fluent/virtual-scrolling").then(
-        (m) => m.VirtualScrolling
-      ),
-    { loading }
-  ),
-  sorting: dynamic(
-    () => import("@/examples/fluent/sorting").then((m) => m.Sorting),
-    { loading }
-  ),
-  "column-pinning": dynamic(
-    () =>
-      import("@/examples/fluent/column-pinning").then((m) => m.ColumnPinning),
-    { loading }
-  ),
-  "column-groups": dynamic(
-    () => import("@/examples/fluent/column-groups").then((m) => m.ColumnGroups),
-    { loading }
-  ),
-}
+import { fluentExamples } from "@/components/fluent/fluent-examples"
+import { FluentHeader } from "@/components/fluent/fluent-header"
+import { notInFluentYet } from "@/components/fluent/not-in-fluent-yet"
+import type { Example } from "@/examples/registry"
+import { FluentExampleUi } from "@/examples/ui/fluent"
 
 const useStyles = makeStyles({
-  header: {
-    display: "flex",
-    flexWrap: "wrap",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: tokens.spacingHorizontalM,
-    padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalL}`,
-    borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-  },
-  heading: {
-    display: "flex",
-    flexDirection: "column",
-    flexGrow: 1,
-    flexBasis: "300px",
-    minWidth: 0,
-  },
-  switch: { display: "flex", flexShrink: 0, gap: tokens.spacingHorizontalXS },
-  version: {
-    padding: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalM}`,
-    borderRadius: tokens.borderRadiusMedium,
-    border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
-    color: tokens.colorNeutralForeground1,
-    textDecorationLine: "none",
-    ":focus-visible": {
-      outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
-    },
-  },
-  current: {
-    backgroundColor: tokens.colorNeutralBackground1Selected,
-    color: tokens.colorNeutralForeground1Selected,
-    fontWeight: tokens.fontWeightSemibold,
-  },
   content: {
     display: "flex",
     flexDirection: "column",
@@ -85,36 +23,34 @@ const useStyles = makeStyles({
     padding: tokens.spacingHorizontalL,
     overflow: "auto",
   },
+  notice: { flexShrink: 0 },
 })
 
-export function FluentExamplePage({ slug }: { slug: FluentSlug }) {
+export function FluentExamplePage({ example }: { example: Example }) {
   const styles = useStyles()
-  const example = examples.find((entry) => entry.slug === slug)
-  const Example = components[slug]
+  const { slug, title, group, description } = example
+  const Example = fluentExamples[slug]
+  const missing = notInFluentYet[slug]
   return (
     <>
-      <header className={styles.header}>
-        <div className={styles.heading}>
-          <Subtitle2 as="h1" style={{ margin: 0 }}>
-            {example?.title}
-          </Subtitle2>
-          <Text>{example?.description}</Text>
-        </div>
-        <nav aria-label="Grid version" className={styles.switch}>
-          <Link href={`/examples/${slug}`} className={styles.version}>
-            shadcn
-          </Link>
-          <Link
-            href={`/fluent/examples/${slug}`}
-            aria-current="page"
-            className={mergeClasses(styles.version, styles.current)}
-          >
-            Fluent (preview)
-          </Link>
-        </nav>
-      </header>
+      <FluentHeader group={group} title={title} slug={slug}>
+        {description}
+      </FluentHeader>
       <div className={styles.content}>
-        <Example />
+        {(missing || !Example) && (
+          <MessageBar className={styles.notice} layout="multiline">
+            <MessageBarBody>
+              {Example
+                ? `Not in the Fluent Grid yet: ${missing}. The shadcn version shows it.`
+                : "The Fluent Grid can’t run this example yet. The shadcn version shows it."}
+            </MessageBarBody>
+          </MessageBar>
+        )}
+        {Example && (
+          <FluentExampleUi>
+            <Example />
+          </FluentExampleUi>
+        )}
       </div>
     </>
   )

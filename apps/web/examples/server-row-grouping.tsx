@@ -1,16 +1,31 @@
 "use client"
 
 import {
-  DataGrid,
   type DataGridColumnDef,
   type GroupingState,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import {
   createInMemoryDataSource,
   type DataGridDataSource,
 } from "@prt-ts/advance-data-grid/headless"
 import { makeSampleRows, type SampleRow } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
+
+import {
+  Button,
+  Controls,
+  DataGrid,
+  Field,
+  Heading,
+  Log,
+  LogDetail,
+  LogEntry,
+  Mono,
+  Page,
+  Select,
+  SidePane,
+  SplitPage,
+} from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "status", header: "Status", dataType: "select", size: 170 },
@@ -84,32 +99,26 @@ export function ServerRowGroupingExample() {
   }, [rows, delay])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
-      <div className="flex min-h-0 flex-1 flex-col gap-3">
-        <div className="flex flex-wrap items-end gap-4 text-sm">
-          <label className="flex flex-col gap-1">
+    <SplitPage>
+      <Page>
+        <Controls>
+          <Field>
             Response time
-            <select
-              className="rounded-md border border-border bg-background px-2 py-1"
+            <Select
               value={delay}
               onChange={(event) => setDelay(Number(event.target.value))}
             >
               <option value={0}>Instant</option>
               <option value={600}>600 ms</option>
               <option value={1500}>1.5 s</option>
-            </select>
-          </label>
-          <button
-            type="button"
-            className="rounded-md border border-border px-2 py-1"
-            onClick={() => setGrouping(["status", "product"])}
-          >
+            </Select>
+          </Field>
+          <Button onClick={() => setGrouping(["status", "product"])}>
             Group by status and product
-          </button>
-        </div>
+          </Button>
+        </Controls>
         <DataGrid
           aria-label="Orders grouped on the server"
-          className="min-h-80 flex-1"
           columns={columns}
           dataSource={dataSource}
           getRowId={(row) => row.id}
@@ -117,26 +126,18 @@ export function ServerRowGroupingExample() {
           onGroupingChange={setGrouping}
           groupPanel
         />
-      </div>
-      <section
-        aria-label="Data Source requests"
-        className="flex w-full flex-col gap-2 text-sm lg:w-72"
-      >
-        <h2 className="font-medium">Data Source requests</h2>
-        <ol className="flex flex-col gap-1">
+      </Page>
+      <SidePane aria-label="Data Source requests">
+        <Heading>Data Source requests</Heading>
+        <Log>
           {log.map((entry) => (
-            <li
-              key={entry.id}
-              className="rounded-md border border-border px-2 py-1"
-            >
-              <span className="font-mono text-xs">{entry.text}</span>
-              <span className="block text-xs text-muted-foreground">
-                {entry.outcome}
-              </span>
-            </li>
+            <LogEntry key={entry.id}>
+              <Mono>{entry.text}</Mono>
+              <LogDetail>{entry.outcome}</LogDetail>
+            </LogEntry>
           ))}
-        </ol>
-      </section>
-    </div>
+        </Log>
+      </SidePane>
+    </SplitPage>
   )
 }

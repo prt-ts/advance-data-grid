@@ -1,5 +1,6 @@
 import { BasicGridExample } from "@/examples/basic-grid"
-import { ExamplePage, exampleMetadata } from "@/examples/example-page"
+import { ExamplePage } from "@/examples/example-page"
+import { exampleMetadata } from "@/examples/find-example"
 
 export const metadata = exampleMetadata("basic-grid")
 

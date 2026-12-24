@@ -1,16 +1,25 @@
 "use client"
 
 import {
-  DataGrid,
   type ColumnFiltersState,
   type DataGridColumnDef,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import {
   makeSampleRows,
   sampleFields,
   type SampleRow,
 } from "@workspace/sample-data"
 import { useEffect, useMemo, useState } from "react"
+
+import {
+  Button,
+  Controls,
+  DataGrid,
+  Field,
+  Input,
+  Page,
+  Select,
+} from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "id", header: "Order", size: 110 },
@@ -46,30 +55,22 @@ export function LoadingAndEmptyStatesExample() {
   }, [loading])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex flex-wrap items-end gap-4 text-sm">
-        <button
-          type="button"
-          className="rounded-md border border-border bg-background px-3 py-1.5 hover:bg-muted"
-          onClick={() => setLoading(true)}
-        >
-          Reload
-        </button>
-        <label className="flex flex-col gap-1">
+    <Page>
+      <Controls>
+        <Button onClick={() => setLoading(true)}>Reload</Button>
+        <Field>
           Data
-          <select
-            className="rounded-md border border-border bg-background px-2 py-1"
+          <Select
             value={dataset}
             onChange={(event) => setDataset(event.target.value as Dataset)}
           >
             <option value="orders">1,000 orders</option>
             <option value="none">No orders</option>
-          </select>
-        </label>
-        <label className="flex flex-col gap-1">
+          </Select>
+        </Field>
+        <Field>
           Product contains
-          <input
-            className="rounded-md border border-border bg-background px-2 py-1"
+          <Input
             value={search}
             placeholder="Try “zzz”"
             onChange={(event) =>
@@ -80,8 +81,8 @@ export function LoadingAndEmptyStatesExample() {
               )
             }
           />
-        </label>
-      </div>
+        </Field>
+      </Controls>
       <DataGrid
         aria-label="Orders that load, filter and empty"
         data={dataset === "orders" ? rows : []}
@@ -91,8 +92,7 @@ export function LoadingAndEmptyStatesExample() {
         state={{ columnFilters }}
         onColumnFiltersChange={setColumnFilters}
         initialState={{ columnPinning: { start: ["id"], end: ["status"] } }}
-        className="min-h-80 flex-1"
       />
-    </div>
+    </Page>
   )
 }

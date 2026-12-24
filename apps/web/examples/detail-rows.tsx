@@ -1,12 +1,13 @@
 "use client"
 
 import {
-  DataGrid,
   functionalUpdate,
   type DataGridColumnDef,
   type DataGridState,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import { useMemo, useState } from "react"
+
+import { Button, Controls, DataGrid, Note, Page, Stack } from "@/examples/ui"
 
 interface OrderLine {
   sku: string
@@ -105,12 +106,8 @@ const lineColumns: DataGridColumnDef<OrderLine>[] = [
 
 function OrderDetail({ order }: { order: Order }) {
   return (
-    <div className="flex flex-col gap-2">
-      {order.note ? (
-        <p className="max-w-prose text-sm text-muted-foreground">
-          {order.note}
-        </p>
-      ) : null}
+    <Stack>
+      {order.note ? <Note>{order.note}</Note> : null}
       <DataGrid
         aria-label={`Lines of order ${order.id}`}
         data={order.lines}
@@ -118,7 +115,7 @@ function OrderDetail({ order }: { order: Order }) {
         getRowId={(line) => line.sku}
         style={{ height: 40 + order.lines.length * 36 + 2, maxWidth: 594 }}
       />
-    </div>
+    </Stack>
   )
 }
 
@@ -127,26 +124,12 @@ export function DetailRowsExample() {
   const [expanded, setExpanded] = useState<DataGridState["expanded"]>({
     "SO-10002": true,
   })
-  const buttonClass =
-    "rounded-md border border-border px-2 py-1 hover:bg-muted disabled:opacity-50"
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <button
-          type="button"
-          className={buttonClass}
-          onClick={() => setExpanded(true)}
-        >
-          Expand all
-        </button>
-        <button
-          type="button"
-          className={buttonClass}
-          onClick={() => setExpanded({})}
-        >
-          Collapse all
-        </button>
-      </div>
+    <Page>
+      <Controls>
+        <Button onClick={() => setExpanded(true)}>Expand all</Button>
+        <Button onClick={() => setExpanded({})}>Collapse all</Button>
+      </Controls>
       <DataGrid
         aria-label="Orders"
         data={orders}
@@ -158,13 +141,12 @@ export function DetailRowsExample() {
         onExpandedChange={(updater) =>
           setExpanded((old) => functionalUpdate(updater, old))
         }
-        className="min-h-80 flex-1"
       />
-      <p className="text-sm text-muted-foreground">
+      <Note>
         Each Detail Row holds its own Grid of order lines. Sort or resize a
         nested Grid, then collapse the order or scroll it away: the nested Grid
         comes back as you left it.
-      </p>
-    </div>
+      </Note>
+    </Page>
   )
 }

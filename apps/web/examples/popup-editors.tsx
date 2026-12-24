@@ -2,11 +2,20 @@
 
 import {
   applyEditTransactionToRows,
-  DataGrid,
   type DataGridColumnDef,
   type EditTransaction,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import { useState } from "react"
+
+import {
+  Block,
+  DataGrid,
+  Heading,
+  InlineField,
+  Page,
+  PlainList,
+  Select,
+} from "@/examples/ui"
 
 interface Task {
   id: string
@@ -92,21 +101,20 @@ export function PopupEditorsExample() {
   const [log, setLog] = useState<EditTransaction[]>([])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <label className="flex items-center gap-2 text-sm">
+    <Page>
+      <InlineField>
         Locale
-        <select
+        <Select
           value={locale}
           onChange={(event) => setLocale(event.target.value)}
-          className="h-8 rounded-md border border-border bg-background px-2"
         >
           {locales.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
           ))}
-        </select>
-      </label>
+        </Select>
+      </InlineField>
       <DataGrid
         aria-label="Tasks"
         locale={locale || undefined}
@@ -119,11 +127,10 @@ export function PopupEditorsExample() {
             applyEditTransactionToRows(old, transaction, (row) => row.id)
           )
         }}
-        className="min-h-80 flex-1"
       />
-      <div className="text-sm">
-        <h2 className="font-medium">Edit Transactions received</h2>
-        <ol aria-live="polite" className="text-muted-foreground">
+      <Block>
+        <Heading>Edit Transactions received</Heading>
+        <PlainList aria-live="polite">
           {log.length === 0 ? (
             <li>none yet</li>
           ) : (
@@ -138,8 +145,8 @@ export function PopupEditorsExample() {
               </li>
             ))
           )}
-        </ol>
-      </div>
-    </div>
+        </PlainList>
+      </Block>
+    </Page>
   )
 }

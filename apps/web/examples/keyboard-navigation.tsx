@@ -1,16 +1,25 @@
 "use client"
 
 import {
-  DataGrid,
   type DataGridColumnDef,
   type DataGridState,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import {
   makeSampleRows,
   sampleFields,
   type SampleRow,
 } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
+
+import {
+  DataGrid,
+  KeyEffect,
+  KeyList,
+  KeyName,
+  KeyRow,
+  Page,
+  Text,
+} from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "id", header: "Order", size: 110 },
@@ -38,21 +47,21 @@ export function KeyboardNavigationExample() {
   >([])
   const focused = cellSelection.at(-1)
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+    <Page>
+      <KeyList>
         {keys.map(([key, effect]) => (
-          <div key={key} className="contents">
-            <dt className="font-medium">{key}</dt>
-            <dd className="text-muted-foreground">{effect}</dd>
-          </div>
+          <KeyRow key={key}>
+            <KeyName>{key}</KeyName>
+            <KeyEffect>{effect}</KeyEffect>
+          </KeyRow>
         ))}
-      </dl>
-      <p className="text-sm" aria-live="polite">
+      </KeyList>
+      <Text aria-live="polite">
         Focused cell:{" "}
         {focused
           ? `order ${focused.anchorRowId}, column ${focused.anchorColumnId}`
           : "none yet (Tab into the grid or click a cell)"}
-      </p>
+      </Text>
       <DataGrid
         aria-label="Sample orders"
         data={rows}
@@ -60,8 +69,7 @@ export function KeyboardNavigationExample() {
         getRowId={(row) => row.id}
         state={{ cellSelection }}
         onCellSelectionChange={setCellSelection}
-        className="min-h-80 flex-1"
       />
-    </div>
+    </Page>
   )
 }

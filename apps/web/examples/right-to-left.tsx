@@ -1,16 +1,17 @@
 "use client"
 
 import {
-  DataGrid,
   type DataGridColumnDef,
   type DataGridText,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import {
   makeSampleRows,
   sampleFields,
   type SampleRow,
 } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
+
+import { Button, Controls, DataGrid, Fill, Note, Page } from "@/examples/ui"
 
 const arabicHeaders: Record<string, string> = {
   id: "الطلب",
@@ -77,22 +78,15 @@ export function RightToLeftExample() {
   const [arabic, setArabic] = useState(true)
   const columns = useMemo(() => makeColumns(arabic), [arabic])
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <button
-          type="button"
-          className="rounded-md border border-border px-2 py-1 hover:bg-muted"
-          onClick={() => setArabic((on) => !on)}
-        >
+    <Page>
+      <Controls>
+        <Button onClick={() => setArabic((on) => !on)}>
           {arabic
             ? "Show in English (left to right)"
             : "Show in Arabic (right to left)"}
-        </button>
-      </div>
-      <div
-        lang={arabic ? "ar-EG" : "en"}
-        className="flex min-h-0 flex-1 flex-col"
-      >
+        </Button>
+      </Controls>
+      <Fill lang={arabic ? "ar-EG" : "en"}>
         <DataGrid
           aria-label={arabic ? "طلبات نموذجية" : "Sample orders"}
           data={rows}
@@ -109,15 +103,14 @@ export function RightToLeftExample() {
               { id: "price", desc: true },
             ],
           }}
-          className="min-h-80 flex-1"
         />
-      </div>
-      <p className="text-sm text-muted-foreground">
+      </Fill>
+      <Note>
         In Arabic the Grid runs right to left: columns start at the right, the
         pinned Order column sticks to the right edge and horizontal scrolling is
         mirrored. Built-in text (Yes/No, sort order, column move announcements)
         comes from the <code>text</code> table.
-      </p>
-    </div>
+      </Note>
+    </Page>
   )
 }

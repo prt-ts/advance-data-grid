@@ -2,13 +2,22 @@
 
 import {
   applyEditTransactionToRows,
-  DataGrid,
   type DataGridColumnDef,
-} from "@prt-ts/advance-data-grid"
-import { DataGridChart } from "@prt-ts/advance-data-grid/charts"
+} from "@prt-ts/advance-data-grid/headless"
+
 import { downloadExcel } from "@prt-ts/advance-data-grid/excel"
 import { makeSampleRows, type SampleRow } from "@workspace/sample-data"
 import { useState } from "react"
+
+import {
+  Checkbox,
+  DataGrid,
+  DataGridChart,
+  InlineField,
+  Note,
+  Page,
+  Text,
+} from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "id", header: "Order", size: 110 },
@@ -36,18 +45,16 @@ export function CellMenuExample() {
   const [opened, setOpened] = useState<string | null>(null)
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
+    <Page>
+      <InlineField>
+        <Checkbox
           checked={builtIns}
           onChange={(event) => setBuiltIns(event.target.checked)}
         />
         Show built-in items
-      </label>
+      </InlineField>
       <DataGrid
         aria-label="Sample orders"
-        className="min-h-80 flex-1"
         data={rows}
         columns={columns}
         getRowId={(row) => row.id}
@@ -70,17 +77,15 @@ export function CellMenuExample() {
           )
         }
       />
-      <p aria-live="polite" className="text-sm">
-        Last opened order: {opened ?? "none"}
-      </p>
-      <p className="text-sm text-muted-foreground">
+      <Text aria-live="polite">Last opened order: {opened ?? "none"}</Text>
+      <Note>
         Right-click a cell, or focus one and press Shift+F10 or the Menu key.
         Right-clicking inside a selected Cell Range keeps it, so Copy takes the
         whole range; right-clicking elsewhere moves focus to that cell first.
         Escape closes the menu and returns focus to the cell. Select a few
         Quantity or Price cells and choose Chart range to chart them below the
         grid.
-      </p>
-    </div>
+      </Note>
+    </Page>
   )
 }

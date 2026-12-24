@@ -1,5 +1,6 @@
 import { ChartsExample } from "@/examples/charts"
-import { ExamplePage, exampleMetadata } from "@/examples/example-page"
+import { ExamplePage } from "@/examples/example-page"
+import { exampleMetadata } from "@/examples/find-example"
 
 export const metadata = exampleMetadata("charts")
 

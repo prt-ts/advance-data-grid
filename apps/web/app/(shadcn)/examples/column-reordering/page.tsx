@@ -1,5 +1,6 @@
 import { ColumnReorderingExample } from "@/examples/column-reordering"
-import { ExamplePage, exampleMetadata } from "@/examples/example-page"
+import { ExamplePage } from "@/examples/example-page"
+import { exampleMetadata } from "@/examples/find-example"
 
 export const metadata = exampleMetadata("column-reordering")
 

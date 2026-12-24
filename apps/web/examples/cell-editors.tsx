@@ -2,13 +2,29 @@
 
 import {
   applyEditTransactionToRows,
-  DataGrid,
   type DataGridColumnDef,
   type EditTransaction,
   type GridCellEditor,
   type GridCellEditorProps,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import { useState } from "react"
+
+import {
+  Accent,
+  Block,
+  CellRow,
+  CellSelect,
+  Code,
+  DataGrid,
+  Heading,
+  Hidden,
+  Hints,
+  Muted,
+  Page,
+  PlainList,
+  Swatch,
+  Text,
+} from "@/examples/ui"
 
 interface Item {
   id: string
@@ -46,16 +62,15 @@ function SizeEditor({
   onValueChange,
 }: GridCellEditorProps<Item, string>) {
   return (
-    <select
+    <CellSelect
       aria-label={label}
       defaultValue={value}
       onChange={(event) => onValueChange(event.target.value)}
-      className="h-full w-full bg-transparent outline-none"
     >
       {sizes.map((size) => (
         <option key={size}>{size}</option>
       ))}
-    </select>
+    </CellSelect>
   )
 }
 
@@ -103,13 +118,11 @@ const columns: DataGridColumnDef<Item>[] = [
       const rating = Number(getValue() ?? 0)
       return (
         <span>
-          <span aria-hidden className="text-primary">
+          <Accent aria-hidden>
             {"★".repeat(rating)}
-            <span className="text-muted-foreground">
-              {"☆".repeat(5 - rating)}
-            </span>
-          </span>
-          <span className="sr-only">{rating} of 5</span>
+            <Muted>{"☆".repeat(5 - rating)}</Muted>
+          </Accent>
+          <Hidden>{rating} of 5</Hidden>
         </span>
       )
     },
@@ -121,14 +134,10 @@ const columns: DataGridColumnDef<Item>[] = [
     size: 130,
     editable: true,
     cell: ({ getValue }) => (
-      <span className="flex items-center gap-2">
-        <span
-          aria-hidden
-          className="size-4 rounded-sm border border-border"
-          style={{ background: getValue<string>() }}
-        />
+      <CellRow>
+        <Swatch aria-hidden style={{ background: getValue<string>() }} />
         {getValue<string>()}
-      </span>
+      </CellRow>
     ),
   },
   {
@@ -167,7 +176,7 @@ export function CellEditorsExample() {
   const [log, setLog] = useState<EditTransaction[]>([])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <Page>
       <DataGrid
         aria-label="Items"
         data={rows}
@@ -180,11 +189,10 @@ export function CellEditorsExample() {
             applyEditTransactionToRows(old, transaction, (row) => row.id)
           )
         }}
-        className="min-h-80 flex-1"
       />
-      <div className="text-sm">
-        <h2 className="font-medium">Edit Transactions received</h2>
-        <ol aria-live="polite" className="text-muted-foreground">
+      <Block>
+        <Heading>Edit Transactions received</Heading>
+        <PlainList aria-live="polite">
           {log.length === 0 ? (
             <li>none yet</li>
           ) : (
@@ -194,17 +202,17 @@ export function CellEditorsExample() {
               </li>
             ))
           )}
-        </ol>
-      </div>
-      <div className="grid gap-2 text-sm text-muted-foreground">
-        <p>
+        </PlainList>
+      </Block>
+      <Hints>
+        <Text>
           Price and Discount read and show numbers in your locale (type
           &quot;12.5&quot; for 12.5%). Space toggles In stock and Featured
           without opening an editor. On Rating, press Enter then use the arrow
           keys, Home/End or a digit; on Colour, type a hex colour or use the
           swatch.
-        </p>
-        <p>
+        </Text>
+        <Text>
           Size uses a custom Cell Editor registered by name through{" "}
           <code>cellEditors</code>; a column names it with{" "}
           <code>cellEditor: &quot;size&quot;</code>. Registering a built-in name
@@ -212,11 +220,11 @@ export function CellEditorsExample() {
           <code>percent</code>, <code>checkbox</code>, <code>switch</code>,{" "}
           <code>rating</code>, <code>colour</code>) replaces that editor
           everywhere.
-        </p>
-        <pre className="overflow-x-auto rounded-md bg-muted p-3 text-xs text-foreground">
+        </Text>
+        <Code>
           <code>{customEditorCode}</code>
-        </pre>
-      </div>
-    </div>
+        </Code>
+      </Hints>
+    </Page>
   )
 }

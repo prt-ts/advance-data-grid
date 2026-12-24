@@ -1,6 +1,6 @@
 "use client"
 
-import { DataGrid, type DataGridColumnDef } from "@prt-ts/advance-data-grid"
+import { type DataGridColumnDef } from "@prt-ts/advance-data-grid/headless"
 import type { ColumnFiltersState } from "@tanstack/react-table"
 import {
   makeSampleRows,
@@ -8,6 +8,8 @@ import {
   type SampleRow,
 } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
+
+import { Code, DataGrid, Heading, Page, Section } from "@/examples/ui"
 
 const setFilterColumns = new Set([
   "product",
@@ -37,7 +39,7 @@ export function SetFilterExample() {
   const [columnFilters, setColumnFilters] =
     useState<ColumnFiltersState>(initialFilters)
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    <Page>
       <DataGrid
         aria-label="Sample orders"
         data={rows}
@@ -45,22 +47,13 @@ export function SetFilterExample() {
         getRowId={(row) => row.id}
         state={{ columnFilters }}
         onColumnFiltersChange={setColumnFilters}
-        className="min-h-80 flex-1"
       />
-      <section
-        aria-labelledby="set-filter-model"
-        className="flex shrink-0 flex-col gap-2"
-      >
-        <h2 id="set-filter-model" className="text-sm font-medium">
+      <Section aria-labelledby="set-filter-model">
+        <Heading id="set-filter-model">
           Filter state the consumer receives
-        </h2>
-        <pre
-          tabIndex={0}
-          className="max-h-48 overflow-auto rounded-lg border border-border bg-muted p-3 text-xs"
-        >
-          {JSON.stringify(columnFilters, null, 2)}
-        </pre>
-      </section>
-    </div>
+        </Heading>
+        <Code tabIndex={0}>{JSON.stringify(columnFilters, null, 2)}</Code>
+      </Section>
+    </Page>
   )
 }

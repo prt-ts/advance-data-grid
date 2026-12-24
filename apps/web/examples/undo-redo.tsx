@@ -2,17 +2,28 @@
 
 import {
   applyEditTransactionToRows,
-  DataGridBody,
-  DataGridHeader,
-  DataGridRoot,
   type DataGridColumnDef,
   type EditTransaction,
-} from "@prt-ts/advance-data-grid"
-import { useDataGrid } from "@prt-ts/advance-data-grid/headless"
+} from "@prt-ts/advance-data-grid/headless"
 import { makeSampleRows, type SampleRow } from "@workspace/sample-data"
 import { useState } from "react"
 
-import { Button } from "@/components/ui/button"
+import {
+  Block,
+  Button,
+  Controls,
+  DataGridBody,
+  DataGridHeader,
+  DataGridRoot,
+  Heading,
+  InlineField,
+  Muted,
+  Note,
+  Page,
+  PlainList,
+  Select,
+  useDataGrid,
+} from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "id", header: "Order", size: 110 },
@@ -74,31 +85,18 @@ export function UndoRedoExample() {
     })
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={!grid.getCanUndo()}
-          onClick={() => grid.undo()}
-        >
+    <Page>
+      <Controls>
+        <Button disabled={!grid.getCanUndo()} onClick={() => grid.undo()}>
           Undo
         </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={!grid.getCanRedo()}
-          onClick={() => grid.redo()}
-        >
+        <Button disabled={!grid.getCanRedo()} onClick={() => grid.redo()}>
           Redo
         </Button>
-        <Button variant="outline" size="sm" onClick={raisePrices}>
-          Raise the first 5 prices by 10%
-        </Button>
-        <label className="flex items-center gap-2">
+        <Button onClick={raisePrices}>Raise the first 5 prices by 10%</Button>
+        <InlineField>
           History depth
-          <select
-            className="h-8 rounded-lg border border-border bg-background px-2 text-sm text-foreground"
+          <Select
             value={depth}
             onChange={(event) => setDepth(Number(event.target.value))}
           >
@@ -107,24 +105,20 @@ export function UndoRedoExample() {
                 {value}
               </option>
             ))}
-          </select>
-        </label>
-        <span className="text-muted-foreground">
+          </Select>
+        </InlineField>
+        <Muted>
           {grid.atoms.editHistory.get().undo.length} to undo,{" "}
           {grid.atoms.editHistory.get().redo.length} to redo
-        </span>
-      </div>
-      <DataGridRoot
-        grid={grid}
-        aria-label="Sample orders"
-        className="min-h-80 flex-1"
-      >
+        </Muted>
+      </Controls>
+      <DataGridRoot grid={grid} aria-label="Sample orders">
         <DataGridHeader />
         <DataGridBody />
       </DataGridRoot>
-      <div className="text-sm">
-        <h2 className="font-medium">Edit Transactions received</h2>
-        <ol aria-live="polite" className="text-muted-foreground">
+      <Block>
+        <Heading>Edit Transactions received</Heading>
+        <PlainList aria-live="polite">
           {log.length === 0 ? (
             <li>none yet</li>
           ) : (
@@ -134,14 +128,14 @@ export function UndoRedoExample() {
               </li>
             ))
           )}
-        </ol>
-      </div>
-      <p className="text-sm text-muted-foreground">
+        </PlainList>
+      </Block>
+      <Note>
         Edit Product, Quantity or Price, then press Ctrl/Cmd+Z to undo and
         Ctrl/Cmd+Shift+Z or Ctrl+Y to redo. The price raise is one Edit
         Transaction, so one undo reverts all five cells. A new edit clears what
         could be redone.
-      </p>
-    </div>
+      </Note>
+    </Page>
   )
 }

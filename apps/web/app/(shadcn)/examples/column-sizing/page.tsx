@@ -1,5 +1,6 @@
 import { ColumnSizingExample } from "@/examples/column-sizing"
-import { ExamplePage, exampleMetadata } from "@/examples/example-page"
+import { ExamplePage } from "@/examples/example-page"
+import { exampleMetadata } from "@/examples/find-example"
 
 export const metadata = exampleMetadata("column-sizing")
 

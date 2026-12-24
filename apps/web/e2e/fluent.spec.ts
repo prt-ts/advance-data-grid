@@ -1,12 +1,13 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, test } from "@playwright/test"
 
-import { examples, isFluentSlug } from "../examples/registry"
+import { examples, hasFluentPage } from "../examples/registry"
 
-const fluentExamples = examples.filter(({ slug }) => isFluentSlug(slug))
 const pages = [
   "/fluent",
-  ...fluentExamples.map(({ slug }) => `/fluent/examples/${slug}`),
+  ...examples
+    .filter(({ slug }) => hasFluentPage(slug))
+    .map(({ slug }) => `/fluent/examples/${slug}`),
 ]
 
 for (const path of pages) {
@@ -27,8 +28,9 @@ for (const path of pages) {
         "data-theme",
         theme.toLowerCase().replace(" ", "-")
       )
-      if (path !== "/fluent") {
-        await expect(page.getByRole("gridcell").first()).toBeVisible()
+      const grid = page.locator('[role="grid"], [role="treegrid"]').first()
+      if (await grid.count()) {
+        await expect(grid.getByRole("columnheader").first()).toBeVisible()
       }
 
       await expect(page.locator('link[rel="stylesheet"]')).toHaveCount(0)
@@ -65,7 +67,7 @@ test("the chosen Fluent theme is kept between pages", async ({ page }) => {
   await page.getByLabel("Theme").selectOption("High contrast")
   await page
     .getByRole("navigation", { name: "Examples" })
-    .getByRole("link", { name: "Basic grid" })
+    .getByRole("link", { name: "Basic grid", exact: true })
     .click()
   await expect(page).toHaveURL("/fluent/examples/basic-grid")
   await page.reload()
@@ -93,3 +95,77 @@ test("server-rendered Fluent styles are sent once, in the head", async ({
     expect(body).not.toContain("<style data-make-styles-bucket")
   }
 })
+
+test("every example but charts has a tab for each version of the Grid", async ({
+  page,
+}) => {
+  await page.goto("/examples/charts")
+  const versions = page.getByRole("navigation", { name: "Grid version" })
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Charts")
+  await expect(versions).toHaveCount(0)
+
+  for (const { slug } of examples.filter(({ slug }) => hasFluentPage(slug))) {
+    const response = await page.request.get(`/examples/${slug}`)
+    expect(await response.text()).toContain(`href="/fluent/examples/${slug}"`)
+  }
+})
+
+test("the Fluent sidebar stays on the Fluent versions, also from the keyboard", async ({
+  page,
+}) => {
+  await page.goto("/fluent/examples/sorting")
+  const sidebar = page.getByRole("navigation", { name: "Examples" })
+  await expect(
+    sidebar.getByRole("link", { name: "Sorting", exact: true })
+  ).toHaveAttribute("aria-current", "page")
+
+  await sidebar.getByRole("button", { name: "Rows", exact: true }).focus()
+  await page.keyboard.press("Enter")
+  await sidebar.getByRole("link", { name: "Tree Data" }).focus()
+  await page.keyboard.press("Enter")
+  await expect(page).toHaveURL("/fluent/examples/tree-data")
+
+  const filter = page.getByRole("searchbox", { name: "Filter examples" })
+  await filter.fill("pinning")
+  await filter.press("Enter")
+  await expect(page).toHaveURL("/fluent/examples/column-pinning")
+})
+
+test("light and dark carry over between the two versions", async ({ page }) => {
+  await page.goto("/fluent/examples/sorting")
+  await page.getByLabel("Theme").selectOption("Dark")
+  await page.getByRole("link", { name: "shadcn", exact: true }).click()
+  await expect(page).toHaveURL("/examples/sorting")
+  await expect(page.locator("html")).toHaveClass(/dark/)
+})
+
+test("on a narrow screen the Fluent sidebar opens from the header button", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 500, height: 800 })
+  await page.goto("/fluent/examples/sorting")
+  const sidebar = page.getByRole("navigation", { name: "Examples" })
+  await expect(sidebar).toHaveCount(0)
+
+  await page.getByRole("button", { name: "Toggle Sidebar" }).click()
+  await sidebar.getByRole("button", { name: "Rows", exact: true }).click()
+  await sidebar.getByRole("link", { name: "Tree Data" }).click()
+  await expect(page).toHaveURL("/fluent/examples/tree-data")
+  await expect(sidebar).toHaveCount(0)
+})
+
+for (const base of ["/examples", "/fluent/examples"]) {
+  test(`in a short window ${base} pages scroll instead of overlapping`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 900, height: 600 })
+    await page.goto(`${base}/server-paging`)
+    const grid = page.getByRole("grid")
+    await expect(grid.getByRole("columnheader").first()).toBeVisible()
+    const heading = await page
+      .getByRole("heading", { name: "Data Source requests" })
+      .boundingBox()
+    const box = (await grid.boundingBox())!
+    expect(heading!.y).toBeGreaterThanOrEqual(box.y + box.height)
+  })
+}

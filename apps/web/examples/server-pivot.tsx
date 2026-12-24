@@ -1,10 +1,9 @@
 "use client"
 
 import {
-  DataGrid,
   type DataGridColumnDef,
   type GroupingState,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import {
   createInMemoryDataSource,
   type DataGridDataSource,
@@ -12,6 +11,23 @@ import {
 } from "@prt-ts/advance-data-grid/headless"
 import { makeSampleRows, type SampleRow } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
+
+import {
+  Checkbox,
+  Controls,
+  DataGrid,
+  Field,
+  Heading,
+  InlineField,
+  Log,
+  LogDetail,
+  LogEntry,
+  Mono,
+  Page,
+  Select,
+  SidePane,
+  SplitPage,
+} from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "status", header: "Status", dataType: "select", size: 170 },
@@ -96,13 +112,12 @@ export function ServerPivotExample() {
   }, [rows])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
-      <div className="flex min-h-0 flex-1 flex-col gap-3">
-        <div className="flex flex-wrap items-end gap-4 text-sm">
-          <label className="flex flex-col gap-1">
+    <SplitPage>
+      <Page>
+        <Controls>
+          <Field>
             Pivot
-            <select
-              className="rounded-md border border-border bg-background px-2 py-1"
+            <Select
               value={choice}
               onChange={(event) => {
                 const index = Number(event.target.value)
@@ -118,11 +133,10 @@ export function ServerPivotExample() {
                   {entry.label}
                 </option>
               ))}
-            </select>
-          </label>
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
+            </Select>
+          </Field>
+          <InlineField>
+            <Checkbox
               checked={grouping.length === 0}
               onChange={(event) =>
                 setGrouping(
@@ -135,11 +149,10 @@ export function ServerPivotExample() {
               }
             />
             Totals only (no row groups)
-          </label>
-        </div>
+          </InlineField>
+        </Controls>
         <DataGrid
           aria-label="Orders pivoted on the server"
-          className="min-h-80 flex-1"
           columns={columns}
           dataSource={dataSource}
           getRowId={(row) => row.id}
@@ -147,26 +160,18 @@ export function ServerPivotExample() {
           onGroupingChange={setGrouping}
           onPivotChange={setPivot}
         />
-      </div>
-      <section
-        aria-label="Data Source requests"
-        className="flex w-full flex-col gap-2 text-sm lg:w-72"
-      >
-        <h2 className="font-medium">Data Source requests</h2>
-        <ol className="flex flex-col gap-1">
+      </Page>
+      <SidePane aria-label="Data Source requests">
+        <Heading>Data Source requests</Heading>
+        <Log>
           {log.map((entry) => (
-            <li
-              key={entry.id}
-              className="rounded-md border border-border px-2 py-1"
-            >
-              <span className="font-mono text-xs">{entry.text}</span>
-              <span className="block text-xs text-muted-foreground">
-                {entry.outcome}
-              </span>
-            </li>
+            <LogEntry key={entry.id}>
+              <Mono>{entry.text}</Mono>
+              <LogDetail>{entry.outcome}</LogDetail>
+            </LogEntry>
           ))}
-        </ol>
-      </section>
-    </div>
+        </Log>
+      </SidePane>
+    </SplitPage>
   )
 }

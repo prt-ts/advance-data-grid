@@ -1,11 +1,19 @@
 "use client"
 
 import {
-  DataGrid,
   type DataGridColumnDef,
   type DataGridRowHeight,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import { useMemo, useState } from "react"
+
+import {
+  DataGrid,
+  FieldGroup,
+  InlineField,
+  Legend,
+  Page,
+  Radio,
+} from "@/examples/ui"
 
 interface Note {
   id: string
@@ -59,30 +67,28 @@ export function RowHeightsExample() {
     []
   )
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <fieldset className="flex flex-wrap gap-4 text-sm">
-        <legend className="mb-2 font-medium">Row height</legend>
+    <Page>
+      <FieldGroup>
+        <Legend>Row height</Legend>
         {(Object.keys(modes) as Mode[]).map((key) => (
-          <label key={key} className="flex items-center gap-2">
-            <input
-              type="radio"
+          <InlineField key={key}>
+            <Radio
               name="row-height"
               value={key}
               checked={mode === key}
               onChange={() => setMode(key)}
             />
             {modes[key].label}
-          </label>
+          </InlineField>
         ))}
-      </fieldset>
+      </FieldGroup>
       <DataGrid
         aria-label="Notes"
         data={rows}
         columns={columns}
         getRowId={(row) => row.id}
         rowHeight={modes[mode].rowHeight}
-        className="min-h-80 flex-1"
       />
-    </div>
+    </Page>
   )
 }

@@ -1,5 +1,6 @@
 import { ColumnGroupsExample } from "@/examples/column-groups"
-import { ExamplePage, exampleMetadata } from "@/examples/example-page"
+import { ExamplePage } from "@/examples/example-page"
+import { exampleMetadata } from "@/examples/find-example"
 
 export const metadata = exampleMetadata("column-groups")
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { DataGrid, type DataGridColumnDef } from "@prt-ts/advance-data-grid"
+import { type DataGridColumnDef } from "@prt-ts/advance-data-grid/headless"
 import {
   createInMemoryDataSource,
   type DataGridDataSource,
@@ -11,6 +11,23 @@ import {
   type SampleRow,
 } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
+
+import {
+  Checkbox,
+  Controls,
+  DataGrid,
+  Field,
+  Heading,
+  InlineField,
+  Log,
+  LogDetail,
+  LogEntry,
+  Mono,
+  Page,
+  Select,
+  SidePane,
+  SplitPage,
+} from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "id", header: "Order", size: 110 },
@@ -80,13 +97,12 @@ export function ServerEndlessScrollingExample() {
   }, [rows, delay, reportRowCount, failSome])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
-      <div className="flex min-h-0 flex-1 flex-col gap-3">
-        <div className="flex flex-wrap items-end gap-4 text-sm">
-          <label className="flex flex-col gap-1">
+    <SplitPage>
+      <Page>
+        <Controls>
+          <Field>
             Rows on the server
-            <select
-              className="rounded-md border border-border bg-background px-2 py-1"
+            <Select
               value={rowCount}
               onChange={(event) => setRowCount(Number(event.target.value))}
             >
@@ -95,78 +111,65 @@ export function ServerEndlessScrollingExample() {
                   {count.toLocaleString()}
                 </option>
               ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">
+            </Select>
+          </Field>
+          <Field>
             Response time
-            <select
-              className="rounded-md border border-border bg-background px-2 py-1"
+            <Select
               value={delay}
               onChange={(event) => setDelay(Number(event.target.value))}
             >
               <option value={0}>Instant</option>
               <option value={400}>400 ms</option>
               <option value={1500}>1.5 s</option>
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">
+            </Select>
+          </Field>
+          <Field>
             Block size
-            <select
-              className="rounded-md border border-border bg-background px-2 py-1"
+            <Select
               value={blockSize}
               onChange={(event) => setBlockSize(Number(event.target.value))}
             >
               <option value={50}>50</option>
               <option value={100}>100</option>
               <option value={500}>500</option>
-            </select>
-          </label>
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
+            </Select>
+          </Field>
+          <InlineField>
+            <Checkbox
               checked={failSome}
               onChange={(event) => setFailSome(event.target.checked)}
             />
             Fail some blocks
-          </label>
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
+          </InlineField>
+          <InlineField>
+            <Checkbox
               checked={reportRowCount}
               onChange={(event) => setReportRowCount(event.target.checked)}
             />
             Server reports the row count
-          </label>
-        </div>
+          </InlineField>
+        </Controls>
         <DataGrid
           aria-label="Orders from the server"
-          className="min-h-80 flex-1"
           columns={columns}
           dataSource={dataSource}
           serverBlockSize={blockSize}
           getRowId={(row) => row.id}
           quickSearch
         />
-      </div>
-      <section
-        aria-label="Data Source requests"
-        className="flex w-full flex-col gap-2 text-sm lg:w-72"
-      >
-        <h2 className="font-medium">Data Source requests</h2>
-        <ol className="flex flex-col gap-1">
+      </Page>
+      <SidePane aria-label="Data Source requests">
+        <Heading>Data Source requests</Heading>
+        <Log>
           {log.map((entry) => (
-            <li
-              key={entry.id}
-              className="rounded-md border border-border px-2 py-1"
-            >
-              <span className="font-mono text-xs">{entry.text}</span>
-              <span className="block text-xs text-muted-foreground">
-                {entry.outcome}
-              </span>
-            </li>
+            <LogEntry key={entry.id}>
+              <Mono>{entry.text}</Mono>
+              <LogDetail>{entry.outcome}</LogDetail>
+            </LogEntry>
           ))}
-        </ol>
-      </section>
-    </div>
+        </Log>
+      </SidePane>
+    </SplitPage>
   )
 }

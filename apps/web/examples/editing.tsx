@@ -2,12 +2,13 @@
 
 import {
   applyEditTransactionToRows,
-  DataGrid,
   type DataGridColumnDef,
   type EditTransaction,
-} from "@prt-ts/advance-data-grid"
+} from "@prt-ts/advance-data-grid/headless"
 import { makeSampleRows, type SampleRow } from "@workspace/sample-data"
 import { useState } from "react"
+
+import { Block, DataGrid, Heading, Note, Page, PlainList } from "@/examples/ui"
 
 // Delivered and cancelled orders are read-only.
 const isOpen = (row: SampleRow) =>
@@ -52,7 +53,7 @@ export function EditingExample() {
   const [log, setLog] = useState<EditTransaction[]>([])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <Page>
       <DataGrid
         aria-label="Sample orders"
         data={rows}
@@ -64,11 +65,10 @@ export function EditingExample() {
             applyEditTransactionToRows(old, transaction, (row) => row.id)
           )
         }}
-        className="min-h-80 flex-1"
       />
-      <div className="text-sm">
-        <h2 className="font-medium">Edit Transactions received</h2>
-        <ol aria-live="polite" className="text-muted-foreground">
+      <Block>
+        <Heading>Edit Transactions received</Heading>
+        <PlainList aria-live="polite">
           {log.length === 0 ? (
             <li>none yet</li>
           ) : (
@@ -78,13 +78,13 @@ export function EditingExample() {
               </li>
             ))
           )}
-        </ol>
-      </div>
-      <p className="text-sm text-muted-foreground">
+        </PlainList>
+      </Block>
+      <Note>
         Press Enter or F2, double-click, or just type to edit Product, Quantity
         or Price. Enter and Tab save and move on, Escape cancels. Product and
         Quantity are read-only on delivered and cancelled orders.
-      </p>
-    </div>
+      </Note>
+    </Page>
   )
 }
