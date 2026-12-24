@@ -92,8 +92,12 @@ export function DataGridCellEditor<TData extends RowData = RowData>({
               positioningRef: positioning,
             }}
             onOpenChange={(event, { open }) => {
-              if (!open)
-                closePopup(event.type === "keydown" ? "escape" : "outside")
+              if (open) return
+              const { nativeEvent } = event as { nativeEvent?: Event }
+              const composing =
+                nativeEvent instanceof KeyboardEvent && nativeEvent.isComposing
+              if (composing) return
+              closePopup(event.type === "keydown" ? "escape" : "outside")
             }}
           >
             <PopoverSurface

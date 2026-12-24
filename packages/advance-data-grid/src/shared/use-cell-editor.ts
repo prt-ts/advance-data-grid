@@ -104,6 +104,19 @@ export function useCellEditor<TData extends RowData>(
     () => false
   )
 
+  // a popup editor unmounts with its popup, so it reopens with what was typed
+  const [start, setStart] = useState({
+    value: session.initialValue,
+    startKey: session.startKey,
+  })
+  const [wasActive, setWasActive] = useState(active)
+  if (active !== wasActive) {
+    setWasActive(active)
+    if (wasActive && editor?.placement === "popup") {
+      setStart({ value: session.getValue(), startKey: undefined })
+    }
+  }
+
   useLayoutEffect(() => {
     if (active) focusEditor(container.current)
   }, [active])
@@ -222,10 +235,8 @@ export function useCellEditor<TData extends RowData>(
   const editorProps: CellEditorProps<TableFeatures, RowData> = {
     cell: cell as unknown as Cell<TableFeatures, RowData, CellData>,
     // checkboxes and switches show the value they are given, so they need the current one
-    value: (editor?.toggle
-      ? cell.getValue()
-      : session.initialValue) as CellData,
-    startKey: session.startKey,
+    value: (editor?.toggle ? cell.getValue() : start.value) as CellData,
+    startKey: start.startKey,
     label: grid.getText().editCell({ column: columnLabel(cell.column) }),
     active,
     onValueChange: (next) => session.setValue(next),

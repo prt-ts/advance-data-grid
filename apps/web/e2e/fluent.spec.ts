@@ -48,7 +48,11 @@ for (const path of pages) {
         )
       )
       expect(tailwind).toBe(false)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      const { violations } = await new AxeBuilder({ page })
+        // Fluent's own focus markers: they pass focus on at once
+        .exclude("[data-tabster-dummy]")
+        .analyze()
+      expect(violations).toEqual([])
       expect(errors).toEqual([])
     })
   }
