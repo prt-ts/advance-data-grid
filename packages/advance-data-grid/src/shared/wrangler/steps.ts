@@ -2,7 +2,7 @@ import {
   builtInWranglerOperations,
   type WranglerOperation,
   type WranglerParams,
-} from "@/wrangler/operations"
+} from "@/shared/wrangler/operations"
 import {
   createWranglerTable,
   WranglerError,
@@ -10,7 +10,7 @@ import {
   type WranglerColumnInput,
   type WranglerRecord,
   type WranglerTable,
-} from "@/wrangler/table"
+} from "@/shared/wrangler/table"
 
 /** One applied operation. Plain data, so a list of steps survives JSON. */
 export interface WranglerStep {

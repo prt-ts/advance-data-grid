@@ -283,17 +283,7 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
     ],
     "server-select-all.test.tsx": ["*"],
   },
-  "Stage 6: Remaining parts": {
-    "csv-export.test.tsx": [
-      "the ready-made grid's export menu downloads the selected rows",
-      "the export menu block works beside a hand-built grid with raw values",
-      "the export menu's text comes from the text table",
-    ],
-    "data-wrangler.test.tsx": ["*"],
-    "excel-export.test.tsx": [
-      "the ready-made grid's export menu downloads an Excel file",
-      "the export menu block offers CSV and Excel beside a hand-built grid",
-    ],
+  "#89 Editing, for formulas": {
     "formulas-in-grid.test.tsx": [
       "typing a formula shows its result and stores references by column id and row id",
       "editing a formula cell shows the formula, and dependent cells recalculate after an Edit Transaction",
@@ -306,13 +296,20 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
       "pasting a formula stores references by column id and row id",
       "Row Editing Mode stores a typed formula's references by id",
     ],
+  },
+  "#90 Filters and panels, for the ready-made grid's export menu": {
+    "csv-export.test.tsx": [
+      "the ready-made grid's export menu downloads the selected rows",
+      "the export menu's text comes from the text table",
+    ],
+    "excel-export.test.tsx": [
+      "the ready-made grid's export menu downloads an Excel file",
+    ],
+  },
+  "Every part, once the last ticket is in": {
     "refs.test.tsx": [
       "a ref on each building block gets its element, and null when it unmounts",
       "a ref works on the parts that only show in some states",
-    ],
-    "sparkline.test.tsx": ["*"],
-    "text-and-direction.test.tsx": [
-      "sparkline summaries come from the text table",
     ],
   },
 }

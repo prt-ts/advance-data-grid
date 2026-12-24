@@ -2,6 +2,7 @@
 
 import type * as Shadcn from "@prt-ts/advance-data-grid"
 import type { DataGridChart as ShadcnChart } from "@prt-ts/advance-data-grid/charts"
+import type { DataWrangler as ShadcnWrangler } from "@prt-ts/advance-data-grid/wrangler"
 import {
   createContext,
   createElement,
@@ -82,6 +83,8 @@ export interface ExampleUi extends Parts {
   DataGridHeader: typeof Shadcn.DataGridHeader
   DataGridBody: typeof Shadcn.DataGridBody
   DataGridChart: typeof ShadcnChart
+  DataWrangler: typeof ShadcnWrangler
+  sparklineCell: typeof Shadcn.sparklineCell
   useDataGrid: typeof Shadcn.useDataGrid
 }
 
@@ -94,7 +97,9 @@ function useUi() {
 }
 
 // Examples import these, so the same code runs on the shadcn and the Fluent Grid.
-function part<Name extends keyof Omit<ExampleUi, "useDataGrid">>(name: Name) {
+function part<
+  Name extends keyof Omit<ExampleUi, "sparklineCell" | "useDataGrid">,
+>(name: Name) {
   const Part = (props: object) =>
     createElement(useUi()[name] as ComponentType<object>, props)
   Part.displayName = name
@@ -106,11 +111,30 @@ export const useDataGrid: ExampleUi["useDataGrid"] = (options, selector) => {
   return useUiDataGrid(options, selector)
 }
 
+type SparklineCell = ReturnType<ExampleUi["sparklineCell"]>
+
+function UiSparklineCell({
+  options,
+  context,
+}: {
+  options: Parameters<ExampleUi["sparklineCell"]>[0]
+  context: Parameters<SparklineCell>[0]
+}) {
+  return useUi().sparklineCell(options)(context)
+}
+
+export const sparklineCell = ((options) => (context: never) =>
+  createElement(UiSparklineCell, {
+    options,
+    context,
+  })) as ExampleUi["sparklineCell"]
+
 export const DataGrid = part("DataGrid")
 export const DataGridRoot = part("DataGridRoot")
 export const DataGridHeader = part("DataGridHeader")
 export const DataGridBody = part("DataGridBody")
 export const DataGridChart = part("DataGridChart")
+export const DataWrangler = part("DataWrangler")
 export const Page = part("Page")
 export const SplitPage = part("SplitPage")
 export const Fill = part("Fill")

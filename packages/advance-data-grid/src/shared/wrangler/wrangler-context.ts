@@ -1,8 +1,8 @@
 import { createContext, useContext } from "react"
 
-import type { WranglerColumnType } from "@/wrangler/table"
-import type { DataWranglerInstance } from "@/wrangler/use-data-wrangler"
-import type { WranglerText } from "@/wrangler/wrangler-text"
+import type { WranglerColumnType } from "@/shared/wrangler/table"
+import type { DataWranglerInstance } from "@/shared/wrangler/use-data-wrangler"
+import type { WranglerText } from "@/shared/wrangler/wrangler-text"
 
 export interface WranglerContextValue {
   // in context, not props: React's dev build compares props deeply, and these hold every row

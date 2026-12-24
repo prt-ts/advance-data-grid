@@ -22,6 +22,8 @@ export function CleanSales() {
 }
 ```
 
+For the Fluent UI version, import the same names from `@prt-ts/advance-data-grid/fluent/wrangler`.
+
 Keep `data`, `columns` and `operations` stable between renders.
 
 ## Operations

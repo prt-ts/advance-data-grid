@@ -202,4 +202,12 @@ export const fluentExamples: Record<string, ComponentType> = {
   "cell-menu": dynamic(() =>
     import("@/examples/cell-menu").then((module) => module.CellMenuExample)
   ),
+  sparklines: dynamic(() =>
+    import("@/examples/sparklines").then((module) => module.SparklinesExample)
+  ),
+  "data-wrangler": dynamic(() =>
+    import("@/examples/data-wrangler").then(
+      (module) => module.DataWranglerExample
+    )
+  ),
 }

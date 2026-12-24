@@ -1,5 +1,5 @@
-import { profileWranglerColumn } from "@/wrangler/profile"
-import { py, pyColumn } from "@/wrangler/python"
+import { profileWranglerColumn } from "@/shared/wrangler/profile"
+import { py, pyColumn } from "@/shared/wrangler/python"
 import {
   addColumns,
   compareValues,
@@ -16,7 +16,7 @@ import {
   type WranglerColumn,
   type WranglerColumnType,
   type WranglerTable,
-} from "@/wrangler/table"
+} from "@/shared/wrangler/table"
 
 export type WranglerParams = Record<string, unknown>
 

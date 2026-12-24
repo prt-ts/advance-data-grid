@@ -1,4 +1,4 @@
-import type { WranglerChange } from "@/wrangler/diff"
+import type { WranglerChange } from "@/shared/wrangler/diff"
 
 /** A number for choosing the plural, and the same number formatted for the locale. */
 export interface WranglerCount {

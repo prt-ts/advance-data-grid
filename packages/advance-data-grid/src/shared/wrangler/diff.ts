@@ -3,7 +3,7 @@ import {
   type WranglerColumn,
   type WranglerColumnType,
   type WranglerTable,
-} from "@/wrangler/table"
+} from "@/shared/wrangler/table"
 
 export type WranglerChange = "added" | "removed" | "changed"
 
