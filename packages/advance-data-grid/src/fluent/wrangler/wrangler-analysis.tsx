@@ -40,11 +40,11 @@ const useStyles = makeStyles({
     flexDirection: "column",
     boxSizing: "border-box",
     flexShrink: 0,
-    maxHeight: "50%",
+    height: "40%",
     borderTop: `${tokens.strokeWidthThin} solid ${line}`,
     "@container (min-width: 768px)": {
       width: "288px",
-      maxHeight: "none",
+      height: "auto",
       borderTopStyle: "none",
       borderInlineStartWidth: tokens.strokeWidthThin,
       borderInlineStartStyle: "solid",

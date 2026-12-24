@@ -224,7 +224,7 @@ export function WranglerMain({
         </Button>
         {showsGrid ? (
           <>
-            <DataGridQuickSearch className="w-56 [&_input]:h-7" />
+            <DataGridQuickSearch className="w-auto max-w-56 min-w-0 flex-[1_1_8rem] [&_input]:h-7" />
             <Button
               variant={filters.open ? "secondary" : "ghost"}
               size="sm"
@@ -237,15 +237,27 @@ export function WranglerMain({
           </>
         ) : null}
         {showsGrid && filter ? (
-          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+          <span className="flex items-center text-xs whitespace-nowrap text-muted-foreground">
             <span aria-live="polite">{filter.label}</span>
             {filter.extract ? (
-              <Button variant="ghost" size="xs" onClick={filter.extract}>
-                {text.extract}
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                title={text.extract}
+                aria-label={text.extract}
+                onClick={filter.extract}
+              >
+                <CopyPlusIcon aria-hidden="true" />
               </Button>
             ) : null}
-            <Button variant="ghost" size="xs" onClick={filter.clear}>
-              {text.clearFilters}
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              title={text.clearFilters}
+              aria-label={text.clearFilters}
+              onClick={filter.clear}
+            >
+              <XIcon aria-hidden="true" />
             </Button>
           </span>
         ) : null}

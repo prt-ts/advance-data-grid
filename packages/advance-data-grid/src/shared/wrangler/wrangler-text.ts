@@ -28,7 +28,7 @@ export const defaultWranglerText = {
   filters: "Filters",
   shownRows: ({ shown, total }: { shown: string; total: string }) =>
     `${shown} of ${total} rows shown`,
-  clearFilters: "Clear",
+  clearFilters: "Clear search and filters",
   rowNumber: "Row number",
   sheets: "Sheets",
   mainSheet: "Data",

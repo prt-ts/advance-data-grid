@@ -227,7 +227,7 @@ function Steps() {
     <Section
       title={text.steps}
       note={steps.length ? String(steps.length) : undefined}
-      className="max-h-2/5 flex-none overflow-y-auto border-t"
+      className="flex-none border-t @3xl:max-h-2/5 @3xl:overflow-y-auto"
     >
       <div className="px-2 pb-2">
         <button type="button" {...original} className={cn(stepClass, "w-full")}>
@@ -297,9 +297,9 @@ export function WranglerPanel() {
     <section
       aria-label={text.panel}
       data-slot="data-wrangler-panel"
-      className="flex max-h-1/2 flex-none flex-col border-b border-border text-sm @3xl:max-h-none @3xl:w-72 @3xl:border-e @3xl:border-b-0"
+      className="h-2/5 flex-none overflow-y-auto border-b border-border text-sm @3xl:flex @3xl:h-auto @3xl:w-72 @3xl:flex-col @3xl:overflow-visible @3xl:border-e @3xl:border-b-0"
     >
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="@3xl:min-h-0 @3xl:flex-1 @3xl:overflow-y-auto">
         <div hidden={wrangler.draft !== undefined}>
           <Summary />
           <Suggestions />

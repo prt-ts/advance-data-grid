@@ -49,7 +49,11 @@ const useStyles = makeStyles({
     flexGrow: 1,
     flexBasis: 0,
     minHeight: 0,
-    "@container (min-width: 768px)": { flexDirection: "row" },
+    overflowY: "auto",
+    "@container (min-width: 768px)": {
+      flexDirection: "row",
+      overflowY: "visible",
+    },
   },
   main: {
     display: "flex",
@@ -57,7 +61,8 @@ const useStyles = makeStyles({
     flexGrow: 1,
     flexBasis: 0,
     minWidth: 0,
-    minHeight: 0,
+    minHeight: "352px",
+    "@container (min-width: 768px)": { minHeight: 0 },
   },
   code: {
     display: "flex",

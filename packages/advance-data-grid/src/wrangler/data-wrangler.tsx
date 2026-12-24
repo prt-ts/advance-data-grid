@@ -96,9 +96,9 @@ export function DataWrangler({
         className={cn("@container min-h-96", className)}
         style={style}
       >
-        <div className="flex min-h-0 flex-1 flex-col @3xl:flex-row">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto @3xl:flex-row @3xl:overflow-visible">
           {layout.showPanel ? <WranglerPanel /> : null}
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="flex min-h-88 min-w-0 flex-1 flex-col @3xl:min-h-0">
             <WranglerMain
               // each sheet has its own search, filters and selection
               key={wrangler.activeSheetId}

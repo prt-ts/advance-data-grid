@@ -590,7 +590,7 @@ test("search hides rows without changing the data", async () => {
     .element(grid.getByRole("gridcell", { name: "Oslo" }))
     .not.toBeInTheDocument()
   await expect.element(status).toMatchTextContent("4 rows × 4 columns")
-  await start("Clear")
+  await start("Clear search and filters")
   await expect
     .element(grid.getByRole("gridcell", { name: "Oslo" }))
     .toBeVisible()

@@ -39,7 +39,7 @@ export function WranglerAnalysis() {
     <section
       aria-label={analysis.title}
       data-slot="data-wrangler-analysis"
-      className="flex max-h-1/2 flex-none flex-col border-t border-border text-sm @3xl:max-h-none @3xl:w-72 @3xl:border-s @3xl:border-t-0"
+      className="flex h-2/5 flex-none flex-col border-t border-border text-sm @3xl:h-auto @3xl:w-72 @3xl:border-s @3xl:border-t-0"
     >
       <div className="flex flex-none items-center gap-0.5 border-b border-border px-2 py-1.5">
         <h2 className="min-w-0 flex-1 truncate px-1 font-medium" dir="auto">

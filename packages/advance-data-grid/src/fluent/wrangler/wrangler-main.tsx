@@ -80,13 +80,20 @@ const useStyles = makeStyles({
     gap: tokens.spacingHorizontalXS,
     marginInlineStart: "auto",
   },
-  search: { width: "224px" },
+  search: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: "128px",
+    width: "auto",
+    minWidth: 0,
+    maxWidth: "224px",
+  },
   filtered: {
     display: "flex",
     alignItems: "center",
-    gap: tokens.spacingHorizontalXS,
     color: tokens.colorNeutralForeground3,
     fontSize: tokens.fontSizeBase200,
+    whiteSpace: "nowrap",
   },
   status: {
     margin: 0,
@@ -338,13 +345,23 @@ export function WranglerMain({
           <span className={styles.filtered}>
             <span aria-live="polite">{filter.label}</span>
             {filter.extract ? (
-              <Button appearance="subtle" size="small" onClick={filter.extract}>
-                {text.extract}
-              </Button>
+              <Button
+                appearance="subtle"
+                size="small"
+                icon={<TableAdd16Regular />}
+                title={text.extract}
+                aria-label={text.extract}
+                onClick={filter.extract}
+              />
             ) : null}
-            <Button appearance="subtle" size="small" onClick={filter.clear}>
-              {text.clearFilters}
-            </Button>
+            <Button
+              appearance="subtle"
+              size="small"
+              icon={<Dismiss16Regular />}
+              title={text.clearFilters}
+              aria-label={text.clearFilters}
+              onClick={filter.clear}
+            />
           </span>
         ) : null}
         <div className={styles.end}>

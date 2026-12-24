@@ -34,14 +34,16 @@ const line = tokens.colorNeutralStroke2
 const useStyles = makeStyles({
   panel: {
     boxSizing: "border-box",
-    display: "flex",
-    flexDirection: "column",
     flexShrink: 0,
-    maxHeight: "50%",
+    height: "40%",
+    overflowY: "auto",
     borderBottom: `${tokens.strokeWidthThin} solid ${line}`,
     "@container (min-width: 768px)": {
+      display: "flex",
+      flexDirection: "column",
       width: "288px",
-      maxHeight: "none",
+      height: "auto",
+      overflowY: "visible",
       borderBottomStyle: "none",
       borderInlineEndWidth: tokens.strokeWidthThin,
       borderInlineEndStyle: "solid",
@@ -82,7 +84,14 @@ const useStyles = makeStyles({
   },
   muted: { color: tokens.colorNeutralForeground3 },
   note: { margin: 0, fontSize: tokens.fontSizeBase200 },
-  scroll: { flexGrow: 1, flexBasis: 0, minHeight: 0, overflowY: "auto" },
+  scroll: {
+    "@container (min-width: 768px)": {
+      flexGrow: 1,
+      flexBasis: 0,
+      minHeight: 0,
+      overflowY: "auto",
+    },
+  },
   grow: { flexGrow: 1, flexBasis: 0, minWidth: 0 },
   block: { display: "block" },
   truncate: {
@@ -156,8 +165,7 @@ const useStyles = makeStyles({
   },
   stepsSection: {
     flexShrink: 0,
-    maxHeight: "40%",
-    overflowY: "auto",
+    "@container (min-width: 768px)": { maxHeight: "40%", overflowY: "auto" },
     borderTop: `${tokens.strokeWidthThin} solid ${line}`,
   },
   search: { maxWidth: "none", minWidth: 0 },
