@@ -20,6 +20,10 @@ import type { DataGridEmptyStateContext } from "@/shared/empty-state"
 import { forwardRef } from "@/lib/forward-ref"
 
 const useStyles = makeStyles({
+  scrollSkeleton: {
+    color: tokens.colorNeutralStencil1,
+    "@media (forced-colors: active)": { display: "none" },
+  },
   pinnedRows: {
     backgroundColor: tokens.colorNeutralBackground1,
     boxShadow: tokens.shadow4,
@@ -66,8 +70,9 @@ export const DataGridBody = forwardRef(function DataGridBody<
       detailRow: renderDetailRow,
       pinnedRowsClassName: styles.pinnedRows,
       stickyRowClassName: styles.stickyRow,
+      scrollSkeletonClassName: styles.scrollSkeleton,
     }),
-    [styles.pinnedRows, styles.stickyRow]
+    [styles.pinnedRows, styles.stickyRow, styles.scrollSkeleton]
   )
   return (
     <DataGridBodyRows
