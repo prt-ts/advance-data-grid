@@ -9,7 +9,12 @@ import {
 } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
 
-const setFilterColumns = new Set(["product", "quantity", "orderedOn", "inStock"])
+const setFilterColumns = new Set([
+  "product",
+  "quantity",
+  "orderedOn",
+  "inStock",
+])
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "id", header: "Order", size: 110 },

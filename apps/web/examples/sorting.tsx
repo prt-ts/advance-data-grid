@@ -14,6 +14,8 @@ import {
 } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
 
+import { sortModifiers } from "@/examples/data/sort-modifiers"
+
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "id", header: "Order", size: 110, enableSorting: false },
   ...sampleFields.map((field): DataGridColumnDef<SampleRow> => ({
@@ -22,13 +24,6 @@ const columns: DataGridColumnDef<SampleRow>[] = [
     dataType: field.dataType,
     size: field.dataType === "datetime" ? 200 : 150,
   })),
-]
-
-const modifiers: { value: MultiSortModifier; label: string }[] = [
-  { value: "either", label: "Shift or Ctrl/Cmd" },
-  { value: "shift", label: "Shift" },
-  { value: "ctrl", label: "Ctrl/Cmd" },
-  { value: "none", label: "None (single column)" },
 ]
 
 const headers = new Map<string, string>(
@@ -74,7 +69,7 @@ export function SortingExample() {
               setMultiSortModifier(event.target.value as MultiSortModifier)
             }
           >
-            {modifiers.map((modifier) => (
+            {sortModifiers.map((modifier) => (
               <option key={modifier.value} value={modifier.value}>
                 {modifier.label}
               </option>

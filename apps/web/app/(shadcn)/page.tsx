@@ -12,7 +12,11 @@ export default function ExampleIndex() {
           <h1 className="text-base font-medium">@prt-ts/advance-data-grid</h1>
           <p className="text-sm text-muted-foreground">
             Playground with {examples.length} examples. Pick one in the sidebar
-            or below. Press D to switch theme.
+            or below. Press D to switch theme. A{" "}
+            <Link href="/fluent" className="underline underline-offset-4">
+              Fluent UI version
+            </Link>{" "}
+            is in preview.
           </p>
         </div>
       </header>

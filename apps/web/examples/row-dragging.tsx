@@ -77,9 +77,9 @@ export function RowDraggingExample() {
       <p className="text-sm text-muted-foreground">
         Drag a row by its handle: the preview carries the whole row and the
         other rows step aside to show where it will land. Hold it near the top
-        or bottom edge to scroll. From the keyboard, focus a handle, press space,
-        use the up and down arrows, then press space again (Escape puts it
-        back). Rows can&apos;t be moved while the grid is sorted.
+        or bottom edge to scroll. From the keyboard, focus a handle, press
+        space, use the up and down arrows, then press space again (Escape puts
+        it back). Rows can&apos;t be moved while the grid is sorted.
       </p>
     </div>
   )
