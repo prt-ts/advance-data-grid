@@ -2,11 +2,14 @@ import { execFileSync } from "node:child_process"
 import {
   copyFileSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   renameSync,
   rmSync,
+  writeFileSync,
 } from "node:fs"
 import { createRequire } from "node:module"
+import { tmpdir } from "node:os"
 import { fileURLToPath } from "node:url"
 import { beforeAll, expect, test } from "vitest"
 
@@ -26,6 +29,7 @@ const entryPoints = [
 ]
 
 let packedFiles: string[] = []
+let tarball = ""
 
 const importInConsumer = (script: string) =>
   execFileSync("node", ["--input-type=module", "-e", script], {
@@ -36,12 +40,15 @@ const importInConsumer = (script: string) =>
 beforeAll(() => {
   rmSync(consumerDir, { recursive: true, force: true })
   mkdirSync(`${consumerDir}node_modules/@prt-ts`, { recursive: true })
+  // without it, the package name resolves to this repo's own dist
+  writeFileSync(`${consumerDir}package.json`, `{ "private": true }`)
   const [packed] = JSON.parse(
     execFileSync("npm", ["pack", "--json", "--pack-destination", consumerDir], {
       cwd: packageDir,
       encoding: "utf8",
     })
   )
+  tarball = `${consumerDir}${packed.filename}`
   packedFiles = packed.files.map((file: { path: string }) => file.path)
   execFileSync("tar", ["-xzf", packed.filename], { cwd: consumerDir })
   renameSync(`${consumerDir}package`, installedDir)
@@ -168,34 +175,102 @@ test("every entry point has a fallback for moduleResolution node", () => {
   }
 })
 
-test.each(["node", "bundler"])(
-  "types resolve and keep the row type with moduleResolution %s",
-  (moduleResolution) => {
+const react18Dir = fileURLToPath(
+  new URL("../../../react-18/node_modules/", import.meta.url)
+)
+
+test.each([
+  { react: 18, moduleResolution: "node" },
+  { react: 18, moduleResolution: "bundler" },
+  { react: 19, moduleResolution: "node" },
+  { react: 19, moduleResolution: "bundler" },
+])(
+  "types keep the row type on React $react with moduleResolution $moduleResolution",
+  ({ react, moduleResolution }) => {
+    const types18 = `${react18Dir}@types/`
     copyFileSync(
       new URL("./consumer/consumer.tsx", import.meta.url),
       `${consumerDir}consumer.tsx`
     )
+    writeFileSync(
+      `${consumerDir}tsconfig.json`,
+      JSON.stringify({
+        compilerOptions: {
+          noEmit: true,
+          strict: true,
+          skipLibCheck: true,
+          moduleResolution,
+          module: "esnext",
+          target: "es2020",
+          lib: ["es2022", "dom"],
+          jsx: "react-jsx",
+          types: [],
+          paths:
+            react === 18
+              ? {
+                  react: [`${types18}react`],
+                  "react/*": [`${types18}react/*`],
+                  "react-dom": [`${types18}react-dom`],
+                }
+              : {},
+        },
+        files: ["consumer.tsx"],
+      })
+    )
     const tsc = createRequire(import.meta.url).resolve("typescript-5.8/bin/tsc")
-    const options = {
-      moduleResolution,
-      module: "esnext",
-      target: "es2020",
-      lib: "es2022,dom",
-      jsx: "react-jsx",
-      types: "react",
-    }
-    const args = Object.entries(options).flatMap(([k, v]) => [`--${k}`, v])
-    const flags = ["--noEmit", "--strict", "--skipLibCheck"]
 
-    let errors = ""
+    let output: string
     try {
-      execFileSync("node", [tsc, ...flags, ...args, "consumer.tsx"], {
+      output = execFileSync("node", [tsc, "--listFiles"], {
         cwd: consumerDir,
         encoding: "utf8",
       })
     } catch (error) {
-      errors = (error as { stdout: string }).stdout || String(error)
+      output = (error as { stdout: string }).stdout || String(error)
     }
-    expect(errors).toBe("")
+    const lines = output.split("\n")
+    expect(lines.filter((line) => /error TS|^Error/.test(line))).toEqual([])
+    expect(lines).toContain(`${installedDir}/dist/index.d.ts`)
+    const reactTypes = lines.filter((file) =>
+      file.endsWith("@types/react/index.d.ts")
+    )
+    expect(reactTypes).toHaveLength(1)
+    expect(reactTypes[0]!.startsWith(react18Dir)).toBe(react === 18)
+  }
+)
+
+test.each(["18.3.1", "19"])(
+  "installs with React %s without peer dependency conflicts",
+  (react) => {
+    // outside the repo, so npm doesn't treat it as part of the workspace
+    const project = mkdtempSync(`${tmpdir()}/advance-data-grid-`)
+    try {
+      writeFileSync(
+        `${project}/package.json`,
+        JSON.stringify({
+          private: true,
+          dependencies: {
+            react,
+            "react-dom": react,
+            "@tanstack/react-table": "^9.3.6",
+            exceljs: "^4.4.0",
+            recharts: "^3",
+            "@prt-ts/advance-data-grid": `file:${tarball}`,
+          },
+        })
+      )
+      execFileSync("npm", ["install", "--package-lock-only", "--no-audit"], {
+        cwd: project,
+        encoding: "utf8",
+        stdio: "pipe",
+      })
+      const { packages } = JSON.parse(
+        readFileSync(`${project}/package-lock.json`, "utf8")
+      )
+      const installed = packages["node_modules/react"].version as string
+      expect(installed.split(".")[0]).toBe(react.split(".")[0])
+    } finally {
+      rmSync(project, { recursive: true, force: true })
+    }
   }
 )

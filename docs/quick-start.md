@@ -4,7 +4,7 @@ You end up with a Grid that sorts, filters, resizes and moves with the keyboard.
 
 ## 1. Install
 
-You need React 19 and Tailwind CSS v4. TypeScript projects need version 5.8 or later. `moduleResolution` can be `bundler` or `node`.
+You need React 18 or later and Tailwind CSS v4. TypeScript projects need version 5.8 or later. `moduleResolution` can be `bundler` or `node`.
 
 ```sh
 npm install @prt-ts/advance-data-grid @tanstack/react-table
