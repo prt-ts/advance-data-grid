@@ -218,7 +218,8 @@ const FluentSmallButton = (props: ComponentProps<"button">) => {
   return <FluentButton {...size} className={styles.SmallButton} {...props} />
 }
 
-const fill = { flex: 1, minHeight: 320 }
+// a basis in pixels: from "0%" the Grid would grow to the height of all its rows
+const fill = { flex: "1 1 320px", minHeight: 320 }
 
 const controls: Partial<Parts> = {
   Button: (props) => {

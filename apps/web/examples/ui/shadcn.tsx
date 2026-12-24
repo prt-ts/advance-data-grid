@@ -88,7 +88,8 @@ const parts = Object.fromEntries(
   ])
 ) as unknown as Parts
 
-const fill = "min-h-80 flex-1"
+// a basis in pixels: from "0%" the Grid would grow to the height of all its rows
+const fill = "min-h-80 flex-[1_1_20rem]"
 
 const ui: ExampleUi = {
   ...parts,
