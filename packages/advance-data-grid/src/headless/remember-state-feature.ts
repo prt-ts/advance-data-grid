@@ -106,6 +106,8 @@ interface Store {
   scroll?: RememberedScroll
   readScroll?: () => RememberedScroll
   timer?: ReturnType<typeof setTimeout>
+  /** Stores a waiting change when a page load starts. */
+  onUnload?: () => void
   version: number
   listeners: Set<() => void>
 }
@@ -176,6 +178,7 @@ function readState(table: RememberTable, store: Store): RememberedState {
 function save(table: RememberTable, store: Store, leaving: boolean) {
   clearTimeout(store.timer)
   store.timer = undefined
+  if (store.onUnload) window.removeEventListener("beforeunload", store.onUnload)
   const settings = settingsOf(table)
   if (!settings || store.waiting || store.cleared) return
   if (settings.when === "marked" && !store.marked) return
@@ -185,7 +188,10 @@ function save(table: RememberTable, store: Store, leaving: boolean) {
 
 function saveSoon(table: RememberTable, store: Store) {
   if (!store.mounted || store.waiting || store.timer) return
-  store.timer = setTimeout(() => save(table, store, false), saveDelay)
+  store.onUnload ??= () => save(table, store, false)
+  store.timer = setTimeout(store.onUnload, saveDelay)
+  // only while a change waits: always listening keeps some browsers from caching the page
+  window.addEventListener("beforeunload", store.onUnload)
 }
 
 function restore(

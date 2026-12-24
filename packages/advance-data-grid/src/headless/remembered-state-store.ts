@@ -65,12 +65,15 @@ function openDatabase() {
 }
 
 async function inStore<T>(
-  run: (store: IDBObjectStore) => IDBRequest<T> | undefined
+  run: (store: IDBObjectStore) => IDBRequest<T> | undefined,
+  { commit = false } = {}
 ) {
   const opened = await openDatabase()
   return new Promise<T | undefined>((resolve, reject) => {
     const transaction = opened.transaction(storeName, "readwrite")
     const request = run(transaction.objectStore(storeName))
+    // a page that is closing drops a transaction it has not committed
+    if (commit) transaction.commit?.()
     transaction.oncomplete = () => resolve(request?.result)
     transaction.onabort = () => reject(transaction.error)
   })
@@ -122,7 +125,9 @@ export function storeState(
   const entry: Entry = { state, expiresAt: Date.now() + expiresAfter }
   if (leaving) memory.set(key, entry)
   // at once, so a Grid that opens next finds or drops this one
-  void inStore((store) => store.put(entry, [tabId(), key])).catch(ignoreFailure)
+  void inStore((store) => store.put(entry, [tabId(), key]), {
+    commit: true,
+  }).catch(ignoreFailure)
 }
 
 export function onStateCleared(listener: (key: string | undefined) => void) {
