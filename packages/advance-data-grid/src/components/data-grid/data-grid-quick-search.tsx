@@ -2,13 +2,12 @@
 
 import type { RowData } from "@tanstack/react-table"
 import { SearchIcon } from "lucide-react"
-import { useContext, useEffect, useState, type ComponentProps } from "react"
+import type { ComponentProps } from "react"
 
 import type { DataGridInstance } from "@/headless/features"
-import { GridContext } from "@/shared/data-grid-context"
+import { useQuickSearch } from "@/shared/use-quick-search"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
-import { getQuickSearch } from "@/headless/quick-search-feature"
 import { forwardRef } from "@/lib/forward-ref"
 
 export interface DataGridQuickSearchProps<
@@ -30,32 +29,10 @@ export const DataGridQuickSearch = forwardRef(function DataGridQuickSearch<
   onChange,
   ...props
 }: DataGridQuickSearchProps<TData>) {
-  const contextGrid = useContext(GridContext)
-  const grid = (gridProp ?? contextGrid) as DataGridInstance<
-    RowData,
-    unknown
-  > | null
-  if (!grid) {
-    throw new Error(
-      "DataGridQuickSearch needs a grid prop outside <DataGridRoot>."
-    )
-  }
-  const external = getQuickSearch(grid)
-  const [text, setText] = useState(external)
-  const [synced, setSynced] = useState(external)
-  if (external !== synced) {
-    setSynced(external)
-    setText(external)
-  }
-
-  useEffect(() => {
-    if (text === synced) return
-    const timer = setTimeout(
-      () => grid.setGlobalFilter(text === "" ? undefined : text),
-      debounceMs
-    )
-    return () => clearTimeout(timer)
-  }, [text, synced, grid, debounceMs])
+  const { value, setText, label, placeholder } = useQuickSearch(
+    gridProp,
+    debounceMs
+  )
 
   return (
     <div
@@ -68,10 +45,10 @@ export const DataGridQuickSearch = forwardRef(function DataGridQuickSearch<
       />
       <Input
         type="search"
-        aria-label={grid.getText().quickSearch}
-        placeholder={grid.getText().quickSearchPlaceholder}
+        aria-label={label}
+        placeholder={placeholder}
         className="pl-8"
-        value={text}
+        value={value}
         onChange={(event) => {
           setText(event.target.value)
           onChange?.(event)

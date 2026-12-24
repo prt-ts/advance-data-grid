@@ -106,8 +106,8 @@ export const DataGridGroupPanel = forwardRef(function DataGridGroupPanel({
       {...panel.panelProps}
       className={mergeClasses(
         styles.panel,
-        columnOver && styles.over,
-        className
+        className,
+        columnOver && styles.over
       )}
       {...props}
     >

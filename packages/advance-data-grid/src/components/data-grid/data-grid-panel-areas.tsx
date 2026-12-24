@@ -10,8 +10,8 @@ import {
 } from "lucide-react"
 
 import {
+  useAreaChip,
   usePanelArea,
-  usePanelChip,
   type AnyColumn,
   type AnyGrid,
   type PanelArea,
@@ -27,8 +27,10 @@ export const areaIcons = {
 }
 
 export function AreaList({ grid, area }: { grid: AnyGrid; area: PanelArea }) {
-  const { label, columns, empty, emptyLabel, sortable, listProps } =
-    usePanelArea(grid, area)
+  const { label, sortable, listProps, columns, emptyText } = usePanelArea(
+    grid,
+    area
+  )
   const Icon = areaIcons[area]
   return (
     <div
@@ -45,19 +47,19 @@ export function AreaList({ grid, area }: { grid: AnyGrid; area: PanelArea }) {
           className={cn(
             "flex flex-col gap-1.5 rounded-md border border-dashed data-over:border-primary",
             // room under the chips to drop at the end
-            empty
-              ? "min-h-14 items-center justify-center border-border"
-              : "border-transparent pb-3"
+            emptyText === undefined
+              ? "border-transparent pb-3"
+              : "min-h-14 items-center justify-center border-border"
           )}
         >
           {columns.map((column) => (
             <AreaChip key={column.id} grid={grid} area={area} column={column} />
           ))}
-          {empty ? (
+          {emptyText === undefined ? null : (
             <li aria-hidden className="px-2 py-1 text-xs text-muted-foreground">
-              {emptyLabel}
+              {emptyText}
             </li>
-          ) : null}
+          )}
         </ul>
       </SortableContext>
     </div>
@@ -80,7 +82,7 @@ function AreaChip({
     handleProps,
     aggregation,
     removeProps,
-  } = usePanelChip(grid, area, column)
+  } = useAreaChip(grid, area, column)
   return (
     <li
       {...chipProps}
@@ -102,17 +104,16 @@ function AreaChip({
           aria-label={aggregation.label}
           value={aggregation.value}
           onChange={(event) => aggregation.onChange(event.target.value)}
-          onPointerDown={(event) => event.stopPropagation()}
+          onPointerDown={aggregation.onPointerDown}
         >
-          {aggregation.options.map((option) => (
-            <NativeSelectOption key={option.value} value={option.value}>
-              {option.label}
+          {aggregation.options.map(({ value, label }) => (
+            <NativeSelectOption key={value} value={value}>
+              {label}
             </NativeSelectOption>
           ))}
         </NativeSelect>
       ) : null}
       <button
-        type="button"
         {...removeProps}
         className="flex size-5 flex-none items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary [&_svg]:size-3"
       >

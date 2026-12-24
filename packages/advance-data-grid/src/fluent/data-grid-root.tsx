@@ -7,8 +7,13 @@ import type { ComponentProps, ReactNode } from "react"
 import type { DataGridInstance } from "@/headless/features"
 import type { DataGridRowHeight } from "@/headless/use-data-grid-virtualizer"
 import { DataGridDragPreview } from "@/fluent/data-grid-drag-preview"
+import { DataGridFind } from "@/fluent/data-grid-find"
 import { FollowGridDirection } from "@/fluent/follow-grid-direction"
-import type { DataGridStripes } from "@/shared/data-grid-context"
+import { ResizablePanel, ResizablePanelGroup } from "@/fluent/resizable"
+import {
+  ResizableAsideContext,
+  type DataGridStripes,
+} from "@/shared/data-grid-context"
 import {
   DataGridContentContext,
   DataGridRootContext,
@@ -33,6 +38,14 @@ const useStyles = makeStyles({
       outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
     },
   },
+  main: {
+    display: "flex",
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minHeight: 0,
+  },
+  flex: { display: "flex" },
 })
 
 export interface DataGridRootProps<TData extends RowData> extends Omit<
@@ -50,6 +63,10 @@ export interface DataGridRootProps<TData extends RowData> extends Omit<
   headerHeight?: number
   /** Rendered above the scroll area, inside the grid's contexts. */
   toolbar?: ReactNode
+  /** Rendered beside the scroll area at its end (e.g. `<DataGridSidePanel />`, which must not be wrapped in another element). */
+  aside?: ReactNode
+  /** The find bar Ctrl/Cmd+F opens; `<DataGridFind />` when omitted, `null` for none. */
+  find?: ReactNode
   /** Rows and columns glide when they move (filter, drags, expand, resize, pin; not sort); default true. Off with `prefers-reduced-motion`. */
   animate?: boolean
   /** Tints every other column or row, in the `--data-grid-stripe` color. */
@@ -65,6 +82,8 @@ export const DataGridRoot = forwardRef(function DataGridRoot<
   estimatedDetailRowHeight,
   headerHeight,
   toolbar,
+  aside,
+  find,
   animate,
   striped,
   className,
@@ -80,7 +99,7 @@ export const DataGridRoot = forwardRef(function DataGridRoot<
   ...props
 }: DataGridRootProps<TData>) {
   const styles = useStyles()
-  const { rootProps, contentStyle, context } = useDataGridRoot({
+  const { rootProps, contentStyle, canFind, context } = useDataGridRoot({
     grid,
     rowHeight,
     estimatedRowHeight,
@@ -96,6 +115,20 @@ export const DataGridRoot = forwardRef(function DataGridRoot<
     ref,
   })
 
+  const scrollArea = (
+    <div
+      {...rootProps}
+      className={mergeClasses(styles.root, className)}
+      {...props}
+    >
+      <div style={contentStyle}>
+        <DataGridContentContext context={context} striped={striped}>
+          {children}
+        </DataGridContentContext>
+      </div>
+    </div>
+  )
+
   return (
     <FollowGridDirection direction={grid.getDirection()}>
       <DataGridRootContext
@@ -104,17 +137,23 @@ export const DataGridRoot = forwardRef(function DataGridRoot<
         DragPreview={DataGridDragPreview}
       >
         {toolbar}
-        <div
-          {...rootProps}
-          className={mergeClasses(styles.root, className)}
-          {...props}
-        >
-          <div style={contentStyle}>
-            <DataGridContentContext context={context} striped={striped}>
-              {children}
-            </DataGridContentContext>
-          </div>
-        </div>
+        {find === undefined && canFind ? <DataGridFind /> : find}
+        {aside ? (
+          <ResizablePanelGroup
+            data-slot="data-grid-main"
+            className={styles.main}
+            resizeTargetMinimumSize={{ coarse: 20, fine: 6 }}
+          >
+            <ResizablePanel className={styles.flex}>
+              {scrollArea}
+            </ResizablePanel>
+            <ResizableAsideContext.Provider value={true}>
+              {aside}
+            </ResizableAsideContext.Provider>
+          </ResizablePanelGroup>
+        ) : (
+          scrollArea
+        )}
       </DataGridRootContext>
     </FollowGridDirection>
   )

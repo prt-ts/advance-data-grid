@@ -22,6 +22,7 @@ import {
   DataGridColumnMenu,
   DataGridColumnMenuButton,
 } from "@/fluent/data-grid-column-menu"
+import { DataGridFilterRow } from "@/fluent/data-grid-filter-row"
 import { DataGridHeaderFilter } from "@/fluent/data-grid-header-filter"
 import { DataGridColumnResizeHandle } from "@/fluent/data-grid-column-resize-handle"
 import { usePinnedEdgeClass } from "@/fluent/use-pinned-edge-class"
@@ -126,6 +127,8 @@ export interface DataGridHeaderProps<
   children?: (header: GridHeader<TData>) => ReactNode
   /** The column menu; default `<DataGridColumnMenu />`, `null` for none. */
   columnMenu?: ReactNode
+  /** Drawn under the column headers when the grid's `enableFilterRow` is on; default `<DataGridFilterRow />`. */
+  filterRow?: ReactNode
 }
 
 const renderHeaderCell = (header: GridHeader<RowData>) => (
@@ -137,13 +140,14 @@ export const DataGridHeader = forwardRef(function DataGridHeader<
 >({
   children,
   columnMenu = <DataGridColumnMenu />,
+  filterRow = <DataGridFilterRow />,
   className,
   style,
   ...props
 }: DataGridHeaderProps<TData>) {
   const styles = useStyles()
   const rowStyles = useRowStyles()
-  const { headerProps, sortable, rows } = useDataGridHeader({
+  const { headerProps, sortable, rows, hasFilterRow } = useDataGridHeader({
     renderCell: (children ?? renderHeaderCell) as typeof renderHeaderCell,
     style,
   })
@@ -164,6 +168,7 @@ export const DataGridHeader = forwardRef(function DataGridHeader<
           </div>
         ))}
       </SortableContext>
+      {hasFilterRow ? filterRow : null}
       {columnMenu}
     </div>
   )

@@ -1,13 +1,7 @@
 /** What an example can't show in the Fluent Grid yet. Take an entry out once its features are there. */
 export const notInFluentYet: Record<string, string> = {
-  "cell-menu": "the cell menu and editing",
-  "cell-ranges": "the status bar",
-  "client-paging": "page controls, quick search and the status bar",
+  "cell-menu": "editing",
   clipboard: "cut and paste, which need editing",
-  filtering: "quick search",
-  "advanced-filter": "the filter editor and quick search",
-  "filter-row": "the Filter Row",
-  find: "the find bar",
   "cell-editors": "Cell Editors",
   "popup-editors": "the date and time Cell Editors",
   editing: "editing",
@@ -18,11 +12,5 @@ export const notInFluentYet: Record<string, string> = {
   "fill-handle": "the Fill Handle and editing",
   "server-saving": "editing",
   formulas: "editing",
-  "pivot-panel": "the Pivot Panel",
-  "side-panel": "the side panel and quick search",
-  "excel-export": "the export menu and row checkboxes",
-  "server-paging": "page controls and quick search",
-  "server-endless-scrolling": "quick search",
-  "server-row-grouping": "the Group Panel",
-  "server-set-filter": "quick search",
+  "excel-export": "the export menu",
 }

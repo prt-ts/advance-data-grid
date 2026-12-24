@@ -1,21 +1,60 @@
 "use client"
 
+import { makeStyles, mergeClasses, tokens } from "@fluentui/react-components"
 import type { RowData } from "@tanstack/react-table"
 import { useMemo, type ReactNode } from "react"
 
 import type { DataGridColumnDef, DataGridOptions } from "@/headless/features"
+import { DataGridAdvancedFilterButton } from "@/fluent/data-grid-advanced-filter"
 import { DataGridBody, type DataGridBodyProps } from "@/fluent/data-grid-body"
+import {
+  DataGridCellMenu,
+  type DataGridCellMenuContext,
+} from "@/fluent/data-grid-cell-menu"
 import {
   DataGridColumnMenu,
   type DataGridColumnMenuContext,
 } from "@/fluent/data-grid-column-menu"
+import { DataGridFrame, useFramedGridClass } from "@/fluent/data-grid-frame"
 import { DataGridHeader } from "@/fluent/data-grid-header"
 import { DataGridGroupPanel } from "@/fluent/data-grid-group-panel"
+import { DataGridPagination } from "@/fluent/data-grid-pagination"
+import { DataGridQuickSearch } from "@/fluent/data-grid-quick-search"
 import { DataGridRoot, type DataGridRootProps } from "@/fluent/data-grid-root"
-import { createRowSelectionColumn } from "@/fluent/data-grid-row-selection"
 import { createRowDragColumn } from "@/fluent/data-grid-row-drag"
+import { createRowSelectionColumn } from "@/fluent/data-grid-row-selection"
+import {
+  DataGridSidePanel,
+  type DataGridSidePanelProps,
+} from "@/fluent/data-grid-side-panel"
+import { DataGridStatusBar } from "@/fluent/data-grid-status-bar"
+import { DataGridToolbar } from "@/fluent/data-grid-toolbar"
 import { useDataGrid } from "@/fluent/use-data-grid"
 import { rowDragColumnId, rowSelectionColumnId } from "@/shared/control-columns"
+
+const useStyles = makeStyles({
+  unframed: { display: "contents" },
+  footer: {
+    display: "flex",
+    flexWrap: "wrap",
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "flex-end",
+    borderTop: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+  },
+  statusBar: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: "256px" },
+  // the toolbar already frames it
+  groupPanel: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minHeight: "36px",
+    marginBlock: `calc(${tokens.spacingVerticalXS} * -1)`,
+    paddingInline: 0,
+    border: `${tokens.strokeWidthThin} dashed transparent`,
+  },
+  quickSearch: { width: "224px", marginInlineStart: "auto" },
+})
 
 export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
   Pick<
@@ -36,6 +75,18 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     columnMenu?: (context: DataGridColumnMenuContext<TData>) => ReactNode
     /** Shows the Group Panel above the grid. */
     groupPanel?: boolean
+    /** Replaces the cell menu's content. */
+    cellMenu?: (context: DataGridCellMenuContext<TData>) => ReactNode
+    /** Shows a quick search box above the grid. */
+    quickSearch?: boolean
+    /** Shows an Advanced Filter button above the grid. */
+    advancedFilter?: boolean
+    /** Shows the number of rows, and count, sum, average, min and max of the selected cells, below the grid. */
+    statusBar?: boolean
+    /** Shows the side panel beside the grid; an object sets its panels and open state. */
+    sidePanel?: boolean | Omit<DataGridSidePanelProps<TData>, "grid">
+    /** Rows-per-page choices of the page controls shown with `enablePagination` or `serverPaging`. */
+    pageSizeOptions?: number[]
   }
 
 /** The ready-made Fluent Grid. A preview: not every feature of the shadcn Grid is here yet. */
@@ -53,8 +104,16 @@ export function DataGrid<TData extends RowData>({
   emptyState,
   columnMenu,
   groupPanel,
+  cellMenu,
+  quickSearch,
+  advancedFilter,
+  statusBar,
+  sidePanel,
+  pageSizeOptions,
   ...options
 }: DataGridProps<TData>) {
+  const styles = useStyles()
+  const framedGridClass = useFramedGridClass()
   const { columns, enableRowSelection, enableRowDragging } = options
   const gridColumns = useMemo(() => {
     const has = (id: string) => columns.some((column) => column.id === id)
@@ -68,20 +127,48 @@ export function DataGrid<TData extends RowData>({
     return added.length ? [...added, ...columns] : columns
   }, [columns, enableRowSelection, enableRowDragging])
   const grid = useDataGrid({ ...options, columns: gridColumns })
-  return (
+  const paging = grid.getIsServerPaging() || grid.getIsClientPaging()
+  const controls = Boolean(quickSearch || advancedFilter)
+  const framed = controls || groupPanel || sidePanel || statusBar || paging
+  const toolbar =
+    controls || groupPanel ? (
+      <DataGridToolbar>
+        {groupPanel ? (
+          <DataGridGroupPanel className={styles.groupPanel} />
+        ) : null}
+        {advancedFilter && !quickSearch ? (
+          <DataGridAdvancedFilterButton grid={grid} />
+        ) : null}
+        {quickSearch ? (
+          <DataGridQuickSearch grid={grid} className={styles.quickSearch} />
+        ) : null}
+        {advancedFilter && quickSearch ? (
+          <DataGridAdvancedFilterButton grid={grid} iconOnly />
+        ) : null}
+      </DataGridToolbar>
+    ) : undefined
+  const root = (
     <DataGridRoot
       grid={grid}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
-      className={className}
-      style={style}
+      className={framed ? framedGridClass : className}
+      style={framed ? undefined : style}
       rowHeight={rowHeight}
       estimatedRowHeight={estimatedRowHeight}
       estimatedDetailRowHeight={estimatedDetailRowHeight}
       headerHeight={headerHeight}
-      toolbar={groupPanel ? <DataGridGroupPanel /> : undefined}
       animate={animate}
       striped={striped}
+      toolbar={toolbar}
+      aside={
+        sidePanel ? (
+          <DataGridSidePanel<TData>
+            grid={grid}
+            {...(sidePanel === true ? {} : sidePanel)}
+          />
+        ) : undefined
+      }
     >
       <DataGridHeader
         columnMenu={
@@ -90,7 +177,33 @@ export function DataGrid<TData extends RowData>({
           ) : undefined
         }
       />
-      <DataGridBody<TData> emptyState={emptyState} />
+      <DataGridBody<TData>
+        emptyState={emptyState}
+        cellMenu={
+          cellMenu ? (
+            <DataGridCellMenu<TData>>{cellMenu}</DataGridCellMenu>
+          ) : undefined
+        }
+      />
     </DataGridRoot>
+  )
+  return (
+    <DataGridFrame
+      dir={grid.getDirection()}
+      className={mergeClasses(!framed && styles.unframed, framed && className)}
+      style={framed ? style : undefined}
+    >
+      {root}
+      {statusBar || paging ? (
+        <div data-slot="data-grid-footer" className={styles.footer}>
+          {statusBar ? (
+            <DataGridStatusBar grid={grid} className={styles.statusBar} />
+          ) : null}
+          {paging ? (
+            <DataGridPagination grid={grid} pageSizeOptions={pageSizeOptions} />
+          ) : null}
+        </div>
+      ) : null}
+    </DataGridFrame>
   )
 }

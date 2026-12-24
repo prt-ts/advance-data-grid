@@ -77,61 +77,14 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
       "the undoRedo buttons step through edits and are disabled when there is nothing to step",
     ],
     "validation.test.tsx": ["*"],
+    "cell-menu.test.tsx": [
+      "Shift+F10 and the Menu key open the menu on the Focused Cell; it works from the keyboard and returns focus",
+    ],
   },
   "Stage 4: Filters and panels": {
-    "advanced-filter.test.tsx": [
-      "a row shows only when it passes the column filters, Quick Search and the Advanced Filter",
-      "users build nested AND/OR groups across columns and the consumer receives the model",
-      "the builder can be used fully from the keyboard",
-    ],
-    "cell-menu.test.tsx": ["*"],
-    "cell-ranges.test.tsx": [
-      "the status bar sums up the selected cells",
-      "figures from one column use its format, and Cell Ranges can be set from outside",
-      "Find matches stay highlighted inside a selected Cell Range",
-    ],
     "client-paging.test.tsx": [
-      "the page controls move through the rows",
-      "another page starts at its top",
       "ticked rows stay ticked on other pages, and select all ticks every page",
       "Shift-click on the tick box of another page ticks the rows between",
-      "Shift-click on another page extends the Cell Range, and copy takes it all",
-      "find opens the page of the match",
-      "the status bar and page controls share one row, and stack when narrow",
-    ],
-    "condition-filter.test.tsx": [
-      "quick search keeps rows where a searchable column shows the text",
-      "quick search matches the displayed text and can be controlled from outside",
-      "custom filter types and conditions can be registered",
-    ],
-    "data-grid.test.tsx": [
-      "the toolbar building block matches the ready-made grid's toolbar",
-    ],
-    "filter-row.test.tsx": [
-      "typing in the Filter Row filters the column and the consumer receives a Condition Filter",
-      "the Filter Row and the column's filter menu show the same filter",
-      "Filter Row inputs suit each column's data type",
-      "a filter the Filter Row can't edit shows as read-only text",
-      "the Filter Row can be turned off per column",
-      "the Filter Row stays aligned with pinned and scrolled columns",
-      "the keyboard reaches the Filter Row between the headers and the rows",
-      "a Set Filter shows in the Filter Row as how many values it keeps",
-      "with Column Groups the keyboard moves through every header row, then the Filter Row, then the rows",
-    ],
-    "find.test.tsx": ["*"],
-    "grid-frame.test.tsx": ["*"],
-    "server-paging.test.tsx": ["*"],
-    "server-row-model.test.tsx": [
-      "Find steps to a match below rows that are not loaded",
-    ],
-    "set-filter.test.tsx": [
-      "the Set Filter lists each distinct value with its count, and unticking one hides its rows",
-      "search narrows the list and select-all applies only to the matching values",
-    ],
-    "side-panel-resize.test.tsx": ["*"],
-    "side-panel.test.tsx": ["*"],
-    "text-and-direction.test.tsx": [
-      "filter buttons, the Condition Filter, quick search and Column Group toggles are translated",
     ],
   },
   "Stage 5: Structure and server": {
@@ -144,6 +97,9 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
     "pivot-panel.test.tsx": ["*"],
     "server-row-grouping.test.tsx": [
       "server paging pages through top-level Group Rows; an open group shows all its children",
+    ],
+    "grid-frame.test.tsx": [
+      "the toolbar, grid, side panel and status bar share one frame of the size asked for",
     ],
   },
   "Stage 6: Remaining parts": {

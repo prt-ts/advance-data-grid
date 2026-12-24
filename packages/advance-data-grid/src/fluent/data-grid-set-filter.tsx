@@ -157,6 +157,7 @@ function SetFilterEntryRow({
         aria-label={label}
         aria-describedby={countId}
         className={styles.checkbox}
+        aria-checked={indeterminate ? "mixed" : undefined}
         checked={indeterminate ? "mixed" : checked}
         onChange={(_, { checked: next }) => onCheckedChange(next === true)}
       />

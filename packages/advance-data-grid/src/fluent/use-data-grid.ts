@@ -56,8 +56,5 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
     () => withoutMissingParts(options.columns, options.cellEditors),
     [options.columns, options.cellEditors]
   )
-  return useHeadlessDataGrid(
-    { ...options, columns, enableFilterRow: false },
-    selector
-  )
+  return useHeadlessDataGrid({ ...options, columns }, selector)
 }

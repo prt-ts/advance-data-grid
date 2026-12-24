@@ -294,8 +294,8 @@ test("a Grid composed from the building blocks has the preview's limits too", as
   const grid = screen.getByRole("grid", { name: "Blocks" })
   const cell = screen.getByRole("gridcell", { name: "Product 1" })
 
-  // one header row and three rows: no Filter Row
-  await expect.element(grid).toHaveAttribute("aria-rowcount", "4")
+  // one header row, the Filter Row and three rows
+  await expect.element(grid).toHaveAttribute("aria-rowcount", "5")
 
   await cell.dblClick()
   await userEvent.keyboard("{Enter}x")

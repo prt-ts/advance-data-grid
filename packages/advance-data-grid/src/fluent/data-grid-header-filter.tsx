@@ -77,7 +77,7 @@ export function DataGridHeaderFilter<TData extends RowData = RowData>({
         />
       </PopoverTrigger>
       <PopoverSurface
-        // not trapFocus: that hides the Grid, whose rows change as you filter, from screen readers
+        // not trapFocus: that hides the filtered Grid from screen readers
         role="dialog"
         aria-label={label}
         className={styles.popup}

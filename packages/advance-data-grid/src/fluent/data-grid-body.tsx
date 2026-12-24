@@ -8,6 +8,7 @@ import type { GridRow } from "@/headless/features"
 import { DataGridEmptyState } from "@/fluent/data-grid-empty-state"
 import { DataGridDetailRow } from "@/fluent/data-grid-detail-row"
 import { DataGridGrandTotalRow } from "@/fluent/data-grid-grand-total-row"
+import { DataGridCellMenu } from "@/fluent/data-grid-cell-menu"
 import { DataGridRow } from "@/fluent/data-grid-row"
 import { DataGridRowsError } from "@/fluent/data-grid-rows-error"
 import { DataGridSkeletonRow } from "@/fluent/data-grid-skeleton"
@@ -36,6 +37,8 @@ export interface DataGridBodyProps<
   detailRow?: (row: GridRow<TData>) => ReactNode
   /** Replaces the grand-total row (shown with the `grandTotalRow` option); defaults to `<DataGridGrandTotalRow />`. */
   grandTotalRow?: ReactNode
+  /** The cell menu; default `<DataGridCellMenu />`, `null` for none. */
+  cellMenu?: ReactNode
 }
 
 const renderRow = (row: GridRow<RowData>) => <DataGridRow row={row} />
@@ -47,6 +50,7 @@ export const DataGridBody = forwardRef(function DataGridBody<
   TData extends RowData = RowData,
 >({
   grandTotalRow = <DataGridGrandTotalRow />,
+  cellMenu = <DataGridCellMenu />,
   ref,
   ...props
 }: DataGridBodyProps<TData>) {
@@ -71,7 +75,7 @@ export const DataGridBody = forwardRef(function DataGridBody<
       bodyRef={ref}
       parts={parts}
       grandTotalRow={grandTotalRow}
-      cellMenu={null}
+      cellMenu={cellMenu}
     />
   )
 })

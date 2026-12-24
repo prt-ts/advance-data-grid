@@ -76,7 +76,8 @@ export const DataGridConditionFilter = forwardRef(
           size="small"
           className={styles.clear}
           onClick={clear}
-          disabled={!canClear}
+          // keeps focus, so Escape still closes the popup
+          disabledFocusable={!canClear}
         >
           {text.conditionFilterClear}
         </Button>

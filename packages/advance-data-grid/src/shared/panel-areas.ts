@@ -148,7 +148,7 @@ export const collisionDetection: CollisionDetection = (args) => {
   })
 }
 
-/** One area of a panel: a drop target with its columns as sortable chips. */
+/** One of the panel's lists of columns, and what a `SortableContext` around it needs. */
 export function usePanelArea(grid: AnyGrid, area: PanelArea) {
   const label = areaLabel(grid, area)
   const ids = areaIds(grid, area)
@@ -158,10 +158,6 @@ export function usePanelArea(grid: AnyGrid, area: PanelArea) {
   })
   return {
     label,
-    isOver,
-    columns: ids.flatMap((id) => grid.getColumn(id) ?? []),
-    empty: ids.length === 0,
-    emptyLabel: grid.getText().pivotPanelAreaEmpty,
     sortable: {
       items: ids.map((id) => chipId(area, id)),
       strategy: verticalListSortingStrategy,
@@ -173,15 +169,13 @@ export function usePanelArea(grid: AnyGrid, area: PanelArea) {
       "data-area": area,
       "data-over": isOver || undefined,
     },
+    columns: ids.flatMap((id) => grid.getColumn(id) ?? []),
+    emptyText: ids.length ? undefined : grid.getText().pivotPanelAreaEmpty,
   }
 }
 
-/** A column in a panel area: moved by its handle, with its Aggregation in the value areas. */
-export function usePanelChip(
-  grid: AnyGrid,
-  area: PanelArea,
-  column: AnyColumn
-) {
+/** A column in one of the panel's lists: dragged by its handle, with its Aggregation in the value lists. */
+export function useAreaChip(grid: AnyGrid, area: PanelArea, column: AnyColumn) {
   const text = grid.getText()
   const label = columnLabel(column)
   const {
@@ -202,7 +196,6 @@ export function usePanelChip(
   const sameArea = over != null && items.includes(over.id)
   const options = column.getAggregationOptions()
   const current = column.getAggregationName()
-  const context = { column: label, area: areaLabel(grid, area) }
   return {
     label,
     isDragging,
@@ -218,7 +211,10 @@ export function usePanelChip(
     handleProps: {
       ref: setActivatorNodeRef,
       type: "button",
-      "aria-label": text.pivotPanelMoveColumn(context),
+      "aria-label": text.pivotPanelMoveColumn({
+        column: label,
+        area: areaLabel(grid, area),
+      }),
       ...attributes,
       ...listeners,
     } as const,
@@ -227,17 +223,22 @@ export function usePanelChip(
         ? {
             label: text.pivotPanelAggregation({ column: label }),
             value: current && options.includes(current) ? current : options[0],
-            onChange: (name: string) => column.setAggregation(name),
-            options: options.map((value) => ({
-              value,
-              label: grid.getAggregationLabel(value),
+            options: options.map((option) => ({
+              value: option,
+              label: grid.getAggregationLabel(option),
             })),
+            onChange: (value: string) => column.setAggregation(value),
+            onPointerDown: (event: PointerEvent) => event.stopPropagation(),
           }
         : undefined,
     removeProps: {
-      "aria-label": text.pivotPanelRemove(context),
+      type: "button",
+      "aria-label": text.pivotPanelRemove({
+        column: label,
+        area: areaLabel(grid, area),
+      }),
       onClick: () => placeColumn(grid, column.id, area, null),
-    },
+    } as const,
   }
 }
 

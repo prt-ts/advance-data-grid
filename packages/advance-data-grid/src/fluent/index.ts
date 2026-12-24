@@ -38,6 +38,54 @@ export {
   DataGridSetFilter,
   type DataGridSetFilterProps,
 } from "@/fluent/data-grid-set-filter"
+export {
+  DataGridCellMenu,
+  DataGridCellMenuItems,
+  type DataGridCellMenuContext,
+  type DataGridCellMenuProps,
+} from "@/fluent/data-grid-cell-menu"
+export {
+  DataGridFilterRow,
+  DataGridFilterRowCell,
+  type DataGridFilterRowCellProps,
+  type DataGridFilterRowProps,
+} from "@/fluent/data-grid-filter-row"
+export {
+  DataGridAdvancedFilter,
+  DataGridAdvancedFilterButton,
+  type DataGridAdvancedFilterButtonProps,
+  type DataGridAdvancedFilterProps,
+} from "@/fluent/data-grid-advanced-filter"
+export {
+  DataGridQuickSearch,
+  type DataGridQuickSearchProps,
+} from "@/fluent/data-grid-quick-search"
+export { DataGridFind, type DataGridFindProps } from "@/fluent/data-grid-find"
+export { DataGridFrame } from "@/fluent/data-grid-frame"
+export { DataGridToolbar } from "@/fluent/data-grid-toolbar"
+export {
+  DataGridStatusBar,
+  type DataGridStatusBarProps,
+} from "@/fluent/data-grid-status-bar"
+export {
+  DataGridPagination,
+  type DataGridPaginationProps,
+} from "@/fluent/data-grid-pagination"
+export {
+  DataGridSidePanel,
+  type DataGridSidePanelContext,
+  type DataGridSidePanelDefinition,
+  type DataGridSidePanelItem,
+  type DataGridSidePanelProps,
+} from "@/fluent/data-grid-side-panel"
+export {
+  DataGridColumnsPanel,
+  type DataGridColumnsPanelProps,
+} from "@/fluent/data-grid-columns-panel"
+export {
+  DataGridFiltersPanel,
+  type DataGridFiltersPanelProps,
+} from "@/fluent/data-grid-filters-panel"
 export { longTextCellEditor } from "@/fluent/data-grid-popup-editors"
 export {
   DataGridColumnResizeHandle,
@@ -65,6 +113,7 @@ export {
   type DataGridRowCheckboxProps,
   type DataGridSelectAllCheckboxProps,
 } from "@/fluent/data-grid-row-selection"
+export {
   DataGridDetailRow,
   type DataGridDetailRowProps,
 } from "@/fluent/data-grid-detail-row"

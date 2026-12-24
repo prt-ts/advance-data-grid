@@ -122,7 +122,7 @@ export function Orders() {
 }
 ```
 
-**The Fluent Grid is a preview.** It has column menus, header filters, row checkboxes, the Group Panel, the grand-total row, Detail Rows and row dragging. It has no side panel yet, and can only edit multi-line text.
+**The Fluent Grid is a preview.** It can only edit multi-line text so far.
 
 For SharePoint web parts, see [Use the Grid in SharePoint](guides/sharepoint.md).
 

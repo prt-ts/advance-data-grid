@@ -160,17 +160,20 @@ function FieldItem({ grid, column }: { grid: AnyGrid; column: AnyColumn }) {
         className={styles.handle}
       />
       <span className={styles.label}>{label}</span>
-      {toggles.map(({ area, toggleProps }) => (
-        <ToggleButton
-          key={area}
-          {...toggleProps}
-          checked={toggleProps["aria-pressed"]}
-          appearance="subtle"
-          size="small"
-          icon={areaIcons[area]}
-          className={styles.toggle}
-        />
-      ))}
+      {toggles.map(({ area, toggleProps }) => {
+        const Icon = areaIcons[area]
+        return (
+          <ToggleButton
+            key={area}
+            {...toggleProps}
+            checked={toggleProps["aria-pressed"]}
+            appearance="subtle"
+            size="small"
+            icon={<Icon />}
+            className={styles.toggle}
+          />
+        )
+      })}
     </li>
   )
 }
