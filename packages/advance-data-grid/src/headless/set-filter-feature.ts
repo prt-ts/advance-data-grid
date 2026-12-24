@@ -11,9 +11,10 @@ import {
 } from "@tanstack/react-table"
 
 import { formatColumnValue } from "@/headless/column-data-type-feature"
-import type {
-  DataTypeDefinition,
-  DataTypeFormatContext,
+import {
+  builtInDataTypes,
+  type DataTypeDefinition,
+  type DataTypeFormatContext,
 } from "@/headless/data-types"
 import type { DataGridText } from "@/headless/grid-text"
 import type { DataGridDataSource } from "@/headless/server-row-model-feature"
@@ -226,8 +227,15 @@ function collectEntries(
     SetFilterValue,
     { entry: SetFilterEntry; raw: unknown }
   >()
+  // a consumer's formatter expects the whole list, as in the cell
+  const { format, dataType = "text" } = column.columnDef as {
+    format?: unknown
+    dataType?: string
+  }
+  const wholeValue =
+    Boolean(format) || !Object.hasOwn(builtInDataTypes, dataType)
   for (const row of rows) {
-    const isList = Array.isArray(row.getValue(column.id))
+    const isList = wholeValue && Array.isArray(row.getValue(column.id))
     for (const raw of toRawSetFilterValues(row.getUniqueValues(column.id))) {
       const value = toSetFilterValue(raw)
       const existing = found.get(value)
@@ -235,8 +243,7 @@ function collectEntries(
         existing.entry.count = (existing.entry.count ?? 0) + 1
         continue
       }
-      // a column's own `format` expects the whole list
-      const shown = isList && column.columnDef.format ? [raw] : raw
+      const shown = isList ? [raw] : raw
       found.set(value, {
         entry: {
           value,

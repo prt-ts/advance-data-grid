@@ -41,19 +41,24 @@ interface PinningAtom {
   source?: PinningAtom
 }
 interface FixedColumnTable {
-  options: { columns: readonly FixedColumnDef[] }
+  options: {
+    columns: readonly FixedColumnDef[]
+    defaultColumn?: ColumnDef_FixedColumn
+  }
   atoms: { columnPinning?: PinningAtom }
 }
 
 function findFixedColumns(
   defs: readonly FixedColumnDef[],
+  inherited: ColumnDef_FixedColumn["fixed"],
   found: FixedColumns = { start: [], end: [], auto: [] }
 ) {
   for (const def of defs) {
-    if (def.columns) findFixedColumns(def.columns, found)
-    else if (def.fixed) {
+    const fixed = def.fixed ?? inherited
+    if (def.columns) findFixedColumns(def.columns, fixed, found)
+    else if (fixed) {
       const id = getColumnDefId(def)
-      if (id !== undefined) found[def.fixed].push(id)
+      if (id !== undefined) found[fixed].push(id)
     }
   }
   return found
@@ -82,6 +87,18 @@ function addFixedColumns(
   }
 }
 
+interface FixableColumn {
+  columnDef: ColumnDef_FixedColumn
+  parent?: FixableColumn
+}
+
+/** Whether the column, or the Column Group around it, is `fixed`. */
+export function isFixedColumn(anyColumn: unknown): boolean {
+  let column = anyColumn as FixableColumn | undefined
+  while (column && column.columnDef.fixed === undefined) column = column.parent
+  return Boolean(column?.columnDef.fixed)
+}
+
 export const fixedColumnFeature: TableFeature = {
   // `columnPinning` state keeps only what the user pinned; everything that draws reads this atom
   initTableInstanceData: (anyTable) => {
@@ -89,15 +106,17 @@ export const fixedColumnFeature: TableFeature = {
     const source = table.atoms.columnPinning
     if (!source) return
     let defs: unknown
+    let byDefault: ColumnDef_FixedColumn["fixed"]
     let fixed: FixedColumns
     let from: ColumnPinningState | undefined
     let drawn: ColumnPinningState
     const get = () => {
       const pinning = source.get()
-      const { columns } = table.options
-      if (defs !== columns) {
+      const { columns, defaultColumn } = table.options
+      if (defs !== columns || byDefault !== defaultColumn?.fixed) {
         defs = columns
-        fixed = findFixedColumns(columns)
+        byDefault = defaultColumn?.fixed
+        fixed = findFixedColumns(columns, byDefault)
         from = undefined
       }
       if (from !== pinning) {
@@ -116,12 +135,16 @@ export const fixedColumnFeature: TableFeature = {
   },
   assignColumnPrototype: (prototype) => {
     const base = prototype as unknown as {
-      getCanPin?: (this: { columnDef: ColumnDef_FixedColumn }) => boolean
+      getCanPin?: (this: FixableColumn) => boolean
+      pin?: (this: FixableColumn, position: unknown) => void
     }
-    const { getCanPin } = base
-    if (!getCanPin) return
+    const { getCanPin, pin } = base
+    if (!getCanPin || !pin) return
     base.getCanPin = function () {
-      return !this.columnDef.fixed && getCanPin.call(this)
+      return !isFixedColumn(this) && getCanPin.call(this)
+    }
+    base.pin = function (position) {
+      if (!isFixedColumn(this)) pin.call(this, position)
     }
   },
 }
