@@ -227,7 +227,7 @@ export const DataGridColumnMenuButton = forwardRef(
         data-slot="data-grid-column-menu-button"
         data-column-menu-for={column.id}
         className={cn(
-          "flex size-6 flex-none cursor-pointer items-center justify-center rounded-md text-muted-foreground opacity-0 outline-none group-focus-within/header:opacity-100 group-hover/header:opacity-100 hover:bg-accent hover:text-accent-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:opacity-100 pointer-coarse:opacity-100",
+          "flex size-6 flex-none cursor-pointer items-center justify-center rounded-sm text-muted-foreground opacity-0 outline-none group-focus-within/header:opacity-100 group-hover/header:opacity-100 hover:bg-accent hover:text-accent-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:opacity-100 pointer-coarse:opacity-100",
           className
         )}
         style={{ flex: "none", marginInlineStart: "auto", ...style }}
