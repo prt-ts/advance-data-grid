@@ -1,11 +1,34 @@
 "use client"
 
-import { useId, useSyncExternalStore } from "react"
+import type { RowData } from "@tanstack/react-table"
+import { useId, useSyncExternalStore, type ReactNode } from "react"
 
+import type { DataGridInstance } from "@/headless/features"
 import { getGridRowModel } from "@/headless/grid-row-model"
 import { useGridProp } from "@/shared/use-grid-prop"
 
 export const defaultPageSizeOptions = [20, 50, 100, 500]
+
+export interface DataGridPaginationContext<TData extends RowData = RowData> {
+  grid: DataGridInstance<TData, unknown>
+  /** The page shown, counted from 0. */
+  pageIndex: number
+  /** The number of pages; -1 while a Data Source hasn't said how many rows there are. */
+  pageCount: number
+  pageSize: number
+  /** The page's first and last row, counted from 1; both 0 when there are no rows. */
+  firstRow: number
+  lastRow: number
+  /** The number of rows on all pages; undefined while it isn't known. */
+  total: number | undefined
+  /** The built-in pieces, to place where you want them. */
+  parts: { pageSize: ReactNode; range: ReactNode; pages: ReactNode }
+}
+
+/** Draws the page controls' content. */
+export type DataGridPaginationTemplate<TData extends RowData = RowData> = (
+  context: DataGridPaginationContext<TData>
+) => ReactNode
 
 // page indexes to show as buttons, with "gap" for the ones left out
 function pageButtons(pageIndex: number, pageCount: number) {
@@ -57,7 +80,10 @@ export function usePagination(gridProp: unknown, pageSizeOptions: number[]) {
   const sizes = [...new Set([...pageSizeOptions, pageSize])].sort(
     (a, b) => a - b
   )
+  const firstRow = rowCount > 0 ? offset + 1 : 0
+  const lastRow = offset + rowCount
   return {
+    context: { grid, pageIndex, pageCount, pageSize, firstRow, lastRow, total },
     label: text.paginationLabel,
     dir: grid.getDirection(),
     rtl,
@@ -72,8 +98,8 @@ export function usePagination(gridProp: unknown, pageSizeOptions: number[]) {
       onChange: (value: string) => grid.setPageSize(Number(value)),
     },
     range: text.paginationRange({
-      first: number.format(rowCount > 0 ? offset + 1 : 0),
-      last: number.format(offset + rowCount),
+      first: number.format(firstRow),
+      last: number.format(lastRow),
       count: total === undefined ? undefined : number.format(total),
     }),
     first: {

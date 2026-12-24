@@ -65,11 +65,15 @@ export { DataGridFrame } from "@/fluent/data-grid-frame"
 export { DataGridToolbar } from "@/fluent/data-grid-toolbar"
 export {
   DataGridStatusBar,
+  type DataGridStatusBarContext,
   type DataGridStatusBarProps,
+  type DataGridStatusBarTemplate,
 } from "@/fluent/data-grid-status-bar"
 export {
   DataGridPagination,
+  type DataGridPaginationContext,
   type DataGridPaginationProps,
+  type DataGridPaginationTemplate,
 } from "@/fluent/data-grid-pagination"
 export {
   DataGridSidePanel,

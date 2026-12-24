@@ -2,6 +2,44 @@
 
 `<DataGrid>` covers most needs. Go further when you want your own toolbar, or your own markup.
 
+## Draw the footer yourself
+
+`statusBar` and `pagination` take a function that draws the content below the Grid. It gets the numbers, the Grid and the built-in pieces in `parts`. Leave a piece out, move it, or draw your own.
+
+```tsx
+<DataGrid
+  aria-label="Orders"
+  data={orders}
+  columns={columns}
+  getRowId={(order) => order.id}
+  enablePagination
+  statusBar={({ rows, parts }) => (
+    <>
+      <strong>{rows?.total} orders</strong>
+      {parts.figures}
+    </>
+  )}
+  pagination={({ grid, pageIndex, pageCount, parts }) => (
+    <>
+      {parts.pageSize}
+      Page {pageIndex + 1} of {pageCount}
+      <button type="button" onClick={() => grid.nextPage()}>
+        More
+      </button>
+    </>
+  )}
+/>
+```
+
+| Function     | Numbers                                                              | `parts`                      |
+| ------------ | -------------------------------------------------------------------- | ---------------------------- |
+| `statusBar`  | `rows`, `summary`                                                    | `rows`, `figures`            |
+| `pagination` | `pageIndex`, `pageCount`, `pageSize`, `firstRow`, `lastRow`, `total` | `pageSize`, `range`, `pages` |
+
+With a Data Source that hasn't said how many rows there are, `rows` and `total` are undefined and `pageCount` is -1.
+
+To change only the words, use [`text`](appearance.md). See the [footer example](../../apps/web/examples/footer-templates.tsx).
+
 ## Arrange the parts yourself
 
 `useDataGrid` takes the same options as `<DataGrid>` and returns the Grid. Give it to the building blocks.

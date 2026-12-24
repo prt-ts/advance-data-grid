@@ -24,6 +24,11 @@ export const fluentExamples: Record<string, ComponentType> = {
       (module) => module.ClientPagingExample
     )
   ),
+  "footer-templates": dynamic(() =>
+    import("@/examples/footer-templates").then(
+      (module) => module.FooterTemplatesExample
+    )
+  ),
   sorting: dynamic(() =>
     import("@/examples/sorting").then((module) => module.SortingExample)
   ),

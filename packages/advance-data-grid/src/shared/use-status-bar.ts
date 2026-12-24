@@ -1,11 +1,28 @@
 "use client"
 
-import { useSyncExternalStore } from "react"
+import type { RowData } from "@tanstack/react-table"
+import { useSyncExternalStore, type ReactNode } from "react"
 
 import type { CellRangeSummary } from "@/headless/cell-range-feature"
+import type { DataGridInstance } from "@/headless/features"
 import { getGridRowModel } from "@/headless/grid-row-model"
 import type { AnyDataGrid } from "@/shared/data-grid-context"
 import { useGridProp } from "@/shared/use-grid-prop"
+
+export interface DataGridStatusBarContext<TData extends RowData = RowData> {
+  grid: DataGridInstance<TData, unknown>
+  /** Rows left by the filters, and all rows; undefined while a Data Source hasn't said how many there are. */
+  rows: { shown: number; total: number } | undefined
+  /** Figures of the selected cells; undefined when fewer than two are selected. */
+  summary: CellRangeSummary | undefined
+  /** The built-in pieces, to place where you want them. */
+  parts: { rows: ReactNode; figures: ReactNode }
+}
+
+/** Draws the status bar's content. */
+export type DataGridStatusBarTemplate<TData extends RowData = RowData> = (
+  context: DataGridStatusBarContext<TData>
+) => ReactNode
 
 function formatFigure(grid: AnyDataGrid, summary: CellRangeSummary) {
   const locale = grid.getLocale()
@@ -62,6 +79,7 @@ export function useStatusBar(gridProp: unknown) {
     }
   }
   return {
+    context: { grid, rows: counts, summary },
     label: text.statusBarLabel,
     rows: counts
       ? {

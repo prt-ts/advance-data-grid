@@ -29,7 +29,10 @@ import { DataGridFrame, useFramedGridClass } from "@/fluent/data-grid-frame"
 import { DataGridHeader } from "@/fluent/data-grid-header"
 import { DataGridGroupPanel } from "@/fluent/data-grid-group-panel"
 import { DataGridHistoryActions } from "@/fluent/data-grid-history-actions"
-import { DataGridPagination } from "@/fluent/data-grid-pagination"
+import {
+  DataGridPagination,
+  type DataGridPaginationTemplate,
+} from "@/fluent/data-grid-pagination"
 import { DataGridQuickSearch } from "@/fluent/data-grid-quick-search"
 import { DataGridRoot, type DataGridRootProps } from "@/fluent/data-grid-root"
 import { createRowDragColumn } from "@/fluent/data-grid-row-drag"
@@ -39,7 +42,10 @@ import {
   DataGridSidePanel,
   type DataGridSidePanelProps,
 } from "@/fluent/data-grid-side-panel"
-import { DataGridStatusBar } from "@/fluent/data-grid-status-bar"
+import {
+  DataGridStatusBar,
+  type DataGridStatusBarTemplate,
+} from "@/fluent/data-grid-status-bar"
 import { DataGridToolbar } from "@/fluent/data-grid-toolbar"
 import { useDataGrid } from "@/headless/use-data-grid"
 import { rowDragColumnId, rowSelectionColumnId } from "@/shared/control-columns"
@@ -107,12 +113,14 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     quickSearch?: boolean
     /** Shows an Advanced Filter button above the grid. */
     advancedFilter?: boolean
-    /** Shows the number of rows, and count, sum, average, min and max of the selected cells, below the grid. */
-    statusBar?: boolean
+    /** Shows the number of rows, and count, sum, average, min and max of the selected cells, below the grid; a function draws its content. */
+    statusBar?: boolean | DataGridStatusBarTemplate<TData>
     /** Shows the side panel beside the grid; an object sets its panels and open state. */
     sidePanel?: boolean | Omit<DataGridSidePanelProps<TData>, "grid">
     /** Rows-per-page choices of the page controls shown with `enablePagination` or `serverPaging`. */
     pageSizeOptions?: number[]
+    /** Replaces the content of the page controls. */
+    pagination?: DataGridPaginationTemplate<TData>
   }
 
 export function DataGrid<TData extends RowData>({
@@ -138,6 +146,7 @@ export function DataGrid<TData extends RowData>({
   statusBar,
   sidePanel,
   pageSizeOptions,
+  pagination,
   ...options
 }: DataGridProps<TData>) {
   const styles = useStyles()
@@ -271,13 +280,14 @@ export function DataGrid<TData extends RowData>({
         {statusBar || paging ? (
           <div data-slot="data-grid-footer" className={styles.footer}>
             {statusBar ? (
-              <DataGridStatusBar grid={grid} className={styles.statusBar} />
+              <DataGridStatusBar grid={grid} className={styles.statusBar}>
+                {typeof statusBar === "function" ? statusBar : undefined}
+              </DataGridStatusBar>
             ) : null}
             {paging ? (
-              <DataGridPagination
-                grid={grid}
-                pageSizeOptions={pageSizeOptions}
-              />
+              <DataGridPagination grid={grid} pageSizeOptions={pageSizeOptions}>
+                {pagination}
+              </DataGridPagination>
             ) : null}
           </div>
         ) : null}
