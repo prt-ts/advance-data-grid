@@ -129,7 +129,7 @@ function GroupEditor(props: GroupEditorProps) {
       data-advanced-filter-path={pathKey(path)}
       className={cn(
         "flex flex-col gap-2",
-        path.length > 0 && "rounded-xl border border-border p-2 ps-3"
+        path.length > 0 && "rounded-md border border-border p-2 ps-3"
       )}
     >
       <div className="flex items-center gap-2">
