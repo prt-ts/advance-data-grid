@@ -124,6 +124,8 @@ export function Orders() {
 
 **The Fluent Grid is a preview.** It has column menus and header filters. It has no panels or row checkboxes yet, can only edit multi-line text, and shows no message while rows load or when there are none.
 
+For SharePoint web parts, see [Use the Grid in SharePoint](guides/sharepoint.md).
+
 `"use client"` is for Next.js and other frameworks with server components.
 
 ## 4. Turn on more

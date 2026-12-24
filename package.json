@@ -12,6 +12,7 @@
     "benchmark": "turbo benchmark",
     "docs": "node scripts/docs.mjs",
     "docs:check": "node scripts/docs.mjs --check",
+    "spfx:build": "node scripts/build-spfx-sample.mjs",
     "changeset": "changeset",
     "release": "./release.sh",
     "version-packages": "changeset version && npm install --package-lock-only"
