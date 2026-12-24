@@ -9,15 +9,20 @@ import {
   type PositioningImperativeRef,
 } from "@fluentui/react-components"
 import { flexRender, type RowData } from "@tanstack/react-table"
-import { useLayoutEffect, useRef } from "react"
+import { useEffect, useLayoutEffect, useRef } from "react"
 
 import type { GridCell } from "@/headless/features"
 import { resolveCellEditor } from "@/fluent/data-grid-cell-editors"
-import { useCellEditor } from "@/shared/use-cell-editor"
+import { focusEditor, useCellEditor } from "@/shared/use-cell-editor"
 
 export interface DataGridCellEditorProps<TData extends RowData = RowData> {
   cell: GridCell<TData>
 }
+
+// Fluent's focus manager must not act on Tab: it saves the value and moves to the next cell
+const ownTabKey = JSON.stringify({
+  focusable: { ignoreKeydown: { Tab: true } },
+})
 
 const useStyles = makeStyles({
   editor: {
@@ -38,6 +43,7 @@ const useStyles = makeStyles({
     flexDirection: "column",
     gap: tokens.spacingVerticalS,
     boxSizing: "border-box",
+    outlineStyle: "none",
     padding: tokens.spacingVerticalS,
   },
 })
@@ -58,6 +64,11 @@ export function DataGridCellEditor<TData extends RowData = RowData>({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the cell never changes while it is edited
   }, [inPopup])
 
+  const { active } = editorProps
+  useEffect(() => {
+    if (inPopup && active) focusEditor(popupRef.current)
+  }, [inPopup, active, popupRef])
+
   if (!editor) return null
   const Editor = editor.component
 
@@ -73,7 +84,8 @@ export function DataGridCellEditor<TData extends RowData = RowData>({
           </span>
           <Popover
             // Row Editing Mode: only the active cell's popup opens
-            open={editorProps.active}
+            open={active}
+            unstable_disableAutoFocus
             positioning={{
               position: "below",
               align: "start",
@@ -90,8 +102,10 @@ export function DataGridCellEditor<TData extends RowData = RowData>({
           >
             <PopoverSurface
               ref={popupRef}
-              // not trapFocus: that hides the Grid from screen readers, and Tab already saves
               role="dialog"
+              // a click between the controls keeps focus in the popup
+              tabIndex={-1}
+              data-tabster={ownTabKey}
               aria-label={editorProps.label}
               data-slot="data-grid-cell-editor-popup"
               className={styles.popup}

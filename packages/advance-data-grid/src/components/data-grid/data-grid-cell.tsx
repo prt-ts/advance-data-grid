@@ -5,10 +5,7 @@ import type { ComponentProps, ReactNode } from "react"
 
 import type { GridCell } from "@/headless/features"
 import { DataGridCellEditor } from "@/components/data-grid/data-grid-cell-editor"
-import {
-  getToggleCellEditor,
-  ToggleCellEditor,
-} from "@/components/data-grid/data-grid-cell-editors"
+import { getToggleCellEditor } from "@/components/data-grid/data-grid-cell-editors"
 import { CellRangeOutline } from "@/components/data-grid/data-grid-cell-range"
 import {
   pinnedEdgeClass,
@@ -20,6 +17,7 @@ import {
 } from "@/components/data-grid/data-grid-fill-handle"
 import { DataGridRowExpander } from "@/components/data-grid/data-grid-row-expander"
 import { renderCellContent, type CellContentParts } from "@/shared/cell-content"
+import { ToggleCellEditor } from "@/shared/toggle-cell-editor"
 import { useDataGridCell } from "@/shared/use-data-grid-cell"
 import { cn } from "@/lib/utils"
 import { forwardRef } from "@/lib/forward-ref"

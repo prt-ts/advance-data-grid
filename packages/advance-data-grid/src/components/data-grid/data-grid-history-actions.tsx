@@ -2,14 +2,11 @@
 
 import type { RowData } from "@tanstack/react-table"
 import { Redo2, Undo2 } from "lucide-react"
-import { useContext, useSyncExternalStore, type ComponentProps } from "react"
+import type { ComponentProps } from "react"
 
-import type { EditHistoryAction } from "@/headless/edit-history-feature"
 import type { DataGridInstance } from "@/headless/features"
-import { GridContext, type AnyDataGrid } from "@/shared/data-grid-context"
-import { FocusContext } from "@/shared/data-grid-focus"
+import { useHistoryActions } from "@/shared/use-edit-actions"
 import { Button } from "@/components/ui/button"
-import { sharedSubscribe } from "@/lib/shared-subscribe"
 import { cn } from "@/lib/utils"
 import { forwardRef } from "@/lib/forward-ref"
 
@@ -23,29 +20,11 @@ export interface DataGridHistoryActionsProps<
 /** Undo and Redo buttons for the Grid's Edit Transactions. */
 export const DataGridHistoryActions = forwardRef(
   function DataGridHistoryActions<TData extends RowData = RowData>({
-    grid: gridProp,
+    grid,
     className,
     ...props
   }: DataGridHistoryActionsProps<TData>) {
-    const contextGrid = useContext(GridContext)
-    const focus = useContext(FocusContext)
-    const grid = (gridProp ?? contextGrid) as AnyDataGrid | null
-    if (!grid) {
-      throw new Error(
-        "DataGridHistoryActions needs a grid prop outside <DataGridRoot>."
-      )
-    }
-    // a step that touches the row being edited waits for it
-    const getAvailable = () => `${+grid.getCanUndo()}${+grid.getCanRedo()}`
-    const available = useSyncExternalStore(
-      sharedSubscribe(grid.atoms, "editHistory", "editingRow"),
-      getAvailable,
-      getAvailable
-    )
-    const step = (action: EditHistoryAction) => {
-      if (grid[action]()) focus?.reveal()
-    }
-    const text = grid.getText()
+    const { text, canUndo, canRedo, undo, redo } = useHistoryActions(grid)
     return (
       <div
         role="group"
@@ -61,8 +40,8 @@ export const DataGridHistoryActions = forwardRef(
           className="data-disabled:pointer-events-none data-disabled:opacity-50"
           aria-label={text.undo}
           title={text.undo}
-          disabled={available[0] === "0"}
-          onClick={() => step("undo")}
+          disabled={!canUndo}
+          onClick={undo}
         >
           <Undo2 aria-hidden className="rtl:-scale-x-100" />
         </Button>
@@ -73,8 +52,8 @@ export const DataGridHistoryActions = forwardRef(
           className="data-disabled:pointer-events-none data-disabled:opacity-50"
           aria-label={text.redo}
           title={text.redo}
-          disabled={available[1] === "0"}
-          onClick={() => step("redo")}
+          disabled={!canRedo}
+          onClick={redo}
         >
           <Redo2 aria-hidden className="rtl:-scale-x-100" />
         </Button>

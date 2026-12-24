@@ -199,19 +199,6 @@ test("a pinned cell hides the cells that scroll under it, also while its row is 
     .toEqual(rgb(webLightTheme.colorNeutralBackground1Hover))
 })
 
-test("a column whose Cell Editor is not in the preview yet can't be edited", async () => {
-  const screen = await renderGrid({
-    columns: columns.map((column) => ({ ...column, editable: true })),
-  })
-  const cell = screen.getByRole("gridcell", { name: "Product 1" })
-
-  await cell.dblClick()
-  await userEvent.keyboard("{Enter}x")
-
-  expect(document.querySelector("[data-editing]")).toBeNull()
-  expect(cell.element().textContent).toBe("Product 1")
-})
-
 test("the building blocks take refs, classes and custom content like the shadcn Grid's", async () => {
   const root = createRef<HTMLDivElement>()
   const body = createRef<HTMLDivElement>()
@@ -269,46 +256,6 @@ test("the building blocks take refs, classes and custom content like the shadcn 
   expect(body.current?.dataset.slot).toBe("data-grid-body")
   expect(document.querySelectorAll(".my-row")).toHaveLength(3)
   await expect.element(screen.getByTestId("product")).toBeVisible()
-})
-
-test("a Grid composed from the building blocks has the preview's limits too", async () => {
-  function Blocks() {
-    const grid = useDataGrid({
-      data: few,
-      columns: columns.map((column) => ({ ...column, editable: true })),
-      getRowId: (order) => order.id,
-      enableFilterRow: true,
-    })
-    return (
-      <DataGridRoot grid={grid} aria-label="Blocks" style={{ height: 300 }}>
-        <DataGridHeader />
-        <DataGridBody />
-      </DataGridRoot>
-    )
-  }
-  const screen = await render(
-    <FluentProvider theme={webLightTheme}>
-      <Blocks />
-    </FluentProvider>
-  )
-  const grid = screen.getByRole("grid", { name: "Blocks" })
-  const cell = screen.getByRole("gridcell", { name: "Product 1" })
-
-  // one header row, the Filter Row and three rows
-  await expect.element(grid).toHaveAttribute("aria-rowcount", "5")
-
-  await cell.dblClick()
-  await userEvent.keyboard("{Enter}x")
-  expect(document.querySelector("[data-editing]")).toBeNull()
-
-  const clipboardData = new DataTransfer()
-  clipboardData.setData("text/plain", "Pasted")
-  cell
-    .element()
-    .dispatchEvent(
-      new ClipboardEvent("paste", { clipboardData, bubbles: true })
-    )
-  await expect.element(cell).toHaveTextContent("Product 1")
 })
 
 test("a custom cell can add the row expander itself", async () => {

@@ -12,6 +12,7 @@ import {
 } from "@fluentui/react-components"
 import {
   createRowSelectionColumn,
+  createAsyncPickerCellEditor,
   DataGrid,
   DataGridBody,
   DataGridHeader,
@@ -192,6 +193,12 @@ const useStyles = makeStyles({
     width: "16px",
     height: "16px",
   },
+  Badge: {
+    ...bordered,
+    paddingInline: tokens.spacingHorizontalSNudge,
+    backgroundColor: tokens.colorNeutralBackground3,
+    fontSize: tokens.fontSizeBase200,
+  },
 })
 
 function part(name: PartName) {
@@ -254,6 +261,7 @@ const grids = {
   sparklineCell,
   useDataGrid,
   createRowSelectionColumn,
+  createAsyncPickerCellEditor,
 }
 
 const ui = { ...parts, ...controls, ...grids } as unknown as ExampleUi

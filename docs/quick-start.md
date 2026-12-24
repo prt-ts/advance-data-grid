@@ -122,7 +122,7 @@ export function Orders() {
 }
 ```
 
-**The Fluent Grid is a preview.** It can only edit multi-line text so far.
+**The Fluent Grid is a preview.** It has every feature but charts, which need the shadcn Grid.
 
 For SharePoint web parts, see [Use the Grid in SharePoint](guides/sharepoint.md).
 

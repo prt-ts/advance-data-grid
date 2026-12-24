@@ -24,13 +24,16 @@ import {
   type DataGridExcelExport,
   type DataGridExportMenuProps,
 } from "@/fluent/data-grid-export-menu"
+import { DataGridDraftActions } from "@/fluent/data-grid-draft-actions"
 import { DataGridFrame, useFramedGridClass } from "@/fluent/data-grid-frame"
 import { DataGridHeader } from "@/fluent/data-grid-header"
 import { DataGridGroupPanel } from "@/fluent/data-grid-group-panel"
+import { DataGridHistoryActions } from "@/fluent/data-grid-history-actions"
 import { DataGridPagination } from "@/fluent/data-grid-pagination"
 import { DataGridQuickSearch } from "@/fluent/data-grid-quick-search"
 import { DataGridRoot, type DataGridRootProps } from "@/fluent/data-grid-root"
 import { createRowDragColumn } from "@/fluent/data-grid-row-drag"
+import { DataGridRowEditActions } from "@/fluent/data-grid-row-edit-actions"
 import { createRowSelectionColumn } from "@/fluent/data-grid-row-selection"
 import {
   DataGridSidePanel,
@@ -38,7 +41,7 @@ import {
 } from "@/fluent/data-grid-side-panel"
 import { DataGridStatusBar } from "@/fluent/data-grid-status-bar"
 import { DataGridToolbar } from "@/fluent/data-grid-toolbar"
-import { useDataGrid } from "@/fluent/use-data-grid"
+import { useDataGrid } from "@/headless/use-data-grid"
 import { rowDragColumnId, rowSelectionColumnId } from "@/shared/control-columns"
 import { withExcelMenuItem } from "@/shared/excel-menu-item"
 
@@ -81,6 +84,8 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     | "striped"
   > &
   Pick<DataGridBodyProps<TData>, "emptyState"> & {
+    /** Shows Undo and Redo buttons above the grid. */
+    undoRedo?: boolean
     /** Replaces the column menu's content. */
     columnMenu?: (context: DataGridColumnMenuContext<TData>) => ReactNode
     /** Shows the Group Panel above the grid. */
@@ -121,6 +126,7 @@ export function DataGrid<TData extends RowData>({
   animate,
   striped,
   emptyState,
+  undoRedo,
   columnMenu,
   groupPanel,
   cellMenu,
@@ -162,8 +168,16 @@ export function DataGrid<TData extends RowData>({
     cellMenuItems: cellMenuWithExcel,
   })
   const paging = grid.getIsServerPaging() || grid.getIsClientPaging()
+  const draftActions = options.commitMode === "batch"
+  const rowEditActions = options.editMode === "row"
   const controls = Boolean(
-    csvExport || excelExport || quickSearch || advancedFilter
+    csvExport ||
+    excelExport ||
+    quickSearch ||
+    advancedFilter ||
+    undoRedo ||
+    draftActions ||
+    rowEditActions
   )
   const framed = controls || groupPanel || sidePanel || statusBar || paging
   const toolbar =
@@ -175,6 +189,9 @@ export function DataGrid<TData extends RowData>({
         {advancedFilter && !quickSearch ? (
           <DataGridAdvancedFilterButton grid={grid} />
         ) : null}
+        {undoRedo ? <DataGridHistoryActions grid={grid} /> : null}
+        {rowEditActions ? <DataGridRowEditActions grid={grid} /> : null}
+        {draftActions ? <DataGridDraftActions grid={grid} /> : null}
         {csvExport || excelExport ? (
           <DataGridExportMenu
             grid={grid}

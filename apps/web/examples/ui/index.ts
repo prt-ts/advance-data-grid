@@ -70,6 +70,7 @@ export const elements = {
   CellSelect: "select",
   CellInput: "input",
   Swatch: "span",
+  Badge: "span",
 } as const
 
 export type PartName = keyof typeof elements
@@ -89,6 +90,7 @@ export interface ExampleUi extends Parts {
   sparklineCell: typeof Shadcn.sparklineCell
   useDataGrid: typeof Shadcn.useDataGrid
   createRowSelectionColumn: typeof Shadcn.createRowSelectionColumn
+  createAsyncPickerCellEditor: typeof Shadcn.createAsyncPickerCellEditor
 }
 
 export const ExampleUiContext = createContext<ExampleUi | null>(null)
@@ -103,7 +105,10 @@ function useUi() {
 function part<
   Name extends keyof Omit<
     ExampleUi,
-    "createRowSelectionColumn" | "sparklineCell" | "useDataGrid"
+    | "createAsyncPickerCellEditor"
+    | "createRowSelectionColumn"
+    | "sparklineCell"
+    | "useDataGrid"
   >,
 >(name: Name) {
   const Part = (props: object) =>
@@ -142,6 +147,21 @@ export const sparklineCell = ((options) => (context: never) =>
     options,
     context,
   })) as ExampleUi["sparklineCell"]
+
+type CreatePicker = ExampleUi["createAsyncPickerCellEditor"]
+
+/** Columns are made outside React, so the picker finds its UI when it opens. */
+export const createAsyncPickerCellEditor: CreatePicker = (options) => {
+  const editors = new Map<CreatePicker, ComponentType<object>>()
+  function Picker(props: object) {
+    const { createAsyncPickerCellEditor: create } = useUi()
+    if (!editors.has(create)) {
+      editors.set(create, create(options).component as ComponentType<object>)
+    }
+    return createElement(editors.get(create)!, props)
+  }
+  return { component: Picker, placement: "popup" }
+}
 
 export const DataGrid = part("DataGrid")
 export const DataGridRoot = part("DataGridRoot")
@@ -204,3 +224,4 @@ export const SmallButton = part("SmallButton")
 export const CellSelect = part("CellSelect")
 export const CellInput = part("CellInput")
 export const Swatch = part("Swatch")
+export const Badge = part("Badge")
