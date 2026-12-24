@@ -106,6 +106,44 @@ const example = (
 - **With Saved Views:** the user's own state wins over the default view, and the view they were in stays selected.
 - **Where it is kept:** in the browser's IndexedDB, never on a server. If IndexedDB is blocked or slow, the Grid opens as usual.
 
+### Restore only after an edit
+
+By default the Grid restores however the user left. Someone who opens Orders from a menu then sees their old filter too. To restore only after actions you choose, set `when: "marked"` and call `markReturn` just before you navigate:
+
+```tsx
+const columns: DataGridColumnDef<Order>[] = [
+  { accessorKey: "product", header: "Product" },
+  {
+    id: "edit",
+    header: "Edit",
+    cell: ({ row, table }) => (
+      <button
+        onClick={() => {
+          table.markReturn()
+          location.assign(`/orders/${row.id}/edit`)
+        }}
+      >
+        Edit
+      </button>
+    ),
+  },
+]
+
+const example = (
+  <DataGrid
+    aria-label="Orders"
+    data={orders}
+    columns={columns}
+    getRowId={(order) => order.id}
+    rememberState={{ key: "orders", when: "marked" }}
+  />
+)
+```
+
+If the user leaves the edit page for somewhere else, the state waits until it is used or expires. Call `clearRememberedState("orders")` there to drop it.
+
+### Shared computers
+
 The state includes filter values and search text. On shared computers, put the user's id in the key and forget everything at sign-out:
 
 ```tsx

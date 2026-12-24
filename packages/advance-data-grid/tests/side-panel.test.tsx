@@ -220,7 +220,10 @@ test("a column can be moved in the columns panel from the keyboard, and the grid
 
 test("Escape during a columns panel drag cancels the move and keeps the panel open", async () => {
   await renderOrders({ sidePanel: { defaultOpenPanel: "columns" } })
-  page.getByRole("button", { name: "Move Price", exact: true }).element().focus()
+  page
+    .getByRole("button", { name: "Move Price", exact: true })
+    .element()
+    .focus()
   await userEvent.keyboard("{ }")
   await userEvent.keyboard("{ArrowUp}")
   await userEvent.keyboard("{Escape}")
@@ -244,8 +247,11 @@ test("a column can be dragged with the pointer in the columns panel; pinned colu
   // Rows slide while dragging, so aim at where each row started, within the still panel.
   const region = page.getByRole("region", { name: "Columns" })
   const panelBox = region.element().getBoundingClientRect()
-  const rows = Array.from(region.element().querySelectorAll("[data-slot=data-grid-columns-panel-item]"), (li) =>
-    li.getBoundingClientRect()
+  const rows = Array.from(
+    region
+      .element()
+      .querySelectorAll("[data-slot=data-grid-columns-panel-item]"),
+    (li) => li.getBoundingClientRect()
   )
   const slot = (index: number) => ({
     target: region,
@@ -516,9 +522,7 @@ test("the filters panel lists the Advanced Filter with its builder and clears it
   })
   await expect.poll(products).toEqual(["Quiet Chair", "Blue Lamp"])
   const panel = await openFiltersPanel()
-  const advanced = panel
-    .getByRole("group", { name: "Advanced filter" })
-    .first()
+  const advanced = panel.getByRole("group", { name: "Advanced filter" }).first()
   await expect.element(advanced).toBeVisible()
   await advanced
     .getByRole("spinbutton", { name: "Value", exact: true })

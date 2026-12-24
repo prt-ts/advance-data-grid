@@ -161,7 +161,10 @@ test("row groups reorder from the keyboard", async () => {
   await panel.getByRole("button", { name: "Group rows by Product" }).click()
   expect(areaNames("Row groups")).toEqual(["region", "product"])
 
-  panel.getByRole("button", { name: "Move Product in Row groups" }).element().focus()
+  panel
+    .getByRole("button", { name: "Move Product in Row groups" })
+    .element()
+    .focus()
   await userEvent.keyboard("{ }")
   await userEvent.keyboard("{ArrowUp}")
   await userEvent.keyboard("{ }")

@@ -36,7 +36,7 @@ const changeClass: Record<WranglerChange, string> = {
 function Value({ value }: { value: string | null }) {
   const { text } = useWrangler()
   return value === null ? (
-    <span className="text-muted-foreground italic in-data-[change]:text-foreground">
+    <span className="text-muted-foreground italic in-data-change:text-foreground">
       {text.missingValue}
     </span>
   ) : (
@@ -118,7 +118,7 @@ export function WranglerGrid({ label }: { label: string }) {
       <DataGridHeaderCell
         header={header}
         aria-labelledby={labelId}
-        className="items-start py-2 **:data-[slot=data-grid-column-menu-button]:absolute **:data-[slot=data-grid-column-menu-button]:end-1 **:data-[slot=data-grid-column-menu-button]:top-1 **:data-[slot=data-grid-column-menu-button]:bg-muted"
+        className="items-start py-2 **:data-[slot=data-grid-column-menu-button]:absolute **:data-[slot=data-grid-column-menu-button]:top-1 **:data-[slot=data-grid-column-menu-button]:right-1 **:data-[slot=data-grid-column-menu-button]:bg-muted rtl:**:data-[slot=data-grid-column-menu-button]:right-auto rtl:**:data-[slot=data-grid-column-menu-button]:left-1"
       >
         <span id={labelId} hidden>
           {column.name}

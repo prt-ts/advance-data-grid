@@ -415,3 +415,35 @@ test("views with an empty id or the id “original” work like any other", asyn
   await expect.poll(() => pressed().length).toBe(1)
   expect(pressed()[0]).toMatch(/Named original/)
 })
+
+test("with “marked”, only a visit marked with markReturn is restored, and once", async () => {
+  const editColumn: DataGridColumnDef<Order> = {
+    id: "edit",
+    header: "Edit",
+    size: 80,
+    cell: ({ row, table }) => (
+      <button onClick={() => table.markReturn()}>Edit {row.id}</button>
+    ),
+  }
+  const marked: Props = {
+    columns: [columns[0]!, editColumn, columns[1]!, columns[2]!],
+    rememberState: { key: "orders", when: "marked" },
+  }
+  const leave = async (edit: boolean) => {
+    const screen = await render(ordersGrid(marked))
+    await expect.poll(() => firstRow()?.name).toBe("Product 0")
+    await scrollTo(3_600)
+    await expect.poll(() => firstRow()?.name).toBe("Product 100")
+    if (edit) await page.getByRole("button", { name: "Edit o103" }).click()
+    // longer than the wait before a change is stored
+    else await new Promise((resolve) => setTimeout(resolve, 600))
+    await screen.unmount()
+  }
+  await leave(false)
+  await leave(true)
+  const back = await render(ordersGrid(marked))
+  await expect.poll(() => firstRow()?.name).toBe("Product 100")
+  await back.unmount()
+  // that visit wasn't marked
+  await leave(false)
+})

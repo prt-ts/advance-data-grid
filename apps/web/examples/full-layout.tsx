@@ -809,6 +809,7 @@ export function FullLayoutExample() {
         sidePanel
         getViews={views.read}
         setViews={views.write}
+        rememberState="full-layout-example"
       />
     </Page>
   )

@@ -226,7 +226,7 @@ const ChartTooltipContent = forwardRef(function ChartTooltipContent({
                       !hideIndicator && (
                         <div
                           className={cn(
-                            "shrink-0 rounded-[2px] border-(--color-border) bg-(--color-bg)",
+                            "shrink-0 rounded-[2px] border-(--indicator-border) bg-(--color-bg)",
                             {
                               "h-2.5 w-2.5": indicator === "dot",
                               "w-1": indicator === "line",
@@ -238,7 +238,7 @@ const ChartTooltipContent = forwardRef(function ChartTooltipContent({
                           style={
                             {
                               "--color-bg": indicatorColor,
-                              "--color-border": indicatorColor,
+                              "--indicator-border": indicatorColor,
                             } as React.CSSProperties
                           }
                         />

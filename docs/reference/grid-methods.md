@@ -191,6 +191,7 @@ See [Call the Grid from code](../guides/custom-layout.md#call-the-grid-from-code
 
 | Method | Type | What it does |
 | --- | --- | --- |
+| `markReturn` | `() => void` | With `rememberState`'s `when: "marked"`: call it just before you navigate to an edit or view page, so the Grid is restored when the user comes back. |
 | `getIsWaitingForState` | `() => boolean` | Whether the Grid still looks for a remembered state and shows its skeleton. |
 | `getIsRestoringState` | `() => boolean` | Whether a remembered state is in use but its rows and scroll position aren't on screen yet. |
 | `getScrollToRestore` | `() => RememberedScroll \| undefined` | The scroll position to go back to once there are rows. |

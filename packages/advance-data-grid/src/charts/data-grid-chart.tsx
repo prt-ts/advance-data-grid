@@ -32,10 +32,7 @@ import {
 } from "@/charts/cell-range-chart-data"
 import type { DataGridText } from "@/headless/grid-text"
 import type { DataGridInstance } from "@/headless/features"
-import {
-  GridContext,
-  type AnyDataGrid,
-} from "@/shared/data-grid-context"
+import { GridContext, type AnyDataGrid } from "@/shared/data-grid-context"
 import { Button } from "@/components/ui/button"
 import {
   ChartContainer,

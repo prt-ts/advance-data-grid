@@ -21,6 +21,8 @@ export interface DataGridRememberState {
   key: string
   /** Milliseconds a stored state can be used; default 30 minutes. */
   expiresAfter?: number
+  /** `"always"` (default) remembers however the user leaves; `"marked"` only after `grid.markReturn()`. */
+  when?: "always" | "marked"
 }
 
 export interface TableOptions_RememberState {
@@ -29,6 +31,8 @@ export interface TableOptions_RememberState {
 }
 
 export interface Table_RememberState {
+  /** With `rememberState`'s `when: "marked"`: call it just before you navigate to an edit or view page, so the Grid is restored when the user comes back. */
+  markReturn: () => void
   /** Whether the Grid still looks for a remembered state and shows its skeleton. */
   getIsWaitingForState: () => boolean
   /** Whether a remembered state is in use but its rows and scroll position aren't on screen yet. */
@@ -95,6 +99,8 @@ interface Store {
   search?: Promise<void>
   /** `clearRememberedState` was called: nothing is stored until the Grid opens again. */
   cleared: boolean
+  /** `markReturn` was called since the Grid opened. */
+  marked: boolean
   restoring: boolean
   scroll?: RememberedScroll
   readScroll?: () => RememberedScroll
@@ -108,9 +114,14 @@ const stores = new WeakMap<object, Store>()
 function settingsOf(table: RememberTable) {
   const { rememberState } = table.options
   if (!rememberState) return undefined
-  const { key, expiresAfter = defaultExpiry } =
-    typeof rememberState === "string" ? { key: rememberState } : rememberState
-  return { key, expiresAfter }
+  const {
+    key,
+    expiresAfter = defaultExpiry,
+    when = "always",
+  }: DataGridRememberState = typeof rememberState === "string"
+    ? { key: rememberState }
+    : rememberState
+  return { key, expiresAfter, when }
 }
 
 function storeOf(table: RememberTable) {
@@ -120,6 +131,7 @@ function storeOf(table: RememberTable) {
       waiting: settingsOf(table) !== undefined,
       mounted: false,
       cleared: false,
+      marked: false,
       restoring: false,
       version: 0,
       listeners: new Set(),
@@ -165,6 +177,7 @@ function save(table: RememberTable, store: Store, leaving: boolean) {
   store.timer = undefined
   const settings = settingsOf(table)
   if (!settings || store.waiting || store.cleared) return
+  if (settings.when === "marked" && !store.marked) return
   const { key, expiresAfter } = settings
   storeState(key, readState(table, store), expiresAfter, { leaving })
 }
@@ -230,6 +243,13 @@ export const rememberStateFeature: TableFeature = {
   constructTableAPIs: (anyTable) => {
     const table = anyTable as unknown as RememberTable
     assignTableAPIs("rememberStateFeature", anyTable, {
+      table_markReturn: {
+        fn: () => {
+          const store = storeOf(table)
+          store.marked = true
+          save(table, store, false)
+        },
+      },
       table_getIsWaitingForState: { fn: () => storeOf(table).waiting },
       table_getIsRestoringState: { fn: () => storeOf(table).restoring },
       table_getScrollToRestore: { fn: () => storeOf(table).scroll },
@@ -253,6 +273,7 @@ export const rememberStateFeature: TableFeature = {
           const store = storeOf(table)
           store.mounted = true
           store.cleared = false
+          store.marked = false
           open(anyTable, table, store)
           if (!settingsOf(table)) {
             return () => {

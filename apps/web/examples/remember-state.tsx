@@ -12,7 +12,6 @@ import { useMemo, useState } from "react"
 
 import {
   Button,
-  Checkbox,
   Controls,
   DataGrid,
   Field,
@@ -25,6 +24,8 @@ import {
   Select,
   SmallButton,
 } from "@/examples/ui"
+
+type Remember = "always" | "marked" | "never"
 
 const sampleRows = makeSampleRows(5_000)
 
@@ -84,7 +85,8 @@ function EditOrder({
 export function RememberStateExample() {
   const [orders, setOrders] = useState(sampleRows)
   const [openId, setOpenId] = useState<string | null>(null)
-  const [remember, setRemember] = useState(true)
+  const [away, setAway] = useState(false)
+  const [remember, setRemember] = useState<Remember>("marked")
 
   const columns = useMemo<DataGridColumnDef<SampleRow>[]>(
     () => [
@@ -93,10 +95,13 @@ export function RememberStateExample() {
         id: "edit",
         header: "Edit",
         size: 80,
-        cell: ({ row }) => (
+        cell: ({ row, table }) => (
           <SmallButton
             aria-label={`Edit order ${row.original.id}`}
-            onClick={() => setOpenId(row.original.id)}
+            onClick={() => {
+              table.markReturn()
+              setOpenId(row.original.id)
+            }}
           >
             Edit
           </SmallButton>
@@ -128,27 +133,44 @@ export function RememberStateExample() {
       />
     )
   }
+  if (away) {
+    return (
+      <Page>
+        <Heading>Another page</Heading>
+        <Controls>
+          <Button onClick={() => setAway(false)}>Open the orders</Button>
+        </Controls>
+      </Page>
+    )
+  }
   return (
     <Page>
       <Controls>
         <InlineField>
-          <Checkbox
-            checked={remember}
-            onChange={(event) => setRemember(event.target.checked)}
-          />
           Remember where I was
+          <Select
+            value={remember}
+            onChange={(event) => setRemember(event.target.value as Remember)}
+          >
+            <option value="marked">After Edit only</option>
+            <option value="always">Every time</option>
+            <option value="never">Never</option>
+          </Select>
         </InlineField>
-        <Note>
-          Search, sort and scroll, then edit an order and come back. Reloading
-          the page works too.
-        </Note>
+        <Button onClick={() => setAway(true)}>Go to another page</Button>
+        <Note>Search, sort and scroll, then edit an order and come back.</Note>
       </Controls>
       <DataGrid
         aria-label="Orders that remember your place"
         data={orders}
         columns={columns}
         getRowId={(order) => order.id}
-        rememberState={remember && "remember-state-example"}
+        rememberState={
+          remember !== "never" && {
+            key: "remember-state-example",
+            when: remember,
+          }
+        }
         quickSearch
         groupPanel
       />

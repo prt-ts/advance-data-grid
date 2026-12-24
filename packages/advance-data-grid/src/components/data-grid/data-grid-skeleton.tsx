@@ -68,7 +68,7 @@ export const DataGridSkeletonCell = forwardRef(function DataGridSkeletonCell<
         kind === "number" && "justify-end",
         pinned && "bg-background",
         pinned &&
-          "group-data-striped/row:[background-image:linear-gradient(var(--data-grid-stripe),var(--data-grid-stripe))]",
+          "group-data-striped/row:bg-[linear-gradient(var(--data-grid-stripe),var(--data-grid-stripe))]",
         stripeClass,
         pinnedEdgeClass,
         className

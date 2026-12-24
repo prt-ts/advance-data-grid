@@ -12,7 +12,11 @@ import {
   type FormulaScope,
 } from "./evaluate-formula"
 import { FormulaError } from "./formula-error"
-import type { FormulaArgument, FormulaRange, FormulaValue } from "./formula-value"
+import type {
+  FormulaArgument,
+  FormulaRange,
+  FormulaValue,
+} from "./formula-value"
 import {
   parseFormula,
   tokenize,
