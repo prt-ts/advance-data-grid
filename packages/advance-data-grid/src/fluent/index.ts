@@ -39,6 +39,21 @@ export {
   type DataGridSetFilterProps,
 } from "@/fluent/data-grid-set-filter"
 export { longTextCellEditor } from "@/fluent/data-grid-popup-editors"
+export {
+  DataGridEmptyState,
+  type DataGridEmptyStateProps,
+} from "@/fluent/data-grid-empty-state"
+export type { DataGridEmptyStateContext } from "@/shared/empty-state"
+export {
+  DataGridSkeletonCell,
+  DataGridSkeletonRow,
+  type DataGridSkeletonCellProps,
+  type DataGridSkeletonRowProps,
+} from "@/fluent/data-grid-skeleton"
+export {
+  DataGridRowsError,
+  type DataGridRowsErrorProps,
+} from "@/fluent/data-grid-rows-error"
 // takes the place of the headless one below
 export { useDataGrid } from "@/fluent/use-data-grid"
 export * from "@/headless/index"

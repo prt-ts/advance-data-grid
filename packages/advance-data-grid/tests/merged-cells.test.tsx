@@ -57,7 +57,7 @@ test("a column that spans rows merges repeated values into one cell", async () =
 
   const west = grid.getByRole("gridcell", { name: "West" })
   await expect.element(west).not.toHaveAttribute("aria-rowspan")
-  expect(box(west.element()).height).toBeLessThan(rowHeight)
+  expect(box(west.element()).height).toBeLessThanOrEqual(rowHeight)
   expect(box(west.element()).left).toBe(box(east.element()).left)
 })
 

@@ -7,6 +7,8 @@ import type { ComponentProps, ReactNode } from "react"
 import type { DataGridInstance } from "@/headless/features"
 import type { DataGridRowHeight } from "@/headless/use-data-grid-virtualizer"
 import { DataGridDragPreview } from "@/fluent/data-grid-drag-preview"
+import { FollowGridDirection } from "@/fluent/follow-grid-direction"
+import type { DataGridStripes } from "@/shared/data-grid-context"
 import {
   DataGridContentContext,
   DataGridRootContext,
@@ -16,6 +18,7 @@ import { forwardRef } from "@/lib/forward-ref"
 
 const useStyles = makeStyles({
   root: {
+    "--data-grid-stripe": `color-mix(in srgb, ${tokens.colorNeutralForeground1} 4%, transparent)`,
     isolation: "isolate",
     boxSizing: "border-box",
     borderRadius: tokens.borderRadiusMedium,
@@ -47,6 +50,8 @@ export interface DataGridRootProps<TData extends RowData> extends Omit<
   toolbar?: ReactNode
   /** Rows and columns glide when they move (filter, drags, expand, resize, pin; not sort); default true. Off with `prefers-reduced-motion`. */
   animate?: boolean
+  /** Tints every other column or row, in the `--data-grid-stripe` color. */
+  striped?: DataGridStripes
 }
 
 export const DataGridRoot = forwardRef(function DataGridRoot<
@@ -58,6 +63,7 @@ export const DataGridRoot = forwardRef(function DataGridRoot<
   headerHeight,
   toolbar,
   animate,
+  striped,
   className,
   style,
   children,
@@ -87,23 +93,25 @@ export const DataGridRoot = forwardRef(function DataGridRoot<
   })
 
   return (
-    <DataGridRootContext
-      context={context}
-      animate={animate}
-      DragPreview={DataGridDragPreview}
-    >
-      {toolbar}
-      <div
-        {...rootProps}
-        className={mergeClasses(styles.root, className)}
-        {...props}
+    <FollowGridDirection direction={grid.getDirection()}>
+      <DataGridRootContext
+        context={context}
+        animate={animate}
+        DragPreview={DataGridDragPreview}
       >
-        <div style={contentStyle}>
-          <DataGridContentContext context={context} striped={undefined}>
-            {children}
-          </DataGridContentContext>
+        {toolbar}
+        <div
+          {...rootProps}
+          className={mergeClasses(styles.root, className)}
+          {...props}
+        >
+          <div style={contentStyle}>
+            <DataGridContentContext context={context} striped={striped}>
+              {children}
+            </DataGridContentContext>
+          </div>
         </div>
-      </div>
-    </DataGridRootContext>
+      </DataGridRootContext>
+    </FollowGridDirection>
   )
 })

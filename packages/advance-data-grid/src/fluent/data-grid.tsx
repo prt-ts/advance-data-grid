@@ -4,7 +4,7 @@ import type { RowData } from "@tanstack/react-table"
 import type { ReactNode } from "react"
 
 import type { DataGridOptions } from "@/headless/features"
-import { DataGridBody } from "@/fluent/data-grid-body"
+import { DataGridBody, type DataGridBodyProps } from "@/fluent/data-grid-body"
 import {
   DataGridColumnMenu,
   type DataGridColumnMenuContext,
@@ -24,7 +24,9 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     | "estimatedRowHeight"
     | "headerHeight"
     | "animate"
-  > & {
+    | "striped"
+  > &
+  Pick<DataGridBodyProps<TData>, "emptyState"> & {
     /** Replaces the column menu's content. */
     columnMenu?: (context: DataGridColumnMenuContext<TData>) => ReactNode
   }
@@ -39,6 +41,8 @@ export function DataGrid<TData extends RowData>({
   estimatedRowHeight,
   headerHeight,
   animate,
+  striped,
+  emptyState,
   columnMenu,
   ...options
 }: DataGridProps<TData>) {
@@ -54,6 +58,7 @@ export function DataGrid<TData extends RowData>({
       estimatedRowHeight={estimatedRowHeight}
       headerHeight={headerHeight}
       animate={animate}
+      striped={striped}
     >
       <DataGridHeader
         columnMenu={
@@ -62,7 +67,7 @@ export function DataGrid<TData extends RowData>({
           ) : undefined
         }
       />
-      <DataGridBody />
+      <DataGridBody<TData> emptyState={emptyState} />
     </DataGridRoot>
   )
 }

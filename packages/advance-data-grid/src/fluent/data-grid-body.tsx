@@ -5,11 +5,15 @@ import type { RowData } from "@tanstack/react-table"
 import { useMemo, type ComponentProps, type ReactNode } from "react"
 
 import type { GridRow } from "@/headless/features"
+import { DataGridEmptyState } from "@/fluent/data-grid-empty-state"
 import { DataGridRow } from "@/fluent/data-grid-row"
+import { DataGridRowsError } from "@/fluent/data-grid-rows-error"
+import { DataGridSkeletonRow } from "@/fluent/data-grid-skeleton"
 import {
   DataGridBodyRows,
   type DataGridBodyParts,
 } from "@/shared/data-grid-body-rows"
+import type { DataGridEmptyStateContext } from "@/shared/empty-state"
 import { forwardRef } from "@/lib/forward-ref"
 
 const useStyles = makeStyles({
@@ -24,6 +28,8 @@ export interface DataGridBodyProps<
   TData extends RowData = RowData,
 > extends Omit<ComponentProps<"div">, "children" | "role"> {
   children?: (row: GridRow<TData>) => ReactNode
+  /** Replaces the message shown when there are no rows or no rows match the filters. */
+  emptyState?: (context: DataGridEmptyStateContext<TData>) => ReactNode
 }
 
 const renderRow = (row: GridRow<RowData>) => <DataGridRow row={row} />
@@ -37,9 +43,11 @@ export const DataGridBody = forwardRef(function DataGridBody<
     () => ({
       row: renderRow,
       detailRow: renderNothing,
-      skeletonRow: null,
-      emptyState: renderNothing,
-      rowsError: renderNothing,
+      skeletonRow: <DataGridSkeletonRow />,
+      emptyState: (reason, children) => (
+        <DataGridEmptyState reason={reason}>{children}</DataGridEmptyState>
+      ),
+      rowsError: (failed) => <DataGridRowsError {...failed} />,
       pinnedRowsClassName: styles.pinnedRows,
       stickyRowClassName: styles.stickyRow,
     }),

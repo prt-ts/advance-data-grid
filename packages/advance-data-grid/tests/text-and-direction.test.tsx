@@ -178,6 +178,17 @@ test("a right-to-left grid lays columns out from the right and scrolls them left
   ).toBeNull()
 })
 
+// shadcn draws the divider as a shadow, Fluent UI as a border
+function dividerSide(cell: Element) {
+  const { boxShadow, borderLeftWidth, borderRightWidth } =
+    getComputedStyle(cell)
+  if (borderLeftWidth === "1px" || / 1px 0px 0px 0px inset$/.test(boxShadow))
+    return "left"
+  if (borderRightWidth === "1px" || / -1px 0px 0px 0px inset$/.test(boxShadow))
+    return "right"
+  return undefined
+}
+
 test("in a right-to-left grid, start-pinned columns stick to the right and end-pinned to the left", async () => {
   const screen = await render(
     <DataGrid
@@ -207,12 +218,8 @@ test("in a right-to-left grid, start-pinned columns stick to the right and end-p
   expect(right(startCell.element())).toBe(inner.right)
   expect(left(endCell.element())).toBe(inner.left)
   // The divider sits on the pinned area's inner (left) side.
-  expect(getComputedStyle(startCell.element()).boxShadow).toMatch(
-    / 1px 0px 0px 0px inset$/
-  )
-  expect(getComputedStyle(endCell.element()).boxShadow).toMatch(
-    / -1px 0px 0px 0px inset$/
-  )
+  expect(dividerSide(startCell.element())).toBe("left")
+  expect(dividerSide(endCell.element())).toBe("right")
 })
 
 test("the headless grid reports its direction to the consumer", async () => {
