@@ -5,10 +5,7 @@ import { useContext, useSyncExternalStore, type ComponentProps } from "react"
 
 import type { CellRangeSummary } from "@/headless/cell-range-feature"
 import type { DataGridInstance } from "@/headless/features"
-import {
-  GridContext,
-  type AnyDataGrid,
-} from "@/components/data-grid/data-grid-context"
+import { GridContext, type AnyDataGrid } from "@/shared/data-grid-context"
 import { cn } from "@/lib/utils"
 import { getGridRowModel } from "@/headless/grid-row-model"
 import { forwardRef } from "@/lib/forward-ref"

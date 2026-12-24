@@ -7,7 +7,7 @@ import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import type { DataGridInstance, GridColumn } from "@/headless/features"
 import type { GridCellSpanIndex } from "@/headless/merged-cells"
 import type { RowPlacement } from "@/headless/row-placement"
-import type { ColumnWindow } from "@/components/data-grid/column-window"
+import type { ColumnWindow } from "@/shared/column-window"
 
 export const cellPaddingInline = "var(--data-grid-cell-padding-inline, 12px)"
 
@@ -18,10 +18,6 @@ export type DataGridStripes = "columns" | "rows"
 export const StripesContext = createContext<DataGridStripes | undefined>(
   undefined
 )
-/** Tints over the background color, so hover, selection and find matches still show. */
-export const stripeClass =
-  "data-striped:[background-image:linear-gradient(var(--data-grid-stripe),var(--data-grid-stripe))]"
-
 /** Whether to stripe the column at `columnIndex`. */
 export function useColumnStripe(columnIndex: number) {
   const striped =

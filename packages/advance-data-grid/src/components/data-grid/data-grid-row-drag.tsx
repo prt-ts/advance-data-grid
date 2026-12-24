@@ -12,12 +12,11 @@ import {
   rowDragId,
   RowDragContext,
   type RowDragData,
-} from "@/components/data-grid/data-grid-dnd"
+} from "@/shared/data-grid-dnd"
+import { rowDragColumnId } from "@/shared/control-columns"
 import { cn } from "@/lib/utils"
 import { useMergedRef } from "@/lib/use-merged-ref"
 import { forwardRef } from "@/lib/forward-ref"
-
-export const rowDragColumnId = "drag"
 
 export interface DataGridRowDragHandleProps<
   TData extends RowData = RowData,

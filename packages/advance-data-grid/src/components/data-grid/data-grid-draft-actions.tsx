@@ -9,10 +9,7 @@ import {
 } from "react"
 
 import type { DataGridInstance } from "@/headless/features"
-import {
-  GridContext,
-  type AnyDataGrid,
-} from "@/components/data-grid/data-grid-context"
+import { GridContext, type AnyDataGrid } from "@/shared/data-grid-context"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { forwardRef } from "@/lib/forward-ref"

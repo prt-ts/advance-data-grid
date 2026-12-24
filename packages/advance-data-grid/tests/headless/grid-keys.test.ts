@@ -4,8 +4,8 @@ import {
   getGridKeyAction,
   type GridFocusPosition,
   type GridKey,
-} from "@/components/data-grid/data-grid-keys"
-import type { AnyDataGrid } from "@/components/data-grid/data-grid-context"
+} from "@/shared/data-grid-keys"
+import type { AnyDataGrid } from "@/shared/data-grid-context"
 import { createGrid } from "./create-grid"
 
 function setup() {

@@ -25,10 +25,10 @@ import type {
 } from "@/headless/cell-editing-feature"
 import type { GridCell } from "@/headless/features"
 import { sameValue } from "@/headless/same-value"
-import { useGridContext } from "@/components/data-grid/data-grid-context"
-import { FocusContext } from "@/components/data-grid/data-grid-focus"
+import { useGridContext } from "@/shared/data-grid-context"
+import { FocusContext } from "@/shared/data-grid-focus"
 import { resolveCellEditor } from "@/components/data-grid/data-grid-cell-editors"
-import { columnLabel } from "@/components/data-grid/data-grid-header-filter"
+import { columnLabel } from "@/shared/column-label"
 import { cn } from "@/lib/utils"
 
 export interface DataGridCellEditorProps<TData extends RowData = RowData> {

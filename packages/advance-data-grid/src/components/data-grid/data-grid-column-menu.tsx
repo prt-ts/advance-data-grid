@@ -36,15 +36,12 @@ import {
 
 import { type ColumnMenuItem } from "@/headless/column-menu-feature"
 import type { GridColumn, GridHeader } from "@/headless/features"
-import {
-  useGridContext,
-  useLayoutContext,
-} from "@/components/data-grid/data-grid-context"
+import { useGridContext, useLayoutContext } from "@/shared/data-grid-context"
 import {
   useColumnMenuController,
   useColumnMenuOpen,
-} from "@/components/data-grid/data-grid-column-menu-controller"
-import { FocusContext } from "@/components/data-grid/data-grid-focus"
+} from "@/shared/data-grid-column-menu-controller"
+import { FocusContext } from "@/shared/data-grid-focus"
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,

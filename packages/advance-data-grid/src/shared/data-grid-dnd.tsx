@@ -20,17 +20,19 @@ import {
   type UniqueIdentifier,
 } from "@dnd-kit/core"
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable"
-import { flexRender, type RowData } from "@tanstack/react-table"
+import type { RowData } from "@tanstack/react-table"
 import {
   createContext,
   useContext,
   useCallback,
   useMemo,
   useState,
+  type ComponentType,
   type ReactNode,
 } from "react"
 
-import type { GridColumn } from "@/headless/features"
+import type { GridColumn, GridHeader, GridRow } from "@/headless/features"
+import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import {
   getColumnDropUnit,
   reorderColumnIds,
@@ -39,12 +41,8 @@ import {
   ColumnDragContext,
   useLayoutContext,
   type AnyDataGrid,
-} from "@/components/data-grid/data-grid-context"
-import {
-  DataGridColumnDragPreview,
-  getDraggedColumns,
-} from "@/components/data-grid/data-grid-column-drag-preview"
-import { DataGridRowDragPreview } from "@/components/data-grid/data-grid-row-drag-preview"
+} from "@/shared/data-grid-context"
+import { columnLabel } from "@/shared/column-label"
 import {
   ColumnMotionContext,
   getColumnDragShifts,
@@ -55,7 +53,7 @@ import {
   prefersReducedMotion,
   useColumnMotion,
   useMotion,
-} from "@/components/data-grid/data-grid-motion"
+} from "@/shared/data-grid-motion"
 
 export interface ColumnDragData {
   type: "column"
@@ -179,11 +177,6 @@ const restrictToVerticalAxis: Modifier = ({ transform }) => ({
   x: 0,
 })
 
-export function columnLabel(column: GridColumn<RowData> | undefined) {
-  const header = column?.columnDef.header
-  return typeof header === "string" ? header : (column?.id ?? "")
-}
-
 const keyboardCodes = {
   start: ["Space"],
   cancel: ["Escape"],
@@ -228,17 +221,45 @@ function columnKeyboardCoordinates(
   }
 }
 
+/** What the pointer carries: a row, whole columns, or a header alone (dragged from a Group Panel). */
+export type DragPreview =
+  | { kind: "row"; row: GridRow<RowData> }
+  | {
+      kind: "columns"
+      grid: AnyDataGrid
+      /** As it was during the drag: draw from this, not from context, so the preview keeps its look while it drops. */
+      layout: DataGridVirtualizer<RowData>
+      header: GridHeader<RowData>
+      columns: GridColumn<RowData>[]
+    }
+  | { kind: "header"; header: GridHeader<RowData> }
+
+/** The visible leaf columns a drag of `columnId` in pinned area `pinned` moves, in laid-out order. */
+function getDraggedColumns(
+  layout: DataGridVirtualizer<RowData>,
+  grid: AnyDataGrid,
+  columnId: string,
+  pinned: "start" | "end" | false
+) {
+  const leaves = new Set(grid.getColumn(columnId)?.getLeafColumns())
+  return layout.columns.filter(
+    (column) => leaves.has(column) && column.getIsPinned() === pinned
+  )
+}
+
 export function DataGridDndContext({
   id,
   grid,
   animate = true,
   onRowDragChange,
+  Preview,
   children,
 }: {
   id: string
   grid: AnyDataGrid
   animate?: boolean
   onRowDragChange?: (rowId: string | null) => void
+  Preview: ComponentType<{ preview: DragPreview }>
   children: ReactNode
 }) {
   const [activeColumnId, setActiveColumnId] = useState<string | null>(null)
@@ -273,6 +294,8 @@ export function DataGridDndContext({
 
   const text = grid.getText()
   const announcements = useMemo<Announcements>(() => {
+    const labelOf = (columnId: UniqueIdentifier) =>
+      columnLabel(grid.getColumn(String(columnId)))
     const at = (activeId: UniqueIdentifier, overId = activeId) => {
       const visible = grid.getVisibleLeafColumns()
       const leaves = new Set(
@@ -282,15 +305,13 @@ export function DataGridDndContext({
           .map((leaf) => leaf.id)
       )
       return {
-        column: columnLabel(grid.getColumn(String(activeId))),
+        column: labelOf(activeId),
         position: visible.findIndex((column) => leaves.has(column.id)) + 1,
         count: visible.length,
       }
     }
     const id = (item: { id: UniqueIdentifier; data: { current?: unknown } }) =>
       isColumnDrag(item.data.current) ? item.data.current.columnId : item.id
-    const label = (columnId: UniqueIdentifier) =>
-      columnLabel(grid.getColumn(String(columnId)))
     const row = (data: unknown) => {
       const sortable = sortableIndex(data)
       return {
@@ -302,7 +323,7 @@ export function DataGridDndContext({
     const group = (columnId: string) => {
       const grouping = grid.atoms.grouping.get()
       return {
-        column: label(columnId),
+        column: labelOf(columnId),
         position: grouping.indexOf(columnId) + 1,
         count: grouping.length,
       }
@@ -321,12 +342,12 @@ export function DataGridDndContext({
           return isGroupChipDrag(target)
             ? text.groupOver({
                 ...group(target.columnId),
-                column: label(data.columnId),
+                column: labelOf(data.columnId),
               })
-            : text.groupNotOver({ column: label(data.columnId) })
+            : text.groupNotOver({ column: labelOf(data.columnId) })
         }
         if (isGroupTarget(target)) {
-          return text.columnOverGroupPanel({ column: label(id(active)) })
+          return text.columnOverGroupPanel({ column: labelOf(id(active)) })
         }
         return over
           ? text.columnOver(at(id(active), id(over)))
@@ -345,7 +366,7 @@ export function DataGridDndContext({
       onDragCancel: ({ active }) => {
         const data = active.data.current
         return isGroupChipDrag(data)
-          ? text.groupMoveCancelled({ column: label(data.columnId) })
+          ? text.groupMoveCancelled({ column: labelOf(data.columnId) })
           : text.columnMoveCancelled(at(id(active)))
       },
     }
@@ -489,6 +510,20 @@ export function DataGridDndContext({
     ? grid.getRow(rowDrag.activeRowId, true)
     : undefined
 
+  const preview: DragPreview | undefined = activeRow
+    ? { kind: "row", row: activeRow }
+    : activeHeader && draggedColumns
+      ? {
+          kind: "columns",
+          grid,
+          layout,
+          header: activeHeader,
+          columns: draggedColumns,
+        }
+      : activeHeader
+        ? { kind: "header", header: activeHeader }
+        : undefined
+
   const columnShifts = columnDrag
     ? getColumnDragShifts(
         layout,
@@ -544,27 +579,7 @@ export function DataGridDndContext({
         style={{ pointerEvents: "none" }}
         modifiers={activeRow ? [restrictToVerticalAxis] : undefined}
       >
-        {activeRow ? (
-          <DataGridRowDragPreview row={activeRow} />
-        ) : activeHeader && draggedColumns ? (
-          <DataGridColumnDragPreview
-            grid={grid}
-            layout={layout}
-            header={activeHeader}
-            columns={draggedColumns}
-          />
-        ) : activeHeader ? (
-          <div
-            aria-hidden
-            data-slot="data-grid-drag-preview"
-            className="flex h-full items-center rounded-md border border-border bg-muted px-3 text-sm font-medium text-foreground shadow-md"
-          >
-            {flexRender(
-              activeHeader.column.columnDef.header,
-              activeHeader.getContext()
-            )}
-          </div>
-        ) : null}
+        {preview ? <Preview preview={preview} /> : null}
       </DragOverlay>
     </DndContext>
   )

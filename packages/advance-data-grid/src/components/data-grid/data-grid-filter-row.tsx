@@ -28,17 +28,17 @@ import {
   useColumnIndex,
   useGridContext,
   useLayoutContext,
-} from "@/components/data-grid/data-grid-context"
+} from "@/shared/data-grid-context"
 import {
   getColumnWindow,
   pinnedColumnEdge,
   pinnedColumnStyle,
-  pinnedEdgeClass,
   renderColumnWindow,
-} from "@/components/data-grid/column-window"
-import { columnLabel } from "@/components/data-grid/data-grid-header-filter"
+} from "@/shared/column-window"
+import { columnLabel } from "@/shared/column-label"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { pinnedEdgeClass } from "@/components/data-grid/data-grid-classes"
 import { cn } from "@/lib/utils"
 import { forwardRef } from "@/lib/forward-ref"
 

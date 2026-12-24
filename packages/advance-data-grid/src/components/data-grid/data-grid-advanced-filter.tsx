@@ -17,7 +17,7 @@ import {
   type AdvancedFilterModel,
   type AdvancedFilterNode,
 } from "@/headless/advanced-filter"
-import type { AnyDataGrid } from "@/components/data-grid/data-grid-context"
+import type { AnyDataGrid } from "@/shared/data-grid-context"
 import type { DataGridInstance, GridColumn } from "@/headless/features"
 import {
   getConditionLabel,
@@ -25,8 +25,8 @@ import {
   getOperandCount,
   type FilterJoin,
 } from "@/headless/filter-types"
-import { GridContext } from "@/components/data-grid/data-grid-context"
-import { columnLabel } from "@/components/data-grid/data-grid-header-filter"
+import { GridContext } from "@/shared/data-grid-context"
+import { columnLabel } from "@/shared/column-label"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"

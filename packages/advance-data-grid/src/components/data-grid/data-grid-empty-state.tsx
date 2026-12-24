@@ -1,38 +1,13 @@
 "use client"
 
-import type { RowData } from "@tanstack/react-table"
-import {
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ReactNode,
-} from "react"
+import { useLayoutEffect, useRef, useState, type ComponentProps } from "react"
 
-import type { DataGridInstance } from "@/headless/features"
-import type { DataGridText } from "@/headless/grid-text"
 import type { DataGridEmptyReason } from "@/headless/loading-skeleton-feature"
-import {
-  useGridContext,
-  useLayoutContext,
-} from "@/components/data-grid/data-grid-context"
+import { useGridContext, useLayoutContext } from "@/shared/data-grid-context"
+import { emptyMessage } from "@/shared/empty-state"
 import { Button } from "@/components/ui/button"
 import { useMergedRef } from "@/lib/use-merged-ref"
 import { forwardRef } from "@/lib/forward-ref"
-
-export interface DataGridEmptyStateContext<TData extends RowData = RowData> {
-  reason: DataGridEmptyReason
-  grid: DataGridInstance<TData, unknown>
-  clearFilters: () => void
-}
-
-export function emptyMessage(
-  grid: { getText: () => DataGridText },
-  reason: DataGridEmptyReason
-) {
-  const text = grid.getText()
-  return reason === "no-matches" ? text.noMatchingRows : text.noRows
-}
 
 export interface DataGridEmptyStateProps extends Omit<
   ComponentProps<"div">,
@@ -108,16 +83,3 @@ export const DataGridEmptyState = forwardRef(function DataGridEmptyState({
     </div>
   )
 })
-
-export function renderEmptyState<TData extends RowData>(
-  grid: DataGridInstance<TData, unknown>,
-  render?: (context: DataGridEmptyStateContext<TData>) => ReactNode
-) {
-  const reason = grid.getEmptyReason()
-  if (!reason) return null
-  return (
-    <DataGridEmptyState reason={reason}>
-      {render?.({ reason, grid, clearFilters: () => grid.clearAllFilters() })}
-    </DataGridEmptyState>
-  )
-}

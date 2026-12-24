@@ -4,8 +4,9 @@ import type { RowData } from "@tanstack/react-table"
 import { FunnelIcon, ListFilterIcon } from "lucide-react"
 import { useRef, type ReactNode } from "react"
 
-import type { GridColumn, GridHeader } from "@/headless/features"
+import type { GridHeader } from "@/headless/features"
 import { DataGridColumnFilter } from "@/components/data-grid/data-grid-column-filter"
+import { columnLabel } from "@/shared/column-label"
 import { Button } from "@/components/ui/button"
 import {
   Popover,
@@ -19,11 +20,6 @@ export interface DataGridHeaderFilterProps<TData extends RowData = RowData> {
   /** Replaces the popup's content; the column's filter UI (`filterUI`, Set or Condition Filter) by default. */
   children?: ReactNode
   className?: string
-}
-
-export function columnLabel<TData extends RowData>(column: GridColumn<TData>) {
-  const header = column.columnDef.header
-  return typeof header === "string" ? header : column.id
 }
 
 /** The header's filter button, marked while the column is filtered, and its popup. */

@@ -10,13 +10,13 @@ import {
   useColumnIndex,
   useGridContext,
   useRowPosition,
-} from "@/components/data-grid/data-grid-context"
+} from "@/shared/data-grid-context"
 import {
   pinnedColumnEdge,
   pinnedColumnStyle,
-  pinnedEdgeClass,
   renderColumnWindow,
-} from "@/components/data-grid/column-window"
+} from "@/shared/column-window"
+import { pinnedEdgeClass } from "@/components/data-grid/data-grid-classes"
 import { cn } from "@/lib/utils"
 import { forwardRef } from "@/lib/forward-ref"
 

@@ -6,14 +6,11 @@ import { GripVertical } from "lucide-react"
 import { useState, type ReactNode } from "react"
 
 import type { GridColumn, GridRow } from "@/headless/features"
-import {
-  useGridContext,
-  useLayoutContext,
-} from "@/components/data-grid/data-grid-context"
+import { useGridContext, useLayoutContext } from "@/shared/data-grid-context"
 import { defaultCellContent } from "@/components/data-grid/data-grid-cell"
 import { PreviewCell } from "@/components/data-grid/data-grid-column-drag-preview"
-import { getColumnWindow } from "@/components/data-grid/column-window"
-import { rowDragColumnId } from "@/components/data-grid/data-grid-row-drag"
+import { getColumnWindow } from "@/shared/column-window"
+import { rowDragColumnId } from "@/shared/control-columns"
 import { inert } from "@/lib/inert"
 
 /** Drag preview of a row: every cell in view at its width, laid out like the grid. */

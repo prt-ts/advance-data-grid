@@ -25,7 +25,7 @@ import {
 import { useId, useState, type ComponentProps, type ReactNode } from "react"
 
 import type { DataGridInstance } from "@/headless/features"
-import { columnLabel } from "@/components/data-grid/data-grid-dnd"
+import { columnLabel } from "@/shared/column-label"
 import {
   areaIds,
   areaLabel,

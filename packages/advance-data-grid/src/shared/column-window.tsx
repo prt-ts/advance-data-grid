@@ -103,6 +103,3 @@ export function pinnedColumnEdge<TData extends RowData>(
   if (pinned === "end" && column.getStart("end") === 0) return "end"
   return undefined
 }
-
-export const pinnedEdgeClass =
-  "data-[pinned-edge=start]:shadow-[inset_-1px_0_0_var(--color-border)] data-[pinned-edge=end]:shadow-[inset_1px_0_0_var(--color-border)] rtl:data-[pinned-edge=start]:shadow-[inset_1px_0_0_var(--color-border)] rtl:data-[pinned-edge=end]:shadow-[inset_-1px_0_0_var(--color-border)]"

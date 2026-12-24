@@ -3,6 +3,19 @@ import { defineConfig } from "eslint/config"
 
 const noUse = "React 18 has no use(). Use useContext."
 
+const react18Syntax = [
+  {
+    selector:
+      "ImportDeclaration[source.value='react'] > ImportSpecifier[imported.name='use']",
+    message: noUse,
+  },
+  {
+    selector:
+      "JSXOpeningElement:has(> JSXAttribute[name.name='value']) > JSXIdentifier[name=/Context$/]",
+    message: "React 18 needs <Context.Provider value>.",
+  },
+]
+
 const react18 = {
   files: ["src/**"],
   rules: {
@@ -10,23 +23,44 @@ const react18 = {
       "error",
       { object: "React", property: "use", message: noUse },
     ],
-    "no-restricted-syntax": [
+    "no-restricted-syntax": ["error", ...react18Syntax],
+  },
+}
+
+// Both UIs are built on this code, so it depends on neither.
+const shared = {
+  files: ["src/shared/**", "src/headless/**", "src/lib/**"],
+  ignores: ["src/lib/utils.ts"],
+  rules: {
+    "no-restricted-imports": [
       "error",
       {
-        selector:
-          "ImportDeclaration[source.value='react'] > ImportSpecifier[imported.name='use']",
-        message: noUse,
+        patterns: [
+          {
+            regex:
+              "^(@base-ui|@fluentui)/|^(lucide-react|cn|class-variance-authority)(/|$)",
+            message: "Shared code must not depend on a UI library.",
+          },
+          {
+            regex:
+              "^(@/|(\\.\\.?/)+)(components|charts|wrangler|fluent)(/|$)|^(@/lib|\\.\\.?(/lib)?)/utils$",
+            message: "Shared code must not depend on one of the UIs.",
+          },
+        ],
       },
+    ],
+    "no-restricted-syntax": [
+      "error",
+      ...react18Syntax,
       {
-        selector:
-          "JSXOpeningElement:has(> JSXAttribute[name.name='value']) > JSXIdentifier[name=/Context$/]",
-        message: "React 18 needs <Context.Provider value>.",
+        selector: "JSXAttribute[name.name='className'] > Literal",
+        message: "Class names belong to the UIs.",
       },
     ],
   },
 }
 
-export default defineConfig(config, react18, {
+export default defineConfig(config, react18, shared, {
   files: ["src/formulas/**", "src/excel/**"],
   rules: {
     "no-restricted-imports": [

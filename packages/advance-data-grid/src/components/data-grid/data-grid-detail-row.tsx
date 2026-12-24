@@ -15,8 +15,8 @@ import {
   createDetailRowStateStore,
   getDetailRowStateContext,
 } from "@/headless/detail-row-state"
-import { useRowPosition } from "@/components/data-grid/data-grid-context"
-import { fadeIn, MotionContext } from "@/components/data-grid/data-grid-motion"
+import { useRowPosition } from "@/shared/data-grid-context"
+import { fadeIn, MotionContext } from "@/shared/data-grid-motion"
 import { cn } from "@/lib/utils"
 import { forwardRef } from "@/lib/forward-ref"
 

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef } from "react"
 
 import { DataGridBody } from "@/components/data-grid/data-grid-body"
 import { DataGridCell } from "@/components/data-grid/data-grid-cell"
-import { useLayoutContext } from "@/components/data-grid/data-grid-context"
+import { useLayoutContext } from "@/shared/data-grid-context"
 import { framedGridClass } from "@/components/data-grid/data-grid-frame"
 import {
   DataGridHeader,

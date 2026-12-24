@@ -7,10 +7,9 @@ import type {
   FocusMove,
   FocusPosition,
 } from "@/headless/keyboard-navigation-feature"
-import { getToggleCellEditor } from "@/components/data-grid/data-grid-cell-editors"
-import type { AnyDataGrid } from "@/components/data-grid/data-grid-context"
-import { rowDragColumnId } from "@/components/data-grid/data-grid-row-drag"
-import { rowSelectionColumnId } from "@/components/data-grid/data-grid-row-selection"
+import { getCellToggle } from "@/shared/cell-toggle"
+import type { AnyDataGrid } from "@/shared/data-grid-context"
+import { rowDragColumnId, rowSelectionColumnId } from "@/shared/control-columns"
 
 export type GridFocusPosition = FocusPosition<DataGridFeatures, RowData>
 
@@ -84,7 +83,7 @@ function spaceAction(
   if (isExpanderCell(cell) && cell.row.getCanExpand()) {
     return { kind: "toggleExpanded" }
   }
-  if (!event.shiftKey && getToggleCellEditor(cell)) {
+  if (!event.shiftKey && getCellToggle(cell)) {
     return { kind: "toggleValue" }
   }
   return undefined
@@ -121,7 +120,7 @@ export function getGridKeyAction(
     cell &&
     startKey !== undefined &&
     cell.getCanEdit() &&
-    !getToggleCellEditor(cell)
+    !getCellToggle(cell)
   ) {
     return { kind: "edit", startKey }
   }

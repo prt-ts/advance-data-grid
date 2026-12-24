@@ -2,8 +2,8 @@ import type { RowData } from "@tanstack/react-table"
 
 import type { GridHeader } from "@/headless/features"
 import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
-import type { AnyDataGrid } from "@/components/data-grid/data-grid-context"
-import type { ColumnWindow } from "@/components/data-grid/column-window"
+import type { AnyDataGrid } from "@/shared/data-grid-context"
+import type { ColumnWindow } from "@/shared/column-window"
 
 export interface HeaderLevelItem {
   header: GridHeader<RowData>

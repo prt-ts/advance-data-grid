@@ -2,19 +2,16 @@ import type { RowData } from "@tanstack/react-table"
 import type { KeyboardEvent } from "react"
 
 import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
-import { toggleCellValue } from "@/components/data-grid/data-grid-cell-editors"
-import type { CellMenuController } from "@/components/data-grid/data-grid-cell-menu"
-import type { AnyDataGrid } from "@/components/data-grid/data-grid-context"
+import { toggleCellValue } from "@/shared/cell-toggle"
+import type { CellMenuController } from "@/shared/data-grid-cell-menu-controller"
+import type { AnyDataGrid } from "@/shared/data-grid-context"
 import {
   getGridKeyAction,
   type GridFocusPosition,
   type GridKeyAction,
-} from "@/components/data-grid/data-grid-keys"
-import { rowSelectionColumnId } from "@/components/data-grid/data-grid-row-selection"
-import {
-  inDetailRow,
-  type GridFocusMoves,
-} from "@/components/data-grid/use-grid-focus"
+} from "@/shared/data-grid-keys"
+import { rowSelectionColumnId } from "@/shared/control-columns"
+import { inDetailRow, type GridFocusMoves } from "@/shared/use-grid-focus"
 
 export interface GridKeyboard {
   grid: AnyDataGrid
