@@ -19,10 +19,11 @@ import type {
   WranglerDiffRow,
 } from "@/shared/wrangler/diff"
 import {
-  useWranglerGrid,
+  rowNumberColumnId,
   useWranglerHeader,
-  WranglerShowChange,
+  WranglerColumnSync,
   type WranglerCellContent,
+  type WranglerGridModel,
 } from "@/shared/wrangler/use-wrangler-grid"
 import { useWrangler } from "@/shared/wrangler/wrangler-context"
 import { WranglerDistribution } from "@/wrangler/wrangler-distribution"
@@ -44,7 +45,7 @@ function Value({ value }: { value: string | null }) {
   )
 }
 
-function renderContent(content: WranglerCellContent) {
+export function renderContent(content: WranglerCellContent) {
   if (content.kind === "change") {
     return (
       <span className="truncate">
@@ -68,17 +69,8 @@ function renderContent(content: WranglerCellContent) {
 function HeaderContent({ column }: { column: WranglerDiffColumn }) {
   const header = useWranglerHeader(column)
   return (
-    <div className="flex h-full min-w-0 flex-1 flex-col gap-1 text-start font-normal">
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-pressed={header.selected}
-        className={cn(
-          "flex min-w-0 cursor-pointer items-center gap-1.5 rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring",
-          header.selected && "underline"
-        )}
-        onClick={header.toggle}
-      >
+    <div className="flex h-full min-w-0 flex-1 flex-col justify-center gap-1 text-start font-normal">
+      <div className="flex min-w-0 items-center gap-1.5">
         <span
           aria-hidden
           title={header.typeName}
@@ -97,28 +89,41 @@ function HeaderContent({ column }: { column: WranglerDiffColumn }) {
             {header.changeName}
           </span>
         ) : null}
-      </button>
-      <span className="truncate text-xs text-foreground/80">
-        {header.statistics}
-      </span>
-      <WranglerDistribution column={header.values} className="min-h-0 flex-1" />
+      </div>
+      {header.showCharts ? (
+        <>
+          <span className="truncate text-xs text-foreground/80">
+            {header.statistics}
+          </span>
+          <WranglerDistribution
+            column={header.values}
+            className="min-h-0 flex-1"
+          />
+        </>
+      ) : null}
     </div>
   )
 }
 
-export function WranglerGrid({ label }: { label: string }) {
+export function WranglerGrid({
+  label,
+  model: { grid, getColumn, getCell },
+}: {
+  label: string
+  model: WranglerGridModel
+}) {
   const id = useId()
-  const { grid, getColumn, getCell } = useWranglerGrid(renderContent)
+  const { charts } = useWrangler().layout.parts
 
   const renderHeader = (header: GridHeader<WranglerDiffRow>) => {
     const column = getColumn(header.column)
-    if (!column) return null
+    if (!column) return <DataGridHeaderCell header={header} />
     const labelId = `${id}-${header.index}`
     return (
       <DataGridHeaderCell
         header={header}
         aria-labelledby={labelId}
-        className="items-start py-2 **:data-[slot=data-grid-column-menu-button]:absolute **:data-[slot=data-grid-column-menu-button]:inset-x-[auto_0.25rem] **:data-[slot=data-grid-column-menu-button]:top-1 **:data-[slot=data-grid-column-menu-button]:bg-muted"
+        className="**:data-[slot=data-grid-column-menu-button]:absolute **:data-[slot=data-grid-column-menu-button]:inset-x-[auto_0.25rem] **:data-[slot=data-grid-column-menu-button]:bg-muted"
       >
         <span id={labelId} hidden>
           {column.name}
@@ -136,6 +141,8 @@ export function WranglerGrid({ label }: { label: string }) {
           data-change={change}
           className={cn(
             isNumber && "justify-end text-end tabular-nums",
+            cell.column.id === rowNumberColumnId &&
+              "justify-end text-xs text-muted-foreground tabular-nums",
             change && changeClass[change]
           )}
         />
@@ -155,10 +162,10 @@ export function WranglerGrid({ label }: { label: string }) {
       grid={grid}
       aria-label={label}
       className={framedGridClass}
-      headerHeight={104}
+      headerHeight={charts ? 104 : undefined}
       animate={false}
     >
-      <WranglerShowChange />
+      <WranglerColumnSync />
       <DataGridHeader<WranglerDiffRow>>{renderHeader}</DataGridHeader>
       <DataGridBody<WranglerDiffRow> cellMenu={null}>{renderRow}</DataGridBody>
     </DataGridRoot>

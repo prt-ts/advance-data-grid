@@ -15,10 +15,11 @@ import type {
   WranglerDiffRow,
 } from "@/shared/wrangler/diff"
 import {
-  useWranglerGrid,
+  rowNumberColumnId,
   useWranglerHeader,
-  WranglerShowChange,
+  WranglerColumnSync,
   type WranglerCellContent,
+  type WranglerGridModel,
 } from "@/shared/wrangler/use-wrangler-grid"
 import { useWrangler } from "@/shared/wrangler/wrangler-context"
 
@@ -51,6 +52,10 @@ const useStyles = makeStyles({
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
   },
+  rowNumber: {
+    color: tokens.colorNeutralForeground3,
+    fontSize: tokens.fontSizeBase200,
+  },
   missing: { fontStyle: "italic" },
   missingColor: { color: tokens.colorNeutralForeground3 },
   inserted: { textDecorationLine: "none" },
@@ -60,12 +65,9 @@ const useStyles = makeStyles({
     fontVariantNumeric: "tabular-nums",
   },
   headerCell: {
-    alignItems: "flex-start",
-    paddingBlock: tokens.spacingVerticalS,
     '& [data-slot="data-grid-column-menu-button"]': {
       position: "absolute",
       insetInlineEnd: tokens.spacingHorizontalXS,
-      top: tokens.spacingVerticalXS,
       backgroundColor: tokens.colorNeutralBackground2,
     },
   },
@@ -77,6 +79,7 @@ const useStyles = makeStyles({
     gap: tokens.spacingVerticalXS,
     minWidth: 0,
     height: "100%",
+    justifyContent: "center",
     textAlign: "start",
     fontWeight: tokens.fontWeightRegular,
   },
@@ -85,23 +88,7 @@ const useStyles = makeStyles({
     alignItems: "center",
     gap: tokens.spacingHorizontalSNudge,
     minWidth: 0,
-    margin: 0,
-    padding: 0,
-    border: "none",
-    borderRadius: tokens.borderRadiusSmall,
-    backgroundColor: "transparent",
-    color: "inherit",
-    font: "inherit",
-    textAlign: "start",
-    cursor: "pointer",
-    outlineStyle: "none",
-    ":hover": { textDecorationLine: "underline" },
-    ":focus-visible": {
-      outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
-      outlineOffset: `calc(${tokens.strokeWidthThick} * -1)`,
-    },
   },
-  selected: { textDecorationLine: "underline" },
   typeMark: {
     flexShrink: 0,
     color: tokens.colorNeutralForeground2,
@@ -168,7 +155,7 @@ function CellContent({ content }: { content: WranglerCellContent }) {
   )
 }
 
-const renderContent = (content: WranglerCellContent) => (
+export const renderContent = (content: WranglerCellContent) => (
   <CellContent content={content} />
 )
 
@@ -177,16 +164,7 @@ function HeaderContent({ column }: { column: WranglerDiffColumn }) {
   const header = useWranglerHeader(column)
   return (
     <div className={styles.headerContent}>
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-pressed={header.selected}
-        className={mergeClasses(
-          styles.name,
-          header.selected && styles.selected
-        )}
-        onClick={header.toggle}
-      >
+      <div className={styles.name}>
         <span aria-hidden title={header.typeName} className={styles.typeMark}>
           {header.typeMark}
         </span>
@@ -198,26 +176,36 @@ function HeaderContent({ column }: { column: WranglerDiffColumn }) {
             {header.changeName}
           </span>
         ) : null}
-      </button>
-      <span className={mergeClasses(styles.truncate, styles.statistics)}>
-        {header.statistics}
-      </span>
-      <WranglerDistribution
-        column={header.values}
-        className={styles.distribution}
-      />
+      </div>
+      {header.showCharts ? (
+        <>
+          <span className={mergeClasses(styles.truncate, styles.statistics)}>
+            {header.statistics}
+          </span>
+          <WranglerDistribution
+            column={header.values}
+            className={styles.distribution}
+          />
+        </>
+      ) : null}
     </div>
   )
 }
 
-export function WranglerGrid({ label }: { label: string }) {
+export function WranglerGrid({
+  label,
+  model: { grid, getColumn, getCell },
+}: {
+  label: string
+  model: WranglerGridModel
+}) {
   const styles = useStyles()
   const id = useId()
-  const { grid, getColumn, getCell } = useWranglerGrid(renderContent)
+  const { charts } = useWrangler().layout.parts
 
   const renderHeader = (header: GridHeader<WranglerDiffRow>) => {
     const column = getColumn(header.column)
-    if (!column) return null
+    if (!column) return <DataGridHeaderCell header={header} />
     const labelId = `${id}-${header.index}`
     return (
       <DataGridHeaderCell
@@ -240,7 +228,8 @@ export function WranglerGrid({ label }: { label: string }) {
           cell={cell}
           data-change={change}
           className={mergeClasses(
-            isNumber && styles.number,
+            (isNumber || cell.column.id === rowNumberColumnId) && styles.number,
+            cell.column.id === rowNumberColumnId && styles.rowNumber,
             change && styles[change]
           )}
         />
@@ -260,10 +249,10 @@ export function WranglerGrid({ label }: { label: string }) {
       grid={grid}
       aria-label={label}
       className={styles.root}
-      headerHeight={104}
+      headerHeight={charts ? 104 : undefined}
       animate={false}
     >
-      <WranglerShowChange />
+      <WranglerColumnSync />
       <DataGridHeader<WranglerDiffRow>>{renderHeader}</DataGridHeader>
       <DataGridBody<WranglerDiffRow> cellMenu={null}>{renderRow}</DataGridBody>
     </DataGridRoot>

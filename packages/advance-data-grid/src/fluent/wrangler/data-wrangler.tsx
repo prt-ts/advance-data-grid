@@ -4,22 +4,19 @@ import {
   Button,
   makeStyles,
   mergeClasses,
+  Tab,
+  TabList,
   tokens,
-  useFluent,
 } from "@fluentui/react-components"
-import {
-  ArrowDownload16Regular,
-  ArrowRedo16Regular,
-  ArrowUndo16Regular,
-  Code16Regular,
-  PanelLeft16Regular,
-  PanelRight16Regular,
-} from "@fluentui/react-icons"
+import { Dismiss12Regular } from "@fluentui/react-icons"
+import { Fragment } from "react"
 
-import { WranglerGrid } from "@/fluent/wrangler/wrangler-grid"
+import { WranglerAnalysis } from "@/fluent/wrangler/wrangler-analysis"
+import { WranglerMain } from "@/fluent/wrangler/wrangler-main"
 import { WranglerPanel } from "@/fluent/wrangler/wrangler-panel"
+import { useCodeStyles } from "@/fluent/wrangler/wrangler-styles"
 import {
-  useViewStatus,
+  useSheetTabs,
   useWranglerCode,
   useWranglerWorkspace,
   type DataWranglerProps,
@@ -47,31 +44,6 @@ const useStyles = makeStyles({
     fontSize: tokens.fontSizeBase300,
     lineHeight: tokens.lineHeightBase300,
   },
-  toolbar: {
-    display: "flex",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: tokens.spacingHorizontalS,
-    paddingBlock: tokens.spacingVerticalS,
-    paddingInline: tokens.spacingHorizontalM,
-    borderBottom: line,
-    backgroundColor: tokens.colorNeutralBackground2,
-  },
-  actions: {
-    display: "flex",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: tokens.spacingHorizontalXS,
-    marginInlineStart: "auto",
-  },
-  status: {
-    margin: 0,
-    minWidth: 0,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-  },
-  muted: { color: tokens.colorNeutralForeground3 },
   workspace: {
     display: "flex",
     flexDirection: "column",
@@ -80,7 +52,7 @@ const useStyles = makeStyles({
     minHeight: 0,
     "@container (min-width: 768px)": { flexDirection: "row" },
   },
-  grid: {
+  main: {
     display: "flex",
     flexDirection: "column",
     flexGrow: 1,
@@ -95,54 +67,24 @@ const useStyles = makeStyles({
     maxHeight: "224px",
     borderTop: line,
   },
-  codeHeader: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: tokens.spacingHorizontalS,
-    paddingBlock: tokens.spacingVerticalXS,
-    paddingInline: tokens.spacingHorizontalM,
-    backgroundColor: tokens.colorNeutralBackground2,
-  },
   heading: {
     margin: 0,
     fontSize: "inherit",
     fontWeight: tokens.fontWeightSemibold,
   },
-  codeText: {
-    flexGrow: 1,
-    minHeight: 0,
-    margin: 0,
-    overflow: "auto",
-    padding: tokens.spacingHorizontalM,
-    fontFamily: tokens.fontFamilyMonospace,
-    fontSize: tokens.fontSizeBase200,
-    outlineStyle: "none",
-    ":focus-visible": {
-      outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
-      outlineOffset: `calc(${tokens.strokeWidthThick} * -1)`,
-    },
+  sheets: {
+    flexShrink: 0,
+    overflowX: "auto",
+    borderTop: line,
+    paddingInline: tokens.spacingHorizontalS,
+    backgroundColor: tokens.colorNeutralBackground2,
   },
+  remove: { alignSelf: "center", minWidth: "20px" },
 })
-
-function ViewStatus() {
-  const styles = useStyles()
-  const { title, changes } = useViewStatus()
-  return (
-    <p role="status" className={styles.status}>
-      {title}
-      {changes ? (
-        <span className={styles.muted}>
-          {" · "}
-          {changes}
-        </span>
-      ) : null}
-    </p>
-  )
-}
 
 function CodePanel() {
   const styles = useStyles()
+  const codeStyles = useCodeStyles()
   const { code, label, copy, copyLabel } = useWranglerCode()
   return (
     <section
@@ -150,7 +92,7 @@ function CodePanel() {
       data-slot="data-wrangler-code"
       className={styles.code}
     >
-      <div className={styles.codeHeader}>
+      <div className={codeStyles.header}>
         <h2 className={styles.heading}>{label}</h2>
         <Button appearance="subtle" size="small" onClick={copy}>
           <span aria-live="polite">{copyLabel}</span>
@@ -160,7 +102,7 @@ function CodePanel() {
         // scrolls, so the keyboard must reach it
         tabIndex={0}
         dir="ltr"
-        className={styles.codeText}
+        className={codeStyles.text}
       >
         <code>{code}</code>
       </pre>
@@ -168,29 +110,56 @@ function CodePanel() {
   )
 }
 
+function SheetTabs() {
+  const styles = useStyles()
+  const { label, active, select, tabs, getName, getRemove } = useSheetTabs()
+  if (!tabs.length) return null
+  return (
+    <TabList
+      size="small"
+      aria-label={label}
+      selectedValue={active}
+      onTabSelect={(_, { value }) => select(String(value))}
+      className={styles.sheets}
+    >
+      {tabs.map((sheet) => {
+        const removal = getRemove(sheet)
+        return (
+          <Fragment key={sheet.id}>
+            <Tab value={sheet.id}>{getName(sheet)}</Tab>
+            {removal ? (
+              <Button
+                appearance="subtle"
+                size="small"
+                className={styles.remove}
+                icon={<Dismiss12Regular />}
+                aria-label={removal.label}
+                onClick={removal.remove}
+              />
+            ) : null}
+          </Fragment>
+        )
+      })}
+    </TabList>
+  )
+}
+
 /**
- * Explores and cleans tabular data, step by step: statistics per column, operations with a preview of
- * what they change, a list of steps that can be edited, and pandas code that does the same.
+ * Explores and cleans tabular data, step by step: a summary of the data, an analysis of each column,
+ * operations with a preview of what they change, steps that can be edited, and pandas code that does the same.
  */
 export function DataWrangler({
   "aria-label": ariaLabel,
   className,
   style,
   actions,
+  fileName,
+  excel,
   ...options
 }: DataWranglerProps) {
   const styles = useStyles()
-  const rtl = useFluent().dir === "rtl"
-  const {
-    context,
-    showPanel,
-    togglePanel,
-    codeOpen,
-    toggleCode,
-    viewsPast,
-    exportCsv,
-  } = useWranglerWorkspace(options)
-  const { wrangler, text } = context
+  const context = useWranglerWorkspace(options)
+  const { wrangler, layout } = context
   return (
     <WranglerContext.Provider value={context}>
       <div
@@ -198,66 +167,22 @@ export function DataWrangler({
         className={mergeClasses(styles.frame, className)}
         style={style}
       >
-        <div data-slot="data-grid-toolbar" className={styles.toolbar}>
-          <Button
-            appearance="subtle"
-            size="small"
-            icon={rtl ? <PanelRight16Regular /> : <PanelLeft16Regular />}
-            aria-label={text.panel}
-            aria-expanded={showPanel}
-            disabled={wrangler.draft !== undefined}
-            onClick={togglePanel}
-          />
-          <ViewStatus />
-          {viewsPast ? (
-            <Button size="small" onClick={() => wrangler.viewStep(null)}>
-              {text.backToLatest}
-            </Button>
-          ) : null}
-          <div className={styles.actions}>
-            <Button
-              appearance="subtle"
-              size="small"
-              icon={<ArrowUndo16Regular />}
-              aria-label={text.undo}
-              disabled={!wrangler.canUndo}
-              onClick={wrangler.undo}
-            />
-            <Button
-              appearance="subtle"
-              size="small"
-              icon={<ArrowRedo16Regular />}
-              aria-label={text.redo}
-              disabled={!wrangler.canRedo}
-              onClick={wrangler.redo}
-            />
-            <Button
-              appearance="subtle"
-              size="small"
-              icon={<Code16Regular />}
-              aria-expanded={codeOpen}
-              onClick={toggleCode}
-            >
-              {codeOpen ? text.hideCode : text.showCode}
-            </Button>
-            <Button
-              appearance="subtle"
-              size="small"
-              icon={<ArrowDownload16Regular />}
-              onClick={exportCsv}
-            >
-              {text.exportCsv}
-            </Button>
-            {actions?.(wrangler)}
-          </div>
-        </div>
         <div className={styles.workspace}>
-          {showPanel ? <WranglerPanel /> : null}
-          <div className={styles.grid}>
-            <WranglerGrid label={ariaLabel} />
+          {layout.showPanel ? <WranglerPanel /> : null}
+          <div className={styles.main}>
+            <WranglerMain
+              // each sheet has its own search, filters and selection
+              key={wrangler.activeSheetId}
+              label={ariaLabel}
+              actions={actions?.(wrangler)}
+              fileName={fileName}
+              excel={excel}
+            />
+            {layout.parts.code ? <CodePanel /> : null}
+            <SheetTabs />
           </div>
+          {layout.showAnalysis ? <WranglerAnalysis /> : null}
         </div>
-        {codeOpen ? <CodePanel /> : null}
       </div>
     </WranglerContext.Provider>
   )

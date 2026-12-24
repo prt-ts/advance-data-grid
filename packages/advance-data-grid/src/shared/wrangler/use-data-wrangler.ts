@@ -21,15 +21,46 @@ import {
   type WranglerTable,
 } from "@/shared/wrangler/table"
 
-export interface DataWranglerOptions {
+/** One of several tables in the same workspace, each with its own steps and undo history. */
+export interface WranglerSheet {
+  /** The name when omitted; every sheet needs its own. */
+  id?: string
+  name: string
   /** The rows to clean; they are never changed. */
   data: readonly object[]
   /** Which columns to read and their types; found in the rows when omitted. Keep the array stable. */
   columns?: readonly WranglerColumnInput[]
-  /** The applied steps, when you hold them yourself. */
+  /** The steps it starts with. */
+  steps?: readonly WranglerStep[]
+}
+
+export interface WranglerSheetInfo {
+  id: string
+  name: string
+  /** True for a sheet the user made here, which can be removed again. */
+  added: boolean
+}
+
+/** A sheet's name and its data after every step. */
+export interface WranglerSheetTable {
+  name: string
+  table: WranglerTable
+}
+
+export interface DataWranglerOptions {
+  /** The rows to clean; they are never changed. Leave out when you pass `sheets`. */
+  data?: readonly object[]
+  /** Which columns to read and their types; found in the rows when omitted. Keep the array stable. */
+  columns?: readonly WranglerColumnInput[]
+  /** Several tables instead of `data`, each with its own steps. Keep the array stable, and change the `key` to open another file. */
+  sheets?: readonly WranglerSheet[]
+  /** Runs after the user adds or removes a sheet, with every sheet. */
+  onSheetsChange?: (sheets: readonly WranglerSheet[]) => void
+  /** The steps applied to `data`, when you hold them yourself. */
   steps?: readonly WranglerStep[]
   defaultSteps?: readonly WranglerStep[]
-  onStepsChange?: (steps: readonly WranglerStep[]) => void
+  /** Also says which sheet's steps changed. */
+  onStepsChange?: (steps: readonly WranglerStep[], sheetId: string) => void
   /** Replaces the operations on offer, e.g. `[...builtInWranglerOperations, mine]`. Keep the array stable. */
   operations?: readonly WranglerOperation[]
 }
@@ -61,6 +92,8 @@ export interface DataWranglerInstance {
   code: string
   draft: WranglerDraft | undefined
   startOperation: (operationId: string, params?: WranglerParams) => void
+  /** Adds a step at once, without a preview; false when it can't run. */
+  applyOperation: (operationId: string, params: WranglerParams) => boolean
   editStep: (stepId: string) => void
   setDraftParams: (params: WranglerParams) => void
   applyDraft: () => void
@@ -75,6 +108,15 @@ export interface DataWranglerInstance {
   canRedo: boolean
   selectedColumn: string | null
   selectColumn: (name: string | null) => void
+  sheets: readonly WranglerSheetInfo[]
+  activeSheetId: string
+  selectSheet: (id: string) => void
+  /** Adds a sheet and shows it; a taken name gets a number. */
+  addSheet: (sheet: Omit<WranglerSheet, "id">) => void
+  /** Removes a sheet the user added. */
+  removeSheet: (id: string) => void
+  /** Every sheet after its steps. */
+  getSheetTables: () => WranglerSheetTable[]
 }
 
 interface DraftState {
@@ -86,6 +128,52 @@ interface DraftState {
 type Steps = readonly WranglerStep[]
 
 const noSteps: Steps = []
+
+/** What the user did with one sheet; kept while another is shown. */
+interface Session {
+  steps: Steps
+  past: readonly Steps[]
+  future: readonly Steps[]
+  draft?: DraftState
+  viewedStepId: string | null
+  selectedColumn: string | null
+}
+
+const startSession = (steps: Steps = noSteps): Session => ({
+  steps,
+  past: [],
+  future: [],
+  viewedStepId: null,
+  selectedColumn: null,
+})
+
+interface KnownSheet extends WranglerSheet {
+  id: string
+}
+
+const mainSheetId = "data"
+const noRows: readonly object[] = []
+
+function uniqueName(name: string, taken: ReadonlySet<string>) {
+  let unique = name
+  for (let copy = 2; taken.has(unique); copy++) unique = `${name} ${copy}`
+  return unique
+}
+
+/** Reads a sheet's rows once, so going back to it keeps its cached steps. */
+function createTableReader() {
+  const read = new WeakMap<
+    readonly object[],
+    { columns: WranglerSheet["columns"]; table: WranglerTable }
+  >()
+  return ({ data, columns }: WranglerSheet) => {
+    const known = read.get(data)
+    if (known && known.columns === columns) return known.table
+    const table = createWranglerTable(data, columns)
+    read.set(data, { columns, table })
+    return table
+  }
+}
 
 const unchangedView = (table: WranglerTable): WranglerDiff => ({
   columns: table.columns.map((column) => ({
@@ -109,25 +197,55 @@ function nextStepId(steps: Steps) {
 
 /** The state behind `<DataWrangler>`, for building your own UI. */
 export function useDataWrangler({
-  data,
+  data = noRows,
   columns,
+  sheets: givenSheets,
+  onSheetsChange,
   steps: controlledSteps,
   defaultSteps = noSteps,
   onStepsChange,
   operations = builtInWranglerOperations,
 }: DataWranglerOptions): DataWranglerInstance {
-  const [ownSteps, setOwnSteps] = useState<Steps>(defaultSteps)
-  const steps = controlledSteps ?? ownSteps
-  const [past, setPast] = useState<Steps[]>([])
-  const [future, setFuture] = useState<Steps[]>([])
-  const [draftState, setDraftState] = useState<DraftState>()
-  const [viewedStepId, setViewedStepId] = useState<string | null>(null)
-  const [selectedColumn, selectColumn] = useState<string | null>(null)
-
-  const original = useMemo(
-    () => createWranglerTable(data, columns),
-    [data, columns]
+  const [readTable] = useState(createTableReader)
+  const [addedSheets, setAddedSheets] = useState<readonly KnownSheet[]>([])
+  const [sessions, setSessions] = useState<Readonly<Record<string, Session>>>(
+    {}
   )
+  const [wantedSheetId, setWantedSheetId] = useState<string>()
+
+  const given = useMemo<readonly KnownSheet[]>(
+    () =>
+      givenSheets
+        ? givenSheets.map((sheet) => ({ ...sheet, id: sheet.id ?? sheet.name }))
+        : [{ id: mainSheetId, name: "", data, columns }],
+    [givenSheets, data, columns]
+  )
+  const allSheets = [...given, ...addedSheets]
+  const sheet =
+    allSheets.find((item) => item.id === wantedSheetId) ??
+    allSheets[0] ??
+    ({ id: mainSheetId, name: "", data: noRows } satisfies KnownSheet)
+  const isControlled = (id: string) =>
+    controlledSteps !== undefined && !givenSheets && id === mainSheetId
+  const sessionOf = ({ id, steps: firstSteps }: KnownSheet): Session => {
+    const session =
+      sessions[id] ??
+      startSession(
+        !givenSheets && id === mainSheetId ? defaultSteps : firstSteps
+      )
+    return isControlled(id) ? { ...session, steps: controlledSteps! } : session
+  }
+  const session = sessionOf(sheet)
+  const { steps, past, future, draft: draftState } = session
+  const { viewedStepId, selectedColumn } = session
+  const update = (change: Partial<Session>) =>
+    setSessions((old) => ({
+      ...old,
+      [sheet.id]: { ...(old[sheet.id] ?? session), ...change },
+    }))
+  const selectColumn = (name: string | null) => update({ selectedColumn: name })
+
+  const original = readTable(sheet)
   const results = useMemo(
     () => runWranglerSteps(original, steps, operations),
     [original, steps, operations]
@@ -200,15 +318,20 @@ export function useDataWrangler({
     [viewBefore, viewAfter]
   )
 
-  const setSteps = (next: Steps) => {
-    if (controlledSteps === undefined) setOwnSteps(next)
-    onStepsChange?.(next)
-    setViewedStepId(null)
+  const changeSteps = (next: Steps, change?: Partial<Session>) => {
+    update({
+      steps: next,
+      past: [...past, steps],
+      future: [],
+      draft: undefined,
+      viewedStepId: null,
+      ...change,
+    })
+    onStepsChange?.(next, sheet.id)
   }
-  const changeSteps = (next: Steps) => {
-    setPast([...past, steps])
-    setFuture([])
-    setSteps(next)
+  const changeAddedSheets = (next: readonly KnownSheet[]) => {
+    setAddedSheets(next)
+    onSheetsChange?.([...given, ...next])
   }
 
   return {
@@ -221,18 +344,31 @@ export function useDataWrangler({
     code,
     draft,
     startOperation: (operationId, startParams = {}) =>
-      setDraftState({ operationId, params: startParams }),
+      update({ draft: { operationId, params: startParams } }),
+    applyOperation: (operationId, params) => {
+      const chosen = operations.find((item) => item.id === operationId)
+      if (!chosen) return false
+      const complete = completeParams(chosen, params, table)
+      if (
+        !areParamsComplete(chosen, complete, table) ||
+        tryOperation(chosen, table, complete).error !== undefined
+      ) {
+        return false
+      }
+      changeSteps([
+        ...steps,
+        { id: nextStepId(steps), operation: operationId, params: complete },
+      ])
+      return true
+    },
     editStep: (stepId) => {
       const step = steps.find((item) => item.id === stepId)
       if (!step) return
-      setDraftState({
-        operationId: step.operation,
-        params: step.params,
-        stepId,
-      })
+      const { operation: operationId, params } = step
+      update({ draft: { operationId, params, stepId } })
     },
     setDraftParams: (next) =>
-      setDraftState((old) => old && { ...old, params: next }),
+      draftState && update({ draft: { ...draftState, params: next } }),
     applyDraft: () => {
       if (!draft?.complete) return
       const { stepId } = draft
@@ -248,34 +384,58 @@ export function useDataWrangler({
           ? steps.map((item) => (item.id === stepId ? step : item))
           : [...steps, step]
       )
-      setDraftState(undefined)
     },
-    discardDraft: () => setDraftState(undefined),
-    removeStep: (stepId) => {
-      changeSteps(steps.filter((step) => step.id !== stepId))
-      setDraftState(undefined)
-    },
-    viewStep: setViewedStepId,
+    discardDraft: () => update({ draft: undefined }),
+    removeStep: (stepId) =>
+      changeSteps(steps.filter((step) => step.id !== stepId)),
+    viewStep: (stepId) => update({ viewedStepId: stepId }),
     viewedStepId,
     undo: () => {
       const previous = past.at(-1)
       if (!previous) return
-      setPast(past.slice(0, -1))
-      setFuture([steps, ...future])
-      setDraftState(undefined)
-      setSteps(previous)
+      changeSteps(previous, {
+        past: past.slice(0, -1),
+        future: [steps, ...future],
+      })
     },
     redo: () => {
       const [next, ...rest] = future
-      if (!next) return
-      setPast([...past, steps])
-      setFuture(rest)
-      setDraftState(undefined)
-      setSteps(next)
+      if (next) changeSteps(next, { future: rest })
     },
     canUndo: past.length > 0,
     canRedo: future.length > 0,
     selectedColumn,
     selectColumn,
+    sheets: allSheets.map(({ id, name }, index) => ({
+      id,
+      name,
+      added: index >= given.length,
+    })),
+    activeSheetId: sheet.id,
+    selectSheet: setWantedSheetId,
+    addSheet: (added) => {
+      const taken = new Set(allSheets.flatMap(({ id, name }) => [id, name]))
+      const name = uniqueName(added.name, taken)
+      changeAddedSheets([...addedSheets, { ...added, id: name, name }])
+      setWantedSheetId(name)
+    },
+    removeSheet: (id) => {
+      if (!addedSheets.some((item) => item.id === id)) return
+      changeAddedSheets(addedSheets.filter((item) => item.id !== id))
+      setSessions(({ [id]: _, ...rest }) => rest)
+      if (id !== sheet.id) return
+      const at = allSheets.findIndex((item) => item.id === id)
+      setWantedSheetId(allSheets[at - 1]?.id)
+    },
+    getSheetTables: () =>
+      allSheets.map((item) => {
+        const before = readTable(item)
+        return {
+          name: item.name,
+          table:
+            runWranglerSteps(before, sessionOf(item).steps, operations).at(-1)
+              ?.after ?? before,
+        }
+      }),
   }
 }

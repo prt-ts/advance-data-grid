@@ -1,17 +1,21 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react"
 
 import { downloadFile } from "@/headless/download-file"
-import { wranglerCsv } from "@/shared/wrangler/csv"
+import { wranglerCsv, wranglerJson } from "@/shared/wrangler/csv"
 import type { WranglerChange } from "@/shared/wrangler/diff"
 import {
   useDataWrangler,
   type DataWranglerInstance,
   type DataWranglerOptions,
+  type WranglerSheetInfo,
+  type WranglerSheetTable,
 } from "@/shared/wrangler/use-data-wrangler"
 import {
   formatNumber,
   useWrangler,
   type WranglerContextValue,
+  type WranglerLayout,
+  type WranglerPart,
 } from "@/shared/wrangler/wrangler-context"
 import {
   defaultWranglerText,
@@ -27,46 +31,161 @@ export interface DataWranglerProps extends DataWranglerOptions {
   locale?: string
   /** Translates the texts; missing keys stay English. */
   text?: Partial<WranglerText>
-  /** File name of the CSV export. */
+  /** File name of the CSV export; the other exports change its ending. */
   fileName?: string
+  /** Adds an Excel export of every sheet, e.g. `downloadWranglerExcel` from the `/excel` entry. */
+  excel?: (
+    sheets: WranglerSheetTable[],
+    options: { fileName: string }
+  ) => unknown
+  /** The panel with the data summary, the operations and the steps. Default true. */
   defaultPanelOpen?: boolean
+  /** Whether clicking a column opens its analysis. Default true. */
+  defaultAnalysisOpen?: boolean
+  /** A small chart and statistics in every column header. Default false. */
+  defaultChartsOpen?: boolean
+  /** The generated pandas code. Default false. */
   defaultCodeOpen?: boolean
   /** Extra controls in the toolbar, e.g. a save button that reads `wranglerRecords(wrangler.table)`. */
   actions?: (wrangler: DataWranglerInstance) => ReactNode
 }
 
-/** The state of `<DataWrangler>`: its context, what is open, and what its toolbar does. */
+export type WranglerWorkspaceOptions = Omit<
+  DataWranglerProps,
+  "aria-label" | "className" | "style" | "actions" | "fileName" | "excel"
+>
+
+/** The state of `<DataWrangler>`: its context, and which parts are shown. */
 export function useWranglerWorkspace({
   locale,
   text: textProp,
-  fileName = "cleaned.csv",
   defaultPanelOpen = true,
+  defaultAnalysisOpen = true,
+  defaultChartsOpen = false,
   defaultCodeOpen = false,
   ...options
-}: Omit<DataWranglerProps, "aria-label" | "className" | "style" | "actions">) {
+}: WranglerWorkspaceOptions): WranglerContextValue {
   const wrangler = useDataWrangler(options)
-  const [panelOpen, setPanelOpen] = useState(defaultPanelOpen)
-  const [codeOpen, setCodeOpen] = useState(defaultCodeOpen)
+  const [parts, setParts] = useState<WranglerLayout["parts"]>({
+    panel: defaultPanelOpen,
+    analysis: defaultAnalysisOpen,
+    charts: defaultChartsOpen,
+    code: defaultCodeOpen,
+  })
   const text: WranglerText = useMemo(
     () => ({ ...defaultWranglerText, ...textProp }),
     [textProp]
   )
-  const context: WranglerContextValue = { wrangler, text, locale }
+  const { columns } = wrangler.view
+  const showAnalysis =
+    parts.analysis &&
+    columns.some((column) => column.name === wrangler.selectedColumn)
+  const set = (part: WranglerPart, shown: boolean) =>
+    setParts((old) => ({ ...old, [part]: shown }))
+  const active = wrangler.sheets.find(
+    (sheet) => sheet.id === wrangler.activeSheetId
+  )
   return {
-    context,
-    // a form needs the panel, e.g. when it was opened from a column's menu
-    showPanel: panelOpen || wrangler.draft !== undefined,
-    togglePanel: () => setPanelOpen(!panelOpen),
-    codeOpen,
-    toggleCode: () => setCodeOpen(!codeOpen),
-    viewsPast: wrangler.viewing === "step" || wrangler.viewing === "original",
-    exportCsv: () =>
-      downloadFile(
-        new Blob([`\uFEFF${wranglerCsv(wrangler.table)}`], {
-          type: "text/csv;charset=utf-8",
-        }),
-        fileName
-      ),
+    wrangler,
+    text,
+    locale,
+    sheetName: active?.name || text.mainSheet,
+    layout: {
+      parts,
+      toggle: (part) => set(part, !parts[part]),
+      // a form needs the panel, e.g. when it was opened from a column's menu
+      showPanel: parts.panel || wrangler.draft !== undefined,
+      showAnalysis,
+      toggleAnalysis: () => {
+        set("analysis", !showAnalysis)
+        const known = columns.some(
+          ({ name }) => name === wrangler.selectedColumn
+        )
+        if (!showAnalysis && !known && columns[0]) {
+          wrangler.selectColumn(columns[0].name)
+        }
+      },
+    },
+  }
+}
+
+/** The switches of the View menu. */
+export function useViewSwitches() {
+  const { text, layout } = useWrangler()
+  const labels: Record<WranglerPart, string> = {
+    panel: text.panel,
+    analysis: text.analysisOnClick,
+    charts: text.columnCharts,
+    code: text.code,
+  }
+  return (Object.keys(labels) as WranglerPart[]).map((part) => ({
+    part,
+    label: labels[part],
+    checked: layout.parts[part],
+    toggle: () => layout.toggle(part),
+  }))
+}
+
+/** The files the data can be saved as. */
+export function useWranglerExports({
+  fileName = "cleaned.csv",
+  excel,
+}: Pick<DataWranglerProps, "fileName" | "excel">) {
+  const { wrangler, text, sheetName } = useWrangler()
+  const baseName = fileName.replace(/\.[^.]+$/, "")
+  const several = wrangler.sheets.length > 1
+  const save = (ending: string, type: string, content: string) =>
+    downloadFile(
+      new Blob([content], { type: `${type};charset=utf-8` }),
+      // characters a file name can't have
+      `${baseName}${several ? ` - ${sheetName.replace(/[\\/:*?"<>|]/g, "_")}` : ""}.${ending}`
+    )
+  return [
+    {
+      label: text.exportCsv,
+      run: () =>
+        save("csv", "text/csv", `\uFEFF${wranglerCsv(wrangler.table)}`),
+    },
+    {
+      label: text.exportJson,
+      run: () => save("json", "application/json", wranglerJson(wrangler.table)),
+    },
+    ...(excel
+      ? [
+          {
+            label: text.exportExcel,
+            run: () => {
+              const sheets = wrangler.getSheetTables().map((sheet) => ({
+                ...sheet,
+                name: sheet.name || text.mainSheet,
+              }))
+              void excel(sheets, { fileName: `${baseName}.xlsx` })
+            },
+          },
+        ]
+      : []),
+  ]
+}
+
+const jsonRows = 500
+
+/** The first rows of the shown data as JSON. */
+export function useWranglerJson() {
+  const { wrangler, text, locale } = useWrangler()
+  const { table } = wrangler
+  const json = useMemo(() => wranglerJson(table, { limit: jsonRows }), [table])
+  const total = table.rowIds.length
+  return {
+    json,
+    label: text.json,
+    note:
+      total > jsonRows
+        ? text.jsonRows({
+            shown: formatNumber(jsonRows, locale),
+            total: formatNumber(total, locale),
+          })
+        : undefined,
+    ...useCopy(() => wranglerJson(table), table, text.copyJson),
   }
 }
 
@@ -107,6 +226,10 @@ export function useViewStatus() {
   const compares = viewing === "step" || (viewing === "preview" && draft!.ready)
   return {
     title,
+    backToLatest:
+      viewing === "step" || viewing === "original"
+        ? () => wrangler.viewStep(null)
+        : undefined,
     changes: compares
       ? changes.length
         ? changes.join(", ")
@@ -115,28 +238,52 @@ export function useViewStatus() {
   }
 }
 
-/** The generated code, and a button label that says whether it was copied. */
-export function useWranglerCode() {
-  const { wrangler, text } = useWrangler()
-  const [copied, setCopied] = useState<{ code: string; ok: boolean }>()
-  const { code } = wrangler
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(code)
-      setCopied({ code, ok: true })
-    } catch {
-      setCopied({ code, ok: false })
-    }
-  }
+/** A copy button's label, which says whether `source` was copied. */
+function useCopy(getContent: () => string, source: unknown, label: string) {
+  const { text } = useWrangler()
+  const [copied, setCopied] = useState<{ source: unknown; ok: boolean }>()
   return {
-    code,
-    label: text.code,
-    copy,
+    copy: async () => {
+      let ok = true
+      try {
+        await navigator.clipboard.writeText(getContent())
+      } catch {
+        ok = false
+      }
+      setCopied({ source, ok })
+    },
     copyLabel:
-      copied?.code !== code
-        ? text.copyCode
-        : copied.ok
+      copied?.source !== source
+        ? label
+        : copied!.ok
           ? text.codeCopied
           : text.copyFailed,
+  }
+}
+
+/** The generated code, and a button that copies it. */
+export function useWranglerCode() {
+  const { wrangler, text } = useWrangler()
+  const { code } = wrangler
+  return { code, label: text.code, ...useCopy(() => code, code, text.copyCode) }
+}
+
+/** The tabs of the sheets, once there are several. */
+export function useSheetTabs() {
+  const { wrangler, text } = useWrangler()
+  const { sheets, activeSheetId, selectSheet, removeSheet } = wrangler
+  return {
+    label: text.sheets,
+    active: activeSheetId,
+    select: selectSheet,
+    tabs: sheets.length > 1 ? sheets : [],
+    getName: (sheet: WranglerSheetInfo) => sheet.name || text.mainSheet,
+    getRemove: (sheet: WranglerSheetInfo) =>
+      sheet.added
+        ? {
+            label: text.removeSheet({ sheet: sheet.name }),
+            remove: () => removeSheet(sheet.id),
+          }
+        : undefined,
   }
 }

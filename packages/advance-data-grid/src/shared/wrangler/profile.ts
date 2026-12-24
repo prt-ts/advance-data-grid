@@ -35,6 +35,9 @@ export interface WranglerColumnProfile {
     lowerQuartile: number
     median: number
     upperQuartile: number
+    sum: number
+    /** Values further than 1.5 times the middle half's width outside it, as in a box plot. */
+    outliers: number
   }
   text?: { shortest: number; longest: number }
 }
@@ -125,7 +128,11 @@ function createProfile(column: WranglerColumn): WranglerColumnProfile {
       histogram: histogram(numbers),
     }
   }
-  const mean = numbers.reduce((sum, value) => sum + value, 0) / numbers.length
+  const sum = numbers.reduce((total, value) => total + value, 0)
+  const mean = sum / numbers.length
+  const lowerQuartile = quantile(numbers, 0.25)
+  const upperQuartile = quantile(numbers, 0.75)
+  const reach = (upperQuartile - lowerQuartile) * 1.5
   const squares = numbers.reduce((sum, value) => sum + (value - mean) ** 2, 0)
   return {
     ...profile,
@@ -136,12 +143,19 @@ function createProfile(column: WranglerColumn): WranglerColumnProfile {
       mean,
       standardDeviation:
         numbers.length > 1 ? Math.sqrt(squares / (numbers.length - 1)) : null,
-      lowerQuartile: quantile(numbers, 0.25),
+      lowerQuartile,
       median: quantile(numbers, 0.5),
-      upperQuartile: quantile(numbers, 0.75),
+      upperQuartile,
+      sum,
+      outliers: numbers.filter(
+        (value) =>
+          value < lowerQuartile - reach || value > upperQuartile + reach
+      ).length,
     },
   }
 }
+
+const tableProfiles = new WeakMap<WranglerTable, WranglerTableProfile>()
 
 const profiles = new WeakMap<readonly unknown[], WranglerColumnProfile>()
 
@@ -160,6 +174,8 @@ export function profileWranglerColumn(
 export function profileWranglerTable(
   table: WranglerTable
 ): WranglerTableProfile {
+  const cached = tableProfiles.get(table)
+  if (cached) return cached
   const rows = table.rowIds.length
   const incomplete = new Uint8Array(rows)
   let missingCells = 0
@@ -170,7 +186,7 @@ export function profileWranglerTable(
       incomplete[index] = 1
     })
   }
-  return {
+  const profile = {
     rows,
     columns: table.columns.length,
     missingCells,
@@ -179,4 +195,6 @@ export function profileWranglerTable(
       ? rows - new Set(rowKeys(table.columns, rows)).size
       : 0,
   }
+  tableProfiles.set(table, profile)
+  return profile
 }

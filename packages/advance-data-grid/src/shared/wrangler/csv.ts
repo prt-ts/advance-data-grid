@@ -44,6 +44,18 @@ function splitCsv(text: string, delimiter: string): string[][] {
   return rows
 }
 
+/** Names for the columns under these headers, like pandas: a repeated one gets a number, a blank one its place. */
+export function columnNames(headers: readonly string[]): string[] {
+  const names = new Set<string>()
+  headers.forEach((label, index) => {
+    const base = label || `Unnamed: ${index}`
+    let name = base
+    for (let copy = 1; names.has(name); copy++) name = `${base}.${copy}`
+    names.add(name)
+  })
+  return [...names]
+}
+
 /**
  * Reads CSV text with a header row into `data` and `columns` for `<DataWrangler>`.
  * Like pandas' `read_csv`, empty fields are missing and dates stay text until you change the column's type.
@@ -53,13 +65,7 @@ export function parseCsv(
   { delimiter = "," }: { delimiter?: string } = {}
 ): { data: WranglerRecord[]; columns: WranglerColumnInput[] } {
   const [header = [], ...rows] = splitCsv(text, delimiter)
-  const names: string[] = []
-  header.forEach((label, index) => {
-    const base = label || `Unnamed: ${index}`
-    let name = base
-    for (let copy = 1; names.includes(name); copy++) name = `${base}.${copy}`
-    names.push(name)
-  })
+  const names = columnNames(header)
   const parsed = names.map((name, index) => {
     const fields = rows.map((row) => row[index] || null)
     const filled = fields.filter((field) => field !== null)
@@ -110,4 +116,20 @@ export function wranglerCsv(
     ),
   ]
   return lines.map((line) => line.join(",")).join("\r\n")
+}
+
+/** The table as a JSON array of rows, dates written like in the CSV. `limit` keeps the first rows only. */
+export function wranglerJson(
+  table: WranglerTable,
+  { limit = Infinity }: { limit?: number } = {}
+): string {
+  const rows = table.rowIds.slice(0, limit).map((_, index) =>
+    Object.fromEntries(
+      table.columns.map(({ name, values }) => {
+        const value = values[index]
+        return [name, value instanceof Date ? valueText(value) : value]
+      })
+    )
+  )
+  return JSON.stringify(rows, null, 2)
 }

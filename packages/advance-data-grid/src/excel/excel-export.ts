@@ -28,7 +28,7 @@ export interface ExcelDownloadOptions extends ExcelExportOptions {
 
 type ExcelJs = typeof ExcelJsModule
 
-async function loadExcelJs(): Promise<ExcelJs> {
+export async function loadExcelJs(): Promise<ExcelJs> {
   const module = (await import("exceljs")) as ExcelJs & { default?: ExcelJs }
   return module.default ?? module
 }
@@ -46,7 +46,7 @@ const isBlank = (value: unknown) =>
   value === null || value === undefined || value === ""
 
 // Excel has no time zones: write the wall-clock time the grid shows.
-const wallClock = (date: Date) =>
+export const wallClock = (date: Date) =>
   new Date(
     Date.UTC(
       date.getFullYear(),
@@ -301,7 +301,10 @@ export async function downloadExcel<TData extends RowData, TSelected>(
   grid: DataGridInstance<TData, TSelected>,
   { fileName = "export.xlsx", ...options }: ExcelDownloadOptions = {}
 ): Promise<void> {
-  const bytes = await exportToExcel(grid, options)
+  saveExcel(await exportToExcel(grid, options), fileName)
+}
+
+export function saveExcel(bytes: Uint8Array<ArrayBuffer>, fileName: string) {
   downloadFile(
     new Blob([bytes], {
       type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

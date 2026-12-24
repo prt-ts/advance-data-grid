@@ -4,11 +4,28 @@ import type { WranglerColumnType } from "@/shared/wrangler/table"
 import type { DataWranglerInstance } from "@/shared/wrangler/use-data-wrangler"
 import type { WranglerText } from "@/shared/wrangler/wrangler-text"
 
+/** The parts around the grid that can be shown and hidden. */
+export type WranglerPart = "panel" | "analysis" | "charts" | "code"
+
+export interface WranglerLayout {
+  /** Which parts the user wants to see. */
+  parts: Readonly<Record<WranglerPart, boolean>>
+  toggle: (part: WranglerPart) => void
+  /** The tools panel is open, or a form needs it. */
+  showPanel: boolean
+  /** The analysis is on and a column is chosen. */
+  showAnalysis: boolean
+  toggleAnalysis: () => void
+}
+
 export interface WranglerContextValue {
   // in context, not props: React's dev build compares props deeply, and these hold every row
   wrangler: DataWranglerInstance
   text: WranglerText
   locale: string | undefined
+  layout: WranglerLayout
+  /** The shown sheet's name, for new sheets and files. */
+  sheetName: string
 }
 
 export const WranglerContext = createContext<WranglerContextValue | null>(null)

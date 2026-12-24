@@ -1,43 +1,23 @@
 "use client"
 
-import {
-  CodeXmlIcon,
-  DownloadIcon,
-  PanelLeftIcon,
-  RedoIcon,
-  UndoIcon,
-} from "lucide-react"
+import { XIcon } from "lucide-react"
 
 import { DataGridFrame } from "@/components/data-grid/data-grid-frame"
-import { DataGridToolbar } from "@/components/data-grid/data-grid-toolbar"
 import { Button } from "@/components/ui/button"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
 import {
-  useViewStatus,
+  useSheetTabs,
   useWranglerCode,
   useWranglerWorkspace,
   type DataWranglerProps,
 } from "@/shared/wrangler/use-wrangler-workspace"
 import { WranglerContext } from "@/shared/wrangler/wrangler-context"
-import { WranglerGrid } from "@/wrangler/wrangler-grid"
+import { WranglerAnalysis } from "@/wrangler/wrangler-analysis"
+import { WranglerMain } from "@/wrangler/wrangler-main"
 import { WranglerPanel } from "@/wrangler/wrangler-panel"
 
 export type { DataWranglerProps } from "@/shared/wrangler/use-wrangler-workspace"
-
-function ViewStatus() {
-  const { title, changes } = useViewStatus()
-  return (
-    <p role="status" className="min-w-0 truncate text-sm">
-      {title}
-      {changes ? (
-        <span className="text-muted-foreground">
-          {" · "}
-          {changes}
-        </span>
-      ) : null}
-    </p>
-  )
-}
 
 function CodePanel() {
   const { code, label, copy, copyLabel } = useWranglerCode()
@@ -65,27 +45,55 @@ function CodePanel() {
   )
 }
 
+function SheetTabs() {
+  const { label, active, select, tabs, getName, getRemove } = useSheetTabs()
+  if (!tabs.length) return null
+  return (
+    <Tabs
+      value={active}
+      onValueChange={(value) => select(String(value))}
+      className="flex-none overflow-x-auto border-t border-border bg-muted/50 px-2 py-1"
+    >
+      <TabsList aria-label={label}>
+        {tabs.map((sheet) => {
+          const removal = getRemove(sheet)
+          return (
+            <span key={sheet.id} role="presentation" className="flex">
+              <TabsTrigger value={sheet.id}>{getName(sheet)}</TabsTrigger>
+              {removal ? (
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  className="self-center"
+                  aria-label={removal.label}
+                  onClick={removal.remove}
+                >
+                  <XIcon aria-hidden="true" />
+                </Button>
+              ) : null}
+            </span>
+          )
+        })}
+      </TabsList>
+    </Tabs>
+  )
+}
+
 /**
- * Explores and cleans tabular data, step by step: statistics per column, operations with a preview of
- * what they change, a list of steps that can be edited, and pandas code that does the same.
+ * Explores and cleans tabular data, step by step: a summary of the data, an analysis of each column,
+ * operations with a preview of what they change, steps that can be edited, and pandas code that does the same.
  */
 export function DataWrangler({
   "aria-label": ariaLabel,
   className,
   style,
   actions,
+  fileName,
+  excel,
   ...options
 }: DataWranglerProps) {
-  const {
-    context,
-    showPanel,
-    togglePanel,
-    codeOpen,
-    toggleCode,
-    viewsPast,
-    exportCsv,
-  } = useWranglerWorkspace(options)
-  const { wrangler, text } = context
+  const context = useWranglerWorkspace(options)
+  const { wrangler, layout } = context
   return (
     <WranglerContext.Provider value={context}>
       <DataGridFrame
@@ -93,69 +101,22 @@ export function DataWrangler({
         className={cn("@container min-h-96", className)}
         style={style}
       >
-        <DataGridToolbar>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={text.panel}
-            aria-expanded={showPanel}
-            disabled={wrangler.draft !== undefined}
-            onClick={togglePanel}
-          >
-            <PanelLeftIcon aria-hidden="true" className="rtl:rotate-180" />
-          </Button>
-          <ViewStatus />
-          {viewsPast ? (
-            <Button
-              variant="outline"
-              size="xs"
-              onClick={() => wrangler.viewStep(null)}
-            >
-              {text.backToLatest}
-            </Button>
-          ) : null}
-          <div className="ms-auto flex flex-wrap items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={text.undo}
-              disabled={!wrangler.canUndo}
-              onClick={wrangler.undo}
-            >
-              <UndoIcon aria-hidden="true" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={text.redo}
-              disabled={!wrangler.canRedo}
-              onClick={wrangler.redo}
-            >
-              <RedoIcon aria-hidden="true" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-expanded={codeOpen}
-              onClick={toggleCode}
-            >
-              <CodeXmlIcon aria-hidden="true" />
-              {codeOpen ? text.hideCode : text.showCode}
-            </Button>
-            <Button variant="ghost" size="sm" onClick={exportCsv}>
-              <DownloadIcon aria-hidden="true" />
-              {text.exportCsv}
-            </Button>
-            {actions?.(wrangler)}
-          </div>
-        </DataGridToolbar>
         <div className="flex min-h-0 flex-1 flex-col @3xl:flex-row">
-          {showPanel ? <WranglerPanel /> : null}
+          {layout.showPanel ? <WranglerPanel /> : null}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <WranglerGrid label={ariaLabel} />
+            <WranglerMain
+              // each sheet has its own search, filters and selection
+              key={wrangler.activeSheetId}
+              label={ariaLabel}
+              actions={actions?.(wrangler)}
+              fileName={fileName}
+              excel={excel}
+            />
+            {layout.parts.code ? <CodePanel /> : null}
+            <SheetTabs />
           </div>
+          {layout.showAnalysis ? <WranglerAnalysis /> : null}
         </div>
-        {codeOpen ? <CodePanel /> : null}
       </DataGridFrame>
     </WranglerContext.Provider>
   )
