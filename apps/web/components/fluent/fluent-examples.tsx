@@ -161,6 +161,11 @@ export const fluentExamples: Record<string, ComponentType> = {
   editing: dynamic(() =>
     import("@/examples/editing").then((module) => module.EditingExample)
   ),
+  "choice-editors": dynamic(() =>
+    import("@/examples/choice-editors").then(
+      (module) => module.ChoiceEditorsExample
+    )
+  ),
   "undo-redo": dynamic(() =>
     import("@/examples/undo-redo").then((module) => module.UndoRedoExample)
   ),

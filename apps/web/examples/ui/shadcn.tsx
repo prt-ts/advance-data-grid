@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  createAsyncPickerCellEditor,
   DataGrid,
   DataGridBody,
   DataGridHeader,
@@ -75,6 +76,7 @@ const classes: Partial<Record<PartName, string>> = {
   CellSelect: "h-full w-full bg-transparent outline-none",
   CellInput: "w-full bg-transparent outline-none",
   Swatch: "size-4 rounded-sm border border-border",
+  Badge: "rounded-sm bg-muted px-1.5 text-xs",
 }
 
 const parts = Object.fromEntries(
@@ -111,6 +113,7 @@ const ui: ExampleUi = {
   DataGridBody,
   DataGridChart,
   useDataGrid,
+  createAsyncPickerCellEditor,
 }
 
 export function ShadcnExampleUi({ children }: { children: React.ReactNode }) {

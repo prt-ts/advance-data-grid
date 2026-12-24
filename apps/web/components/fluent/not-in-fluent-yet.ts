@@ -1,26 +1,15 @@
 /** What an example can't show in the Fluent Grid yet. Take an entry out once its features are there. */
 export const notInFluentYet: Record<string, string> = {
-  "cell-menu": "the cell menu and editing",
+  "cell-menu": "the cell menu",
   "cell-ranges": "the status bar",
   "client-paging":
     "page controls, row checkboxes, quick search and the status bar",
-  clipboard: "cut and paste, which need editing",
   "column-reordering": "the preview of the whole column while you drag it",
   "column-sizing": "resize handles",
   filtering: "quick search",
   "advanced-filter": "the filter editor and quick search",
   "filter-row": "the Filter Row",
   find: "the find bar",
-  "cell-editors": "Cell Editors",
-  "popup-editors": "the date and time Cell Editors",
-  editing: "editing",
-  "row-editing": "Row Editing Mode",
-  validation: "editing",
-  "draft-saving": "editing and the save buttons",
-  "undo-redo": "editing by hand; the buttons above the Grid work",
-  "fill-handle": "the Fill Handle and editing",
-  "server-saving": "editing",
-  formulas: "editing",
   "row-grouping": "the Group Panel",
   aggregations:
     "the Group Panel, the grand-total row and choosing an Aggregation",

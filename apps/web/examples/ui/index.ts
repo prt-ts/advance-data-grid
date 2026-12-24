@@ -67,6 +67,7 @@ export const elements = {
   CellSelect: "select",
   CellInput: "input",
   Swatch: "span",
+  Badge: "span",
 } as const
 
 export type PartName = keyof typeof elements
@@ -83,6 +84,7 @@ export interface ExampleUi extends Parts {
   DataGridBody: typeof Shadcn.DataGridBody
   DataGridChart: typeof ShadcnChart
   useDataGrid: typeof Shadcn.useDataGrid
+  createAsyncPickerCellEditor: typeof Shadcn.createAsyncPickerCellEditor
 }
 
 export const ExampleUiContext = createContext<ExampleUi | null>(null)
@@ -94,7 +96,12 @@ function useUi() {
 }
 
 // Examples import these, so the same code runs on the shadcn and the Fluent Grid.
-function part<Name extends keyof Omit<ExampleUi, "useDataGrid">>(name: Name) {
+function part<
+  Name extends keyof Omit<
+    ExampleUi,
+    "useDataGrid" | "createAsyncPickerCellEditor"
+  >,
+>(name: Name) {
   const Part = (props: object) =>
     createElement(useUi()[name] as ComponentType<object>, props)
   Part.displayName = name
@@ -104,6 +111,21 @@ function part<Name extends keyof Omit<ExampleUi, "useDataGrid">>(name: Name) {
 export const useDataGrid: ExampleUi["useDataGrid"] = (options, selector) => {
   const { useDataGrid: useUiDataGrid } = useUi()
   return useUiDataGrid(options, selector)
+}
+
+type CreatePicker = ExampleUi["createAsyncPickerCellEditor"]
+
+/** Columns are made outside React, so the picker finds its UI when it opens. */
+export const createAsyncPickerCellEditor: CreatePicker = (options) => {
+  const editors = new Map<CreatePicker, ComponentType<object>>()
+  function Picker(props: object) {
+    const { createAsyncPickerCellEditor: create } = useUi()
+    if (!editors.has(create)) {
+      editors.set(create, create(options).component as ComponentType<object>)
+    }
+    return createElement(editors.get(create)!, props)
+  }
+  return { component: Picker, placement: "popup" }
 }
 
 export const DataGrid = part("DataGrid")
@@ -166,3 +188,4 @@ export const SmallButton = part("SmallButton")
 export const CellSelect = part("CellSelect")
 export const CellInput = part("CellInput")
 export const Swatch = part("Swatch")
+export const Badge = part("Badge")
