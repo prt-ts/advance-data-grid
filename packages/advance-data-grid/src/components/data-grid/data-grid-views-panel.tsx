@@ -197,7 +197,7 @@ function ViewItem({
           aria-label={item.confirmDelete.question}
           className="flex flex-wrap items-center gap-2 px-2 pb-2"
         >
-          <span className="w-full break-words">
+          <span className="w-full" style={{ overflowWrap: "break-word" }}>
             {item.confirmDelete.question}
           </span>
           <Button

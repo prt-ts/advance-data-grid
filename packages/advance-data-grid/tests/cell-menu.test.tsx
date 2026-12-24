@@ -143,7 +143,9 @@ test("right-clicking inside a Cell Range keeps it; outside it moves focus to tha
   await expect
     .poll(() => clipboard.text)
     .toBe("Product\tRegion\nLamp\tNorth\nChair\tSouth")
-  await expect.element(cell(grid, "South")).toHaveAttribute("aria-selected", "true")
+  await expect
+    .element(cell(grid, "South"))
+    .toHaveAttribute("aria-selected", "true")
 
   await cell(grid, "Desk").click({ button: "right" })
   await expect.element(cell(grid, "Desk")).toHaveAttribute("tabindex", "0")
@@ -258,7 +260,10 @@ test("blocks take a custom cell menu; null leaves the browser's menu", async () 
   await userEvent.keyboard("{Escape}")
 
   await screen.rerender(<Orders none />)
-  const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true })
+  const event = new MouseEvent("contextmenu", {
+    bubbles: true,
+    cancelable: true,
+  })
   cell(grid, "Desk").element().dispatchEvent(event)
   expect(event.defaultPrevented).toBe(false)
   await expect.element(menu()).not.toBeInTheDocument()

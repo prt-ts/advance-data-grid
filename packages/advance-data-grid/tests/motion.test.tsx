@@ -90,7 +90,9 @@ const animations = (grid: Locator) =>
 test("while a row is moved from the keyboard the other rows already show the order it would make, and Escape puts them back", async () => {
   const { grid } = await renderHost({ enableRowDragging: true })
   ;(
-    grid.getByRole("button", { name: "Move row Red Lamp" }).element() as HTMLElement
+    grid
+      .getByRole("button", { name: "Move row Red Lamp" })
+      .element() as HTMLElement
   ).focus()
   await userEvent.keyboard("{ }")
   await userEvent.keyboard("{ArrowDown}")
@@ -111,7 +113,9 @@ test("while a row is moved from the keyboard the other rows already show the ord
 test("a dropped row stays where the drag showed it", async () => {
   const { grid } = await renderHost({ enableRowDragging: true })
   ;(
-    grid.getByRole("button", { name: "Move row Blue Desk" }).element() as HTMLElement
+    grid
+      .getByRole("button", { name: "Move row Blue Desk" })
+      .element() as HTMLElement
   ).focus()
   await userEvent.keyboard("{ }")
   await userEvent.keyboard("{ArrowUp}")
@@ -137,7 +141,9 @@ test("a dropped row stays where the drag showed it", async () => {
 test("the row drag preview shows the whole row at the grid's column widths", async () => {
   const { grid } = await renderHost({ enableRowDragging: true })
   ;(
-    grid.getByRole("button", { name: "Move row Quiet Chair" }).element() as HTMLElement
+    grid
+      .getByRole("button", { name: "Move row Quiet Chair" })
+      .element() as HTMLElement
   ).focus()
   await userEvent.keyboard("{ }")
 

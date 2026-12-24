@@ -99,6 +99,7 @@ type AnyLoadingTable = {
   getDataTypeDefinition: (name: DataGridDataType) => DataTypeDefinition
   getIsLoading: () => boolean
   getIsWaitingForViews?: () => boolean
+  getIsWaitingForState?: () => boolean
   resetColumnFilters?: (defaultState?: boolean) => void
   resetGlobalFilter?: (defaultState?: boolean) => void
   resetAdvancedFilter?: (defaultState?: boolean) => void
@@ -109,9 +110,13 @@ export const loadingSkeletonFeature: TableFeature = {
     const grid = table as unknown as AnyLoadingTable
     assignTableAPIs("loadingSkeletonFeature", table, {
       table_getIsLoading: {
-        // waiting for the saved views shows the skeleton too
+        // waiting for the saved views or a remembered state shows the skeleton too
         fn: () =>
-          Boolean(grid.options.loading || grid.getIsWaitingForViews?.()),
+          Boolean(
+            grid.options.loading ||
+            grid.getIsWaitingForViews?.() ||
+            grid.getIsWaitingForState?.()
+          ),
       },
       table_getSkeletonRowCount: {
         fn: () => grid.options.skeletonRowCount ?? 30,

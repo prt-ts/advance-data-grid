@@ -70,7 +70,9 @@ test("the grid follows the host's dark mode", async () => {
 
   const grid = screen.getByRole("grid", { name: "Items" })
   await expect.element(grid).toBeVisible()
-  expect(colorOf(grid.element(), "backgroundColor")).toBe("oklch(0.19 0.018 265)")
+  expect(colorOf(grid.element(), "backgroundColor")).toBe(
+    "oklch(0.19 0.018 265)"
+  )
   expect(
     colorOf(screen.getByRole("gridcell", { name: "Desk" }).element(), "color")
   ).toBe("oklch(0.95 0.008 262)")

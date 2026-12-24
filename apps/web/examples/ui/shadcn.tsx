@@ -76,7 +76,7 @@ const classes: Partial<Record<PartName, string>> = {
   MutedCode: "font-mono text-xs text-muted-foreground",
   CodeLine: "block rounded-md bg-muted p-3 font-mono text-xs",
   Code: "max-h-48 shrink-0 overflow-auto rounded-lg border border-border bg-muted p-3 text-xs",
-  PlainList: "break-words text-muted-foreground",
+  PlainList: "wrap-break-word text-muted-foreground",
   BulletList: "list-disc space-y-1 ps-5 text-muted-foreground",
   Log: "flex flex-col gap-1",
   LogEntry: "rounded-md border border-border px-2 py-1",

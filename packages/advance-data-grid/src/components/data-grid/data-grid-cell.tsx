@@ -119,9 +119,9 @@ export const DataGridCell = forwardRef(function DataGridCell<
         align === "end" && "justify-end text-end tabular-nums",
         wraps && "items-start py-2",
         pinned &&
-          "bg-background group-hover/row:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-background))] group-data-[selected]/row:bg-[color-mix(in_oklab,var(--color-primary)_9%,var(--color-background))]",
+          "bg-background group-hover/row:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-background))] group-data-selected/row:bg-[color-mix(in_oklab,var(--color-primary)_9%,var(--color-background))]",
         pinned &&
-          "group-data-striped/row:[background-image:linear-gradient(var(--data-grid-stripe),var(--data-grid-stripe))]",
+          "group-data-striped/row:bg-[linear-gradient(var(--data-grid-stripe),var(--data-grid-stripe))]",
         stripeClass,
         stickyLabelStyle && "items-start border-b border-border bg-background",
         "data-[find-match=active]:bg-(--data-grid-find-active) data-[find-match=match]:bg-(--data-grid-find-match)",
@@ -135,7 +135,7 @@ export const DataGridCell = forwardRef(function DataGridCell<
         <span
           aria-hidden
           data-slot="data-grid-dirty-mark"
-          className="pointer-events-none absolute start-0 top-0 size-2 bg-(--data-grid-dirty) [clip-path:polygon(0_0,100%_0,0_100%)] rtl:[clip-path:polygon(0_0,100%_0,100%_100%)]"
+          className="pointer-events-none absolute inset-x-[0_auto] top-0 size-2 bg-(--data-grid-dirty) [clip-path:polygon(0_0,100%_0,0_100%)] rtl:[clip-path:polygon(0_0,100%_0,100%_100%)]"
         />
       ) : null}
       {invalid || validating ? (
@@ -143,7 +143,7 @@ export const DataGridCell = forwardRef(function DataGridCell<
           aria-hidden
           data-slot="data-grid-validation-mark"
           className={cn(
-            "pointer-events-none absolute end-0 top-0 size-2",
+            "pointer-events-none absolute inset-x-[auto_0] top-0 size-2",
             validating
               ? "m-0.5 animate-spin rounded-full border border-muted-foreground border-t-transparent"
               : "bg-destructive [clip-path:polygon(0_0,100%_0,100%_100%)] rtl:[clip-path:polygon(0_0,100%_0,0_100%)]"

@@ -187,6 +187,21 @@ See [Call the Grid from code](../guides/custom-layout.md#call-the-grid-from-code
 | `getIsPivotMode` | `() => boolean` | True when Pivot Mode is on. |
 | `togglePivotMode` | `(value?: boolean) => void` | Turns Pivot Mode on or off. |
 
+## Remember state
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `markReturn` | `() => void` | With `rememberState`'s `when: "marked"`: call it just before you navigate to an edit or view page, so the Grid is restored when the user comes back. |
+| `getIsWaitingForState` | `() => boolean` | Whether the Grid still looks for a remembered state and shows its skeleton. |
+| `getIsRestoringState` | `() => boolean` | Whether a remembered state is in use but its rows and scroll position aren't on screen yet. |
+| `getScrollToRestore` | `() => RememberedScroll \| undefined` | The scroll position to go back to once there are rows. |
+| `finishRestoringState` | `() => void` | Ends the restore: the scroll position is reached, or the user moved on. |
+| `setScrollReader` | `(read: () => RememberedScroll) => void` | Sets how the scroll position is read when the state is stored. |
+| `rememberStateSoon` | `() => void` | Stores the state soon, after a change the Grid's own state doesn't show. |
+| `openRememberedState` | `() => () => void` | Restores a remembered state and starts remembering; `useDataGrid` calls it. Returns a function that stores the state on leaving. |
+| `subscribeRememberedState` | `(listener: () => void) => () => void` | For `useSyncExternalStore`: called when the search for a state or the restore ends. |
+| `getRememberedStateVersion` | `() => number` |  |
+
 ## Row dragging
 
 | Method | Type | What it does |
@@ -244,6 +259,7 @@ See [Call the Grid from code](../guides/custom-layout.md#call-the-grid-from-code
 | `getViewsSaveState` | `() => DataGridViewsSaveState` | Whether the last `setViews` is done, still running, or failed. |
 | `getIsWaitingForViews` | `() => boolean` | Whether the Grid still waits for its first view and shows its skeleton. |
 | `getCanSaveViews` | `() => boolean` | Whether views can be saved: `setViews` is set, and loading them didn't fail. |
+| `resumeView` | `(viewId: string \| null) => void` | Marks a view as the active one without applying its layout, for a Grid that goes back to where the user was. |
 | `applyView` | `(viewId: string \| null) => void` | Shows a view, or the original layout for `null`. |
 | `saveView` | `(name: string) => void` | Saves the current layout as a new view and makes it the active one. |
 | `updateView` | `(viewId?: string) => void` | Saves the current layout into a view: the active one when no id is given. |

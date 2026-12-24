@@ -64,7 +64,7 @@ export function ChartsExample() {
         </DataGridRoot>
         <DataGridStatusBar grid={grid} />
       </div>
-      <div className="flex min-h-80 flex-col gap-2 lg:w-[28rem]">
+      <div className="flex min-h-80 flex-col gap-2 lg:w-md">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <Button
             variant="outline"

@@ -48,6 +48,10 @@ _Avoid_: Input, edit control
 A layout a user saved under a name, to switch back to later. One can be the default that the Grid opens with.
 _Avoid_: Preset, bookmark
 
+**Remembered State**:
+Where a user was in a Grid when they left the page: filters, sort, scroll position and focused cell. Used once, when they come back in the same browser tab.
+_Avoid_: Saved View, session, view transition
+
 **Fixed Column**:
 A column the developer keeps at the start or end edge, outside the columns users pin. Users can't move or unpin it.
 _Avoid_: Locked column, frozen column

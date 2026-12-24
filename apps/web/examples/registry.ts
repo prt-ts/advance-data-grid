@@ -161,6 +161,13 @@ export const examples: readonly Example[] = [
       "Region, city and product merge down repeated values; subtotal rows span two columns. Scroll to see merges that start above the view.",
   },
   {
+    slug: "remember-state",
+    group: "Layout and language",
+    title: "Coming back to the Grid",
+    description:
+      "Open an order, save it, and the Grid is as you left it: filters, search, sort, scroll position and focused cell. One prop turns it on.",
+  },
+  {
     slug: "saved-views",
     group: "Layout and language",
     title: "Saved views",

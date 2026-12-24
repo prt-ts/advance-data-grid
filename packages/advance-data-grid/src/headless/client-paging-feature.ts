@@ -85,6 +85,12 @@ const queryKey = (table: PagingTable) =>
 
 const queryKeys = new WeakMap<object, string>()
 
+/** Keeps the page after filters, sort and page were set together. */
+export function keepClientPage(table: unknown) {
+  if (!isClientPaging(table)) return
+  queryKeys.set(table as object, queryKey(table as PagingTable))
+}
+
 const getEditingRowId = (table: PagingTable) =>
   (table.atoms.editingRow?.get() ?? table.atoms.editingCell?.get())?.rowId
 

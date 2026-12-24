@@ -9,13 +9,14 @@ const inert = (Number.parseInt(version) >= 19
   ? { inert: true }
   : { inert: "" }) as unknown as HTMLAttributes<HTMLElement>
 
-/** While the saved views load, the Grid shows its skeleton and takes no input. */
+/** While the saved views or a remembered state load, the Grid shows its skeleton and takes no input. */
 export function useWaitingForViews(grid: unknown) {
   const table = grid as AnyDataGrid
-  const waiting = table.getIsWaitingForViews()
+  const forViews = table.getIsWaitingForViews()
+  const waiting = forViews || table.getIsWaitingForState()
   return {
     waiting,
     frameProps: waiting ? { ...inert, "aria-busy": true } : undefined,
-    message: waiting ? table.getText().viewsLoading : undefined,
+    message: forViews ? table.getText().viewsLoading : undefined,
   }
 }

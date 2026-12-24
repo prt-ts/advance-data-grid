@@ -86,6 +86,7 @@ import { columnMenuFeature } from "@/headless/column-menu-feature"
 import { cellMenuFeature } from "@/headless/cell-menu-feature"
 import { rowDraggingFeature } from "@/headless/row-dragging-feature"
 import { savedViewsFeature } from "@/headless/saved-views-feature"
+import { rememberStateFeature } from "@/headless/remember-state-feature"
 import { gridLayoutFeature } from "@/headless/grid-layout-feature"
 import {
   createServerCoreRowModel,
@@ -189,6 +190,7 @@ export const dataGridFeatures = tableFeatures({
   rowDraggingFeature,
   gridLayoutFeature,
   savedViewsFeature,
+  rememberStateFeature,
   // after the sizing, pinning and visibility features: it replaces their size calculations
   columnFillFeature,
   // last: it patches columns that earlier features built while the table was constructed

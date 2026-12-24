@@ -123,6 +123,16 @@ export {
   type Table_SavedViews,
 } from "@/headless/saved-views-feature"
 export {
+  rememberStateFeature,
+  type DataGridRememberState,
+  type TableOptions_RememberState,
+  type Table_RememberState,
+} from "@/headless/remember-state-feature"
+export {
+  clearRememberedState,
+  type RememberedScroll,
+} from "@/headless/remembered-state-store"
+export {
   fixedColumnFeature,
   type ColumnDef_FixedColumn,
 } from "@/headless/fixed-column-feature"
