@@ -1,11 +1,12 @@
 import type { RowData } from "@tanstack/react-table"
-import { memo, useMemo, type CSSProperties } from "react"
+import { useMemo, type CSSProperties } from "react"
 
 import type { DataGridSkeletonKind } from "@/headless/data-types"
 import type { GridColumn } from "@/headless/features"
 import type { PlacedRow } from "@/headless/row-placement"
 import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import type { ColumnWindow } from "@/shared/column-window"
+import type { AnyDataGrid } from "@/shared/data-grid-context"
 
 const cellPadding = 12
 const shapes: Partial<
@@ -77,26 +78,16 @@ function renderedArea(rows: PlacedRow[]) {
  * Skeleton rows painted behind the Grid, for a scroll that runs ahead of the rendered rows.
  * The browser can show them while the Grid is still busy, as nothing has to be rendered.
  */
-export const ScrollSkeleton = memo(function ScrollSkeleton({
-  layout,
-  rows,
-  columnWindow,
-  columnOffsets,
-  rtl,
-  className,
-  coverClassName,
-}: {
-  layout: DataGridVirtualizer<RowData>
-  rows: PlacedRow[]
+export function useScrollSkeleton(
+  grid: Pick<AnyDataGrid, "getColumnOffsets" | "getDirection">,
+  layout: DataGridVirtualizer<RowData>,
+  rows: PlacedRow[],
   columnWindow: ColumnWindow
-  /** Changes with any column's width. */
-  columnOffsets: unknown
-  rtl: boolean
-  className: string
-  /** Opaque: keeps the skeleton from showing through the rendered rows. */
-  coverClassName: string
-}) {
+): { skeleton: CSSProperties; cover: CSSProperties } {
   const { columns, totalWidth, estimatedRowHeight } = layout
+  const rtl = grid.getDirection() === "rtl"
+  // changes with any column's width
+  const columnOffsets = grid.getColumnOffsets()
   const background = useMemo(
     () => skeletonBackground(columns, estimatedRowHeight, rtl),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the offsets stand for the columns' widths
@@ -106,37 +97,26 @@ export const ScrollSkeleton = memo(function ScrollSkeleton({
   const { leadingGap, trailingGap } = columnWindow
   const start = leadingGap > 0 ? layout.startWidth + leadingGap : 0
   const end = trailingGap > 0 ? layout.endWidth + trailingGap : 0
-  const area: CSSProperties = {
-    position: "absolute",
-    pointerEvents: "none",
-    insetInlineStart: 0,
-    top: layout.insets.top,
-    width: totalWidth,
-    height: Math.max(
-      0,
-      layout.totalHeight - layout.insets.top - layout.insets.bottom
-    ),
+  return {
+    skeleton: {
+      ...background,
+      position: "absolute",
+      pointerEvents: "none",
+      insetInlineStart: 0,
+      top: layout.insets.top,
+      width: totalWidth,
+      height: Math.max(
+        0,
+        layout.totalHeight - layout.insets.top - layout.insets.bottom
+      ),
+    },
+    cover: {
+      position: "absolute",
+      pointerEvents: "none",
+      insetInlineStart: start,
+      top,
+      width: totalWidth - start - end,
+      height,
+    },
   }
-  return (
-    <>
-      <div
-        aria-hidden
-        data-slot="data-grid-scroll-skeleton"
-        className={className}
-        style={{ ...area, ...background }}
-      />
-      <div
-        aria-hidden
-        data-slot="data-grid-scroll-skeleton-cover"
-        className={coverClassName}
-        style={{
-          ...area,
-          insetInlineStart: start,
-          top,
-          width: totalWidth - start - end,
-          height,
-        }}
-      />
-    </>
-  )
-})
+}

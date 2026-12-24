@@ -32,11 +32,12 @@ import {
   stickyRowZIndex,
   useGridContext,
   useLayoutContext,
+  type AnyDataGrid,
   type RowPosition,
 } from "@/shared/data-grid-context"
 import { rowDragId, RowDragContext } from "@/shared/data-grid-dnd"
 import { getRowDragShift, useRowGlide } from "@/shared/data-grid-motion"
-import { ScrollSkeleton } from "@/shared/scroll-skeleton"
+import { useScrollSkeleton } from "@/shared/scroll-skeleton"
 import type { DataGridEmptyStateContext } from "@/shared/empty-state"
 
 export interface FailedRows {
@@ -93,6 +94,12 @@ export function DataGridBodyRows<TData extends RowData>({
   const layout = useLayoutContext("DataGridBody")
   const placed = placeRows(layout)
   const columnWindow = getColumnWindow(layout)
+  const scrollSkeleton = useScrollSkeleton(
+    grid as unknown as AnyDataGrid,
+    layout as unknown as DataGridVirtualizer<RowData>,
+    placed.center as unknown as PlacedRow[],
+    columnWindow
+  )
   const columnSizes = renderedColumnSizes(columnWindow, layout.columns)
   const renderDetail = grid.getHasDetailRows()
     ? ((detailRow ?? parts.detailRow) as RowSlotProps["render"])
@@ -174,15 +181,21 @@ export function DataGridBodyRows<TData extends RowData>({
               })
             )}
         {placed.center.length > 0 ? (
-          <ScrollSkeleton
-            layout={layout as unknown as DataGridVirtualizer<RowData>}
-            rows={placed.center as unknown as PlacedRow[]}
-            columnWindow={columnWindow}
-            columnOffsets={grid.getColumnOffsets()}
-            rtl={grid.getDirection() === "rtl"}
-            className={parts.scrollSkeletonClassName}
-            coverClassName={parts.stickyRowClassName}
-          />
+          <>
+            <div
+              aria-hidden
+              data-slot="data-grid-scroll-skeleton"
+              className={parts.scrollSkeletonClassName}
+              style={scrollSkeleton.skeleton}
+            />
+            {/* keeps the skeleton from showing through the rendered rows */}
+            <div
+              aria-hidden
+              data-slot="data-grid-scroll-skeleton-cover"
+              className={parts.stickyRowClassName}
+              style={scrollSkeleton.cover}
+            />
+          </>
         ) : null}
         {cellMenu}
         {layout.topRows.length > 0 || grandTotal?.position === "top" ? (
