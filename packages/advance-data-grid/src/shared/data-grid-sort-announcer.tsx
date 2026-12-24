@@ -3,7 +3,7 @@
 import { Subscribe, type SortingState } from "@tanstack/react-table"
 import { useState, type CSSProperties } from "react"
 
-import type { AnyDataGrid } from "@/components/data-grid/data-grid-context"
+import type { AnyDataGrid } from "@/shared/data-grid-context"
 
 const visuallyHidden: CSSProperties = {
   position: "absolute",

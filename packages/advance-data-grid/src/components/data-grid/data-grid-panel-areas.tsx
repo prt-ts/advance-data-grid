@@ -22,7 +22,7 @@ import {
 } from "lucide-react"
 
 import type { DataGridInstance, GridColumn } from "@/headless/features"
-import { columnLabel } from "@/components/data-grid/data-grid-dnd"
+import { columnLabel } from "@/shared/column-label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { cn } from "@/lib/utils"
 

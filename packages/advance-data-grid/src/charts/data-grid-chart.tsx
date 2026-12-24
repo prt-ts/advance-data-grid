@@ -35,7 +35,7 @@ import type { DataGridInstance } from "@/headless/features"
 import {
   GridContext,
   type AnyDataGrid,
-} from "@/components/data-grid/data-grid-context"
+} from "@/shared/data-grid-context"
 import { Button } from "@/components/ui/button"
 import {
   ChartContainer,

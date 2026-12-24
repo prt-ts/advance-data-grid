@@ -5,7 +5,7 @@ import { SearchIcon } from "lucide-react"
 import { useContext, useEffect, useState, type ComponentProps } from "react"
 
 import type { DataGridInstance } from "@/headless/features"
-import { GridContext } from "@/components/data-grid/data-grid-context"
+import { GridContext } from "@/shared/data-grid-context"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { getQuickSearch } from "@/headless/quick-search-feature"

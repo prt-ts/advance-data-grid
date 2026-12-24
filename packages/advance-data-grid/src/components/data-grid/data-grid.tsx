@@ -50,19 +50,14 @@ import { DataGridAdvancedFilterButton } from "@/components/data-grid/data-grid-a
 import { DataGridHistoryActions } from "@/components/data-grid/data-grid-history-actions"
 import { DataGridDraftActions } from "@/components/data-grid/data-grid-draft-actions"
 import { DataGridRowEditActions } from "@/components/data-grid/data-grid-row-edit-actions"
-import {
-  createRowDragColumn,
-  rowDragColumnId,
-} from "@/components/data-grid/data-grid-row-drag"
-import {
-  createRowSelectionColumn,
-  rowSelectionColumnId,
-} from "@/components/data-grid/data-grid-row-selection"
+import { createRowDragColumn } from "@/components/data-grid/data-grid-row-drag"
+import { createRowSelectionColumn } from "@/components/data-grid/data-grid-row-selection"
 import {
   DataGridRoot,
   type DataGridRootProps,
 } from "@/components/data-grid/data-grid-root"
 import { Button } from "@/components/ui/button"
+import { rowSelectionColumnId, rowDragColumnId } from "@/shared/control-columns"
 import { cn } from "@/lib/utils"
 
 /** A chart of Cell Ranges, e.g. `DataGridChart` from the `/charts` entry. */

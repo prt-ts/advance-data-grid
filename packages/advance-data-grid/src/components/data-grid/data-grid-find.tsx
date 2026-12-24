@@ -13,16 +13,15 @@ import {
   type KeyboardEvent,
 } from "react"
 
-import type { DataGridFeatures, GridCell } from "@/headless/features"
+import type { DataGridFeatures } from "@/headless/features"
 import type { FindMatch } from "@/headless/find-feature"
 import {
   useGridContext,
   useLayoutContext,
   type AnyDataGrid,
-} from "@/components/data-grid/data-grid-context"
+} from "@/shared/data-grid-context"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { sharedSubscribe } from "@/lib/shared-subscribe"
 import { cn } from "@/lib/utils"
 import { forwardRef } from "@/lib/forward-ref"
 
@@ -34,14 +33,6 @@ function subscribeFind(grid: AnyDataGrid, listener: () => void) {
     grid.atoms.cellSelection.subscribe(() => listener()),
   ]
   return () => subscriptions.forEach((item) => item.unsubscribe())
-}
-
-// Re-renders a cell only when its own find highlight changes.
-export function useFindMatch<TData extends RowData>(cell: GridCell<TData>) {
-  const grid = cell.table as unknown as AnyDataGrid
-  const subscribe = sharedSubscribe(grid.atoms, "find", "cellSelection")
-  const snapshot = () => cell.getFindMatch()
-  return useSyncExternalStore(subscribe, snapshot, snapshot)
 }
 
 export interface DataGridFindProps extends ComponentProps<"div"> {

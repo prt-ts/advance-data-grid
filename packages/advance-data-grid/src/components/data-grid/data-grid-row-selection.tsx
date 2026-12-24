@@ -14,10 +14,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu"
+import { rowSelectionColumnId } from "@/shared/control-columns"
 import { useMergedRef } from "@/lib/use-merged-ref"
 import { forwardRef } from "@/lib/forward-ref"
-
-export const rowSelectionColumnId = "select"
 
 type CheckboxProps = Omit<
   ComponentProps<typeof Checkbox>,

@@ -11,24 +11,11 @@ import {
   cellPaddingInline,
   type AnyDataGrid,
   type RowPosition,
-} from "@/components/data-grid/data-grid-context"
+} from "@/shared/data-grid-context"
 import { defaultCellContent } from "@/components/data-grid/data-grid-cell"
-import { useFindMatch } from "@/components/data-grid/data-grid-find"
+import { useFindMatch } from "@/shared/use-find-match"
 import { inert } from "@/lib/inert"
 import { cn } from "@/lib/utils"
-
-/** The visible leaf columns a drag of `columnId` in pinned area `pinned` moves, in laid-out order. */
-export function getDraggedColumns(
-  layout: DataGridVirtualizer<RowData>,
-  grid: AnyDataGrid,
-  columnId: string,
-  pinned: "start" | "end" | false
-) {
-  const leaves = new Set(grid.getColumn(columnId)?.getLeafColumns())
-  return layout.columns.filter(
-    (column) => leaves.has(column) && column.getIsPinned() === pinned
-  )
-}
 
 /** Drag preview of a column: its header plus the cells of the rendered rows, clipped like the grid. */
 export function DataGridColumnDragPreview({

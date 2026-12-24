@@ -4,9 +4,9 @@ import { useLayoutEffect, useRef, type RefObject } from "react"
 import { getGridRowModel } from "@/headless/grid-row-model"
 import type { FocusMove } from "@/headless/keyboard-navigation-feature"
 import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
-import type { AnyDataGrid } from "@/components/data-grid/data-grid-context"
-import type { GridFocus } from "@/components/data-grid/data-grid-focus"
-import type { GridFocusPosition } from "@/components/data-grid/data-grid-keys"
+import type { AnyDataGrid } from "@/shared/data-grid-context"
+import type { GridFocus } from "@/shared/data-grid-focus"
+import type { GridFocusPosition } from "@/shared/data-grid-keys"
 
 /** Where a header sits: over leaf column `index`, in header row `level` (its aria-rowindex). */
 export interface HeaderPlace {

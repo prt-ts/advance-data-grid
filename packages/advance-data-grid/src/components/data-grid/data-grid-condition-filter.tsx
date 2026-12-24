@@ -16,7 +16,7 @@ import {
   type FilterJoin,
   type FilterTypeDefinition,
 } from "@/headless/filter-types"
-import { columnLabel } from "@/components/data-grid/data-grid-dnd"
+import { columnLabel } from "@/shared/column-label"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"

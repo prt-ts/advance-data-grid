@@ -8,7 +8,7 @@ import { isColumnFilterActive } from "@/headless/condition-filter-feature"
 import type { DataGridInstance, GridColumn } from "@/headless/features"
 import { DataGridAdvancedFilter } from "@/components/data-grid/data-grid-advanced-filter"
 import { DataGridColumnFilter } from "@/components/data-grid/data-grid-column-filter"
-import { columnLabel } from "@/components/data-grid/data-grid-dnd"
+import { columnLabel } from "@/shared/column-label"
 import { Button } from "@/components/ui/button"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import {

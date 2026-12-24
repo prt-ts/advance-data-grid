@@ -2,10 +2,7 @@
 
 import type { ComponentProps } from "react"
 
-import {
-  useGridContext,
-  useLayoutContext,
-} from "@/components/data-grid/data-grid-context"
+import { useGridContext, useLayoutContext } from "@/shared/data-grid-context"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { forwardRef } from "@/lib/forward-ref"

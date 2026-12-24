@@ -17,7 +17,7 @@ import {
 import type { GridColumn, GridRow } from "@/headless/features"
 import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import { getColumnDropUnit } from "@/headless/column-reordering-feature"
-import type { AnyDataGrid } from "@/components/data-grid/data-grid-context"
+import type { AnyDataGrid } from "@/shared/data-grid-context"
 
 export const motionDuration = 220
 export const motionEasing = "cubic-bezier(0.2, 0, 0, 1)"

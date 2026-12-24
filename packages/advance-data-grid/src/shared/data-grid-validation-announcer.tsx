@@ -3,8 +3,8 @@
 import { useState, useSyncExternalStore, type CSSProperties } from "react"
 
 import type { EditDraftState } from "@/headless/edit-draft-feature"
-import type { AnyDataGrid } from "@/components/data-grid/data-grid-context"
-import { columnLabel } from "@/components/data-grid/data-grid-header-filter"
+import type { AnyDataGrid } from "@/shared/data-grid-context"
+import { columnLabel } from "@/shared/column-label"
 
 const visuallyHidden: CSSProperties = {
   position: "absolute",

@@ -17,8 +17,8 @@ import type {
 import type { GridCell, GridColumn } from "@/headless/features"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Switch } from "@/components/ui/switch"
-import { columnLabel } from "@/components/data-grid/data-grid-header-filter"
-import { useGridContext } from "@/components/data-grid/data-grid-context"
+import { columnLabel } from "@/shared/column-label"
+import { useGridContext } from "@/shared/data-grid-context"
 import {
   parseLocaleCurrency,
   parseLocalePercent,
@@ -36,6 +36,7 @@ import {
   selectCellEditor,
   tagsCellEditor,
 } from "@/components/data-grid/data-grid-choice-editors"
+import { builtInToggles, getCellToggle } from "@/shared/cell-toggle"
 import { cn } from "@/lib/utils"
 
 type AnyEditorProps = GridCellEditorProps<RowData, CellData>
@@ -287,7 +288,7 @@ function CheckboxCellEditor({ value, label, save }: AnyEditorProps) {
 /** A checkbox shown in the cell; Space or a click toggles it without opening an editor. */
 export const checkboxCellEditor: BuiltInCellEditor = {
   component: CheckboxCellEditor,
-  toggle: (value) => !value,
+  toggle: builtInToggles.checkbox,
 }
 
 function SwitchCellEditor({ value, label, save }: AnyEditorProps) {
@@ -304,7 +305,7 @@ function SwitchCellEditor({ value, label, save }: AnyEditorProps) {
 /** A switch shown in the cell; Space or a click toggles it without opening an editor. */
 export const switchCellEditor: BuiltInCellEditor = {
   component: SwitchCellEditor,
-  toggle: (value) => !value,
+  toggle: builtInToggles.switch,
 }
 
 export interface RatingCellEditorOptions {
@@ -481,16 +482,7 @@ export function resolveCellEditor<TData extends RowData>(
 export function getToggleCellEditor<TData extends RowData>(
   cell: GridCell<TData>
 ): CellEditor | undefined {
-  const editor = resolveCellEditor(cell.column)
-  return editor?.toggle && cell.getCanEdit() ? editor : undefined
-}
-
-/** Space on an in-place editor's cell; false when the cell has none. */
-export function toggleCellValue<TData extends RowData>(cell: GridCell<TData>) {
-  const toggle = getToggleCellEditor(cell)?.toggle
-  if (!toggle) return false
-  cell.table.saveCellValue(cell.row.id, cell.column.id, toggle(cell.getValue()))
-  return true
+  return getCellToggle(cell) ? resolveCellEditor(cell.column) : undefined
 }
 
 const keepValue = () => {}

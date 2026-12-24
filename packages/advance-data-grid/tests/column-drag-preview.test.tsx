@@ -338,3 +338,41 @@ test("the preview shows aggregated Group Row cells, Find matches and the Cell Ra
   await userEvent.keyboard("{Escape}")
   await expect.poll(() => preview()).toBeNull()
 })
+
+test("the preview keeps the look it was picked up with while it drops", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      groupPanel
+      data={orders}
+      columns={columns}
+      getRowId={(order) => order.id}
+      style={{ height: 300, width: 400 }}
+    />
+  )
+  const product = screen
+    .getByRole("grid", { name: "Orders" })
+    .getByRole("columnheader", { name: "Product" })
+  ;(product.element() as HTMLElement).focus()
+  await userEvent.keyboard("{ }")
+  await expect.poll(() => preview()?.textContent).toContain("Red Lamp")
+  await userEvent.keyboard("{ArrowUp}")
+
+  const pickedUp = preview()?.textContent
+  const seen = new Set<string | null | undefined>()
+  const observer = new MutationObserver(() => {
+    if (preview()) seen.add(preview()?.textContent)
+  })
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+    attributes: true,
+  })
+  await userEvent.keyboard("{ }")
+  // grouping empties the column's cells, which the preview must not follow
+  await expect.poll(preview).toBeNull()
+  observer.disconnect()
+
+  expect([...seen]).toEqual([pickedUp])
+})

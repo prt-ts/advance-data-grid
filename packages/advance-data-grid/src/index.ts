@@ -88,9 +88,9 @@ export {
 } from "@/components/data-grid/data-grid-grand-total-row"
 export {
   DataGridEmptyState,
-  type DataGridEmptyStateContext,
   type DataGridEmptyStateProps,
 } from "@/components/data-grid/data-grid-empty-state"
+export type { DataGridEmptyStateContext } from "@/shared/empty-state"
 export {
   DataGridSkeletonCell,
   DataGridSkeletonRow,
@@ -105,7 +105,6 @@ export {
   createRowSelectionColumn,
   DataGridRowCheckbox,
   DataGridSelectAllCheckbox,
-  rowSelectionColumnId,
   type DataGridRowCheckboxProps,
   type DataGridSelectAllCheckboxProps,
 } from "@/components/data-grid/data-grid-row-selection"
@@ -127,9 +126,9 @@ export {
 export {
   createRowDragColumn,
   DataGridRowDragHandle,
-  rowDragColumnId,
   type DataGridRowDragHandleProps,
 } from "@/components/data-grid/data-grid-row-drag"
+export { rowDragColumnId, rowSelectionColumnId } from "@/shared/control-columns"
 export {
   DataGridRowExpander,
   type DataGridRowExpanderProps,

@@ -6,11 +6,8 @@ import { useContext, useSyncExternalStore, type ComponentProps } from "react"
 
 import type { EditHistoryAction } from "@/headless/edit-history-feature"
 import type { DataGridInstance } from "@/headless/features"
-import {
-  GridContext,
-  type AnyDataGrid,
-} from "@/components/data-grid/data-grid-context"
-import { FocusContext } from "@/components/data-grid/data-grid-focus"
+import { GridContext, type AnyDataGrid } from "@/shared/data-grid-context"
+import { FocusContext } from "@/shared/data-grid-focus"
 import { Button } from "@/components/ui/button"
 import { sharedSubscribe } from "@/lib/shared-subscribe"
 import { cn } from "@/lib/utils"

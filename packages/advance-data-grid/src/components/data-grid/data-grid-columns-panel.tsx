@@ -28,7 +28,7 @@ import { useId, useState, type ComponentProps, type ReactNode } from "react"
 
 import { reorderColumnIds } from "@/headless/column-reordering-feature"
 import type { DataGridInstance } from "@/headless/features"
-import { columnLabel } from "@/components/data-grid/data-grid-dnd"
+import { columnLabel } from "@/shared/column-label"
 import {
   areaIds,
   areaLabel,

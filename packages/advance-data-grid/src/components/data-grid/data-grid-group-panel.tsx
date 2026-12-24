@@ -15,9 +15,9 @@ import {
 import { CSS } from "@dnd-kit/utilities"
 import { useContext, useEffect, type ComponentProps } from "react"
 
-import { useGridContext } from "@/components/data-grid/data-grid-context"
+import { useGridContext } from "@/shared/data-grid-context"
+import { columnLabel } from "@/shared/column-label"
 import {
-  columnLabel,
   groupChipDragId,
   groupPanelDropId,
   isColumnDrag,
@@ -25,13 +25,13 @@ import {
   useGroupPanelPresence,
   type GroupChipDragData,
   type GroupPanelDropData,
-} from "@/components/data-grid/data-grid-dnd"
+} from "@/shared/data-grid-dnd"
 import {
   MotionContext,
   motionDuration,
   motionEasing,
   prefersReducedMotion,
-} from "@/components/data-grid/data-grid-motion"
+} from "@/shared/data-grid-motion"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useMergedRef } from "@/lib/use-merged-ref"

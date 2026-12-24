@@ -13,10 +13,7 @@ import {
 
 import type { DataGridInstance } from "@/headless/features"
 import { DataGridColumnsPanel } from "@/components/data-grid/data-grid-columns-panel"
-import {
-  GridContext,
-  ResizableAsideContext,
-} from "@/components/data-grid/data-grid-context"
+import { GridContext, ResizableAsideContext } from "@/shared/data-grid-context"
 import { DataGridFiltersPanel } from "@/components/data-grid/data-grid-filters-panel"
 import { DataGridPivotPanel } from "@/components/data-grid/data-grid-pivot-panel"
 import { ResizableHandle, ResizablePanel } from "@/components/ui/resizable"
