@@ -1,15 +1,29 @@
 "use client"
 
-import { Button, makeStyles, tokens } from "@fluentui/react-components"
+import {
+  Button,
+  makeStyles,
+  mergeClasses,
+  tokens,
+} from "@fluentui/react-components"
 import {
   ChevronDown16Regular,
   ChevronLeft16Regular,
   ChevronRight16Regular,
 } from "@fluentui/react-icons"
 import type { RowData } from "@tanstack/react-table"
-import type { ReactNode } from "react"
+import type { ComponentProps } from "react"
 
 import type { GridRow } from "@/headless/features"
+import { forwardRef } from "@/lib/forward-ref"
+
+export interface DataGridRowExpanderProps<
+  TData extends RowData = RowData,
+> extends ComponentProps<"span"> {
+  row: GridRow<TData>
+  /** Indent per tree level, in pixels. */
+  indent?: number
+}
 
 const useStyles = makeStyles({
   expander: {
@@ -27,16 +41,16 @@ const useStyles = makeStyles({
 })
 
 /** Indents content by the row's depth and toggles the row's expanded state. */
-export function DataGridRowExpander({
+export const DataGridRowExpander = forwardRef(function DataGridRowExpander<
+  TData extends RowData = RowData,
+>({
   row,
   indent = 20,
+  className,
+  style,
   children,
-}: {
-  row: GridRow<RowData>
-  /** Indent per tree level, in pixels. */
-  indent?: number
-  children: ReactNode
-}) {
+  ...props
+}: DataGridRowExpanderProps<TData>) {
   const styles = useStyles()
   const expanded = row.getIsExpanded()
   const text = row.table.getText()
@@ -47,8 +61,9 @@ export function DataGridRowExpander({
   return (
     <span
       data-slot="data-grid-row-expander"
-      className={styles.expander}
-      style={{ paddingInlineStart: row.depth * indent }}
+      className={mergeClasses(styles.expander, className)}
+      style={{ paddingInlineStart: row.depth * indent, ...style }}
+      {...props}
     >
       {row.getCanExpand() ? (
         <Button
@@ -67,4 +82,4 @@ export function DataGridRowExpander({
       <span className={styles.content}>{children}</span>
     </span>
   )
-}
+})

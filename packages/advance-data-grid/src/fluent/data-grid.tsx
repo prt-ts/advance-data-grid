@@ -1,13 +1,12 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import { useMemo } from "react"
 
-import type { DataGridColumnDef, DataGridOptions } from "@/headless/features"
-import { useDataGrid } from "@/headless/use-data-grid"
+import type { DataGridOptions } from "@/headless/features"
 import { DataGridBody } from "@/fluent/data-grid-body"
 import { DataGridHeader } from "@/fluent/data-grid-header"
 import { DataGridRoot, type DataGridRootProps } from "@/fluent/data-grid-root"
+import { useDataGrid } from "@/fluent/use-data-grid"
 
 export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
   Pick<
@@ -22,20 +21,6 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     | "animate"
   >
 
-// this preview has no Cell Editors or menus yet, so nothing may open one
-function readOnly<TData extends RowData>(
-  columns: readonly DataGridColumnDef<TData>[]
-): DataGridColumnDef<TData>[] {
-  return columns.map((column) => ({
-    ...column,
-    editable: false,
-    columnMenuTrigger: "none" as const,
-    ...("columns" in column && column.columns
-      ? { columns: readOnly(column.columns as DataGridColumnDef<TData>[]) }
-      : {}),
-  })) as DataGridColumnDef<TData>[]
-}
-
 /** The ready-made Fluent Grid. A preview: it shows data, and can't edit or filter it yet. */
 export function DataGrid<TData extends RowData>({
   "aria-label": ariaLabel,
@@ -48,8 +33,7 @@ export function DataGrid<TData extends RowData>({
   animate,
   ...options
 }: DataGridProps<TData>) {
-  const columns = useMemo(() => readOnly(options.columns), [options.columns])
-  const grid = useDataGrid({ ...options, columns, enableFilterRow: false })
+  const grid = useDataGrid(options)
   return (
     <DataGridRoot
       grid={grid}

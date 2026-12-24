@@ -43,7 +43,7 @@ const shared = {
           },
           {
             regex:
-              "^(@/|(\\.\\.?/)+)(components|charts|wrangler|fluent)(/|$)|^(@/lib|\\.\\.?(/lib)?)/utils$",
+              "^(@/|(\\.\\.?/)+)(components|charts|wrangler|fluent)(/|$)|^@/index$|^@prt-ts/advance-data-grid(/|$)|^(@/lib|\\.\\.?(/lib)?)/utils$",
             message: "Shared code must not depend on one of the UIs.",
           },
         ],
@@ -68,7 +68,8 @@ const shadcn = {
       {
         patterns: [
           {
-            regex: "^@fluentui/|^(@/|(\\.\\.?/)+)fluent(/|$)",
+            regex:
+              "^@fluentui/|^@prt-ts/advance-data-grid/fluent$|^(@/|(\\.\\.?/)+)fluent(/|$)",
             message: "The shadcn Grid must not depend on Fluent.",
           },
         ],
@@ -90,7 +91,8 @@ const fluent = {
             message: "The Fluent Grid must not depend on shadcn's libraries.",
           },
           {
-            regex: "^(@/|(\\.\\.?/)+)(components|charts|wrangler)(/|$)",
+            regex:
+              "^@prt-ts/advance-data-grid(/|$)|^(@/|(\\.\\./)+)index$|^(@/|(\\.\\.?/)+)(components|charts|wrangler)(/|$)",
             message: "The Fluent Grid must not depend on the shadcn Grid.",
           },
         ],

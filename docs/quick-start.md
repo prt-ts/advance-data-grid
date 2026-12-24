@@ -88,6 +88,8 @@ npm install @prt-ts/advance-data-grid @tanstack/react-table @fluentui/react-comp
 ```
 
 ```tsx
+"use client"
+
 import { FluentProvider, webLightTheme } from "@fluentui/react-components"
 import {
   DataGrid,
