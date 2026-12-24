@@ -101,6 +101,11 @@ export const fluentExamples: Record<string, ComponentType> = {
   find: dynamic(() =>
     import("@/examples/find").then((module) => module.FindExample)
   ),
+  "categorical-filters": dynamic(() =>
+    import("@/examples/categorical-filters").then(
+      (module) => module.CategoricalFiltersExample
+    )
+  ),
   "set-filter": dynamic(() =>
     import("@/examples/set-filter").then((module) => module.SetFilterExample)
   ),

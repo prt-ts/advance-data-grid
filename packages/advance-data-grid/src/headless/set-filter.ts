@@ -60,10 +60,16 @@ export function toSetFilterValue(value: unknown): SetFilterValue {
   return String(value)
 }
 
-/** A row's Set Filter values from `row.getUniqueValues(columnId)`; none counts as blank. */
+/** A row's raw values from `row.getUniqueValues(columnId)`; a list gives each of its items. */
+export function toRawSetFilterValues(uniqueValues: unknown): unknown[] {
+  let values = Array.isArray(uniqueValues) ? uniqueValues : [uniqueValues]
+  if (values.some(Array.isArray)) values = [...new Set(values.flat())]
+  return values.length ? values : [undefined]
+}
+
+/** The same values as `toRawSetFilterValues`, as a Set Filter stores them. */
 export function toSetFilterValues(uniqueValues: unknown): SetFilterValue[] {
-  const values = Array.isArray(uniqueValues) ? uniqueValues : [uniqueValues]
-  return values.length ? values.map(toSetFilterValue) : [null]
+  return toRawSetFilterValues(uniqueValues).map(toSetFilterValue)
 }
 
 const compiled = new WeakMap<SetFilterModel, Set<SetFilterValue>>()

@@ -210,6 +210,13 @@ export const examples: readonly Example[] = [
       "Press Ctrl/Cmd+F in the grid to find text in 100,000 orders, then step through the matches with Enter and Shift+Enter.",
   },
   {
+    slug: "categorical-filters",
+    group: "Sorting and filtering",
+    title: "Filters per column",
+    description:
+      'Department, Office, Skills and Level list their own values to tick, set with filter: "set". Skills holds lists, so each skill is one option. The other columns keep the default Condition Filter.',
+  },
+  {
     slug: "set-filter",
     group: "Sorting and filtering",
     title: "Set Filter",

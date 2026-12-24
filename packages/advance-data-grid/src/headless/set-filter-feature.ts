@@ -19,7 +19,8 @@ import type { DataGridText } from "@/headless/grid-text"
 import type { DataGridDataSource } from "@/headless/server-row-model-feature"
 import {
   compareSetFilterEntries,
-  toSetFilterValues,
+  toRawSetFilterValues,
+  toSetFilterValue,
   type DataGridSetFilterValue,
   type DataGridSetFilterValuesRequest,
   type SetFilterEntry,
@@ -226,24 +227,25 @@ function collectEntries(
     { entry: SetFilterEntry; raw: unknown }
   >()
   for (const row of rows) {
-    const raw = row.getUniqueValues(column.id)
-    const rawValues = Array.isArray(raw) && raw.length ? raw : [raw]
-    toSetFilterValues(raw).forEach((value, index) => {
+    const isList = Array.isArray(row.getValue(column.id))
+    for (const raw of toRawSetFilterValues(row.getUniqueValues(column.id))) {
+      const value = toSetFilterValue(raw)
       const existing = found.get(value)
       if (existing) {
         existing.entry.count = (existing.entry.count ?? 0) + 1
-        return
+        continue
       }
-      const rawValue = rawValues[index]
+      // a column's own `format` expects the whole list
+      const shown = isList && column.columnDef.format ? [raw] : raw
       found.set(value, {
         entry: {
           value,
-          label: value === null ? "" : formatColumnValue(column, row, rawValue),
+          label: value === null ? "" : formatColumnValue(column, row, shown),
           count: 1,
         },
-        raw: rawValue,
+        raw,
       })
-    })
+    }
   }
   return [...found.values()]
     .sort(compareSetFilterEntries)

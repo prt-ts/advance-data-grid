@@ -20,6 +20,8 @@ Every header has a filter button. Its filter depends on the [data type](columns.
 - A **Condition Filter** has one or two conditions, such as "greater than 10 and less than 50".
 - A **Set Filter** lists the column's values to tick. Set `filter: "set"` on a column to use it.
 
+The Grid finds the values in your data, so you don't list them. If a cell holds a list, such as tags, each item is one entry. A row shows when any of its items is ticked.
+
 ```tsx
 const columns: DataGridColumnDef<Order>[] = [
   { accessorKey: "product", header: "Product", filter: "set" },

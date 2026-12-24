@@ -327,3 +327,43 @@ test("the headless hook lists entries after the other filters and filters by a m
     { value: null, label: "", count: 1 },
   ])
 })
+
+interface Person {
+  id: string
+  skills: string[] | null
+}
+
+const people: Person[] = [
+  { id: "a", skills: ["React", "SQL"] },
+  { id: "b", skills: ["SQL", "SQL"] },
+  { id: "c", skills: [] },
+  { id: "d", skills: null },
+]
+
+test.each([
+  ["the data type's format", undefined],
+  ["the column's own format", (value: unknown) => (value as string[]).join()],
+])("a column of lists gives one entry per item, with %s", async (_, format) => {
+  const { result } = await renderHook(() =>
+    useDataGrid({
+      data: people,
+      columns: [
+        { accessorKey: "skills", header: "Skills", filter: "set", format },
+      ],
+      getRowId: (person) => person.id,
+      initialState: {
+        columnFilters: [
+          { id: "skills", value: { kind: "set", values: ["React", null] } },
+        ],
+      },
+    })
+  )
+  const grid = result.current
+
+  expect(grid.getColumn("skills")?.getSetFilterEntries()).toEqual([
+    { value: "React", label: "React", count: 1 },
+    { value: "SQL", label: "SQL", count: 2 },
+    { value: null, label: "", count: 2 },
+  ])
+  expect(grid.getRowModel().rows.map((row) => row.id)).toEqual(["a", "c", "d"])
+})
