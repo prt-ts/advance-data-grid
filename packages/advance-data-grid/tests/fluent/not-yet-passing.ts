@@ -78,15 +78,10 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
       "the no-matches state and its clear button are translated",
     ],
   },
-  "Stage 3: Editing": {
+  "Stage 4: Filters and panels": {
     "cell-editing.test.tsx": [
       "Ctrl/Cmd+F in an open Cell Editor is left to the browser and doesn't open Find",
     ],
-    "client-paging.test.tsx": [
-      "the row being edited stays in view on other pages, and saves there",
-    ],
-  },
-  "Stage 4: Filters and panels": {
     "advanced-filter.test.tsx": [
       "a row shows only when it passes the column filters, Quick Search and the Advanced Filter",
       "Clear filters in the empty state clears the Advanced Filter too",
@@ -101,6 +96,7 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
     ],
     "client-paging.test.tsx": [
       "the page controls move through the rows",
+      "the row being edited stays in view on other pages, and saves there",
       "another page starts at its top",
       "ticked rows stay ticked on other pages, and select all ticks every page",
       "Shift-click on the tick box of another page ticks the rows between",
