@@ -41,6 +41,35 @@ jobs:
         env:
           CI: "true"
 
+  # The same tests on the Fluent Grid. Those it can't pass yet are in tests/fluent/not-yet-passing.ts.
+  fluent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx turbo test:fluent --ui=stream
+        env:
+          CI: "true"
+
+  fluent-react-18:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx turbo test:fluent-react-18 --ui=stream
+        env:
+          CI: "true"
+
   web:
     runs-on: ubuntu-latest
     steps:

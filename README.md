@@ -27,6 +27,23 @@ npm run docs       # update docs/reference from the source
 npm run docs:check # check the docs' examples and links
 ```
 
+### Run the Grid's browser tests
+
+The same tests in `packages/advance-data-grid/tests` run on both versions of the Grid and on React 18 and 19. To run one test on one combination, from `packages/advance-data-grid`:
+
+```sh
+npx vitest run --project fluent tests/sorting.test.tsx -t "part of the test's name"
+```
+
+| Project | Grid | React |
+| --- | --- | --- |
+| `browser` | shadcn | 19 |
+| `browser-react-18` | shadcn | 18 |
+| `fluent` | Fluent | 19 |
+| `fluent-react-18` | Fluent | 18 |
+
+`tests/fluent/not-yet-passing.ts` lists the tests the Fluent Grid can't pass yet. A listed test must fail: when it starts to pass, the run fails until you take it off the list. Tests of Fluent's own look are in `tests/fluent`.
+
 ## Release
 
 `.github/workflows/ci.yml` runs build, typecheck, lint, test and the docs check on every pull request. The package tests pack the tarball and check that it holds only `dist` and the README, that every entry point imports by name, and that `theme.css` resolves.
