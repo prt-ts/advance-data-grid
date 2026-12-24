@@ -65,9 +65,7 @@ export function ColumnReorderingExample() {
           className="rounded-md border px-2 py-1 hover:bg-muted"
           onClick={() =>
             setColumnOrder((old) => {
-              const order = old.length
-                ? old
-                : columnLabels.map(({ id }) => id)
+              const order = old.length ? old : columnLabels.map(({ id }) => id)
               // the locked Order column stays first
               return ["id", ...order.filter((id) => id !== "id").reverse()]
             })

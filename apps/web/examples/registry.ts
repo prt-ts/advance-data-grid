@@ -23,6 +23,20 @@ export interface Example {
   group: ExampleGroup
 }
 
+/** Examples that also have a Fluent version, at `/fluent/examples/<slug>`. */
+export const fluentSlugs = [
+  "basic-grid",
+  "virtual-scrolling",
+  "sorting",
+  "column-pinning",
+  "column-groups",
+] as const
+
+export type FluentSlug = (typeof fluentSlugs)[number]
+
+export const isFluentSlug = (slug: string): slug is FluentSlug =>
+  (fluentSlugs as readonly string[]).includes(slug)
+
 export const examples: readonly Example[] = [
   {
     slug: "full-layout",
