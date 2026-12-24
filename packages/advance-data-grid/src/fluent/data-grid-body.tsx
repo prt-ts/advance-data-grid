@@ -5,6 +5,8 @@ import type { RowData } from "@tanstack/react-table"
 import { useMemo, type ComponentProps, type ReactNode } from "react"
 
 import type { GridRow } from "@/headless/features"
+import { DataGridDetailRow } from "@/fluent/data-grid-detail-row"
+import { DataGridGrandTotalRow } from "@/fluent/data-grid-grand-total-row"
 import { DataGridRow } from "@/fluent/data-grid-row"
 import {
   DataGridBodyRows,
@@ -24,19 +26,30 @@ export interface DataGridBodyProps<
   TData extends RowData = RowData,
 > extends Omit<ComponentProps<"div">, "children" | "role"> {
   children?: (row: GridRow<TData>) => ReactNode
+  /** Renders an open Detail Row; defaults to `<DataGridDetailRow row={row} />`. */
+  detailRow?: (row: GridRow<TData>) => ReactNode
+  /** Replaces the grand-total row (shown with the `grandTotalRow` option); defaults to `<DataGridGrandTotalRow />`. */
+  grandTotalRow?: ReactNode
 }
 
 const renderRow = (row: GridRow<RowData>) => <DataGridRow row={row} />
+const renderDetailRow = (row: GridRow<RowData>) => (
+  <DataGridDetailRow row={row} />
+)
 const renderNothing = () => null
 
 export const DataGridBody = forwardRef(function DataGridBody<
   TData extends RowData = RowData,
->({ ref, ...props }: DataGridBodyProps<TData>) {
+>({
+  grandTotalRow = <DataGridGrandTotalRow />,
+  ref,
+  ...props
+}: DataGridBodyProps<TData>) {
   const styles = useStyles()
   const parts = useMemo<DataGridBodyParts>(
     () => ({
       row: renderRow,
-      detailRow: renderNothing,
+      detailRow: renderDetailRow,
       skeletonRow: null,
       emptyState: renderNothing,
       rowsError: renderNothing,
@@ -50,7 +63,7 @@ export const DataGridBody = forwardRef(function DataGridBody<
       {...props}
       bodyRef={ref}
       parts={parts}
-      grandTotalRow={null}
+      grandTotalRow={grandTotalRow}
       cellMenu={null}
     />
   )

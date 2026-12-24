@@ -278,7 +278,6 @@ test("a Grid composed from the building blocks has the preview's limits too", as
       columns: columns.map((column) => ({ ...column, editable: true })),
       getRowId: (order) => order.id,
       enableFilterRow: true,
-      renderDetailRow: () => "Details",
     })
     return (
       <DataGridRoot grid={grid} aria-label="Blocks" style={{ height: 300 }}>
@@ -297,7 +296,6 @@ test("a Grid composed from the building blocks has the preview's limits too", as
 
   // one header row and three rows: no Filter Row
   await expect.element(grid).toHaveAttribute("aria-rowcount", "4")
-  expect(document.querySelector("[data-expanded]")).toBeNull()
 
   await cell.dblClick()
   await userEvent.keyboard("{Enter}x")
@@ -380,7 +378,12 @@ test("a menu, a filter and a popup editor opened from the Grid keep the app's th
     theme
   )
   const usesTheme = (element: Element) => {
-    expect(screen.getByRole("grid").element().contains(element)).toBe(false)
+    expect(
+      screen
+        .getByRole("grid", { includeHidden: true })
+        .element()
+        .contains(element)
+    ).toBe(false)
     expect(
       styleOf(element).getPropertyValue("--colorCompoundBrandStroke").trim()
     ).toBe(theme.colorCompoundBrandStroke)

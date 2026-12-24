@@ -39,6 +39,29 @@ export {
   type DataGridSetFilterProps,
 } from "@/fluent/data-grid-set-filter"
 export { longTextCellEditor } from "@/fluent/data-grid-popup-editors"
+export {
+  DataGridDetailRow,
+  type DataGridDetailRowProps,
+} from "@/fluent/data-grid-detail-row"
+export {
+  DataGridGrandTotalCell,
+  DataGridGrandTotalRow,
+  type DataGridGrandTotalCellProps,
+  type DataGridGrandTotalRowProps,
+} from "@/fluent/data-grid-grand-total-row"
+export {
+  DataGridGroupPanel,
+  type DataGridGroupPanelProps,
+} from "@/fluent/data-grid-group-panel"
+export {
+  DataGridPivotPanel,
+  type DataGridPivotPanelProps,
+} from "@/fluent/data-grid-pivot-panel"
+export {
+  createRowDragColumn,
+  DataGridRowDragHandle,
+  type DataGridRowDragHandleProps,
+} from "@/fluent/data-grid-row-drag"
 // takes the place of the headless one below
 export { useDataGrid } from "@/fluent/use-data-grid"
 export * from "@/headless/index"

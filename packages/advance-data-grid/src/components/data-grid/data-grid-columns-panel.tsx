@@ -32,7 +32,6 @@ import { columnLabel } from "@/shared/column-label"
 import {
   areaIds,
   areaLabel,
-  AreaList,
   keyboardCodes,
   placeColumn,
   type AnyColumn,
@@ -40,7 +39,8 @@ import {
   type DragData,
   type DropData,
   type PanelArea,
-} from "@/components/data-grid/data-grid-panel-areas"
+} from "@/shared/panel-areas"
+import { AreaList } from "@/components/data-grid/data-grid-panel-areas"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"

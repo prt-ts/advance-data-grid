@@ -127,7 +127,9 @@ test("expanding a row draws its Detail Row underneath and moves the next row dow
     .toBeVisible()
   expect(rect(detail).top).toBeGreaterThanOrEqual(rect(ada).bottom)
   await expect.poll(() => rect(grace).top).toBeGreaterThanOrEqual(graceTop + 90)
-  expect(rect(grace).top).toBeGreaterThanOrEqual(rect(detail).bottom)
+  await expect
+    .poll(() => rect(grace).top)
+    .toBeGreaterThanOrEqual(rect(detail).bottom)
 
   await ada.getByRole("button", { name: "Collapse" }).click()
   await expect

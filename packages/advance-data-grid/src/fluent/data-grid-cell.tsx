@@ -2,7 +2,7 @@
 
 import { makeStyles, mergeClasses, tokens } from "@fluentui/react-components"
 import type { RowData } from "@tanstack/react-table"
-import type { ComponentProps } from "react"
+import type { ComponentProps, ReactNode } from "react"
 
 import type { GridCell } from "@/headless/features"
 import { DataGridCellEditor } from "@/fluent/data-grid-cell-editor"
@@ -69,6 +69,13 @@ const contentParts: CellContentParts = {
   groupCount: (count) => <span data-slot="data-grid-group-count">{count}</span>,
 }
 
+export function defaultCellContent<TData extends RowData>(
+  cell: GridCell<TData>,
+  content?: ReactNode
+) {
+  return renderCellContent(contentParts, cell, content)
+}
+
 export const DataGridCell = forwardRef(function DataGridCell<
   TData extends RowData = RowData,
 >({
@@ -106,10 +113,10 @@ export const DataGridCell = forwardRef(function DataGridCell<
   })
   const pinnedEdgeClass = usePinnedEdgeClass(cellProps["data-pinned-edge"])
   const inner = editing
-    ? renderCellContent(contentParts, cell, <DataGridCellEditor cell={cell} />)
+    ? defaultCellContent(cell, <DataGridCellEditor cell={cell} />)
     : children !== undefined
       ? children
-      : renderCellContent(contentParts, cell)
+      : defaultCellContent(cell)
 
   return (
     <div
