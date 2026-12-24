@@ -40,7 +40,7 @@ The layout holds column order, widths, visibility and pinning, plus sort, filter
 
 ## Let users keep several views
 
-A Saved View is a layout with a name. Users save, switch, rename and delete views in the **Views** panel, and star the one the Grid opens with.
+A Saved View is a layout with a name. Users save, switch, reorder, rename and delete views in the **Views** panel, and star the one the Grid opens with.
 
 Give the Grid two functions and show the side panel:
 

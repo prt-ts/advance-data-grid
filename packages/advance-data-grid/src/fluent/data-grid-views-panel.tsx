@@ -1,5 +1,7 @@
 "use client"
 
+import { DndContext, DragOverlay } from "@dnd-kit/core"
+import { SortableContext } from "@dnd-kit/sortable"
 import {
   Button,
   Input,
@@ -12,6 +14,7 @@ import {
   Checkmark16Regular,
   Delete16Regular,
   Edit16Regular,
+  ReOrderDotsVertical16Regular,
   Star16Filled,
   Star16Regular,
 } from "@fluentui/react-icons"
@@ -21,7 +24,12 @@ import type { ComponentProps, FormEventHandler } from "react"
 import type { DataGridInstance } from "@/headless/features"
 import { tooltipContent } from "@/fluent/tooltip-content"
 import type { AnyDataGrid } from "@/shared/data-grid-context"
-import { useViewsPanel } from "@/shared/use-views-panel"
+import {
+  useViewsPanel,
+  useViewsPanelItem,
+  type ViewsPanel,
+  type ViewsPanelItem,
+} from "@/shared/use-views-panel"
 import { forwardRef } from "@/lib/forward-ref"
 
 const useStyles = makeStyles({
@@ -52,7 +60,8 @@ const useStyles = makeStyles({
     listStyleType: "none",
   },
   item: { borderRadius: tokens.borderRadiusMedium },
-  active: { backgroundColor: tokens.colorNeutralBackground1Selected },
+  // not the Selected color: High contrast needs black text and icons on that
+  active: { backgroundColor: tokens.colorNeutralBackground3 },
   view: {
     display: "flex",
     flexGrow: 1,
@@ -71,11 +80,33 @@ const useStyles = makeStyles({
     textAlign: "start",
     backgroundColor: "transparent",
     cursor: "pointer",
-    ":hover": { backgroundColor: tokens.colorNeutralBackground1Hover },
+    ":hover": { backgroundColor: tokens.colorNeutralBackground3 },
     ":focus-visible": {
       outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
       outlineOffset: `calc(${tokens.strokeWidthThick} * -1)`,
     },
+  },
+  dragging: { opacity: 0.5 },
+  handle: {
+    flexShrink: 0,
+    marginInlineEnd: `calc(${tokens.spacingHorizontalS} * -1)`,
+    cursor: "grab",
+    touchAction: "none",
+    ":disabled": { visibility: "hidden" },
+  },
+  overlay: {
+    display: "flex",
+    alignItems: "center",
+    boxSizing: "border-box",
+    width: "fit-content",
+    height: "32px",
+    gap: tokens.spacingHorizontalXS,
+    paddingInlineStart: tokens.spacingHorizontalXS,
+    paddingInlineEnd: tokens.spacingHorizontalM,
+    borderRadius: tokens.borderRadiusMedium,
+    border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
+    backgroundColor: tokens.colorNeutralBackground1,
+    boxShadow: tokens.shadow8,
   },
   pressed: { fontWeight: tokens.fontWeightSemibold },
   check: { flexShrink: 0, color: tokens.colorCompoundBrandForeground1 },
@@ -107,7 +138,7 @@ export interface DataGridViewsPanelProps<
   grid: DataGridInstance<TData, unknown>
 }
 
-/** Saves the current layout as a view, and lists the saved views to switch to, rename and delete. */
+/** Saves the current layout as a view, and lists the saved views to switch to, reorder, rename and delete. */
 export const DataGridViewsPanel = forwardRef(function DataGridViewsPanel<
   TData extends RowData = RowData,
 >({ grid, className, ...props }: DataGridViewsPanelProps<TData>) {
@@ -147,130 +178,145 @@ function Views({ grid }: { grid: AnyDataGrid }) {
           ) : null}
         </div>
       ) : null}
-      <ul aria-label={panel.listLabel} className={styles.list}>
-        {panel.items.map((item) => {
-          const pressed = item.buttonProps["aria-pressed"]
-          return (
-            <li
-              key={item.key}
-              className={mergeClasses(styles.item, pressed && styles.active)}
-              onKeyDown={item.onKeyDown}
-            >
-              {item.rename ? (
-                <NameForm
-                  {...item.rename}
-                  autoFocus
-                  className={styles.rename}
-                  cancel={{ label: panel.cancelLabel, onClick: item.cancel }}
-                />
-              ) : (
-                <div className={styles.row}>
-                  <button
-                    {...item.buttonProps}
-                    className={mergeClasses(
-                      styles.view,
-                      pressed && styles.pressed
-                    )}
-                  >
-                    <Checkmark16Regular
-                      aria-hidden
-                      className={mergeClasses(
-                        styles.check,
-                        !pressed && styles.hidden
-                      )}
-                    />
-                    <span className={styles.truncate}>{item.name}</span>{" "}
-                    {item.changes ? (
-                      <span className={styles.changed}>
-                        {panel.changedLabel}
-                      </span>
-                    ) : null}
-                  </button>
-                  <span className={styles.actions}>
-                    {item.makeDefault ? (
-                      <IconButton
-                        {...item.makeDefault}
-                        icon={
-                          item.makeDefault.pressed ? (
-                            <Star16Filled className={styles.check} />
-                          ) : (
-                            <Star16Regular />
-                          )
-                        }
-                      />
-                    ) : null}
-                    {item.actions ? (
-                      <>
-                        <IconButton
-                          {...item.actions.rename}
-                          icon={<Edit16Regular />}
-                        />
-                        <IconButton
-                          {...item.actions.delete}
-                          icon={<Delete16Regular />}
-                        />
-                      </>
-                    ) : null}
-                  </span>
-                </div>
-              )}
-              {item.confirmDelete ? (
-                <div
-                  role="group"
-                  aria-label={item.confirmDelete.question}
-                  className={mergeClasses(
-                    styles.row,
-                    styles.wrap,
-                    styles.below
-                  )}
-                >
-                  <span className={styles.question}>
-                    {item.confirmDelete.question}
-                  </span>
-                  <Button
-                    autoFocus
-                    appearance="primary"
-                    size="small"
-                    onClick={item.confirmDelete.onClick}
-                  >
-                    {item.confirmDelete.label}
-                  </Button>
-                  <Button
-                    appearance="subtle"
-                    size="small"
-                    onClick={item.cancel}
-                  >
-                    {panel.cancelLabel}
-                  </Button>
-                </div>
-              ) : null}
-              {item.changes && !item.rename && !item.confirmDelete ? (
-                <div
-                  className={mergeClasses(
-                    styles.row,
-                    styles.wrap,
-                    styles.below
-                  )}
-                >
-                  {item.changes.save ? (
-                    <Button size="small" onClick={item.changes.save.onClick}>
-                      {item.changes.save.label}
-                    </Button>
-                  ) : null}
-                  <Button
-                    appearance="subtle"
-                    size="small"
-                    onClick={item.changes.discard.onClick}
-                  >
-                    {item.changes.discard.label}
-                  </Button>
-                </div>
-              ) : null}
-            </li>
-          )
-        })}
-      </ul>
+      <DndContext {...panel.dndProps}>
+        <SortableContext {...panel.sortable}>
+          <ul
+            aria-label={panel.listLabel}
+            className={styles.list}
+            onKeyDown={panel.onKeyDown}
+          >
+            {panel.items.map((item) => (
+              <ViewItem key={item.key} item={item} panel={panel} />
+            ))}
+          </ul>
+        </SortableContext>
+        <DragOverlay dropAnimation={null}>
+          {panel.draggedLabel === undefined ? null : (
+            <div className={styles.overlay}>
+              <ReOrderDotsVertical16Regular />
+              {panel.draggedLabel}
+            </div>
+          )}
+        </DragOverlay>
+      </DndContext>
     </>
+  )
+}
+
+function ViewItem({
+  item,
+  panel,
+}: {
+  item: ViewsPanelItem
+  panel: ViewsPanel
+}) {
+  const styles = useStyles()
+  const { isDragging, itemProps, handleProps } = useViewsPanelItem(item)
+  const pressed = item.buttonProps["aria-pressed"]
+  return (
+    <li
+      {...itemProps}
+      className={mergeClasses(
+        styles.item,
+        pressed && styles.active,
+        isDragging && styles.dragging
+      )}
+      onKeyDown={item.onKeyDown}
+    >
+      {item.rename ? (
+        <NameForm
+          {...item.rename}
+          autoFocus
+          className={styles.rename}
+          cancel={{ label: panel.cancelLabel, onClick: item.cancel }}
+        />
+      ) : (
+        <div className={styles.row}>
+          {handleProps ? (
+            <Button
+              {...handleProps}
+              role="button"
+              appearance="transparent"
+              size="small"
+              icon={<ReOrderDotsVertical16Regular />}
+              className={styles.handle}
+            />
+          ) : null}
+          <button
+            {...item.buttonProps}
+            className={mergeClasses(styles.view, pressed && styles.pressed)}
+          >
+            <Checkmark16Regular
+              aria-hidden
+              className={mergeClasses(styles.check, !pressed && styles.hidden)}
+            />
+            <span className={styles.truncate}>{item.name}</span>{" "}
+            {item.changes ? (
+              <span className={styles.changed}>{panel.changedLabel}</span>
+            ) : null}
+          </button>
+          <span className={styles.actions}>
+            {item.makeDefault ? (
+              <IconButton
+                {...item.makeDefault}
+                icon={
+                  item.makeDefault.pressed ? (
+                    <Star16Filled className={styles.check} />
+                  ) : (
+                    <Star16Regular />
+                  )
+                }
+              />
+            ) : null}
+            {item.actions ? (
+              <>
+                <IconButton {...item.actions.rename} icon={<Edit16Regular />} />
+                <IconButton
+                  {...item.actions.delete}
+                  icon={<Delete16Regular />}
+                />
+              </>
+            ) : null}
+          </span>
+        </div>
+      )}
+      {item.confirmDelete ? (
+        <div
+          role="group"
+          aria-label={item.confirmDelete.question}
+          className={mergeClasses(styles.row, styles.wrap, styles.below)}
+        >
+          <span className={styles.question}>{item.confirmDelete.question}</span>
+          <Button
+            autoFocus
+            appearance="primary"
+            size="small"
+            onClick={item.confirmDelete.onClick}
+          >
+            {item.confirmDelete.label}
+          </Button>
+          <Button appearance="subtle" size="small" onClick={item.cancel}>
+            {panel.cancelLabel}
+          </Button>
+        </div>
+      ) : null}
+      {item.changes && !item.rename && !item.confirmDelete ? (
+        <div className={mergeClasses(styles.row, styles.wrap, styles.below)}>
+          {item.changes.save ? (
+            <Button size="small" onClick={item.changes.save.onClick}>
+              {item.changes.save.label}
+            </Button>
+          ) : null}
+          <Button
+            appearance="subtle"
+            size="small"
+            onClick={item.changes.discard.onClick}
+          >
+            {item.changes.discard.label}
+          </Button>
+        </div>
+      ) : null}
+    </li>
   )
 }
 

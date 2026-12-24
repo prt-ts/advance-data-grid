@@ -35,6 +35,7 @@ import {
   Swatch,
   useIsDark,
 } from "@/examples/ui"
+import { viewsStore } from "@/examples/views-store"
 
 const months = ["January", "February", "March", "April", "May", "June"]
 const people = ["Ana", "Bram", "Chidi", "Dara", "Elif", "Femi", "Gita", "Hugo"]
@@ -736,6 +737,8 @@ const editModes: { mode: EditMode; label: string; hint: string }[] = [
   },
 ]
 
+const views = viewsStore("full-layout")
+
 export function FullLayoutExample() {
   const [rows, setRows] = useState(() => makeSellers(1_000))
   const [editMode, setEditMode] = useState<EditMode>("cell")
@@ -804,6 +807,8 @@ export function FullLayoutExample() {
         enablePagination
         initialState={{ pagination: { pageIndex: 0, pageSize: 50 } }}
         sidePanel
+        getViews={views.read}
+        setViews={views.write}
       />
     </Page>
   )

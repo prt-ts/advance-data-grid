@@ -38,7 +38,7 @@ export interface TableOptions_SavedViews {
 }
 
 export interface Table_SavedViews {
-  /** The saved views, in the order they were added. */
+  /** The saved views, in the order the panel lists them. */
   getSavedViews: () => DataGridView[]
   /** The view in use, or `null` for the original layout. */
   getActiveView: () => DataGridView | null
@@ -61,6 +61,8 @@ export interface Table_SavedViews {
   /** Saves the current layout into a view: the active one when no id is given. */
   updateView: (viewId?: string) => void
   renameView: (viewId: string, name: string) => void
+  /** Moves a view to another place in the list, counted from 0. */
+  moveView: (viewId: string, index: number) => void
   /** Makes the Grid open with a view, or with its original layout for `null`. */
   setDefaultView: (viewId: string | null) => void
   /** Removes a view; the layout stays as it is. */
@@ -317,6 +319,19 @@ export const savedViewsFeature: TableFeature = {
       },
       table_renameView: {
         fn: (viewId: string, name: string) => edit(viewId, { name }),
+      },
+      table_moveView: {
+        fn: (viewId: string, index: number) => {
+          const store = storeOf(table)
+          const from = store.views.findIndex(({ id }) => id === viewId)
+          const to = Math.max(0, Math.min(index, store.views.length - 1))
+          if (from < 0 || from === to) return
+          change((store) => {
+            const views = [...store.views]
+            views.splice(to, 0, ...views.splice(from, 1))
+            store.views = views
+          })
+        },
       },
       table_setDefaultView: {
         fn: (viewId: string | null) =>

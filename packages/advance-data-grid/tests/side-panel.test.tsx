@@ -229,6 +229,9 @@ test("Escape during a columns panel drag cancels the move and keeps the panel op
     .element(page.getByRole("region", { name: "Columns" }))
     .toBeVisible()
   expect(headerNames()).toEqual(["Product", "Quantity", "Price"])
+  await expect
+    .element(page.getByRole("button", { name: "Move Price", exact: true }))
+    .not.toHaveAttribute("aria-pressed", "true")
 })
 
 test("a column can be dragged with the pointer in the columns panel; pinned columns stay in their area", async () => {
