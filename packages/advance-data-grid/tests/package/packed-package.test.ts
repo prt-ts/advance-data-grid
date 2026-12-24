@@ -26,6 +26,7 @@ const entryPoints = [
   "/charts",
   "/formulas",
   "/wrangler",
+  "/fluent",
 ]
 
 let packedFiles: string[] = []
@@ -86,6 +87,7 @@ test("every entry point imports by package name and ships its types", () => {
     "dist/charts/index",
     "dist/formulas/index",
     "dist/wrangler/index",
+    "dist/fluent/index",
   ]) {
     expect(packedFiles).toContain(`${entry}.d.ts`)
   }
@@ -102,63 +104,107 @@ test("theme.css resolves by package name and defines the shadcn tokens", () => {
   expect(theme).toContain("--primary:")
 })
 
-test("only calling the Excel export loads exceljs", () => {
-  const blockExcelJs = `data:text/javascript,${encodeURIComponent(`
+// fails when the script loads a module whose resolved URL or name matches
+function runWithout(blocked: RegExp, script: string) {
+  const hooks = `
+    const blocked = ${blocked}
+    export async function resolve(specifier, context, next) {
+      if (blocked.test(specifier)) throw new Error(specifier + " was loaded")
+      const resolved = await next(specifier, context)
+      if (blocked.test(resolved.url)) throw new Error(resolved.url + " was loaded")
+      return resolved
+    }`
+  const register = `
     import { register } from "node:module"
-    register("data:text/javascript," + encodeURIComponent(
-      "export async function resolve(specifier, context, next) {" +
-      "  if (specifier === 'exceljs') throw new Error('exceljs was loaded');" +
-      "  return next(specifier, context) }"
-    ))
-  `)}`
-  const run = (script: string) =>
-    execFileSync(
-      "node",
-      ["--import", blockExcelJs, "--input-type=module", "-e", script],
-      { cwd: consumerDir, encoding: "utf8", stdio: "pipe" }
-    )
+    register(${JSON.stringify(`data:text/javascript,${encodeURIComponent(hooks)}`)})`
+  return execFileSync(
+    "node",
+    [
+      "--import",
+      `data:text/javascript,${encodeURIComponent(register)}`,
+      "--input-type=module",
+      "-e",
+      script,
+    ],
+    { cwd: consumerDir, encoding: "utf8", stdio: "pipe" }
+  ).trim()
+}
 
+test("only calling the Excel export loads exceljs", () => {
   expect(
-    run(`
+    runWithout(
+      /^exceljs$/,
+      `
       const main = await import("@prt-ts/advance-data-grid")
       const excel = await import("@prt-ts/advance-data-grid/excel")
       console.log(typeof main.DataGrid, typeof excel.exportToExcel)
-    `).trim()
+    `
+    )
   ).toBe("function function")
   expect(() =>
-    run(`
+    runWithout(
+      /^exceljs$/,
+      `
       const excel = await import("@prt-ts/advance-data-grid/excel")
       await excel.exportToExcel({})
-    `)
+    `
+    )
   ).toThrow(/exceljs was loaded/)
 })
 
 test("only the /charts entry loads recharts", () => {
-  const blockRecharts = `data:text/javascript,${encodeURIComponent(`
-    import { register } from "node:module"
-    register("data:text/javascript," + encodeURIComponent(
-      "export async function resolve(specifier, context, next) {" +
-      "  if (specifier === 'recharts') throw new Error('recharts was loaded');" +
-      "  return next(specifier, context) }"
-    ))
-  `)}`
-  const run = (script: string) =>
-    execFileSync(
-      "node",
-      ["--import", blockRecharts, "--input-type=module", "-e", script],
-      { cwd: consumerDir, encoding: "utf8", stdio: "pipe" }
-    )
-
   expect(
-    run(`
+    runWithout(
+      /^recharts$/,
+      `
       const main = await import("@prt-ts/advance-data-grid")
       const headless = await import("@prt-ts/advance-data-grid/headless")
       console.log(typeof main.DataGrid, typeof headless.useDataGrid)
-    `).trim()
+    `
+    )
   ).toBe("function function")
-  expect(() => run(`await import("@prt-ts/advance-data-grid/charts")`)).toThrow(
-    /recharts was loaded/
-  )
+  expect(() =>
+    runWithout(/^recharts$/, `await import("@prt-ts/advance-data-grid/charts")`)
+  ).toThrow(/recharts was loaded/)
+})
+
+const shadcnSide =
+  /^@base-ui\/|^(lucide-react|cn|class-variance-authority|recharts)(\/|$)|advance-data-grid\/dist\/(components|charts|wrangler)\/|dist\/lib\/utils\.js$/
+
+test("the /fluent entry loads nothing from the shadcn Grid", () => {
+  expect(
+    runWithout(
+      shadcnSide,
+      `
+      const fluent = await import("@prt-ts/advance-data-grid/fluent")
+      console.log(typeof fluent.DataGrid)
+    `
+    )
+  ).toMatch(/^(function|object)$/)
+  expect(() =>
+    runWithout(shadcnSide, `await import("@prt-ts/advance-data-grid")`)
+  ).toThrow(/was loaded/)
+})
+
+test("only the /fluent entry loads Fluent UI", () => {
+  const others = entryPoints.filter((entry) => entry !== "/fluent")
+  expect(
+    runWithout(
+      /^@fluentui\//,
+      `
+      for (const name of ${JSON.stringify(others)}) {
+        await import("@prt-ts/advance-data-grid" + name)
+      }
+      console.log("loaded")
+    `
+    )
+  ).toBe("loaded")
+  expect(() =>
+    runWithout(
+      /^@fluentui\//,
+      `await import("@prt-ts/advance-data-grid/fluent")`
+    )
+  ).toThrow(/@fluentui\/[\w-]+ was loaded/)
 })
 
 test("every entry point has a fallback for moduleResolution node", () => {
@@ -239,9 +285,32 @@ test.each([
   }
 )
 
-test.each(["18.3.1", "19"])(
-  "installs with React %s without peer dependency conflicts",
-  (react) => {
+const minimumFluent = {
+  "@fluentui/react-components": "9.70.0",
+  "@fluentui/react-icons": "2.0.314",
+}
+
+test("the peer ranges start at the Fluent versions tested here", () => {
+  const { peerDependencies } = JSON.parse(
+    readFileSync(`${installedDir}/package.json`, "utf8")
+  )
+  for (const [name, version] of Object.entries(minimumFluent)) {
+    expect(peerDependencies[name].split(" ")[0]).toBe(`>=${version}`)
+  }
+})
+
+test.each([
+  { react: "18.3.1", ui: "no Fluent UI", fluent: {} },
+  { react: "19", ui: "no Fluent UI", fluent: {} },
+  { react: "18.3.1", ui: "the oldest Fluent UI", fluent: minimumFluent },
+  {
+    react: "19",
+    ui: "the newest Fluent UI",
+    fluent: { "@fluentui/react-components": "9", "@fluentui/react-icons": "2" },
+  },
+])(
+  "installs with React $react and $ui without peer dependency conflicts",
+  ({ react, fluent }) => {
     // outside the repo, so npm doesn't treat it as part of the workspace
     const project = mkdtempSync(`${tmpdir()}/advance-data-grid-`)
     try {
@@ -255,6 +324,7 @@ test.each(["18.3.1", "19"])(
             "@tanstack/react-table": "^9.3.6",
             exceljs: "^4.4.0",
             recharts: "^3",
+            ...fluent,
             "@prt-ts/advance-data-grid": `file:${tarball}`,
           },
         })
@@ -269,6 +339,9 @@ test.each(["18.3.1", "19"])(
       )
       const installed = packages["node_modules/react"].version as string
       expect(installed.split(".")[0]).toBe(react.split(".")[0])
+      expect("node_modules/@fluentui/react-components" in packages).toBe(
+        "@fluentui/react-components" in fluent
+      )
     } finally {
       rmSync(project, { recursive: true, force: true })
     }

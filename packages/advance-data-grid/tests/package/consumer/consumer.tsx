@@ -1,6 +1,10 @@
 import { DataGrid, type DataGridColumnDef } from "@prt-ts/advance-data-grid"
 import { DataGridChart } from "@prt-ts/advance-data-grid/charts"
 import { exportToExcel } from "@prt-ts/advance-data-grid/excel"
+import {
+  DataGrid as FluentDataGrid,
+  type DataGridColumnDef as FluentColumnDef,
+} from "@prt-ts/advance-data-grid/fluent"
 import { createFormulaEngine } from "@prt-ts/advance-data-grid/formulas"
 import {
   createDataGridColumnHelper,
@@ -16,6 +20,7 @@ type NotAny<T> = IsAny<T> extends true ? never : T
 const typed = <T,>(value: NotAny<T>) => value
 
 typed<typeof DataGrid>(DataGrid)
+typed<typeof FluentDataGrid>(FluentDataGrid)
 typed<typeof DataGridChart>(DataGridChart)
 typed<typeof exportToExcel>(exportToExcel)
 typed<typeof createFormulaEngine>(createFormulaEngine)
@@ -69,6 +74,19 @@ export function Orders() {
       aria-label="Orders"
       data={orders}
       columns={columns}
+      getRowId={(order) => typed<typeof order>(order).id}
+    />
+  )
+}
+
+const fluentColumns: FluentColumnDef<Order>[] = columns
+
+export function FluentOrders() {
+  return (
+    <FluentDataGrid
+      aria-label="Orders"
+      data={orders}
+      columns={fluentColumns}
       getRowId={(order) => typed<typeof order>(order).id}
     />
   )

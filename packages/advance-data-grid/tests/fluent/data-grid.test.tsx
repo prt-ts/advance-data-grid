@@ -1,0 +1,363 @@
+import {
+  createDarkTheme,
+  createLightTheme,
+  FluentProvider,
+  teamsHighContrastTheme,
+  webDarkTheme,
+  webLightTheme,
+  type BrandVariants,
+  type Theme,
+} from "@fluentui/react-components"
+import {
+  DataGrid,
+  DataGridBody,
+  DataGridCell,
+  DataGridHeader,
+  DataGridHeaderCell,
+  DataGridRoot,
+  DataGridRow,
+  DataGridRowExpander,
+  useDataGrid,
+  type DataGridColumnDef,
+  type DataGridProps,
+} from "@prt-ts/advance-data-grid/fluent"
+import { createRef } from "react"
+import { expect, test } from "vitest"
+import { userEvent } from "vitest/browser"
+import { render } from "vitest-browser-react"
+
+interface Order {
+  id: string
+  product: string
+  quantity: number
+}
+
+const orders: Order[] = Array.from({ length: 100_000 }, (_, index) => ({
+  id: `o${index}`,
+  product: `Product ${index}`,
+  quantity: index % 50,
+}))
+const few = orders.slice(0, 3)
+
+const columns: DataGridColumnDef<Order>[] = [
+  { accessorKey: "id", header: "Order", size: 120 },
+  { accessorKey: "product", header: "Product", size: 160 },
+  { accessorKey: "quantity", header: "Quantity", dataType: "number" },
+]
+
+const brand = Object.fromEntries(
+  Array.from({ length: 16 }, (_, index) => [
+    (index + 1) * 10,
+    `rgb(${60 + index * 12}, ${index * 14}, ${40 + index * 12})`,
+  ])
+) as unknown as BrandVariants
+
+const themes: Record<string, Theme> = {
+  light: webLightTheme,
+  dark: webDarkTheme,
+  "high contrast": teamsHighContrastTheme,
+  "custom brand, light": createLightTheme(brand),
+  "custom brand, dark": createDarkTheme(brand),
+}
+
+function renderGrid(
+  props: Partial<DataGridProps<Order>> = {},
+  theme: Theme = webLightTheme
+) {
+  return render(
+    <FluentProvider theme={theme}>
+      <DataGrid
+        aria-label="Orders"
+        data={few}
+        columns={columns}
+        getRowId={(order) => order.id}
+        style={{ height: 400, width: 500 }}
+        {...props}
+      />
+    </FluentProvider>
+  )
+}
+
+function rgb(color: string): [number, number, number] {
+  const context = document.createElement("canvas").getContext("2d")!
+  context.fillStyle = color
+  context.fillRect(0, 0, 1, 1)
+  const [r = 0, g = 0, b = 0] = context.getImageData(0, 0, 1, 1).data
+  return [r, g, b]
+}
+
+function contrast(a: string, b: string) {
+  const [light = 0, dark = 0] = [a, b]
+    .map((color) => {
+      const [r = 0, g = 0, b = 0] = rgb(color).map((channel) => {
+        const c = channel / 255
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    })
+    .sort((x, y) => y - x)
+  return (light + 0.05) / (dark + 0.05)
+}
+
+const styleOf = (element: Element) => getComputedStyle(element)
+
+test.each(Object.entries(themes))(
+  "100,000 rows render and scroll in the %s theme's colors",
+  async (_, theme) => {
+    const screen = await renderGrid({ data: orders }, theme)
+    const grid = screen.getByRole("grid", { name: "Orders" })
+    await expect
+      .element(grid.getByRole("gridcell", { name: "Product 0", exact: true }))
+      .toBeVisible()
+
+    const element = grid.element()
+    expect(element.getAttribute("aria-rowcount")).toBe("100001")
+    expect(rgb(styleOf(element).backgroundColor)).toEqual(
+      rgb(theme.colorNeutralBackground1)
+    )
+    expect(rgb(styleOf(element).color)).toEqual(
+      rgb(theme.colorNeutralForeground1)
+    )
+
+    element.scrollTop = element.scrollHeight
+    const last = grid.getByRole("gridcell", { name: "Product 99999" })
+    await expect.element(last).toBeVisible()
+    expect(grid.getByRole("row").elements().length).toBeLessThan(60)
+
+    const row = last.element().closest<HTMLElement>('[role="row"]')!
+    await userEvent.hover(last)
+    await expect
+      .poll(() => rgb(styleOf(row).backgroundColor))
+      .toEqual(rgb(theme.colorNeutralBackground1Hover))
+    expect(
+      contrast(styleOf(row).color, styleOf(row).backgroundColor)
+    ).toBeGreaterThanOrEqual(4.5)
+  }
+)
+
+test("a custom brand color marks the Cell Range", async () => {
+  const theme = themes["custom brand, light"]!
+  const screen = await renderGrid({}, theme)
+
+  await screen.getByRole("gridcell", { name: "Product 1" }).click()
+  await userEvent.keyboard("{Shift>}{ArrowDown}{/Shift}")
+
+  await expect
+    .poll(() => {
+      const outline = document.querySelector(
+        '[data-slot="data-grid-range-outline"]'
+      )
+      return outline && rgb(styleOf(outline).borderTopColor)
+    })
+    .toEqual(rgb(theme.colorCompoundBrandStroke))
+})
+
+test("cells keep their size and line up with their headers without a CSS reset", async () => {
+  const screen = await renderGrid({
+    initialState: { columnPinning: { start: ["id"], end: [] } },
+  })
+  const box = (role: "columnheader" | "gridcell", name: string) =>
+    screen
+      .getByRole(role, { name, exact: true })
+      .element()
+      .getBoundingClientRect()
+
+  await expect
+    .element(screen.getByRole("gridcell", { name: "o0", exact: true }))
+    .toBeVisible()
+  for (const [header, cell] of [
+    ["Order", "o0"],
+    ["Product", "Product 0"],
+  ] as const) {
+    expect(box("columnheader", header).left).toBe(box("gridcell", cell).left)
+    expect(box("columnheader", header).width).toBe(box("gridcell", cell).width)
+  }
+  const [first, second] = [box("gridcell", "o0"), box("gridcell", "o1")]
+  const row = screen
+    .getByRole("gridcell", { name: "o0", exact: true })
+    .element()
+    .closest('[role="row"]')!
+  expect(row.getBoundingClientRect().height).toBe(second.top - first.top)
+})
+
+test("a pinned cell hides the cells that scroll under it, also while its row is hovered", async () => {
+  const screen = await renderGrid({
+    initialState: { columnPinning: { start: ["id"], end: [] } },
+  })
+  const pinned = screen.getByRole("gridcell", { name: "o1", exact: true })
+  const background = () => rgb(styleOf(pinned.element()).backgroundColor)
+
+  // the mouse may still be over a row from the test before
+  await screen.getByRole("columnheader", { name: "Order" }).hover()
+  await expect
+    .poll(background)
+    .toEqual(rgb(webLightTheme.colorNeutralBackground1))
+  await pinned.hover()
+  await expect
+    .poll(background)
+    .toEqual(rgb(webLightTheme.colorNeutralBackground1Hover))
+})
+
+test("nothing opens an editor or a menu in the preview", async () => {
+  const screen = await renderGrid({
+    columns: columns.map((column) => ({ ...column, editable: true })),
+  })
+  const cell = screen.getByRole("gridcell", { name: "Product 1" })
+
+  await cell.dblClick()
+  await userEvent.keyboard("{Enter}x")
+
+  expect(document.querySelector("[data-editing]")).toBeNull()
+  expect(cell.element().textContent).toBe("Product 1")
+})
+
+test("the building blocks take refs, classes and custom content like the shadcn Grid's", async () => {
+  const root = createRef<HTMLDivElement>()
+  const body = createRef<HTMLDivElement>()
+  function Blocks() {
+    const grid = useDataGrid({
+      data: few,
+      columns,
+      getRowId: (order) => order.id,
+    })
+    return (
+      <DataGridRoot
+        ref={root}
+        grid={grid}
+        aria-label="Blocks"
+        className="my-grid"
+        style={{ height: 300 }}
+      >
+        <DataGridHeader>
+          {(header) => (
+            <DataGridHeaderCell header={header} data-testid={header.id} />
+          )}
+        </DataGridHeader>
+        <DataGridBody<Order> ref={body}>
+          {(row) => (
+            <DataGridRow row={row} className="my-row">
+              {(cell) => (
+                <DataGridCell cell={cell}>
+                  {cell.column.id === "product"
+                    ? row.original.product.toUpperCase()
+                    : undefined}
+                </DataGridCell>
+              )}
+            </DataGridRow>
+          )}
+        </DataGridBody>
+      </DataGridRoot>
+    )
+  }
+  const screen = await render(
+    <FluentProvider theme={webLightTheme}>
+      <Blocks />
+    </FluentProvider>
+  )
+
+  await expect
+    .element(screen.getByRole("gridcell", { name: "PRODUCT 2" }))
+    .toBeVisible()
+  await expect
+    .element(screen.getByRole("gridcell", { name: "o2", exact: true }))
+    .toBeVisible()
+  expect(root.current).toBe(
+    screen.getByRole("grid", { name: "Blocks" }).element()
+  )
+  expect(root.current?.classList.contains("my-grid")).toBe(true)
+  expect(body.current?.dataset.slot).toBe("data-grid-body")
+  expect(document.querySelectorAll(".my-row")).toHaveLength(3)
+  await expect.element(screen.getByTestId("product")).toBeVisible()
+})
+
+test("a Grid composed from the building blocks has the preview's limits too", async () => {
+  function Blocks() {
+    const grid = useDataGrid({
+      data: few,
+      columns: columns.map((column) => ({ ...column, editable: true })),
+      getRowId: (order) => order.id,
+      enableFilterRow: true,
+      renderDetailRow: () => "Details",
+    })
+    return (
+      <DataGridRoot grid={grid} aria-label="Blocks" style={{ height: 300 }}>
+        <DataGridHeader />
+        <DataGridBody />
+      </DataGridRoot>
+    )
+  }
+  const screen = await render(
+    <FluentProvider theme={webLightTheme}>
+      <Blocks />
+    </FluentProvider>
+  )
+  const grid = screen.getByRole("grid", { name: "Blocks" })
+  const cell = screen.getByRole("gridcell", { name: "Product 1" })
+
+  // one header row and three rows: no Filter Row
+  await expect.element(grid).toHaveAttribute("aria-rowcount", "4")
+  expect(document.querySelector("[aria-expanded]")).toBeNull()
+
+  await cell.dblClick()
+  await userEvent.keyboard("{Enter}x")
+  expect(document.querySelector("[data-editing]")).toBeNull()
+
+  const clipboardData = new DataTransfer()
+  clipboardData.setData("text/plain", "Pasted")
+  cell
+    .element()
+    .dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData, bubbles: true })
+    )
+  await expect.element(cell).toHaveTextContent("Product 1")
+
+  const menu = new MouseEvent("contextmenu", {
+    bubbles: true,
+    cancelable: true,
+  })
+  screen.getByRole("columnheader").first().element().dispatchEvent(menu)
+  expect(menu.defaultPrevented).toBe(false)
+})
+
+test("a custom cell can add the row expander itself", async () => {
+  interface Folder {
+    id: string
+    children?: Folder[]
+  }
+  const folders: Folder[] = [{ id: "docs", children: [{ id: "guide" }] }]
+  function Tree() {
+    const grid = useDataGrid<Folder>({
+      data: folders,
+      columns: [{ accessorKey: "id", header: "Name" }],
+      getRowId: (folder) => folder.id,
+      getSubRows: (folder) => folder.children,
+    })
+    return (
+      <DataGridRoot grid={grid} aria-label="Tree" style={{ height: 300 }}>
+        <DataGridHeader />
+        <DataGridBody<Folder>>
+          {(row) => (
+            <DataGridRow row={row}>
+              {(cell) => (
+                <DataGridCell cell={cell}>
+                  <DataGridRowExpander row={row}>
+                    {row.original.id.toUpperCase()}
+                  </DataGridRowExpander>
+                </DataGridCell>
+              )}
+            </DataGridRow>
+          )}
+        </DataGridBody>
+      </DataGridRoot>
+    )
+  }
+  const screen = await render(
+    <FluentProvider theme={webLightTheme}>
+      <Tree />
+    </FluentProvider>
+  )
+
+  await screen.getByRole("button", { name: "Expand" }).click()
+
+  await expect.element(screen.getByText("GUIDE")).toBeVisible()
+})

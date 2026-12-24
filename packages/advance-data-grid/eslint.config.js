@@ -43,7 +43,7 @@ const shared = {
           },
           {
             regex:
-              "^(@/|(\\.\\.?/)+)(components|charts|wrangler|fluent)(/|$)|^(@/lib|\\.\\.?(/lib)?)/utils$",
+              "^(@/|(\\.\\.?/)+)(components|charts|wrangler|fluent)(/|$)|^@/index$|^@prt-ts/advance-data-grid(/|$)|^(@/lib|\\.\\.?(/lib)?)/utils$",
             message: "Shared code must not depend on one of the UIs.",
           },
         ],
@@ -60,7 +60,48 @@ const shared = {
   },
 }
 
-export default defineConfig(config, react18, shared, {
+const shadcn = {
+  files: ["src/*.ts", "src/{components,charts,wrangler}/**"],
+  rules: {
+    "no-restricted-imports": [
+      "error",
+      {
+        patterns: [
+          {
+            regex:
+              "^@fluentui/|^@prt-ts/advance-data-grid/fluent$|^(@/|(\\.\\.?/)+)fluent(/|$)",
+            message: "The shadcn Grid must not depend on Fluent.",
+          },
+        ],
+      },
+    ],
+  },
+}
+
+const fluent = {
+  files: ["src/fluent/**"],
+  rules: {
+    "no-restricted-imports": [
+      "error",
+      {
+        patterns: [
+          {
+            regex:
+              "^@base-ui/|^(lucide-react|cn|class-variance-authority)(/|$)|^@/lib/utils$|^(\\.\\.?/)+lib/utils$",
+            message: "The Fluent Grid must not depend on shadcn's libraries.",
+          },
+          {
+            regex:
+              "^@prt-ts/advance-data-grid(/|$)|^(@/|(\\.\\./)+)index$|^(@/|(\\.\\.?/)+)(components|charts|wrangler)(/|$)",
+            message: "The Fluent Grid must not depend on the shadcn Grid.",
+          },
+        ],
+      },
+    ],
+  },
+}
+
+export default defineConfig(config, react18, shared, shadcn, fluent, {
   files: ["src/formulas/**", "src/excel/**"],
   rules: {
     "no-restricted-imports": [
