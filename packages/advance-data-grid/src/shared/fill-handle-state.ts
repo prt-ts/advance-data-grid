@@ -1,6 +1,11 @@
-import { useSyncExternalStore } from "react"
+import {
+  useSyncExternalStore,
+  type CSSProperties,
+  type MouseEvent,
+} from "react"
 
-import type { AnyDataGrid } from "@/shared/data-grid-context"
+import { trackCellDrag, type DraggedCell } from "@/shared/data-grid-cell-drag"
+import { useLayoutContext, type AnyDataGrid } from "@/shared/data-grid-context"
 import { sharedSubscribe } from "@/lib/shared-subscribe"
 
 interface FillCell {
@@ -54,5 +59,81 @@ export function useFillHandleState(grid: AnyDataGrid, cell: FillCell) {
             bottom: state[at + 3] === "1",
             start: state[at + 4] === "1",
           },
+  }
+}
+
+type FillPreviewEdges = NonNullable<
+  ReturnType<typeof useFillHandleState>["preview"]
+>
+
+const edgeWidth = (on: boolean) => (on ? 2 : 0)
+
+export const fillPreviewStyle = (edges: FillPreviewEdges): CSSProperties => ({
+  position: "absolute",
+  inset: 0,
+  pointerEvents: "none",
+  borderStyle: "dashed",
+  borderTopWidth: edgeWidth(edges.top),
+  borderBottomWidth: edgeWidth(edges.bottom),
+  borderInlineStartWidth: edgeWidth(edges.start),
+  borderInlineEndWidth: edgeWidth(edges.end),
+})
+
+const handleStyle: CSSProperties = {
+  position: "absolute",
+  insetInlineEnd: 0,
+  bottom: 0,
+  width: 7,
+  height: 7,
+  cursor: "crosshair",
+  zIndex: 2,
+}
+
+/** The square on the last Cell Range's end corner; dragging it fills the cells it passes. */
+export function useFillHandle(grid: AnyDataGrid) {
+  const layout = useLayoutContext("FillHandle")
+  const handleMouseDown = (event: MouseEvent<HTMLSpanElement>) => {
+    if (event.button !== 0) return
+    // the cell under it would start a new Cell Range
+    event.preventDefault()
+    event.stopPropagation()
+    const root = event.currentTarget.closest<HTMLElement>(
+      '[data-slot="data-grid"]'
+    )
+    if (!root) return
+    let target: DraggedCell | undefined
+    const finish = () => {
+      document.removeEventListener("keydown", onKey, true)
+      grid.setFillPreview(null)
+    }
+    const cancel = trackCellDrag(root, {
+      getInsets: () => layout.insets,
+      rtl: grid.getDirection() === "rtl",
+      onCell: (cell) => {
+        target = cell
+        grid.setFillPreview(
+          grid.getFillBounds(cell.rowId, cell.columnId) ?? null
+        )
+      },
+      onEnd: () => {
+        finish()
+        if (target) grid.fillToCell(target.rowId, target.columnId)
+      },
+    })
+    const onKey = (key: KeyboardEvent) => {
+      if (key.key !== "Escape") return
+      key.preventDefault()
+      key.stopPropagation()
+      cancel()
+      finish()
+    }
+    document.addEventListener("keydown", onKey, true)
+  }
+
+  return {
+    "aria-hidden": true,
+    "data-slot": "data-grid-fill-handle",
+    style: handleStyle,
+    onMouseDown: handleMouseDown,
   }
 }

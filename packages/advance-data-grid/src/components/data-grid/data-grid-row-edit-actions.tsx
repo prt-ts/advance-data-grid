@@ -1,15 +1,10 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import {
-  useContext,
-  useState,
-  useSyncExternalStore,
-  type ComponentProps,
-} from "react"
+import type { ComponentProps } from "react"
 
 import type { DataGridInstance } from "@/headless/features"
-import { GridContext, type AnyDataGrid } from "@/shared/data-grid-context"
+import { useRowEditActions } from "@/shared/use-edit-actions"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { forwardRef } from "@/lib/forward-ref"
@@ -24,42 +19,11 @@ export interface DataGridRowEditActionsProps<
 /** Save row and Cancel buttons for the row being edited, with the reason a save was blocked (Row Editing Mode). */
 export const DataGridRowEditActions = forwardRef(
   function DataGridRowEditActions<TData extends RowData = RowData>({
-    grid: gridProp,
+    grid,
     className,
     ...props
   }: DataGridRowEditActionsProps<TData>) {
-    const contextGrid = useContext(GridContext)
-    const grid = (gridProp ?? contextGrid) as AnyDataGrid | null
-    if (!grid) {
-      throw new Error(
-        "DataGridRowEditActions needs a grid prop outside <DataGridRoot>."
-      )
-    }
-    const { editingRow, editDraft } = grid.atoms
-    useSyncExternalStore(
-      (listener) => {
-        const subscriptions = [
-          editingRow.subscribe(() => listener()),
-          editDraft.subscribe(() => listener()),
-        ]
-        return () => subscriptions.forEach((s) => s.unsubscribe())
-      },
-      () => editingRow.get(),
-      () => editingRow.get()
-    )
-    const rowId = grid.getEditingRowId()
-    const text = grid.getText()
-    // set when a save was blocked by the row's cells; cleared once they are fixed
-    const [blockedRow, setBlockedRow] = useState<string>()
-    const invalidCells =
-      rowId !== undefined &&
-      grid.getValidationIssues().some((issue) => issue.rowId === rowId)
-    if (blockedRow !== undefined && (blockedRow !== rowId || !invalidCells)) {
-      setBlockedRow(undefined)
-    }
-    const message =
-      grid.getRowEditError() ??
-      (blockedRow !== undefined ? text.rowHasInvalidCells : "")
+    const { text, editing, message, save, cancel } = useRowEditActions(grid)
     return (
       <div
         role="group"
@@ -75,20 +39,14 @@ export const DataGridRowEditActions = forwardRef(
         >
           {message}
         </span>
-        <Button
-          size="sm"
-          disabled={rowId === undefined}
-          onClick={() => {
-            if (!grid.saveRowEdit()) setBlockedRow(rowId)
-          }}
-        >
+        <Button size="sm" disabled={!editing} onClick={save}>
           {text.saveRow}
         </Button>
         <Button
           size="sm"
           variant="outline"
-          disabled={rowId === undefined}
-          onClick={() => grid.cancelRowEdit()}
+          disabled={!editing}
+          onClick={cancel}
         >
           {text.cancelRowEdit}
         </Button>

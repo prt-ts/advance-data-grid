@@ -60,6 +60,12 @@ class EditSession {
   }
 }
 
+/** Focuses the first control of an editor that didn't focus itself. */
+export function focusEditor(node: HTMLElement | null) {
+  if (!node || node.contains(document.activeElement)) return
+  node.querySelector<HTMLElement>(focusable)?.focus({ preventScroll: true })
+}
+
 const focusable =
   "input, textarea, select, button, [contenteditable], [tabindex]"
 
@@ -99,9 +105,7 @@ export function useCellEditor<TData extends RowData>(
   )
 
   useLayoutEffect(() => {
-    const node = container.current
-    if (!active || !node || node.contains(document.activeElement)) return
-    node.querySelector<HTMLElement>(focusable)?.focus({ preventScroll: true })
+    if (active) focusEditor(container.current)
   }, [active])
 
   const commit = () => {

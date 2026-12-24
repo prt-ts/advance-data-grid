@@ -38,7 +38,49 @@ export {
   DataGridSetFilter,
   type DataGridSetFilterProps,
 } from "@/fluent/data-grid-set-filter"
-export { longTextCellEditor } from "@/fluent/data-grid-popup-editors"
+export {
+  DataGridCellEditor,
+  type DataGridCellEditorProps,
+} from "@/fluent/data-grid-cell-editor"
+export {
+  builtInCellEditors,
+  checkboxCellEditor,
+  colourCellEditor,
+  createRatingCellEditor,
+  currencyCellEditor,
+  numberCellEditor,
+  percentCellEditor,
+  ratingCellEditor,
+  switchCellEditor,
+  textCellEditor,
+  type RatingCellEditorOptions,
+} from "@/fluent/data-grid-cell-editors"
+export {
+  dateCellEditor,
+  dateTimeCellEditor,
+  longTextCellEditor,
+  timeCellEditor,
+} from "@/fluent/data-grid-popup-editors"
+export {
+  createAsyncPickerCellEditor,
+  multiSelectCellEditor,
+  selectCellEditor,
+  tagsCellEditor,
+  type AsyncPickerCellEditorOptions,
+  type AsyncPickerLoadContext,
+} from "@/fluent/data-grid-choice-editors"
+export {
+  DataGridHistoryActions,
+  type DataGridHistoryActionsProps,
+} from "@/fluent/data-grid-history-actions"
+export {
+  DataGridDraftActions,
+  type DataGridDraftActionsProps,
+} from "@/fluent/data-grid-draft-actions"
+export {
+  DataGridRowEditActions,
+  type DataGridRowEditActionsProps,
+} from "@/fluent/data-grid-row-edit-actions"
 // takes the place of the headless one below
 export { useDataGrid } from "@/fluent/use-data-grid"
 export * from "@/headless/index"
