@@ -1,6 +1,6 @@
 # Data Wrangler
 
-The Data Wrangler is a workspace for cleaning messy data. Users see statistics for each column, pick an Operation, look at a Preview and apply it. Every Cleaning Step can be changed or removed later. The original rows are never changed.
+The Data Wrangler is a workspace for cleaning messy data. Users see a summary of the data and suggestions for fixing it, pick an Operation, look at a Preview and apply it. Every Cleaning Step can be changed or removed later. The original rows are never changed.
 
 ```tsx
 import { DataWrangler, parseCsv } from "@prt-ts/advance-data-grid/wrangler"
@@ -24,11 +24,74 @@ export function CleanSales() {
 
 For the Fluent UI version, import the same names from `@prt-ts/advance-data-grid/fluent/wrangler`.
 
-Keep `data`, `columns` and `operations` stable between renders.
+Keep `data`, `columns`, `sheets` and `operations` stable between renders.
+
+## Choose what is shown
+
+Users show and hide the parts in the **View** menu. You choose how they start:
+
+- `defaultPanelOpen`: the data summary, suggestions, Operations and Cleaning Steps; on by default
+- `defaultAnalysisOpen`: the analysis that opens when a user clicks a column; on by default
+- `defaultChartsOpen`: a small chart in every column header; off by default
+- `defaultCodeOpen`: the pandas code; off by default
+
+Search and filters only hide rows. To remove rows, use the filter Operation.
+
+## Work with a selection
+
+Users check rows, click column headers or drag over cells. They can then remove the rows or columns, which adds a Cleaning Step, or copy the selection to a new Sheet. Transposing swaps its rows and columns, up to 1,000 rows.
+
+## Open several sheets
+
+Pass `sheets` instead of `data`. Each Sheet has its own Cleaning Steps. `parseExcel` reads an `.xlsx` file, and `downloadWranglerExcel` adds an Excel export of every Sheet. Both need the optional `exceljs` package.
+
+```tsx
+import {
+  downloadWranglerExcel,
+  parseExcel,
+} from "@prt-ts/advance-data-grid/excel"
+import {
+  DataWrangler,
+  type WranglerSheet,
+} from "@prt-ts/advance-data-grid/wrangler"
+import { useState } from "react"
+
+export function OpenWorkbook() {
+  const [file, setFile] = useState<{ id: number; sheets: WranglerSheet[] }>()
+  return (
+    <>
+      <input
+        type="file"
+        accept=".xlsx"
+        aria-label="Excel file"
+        onChange={async (event) => {
+          const chosen = event.target.files?.[0]
+          if (!chosen) return
+          const sheets = await parseExcel(chosen)
+          setFile((old) => ({ id: (old?.id ?? 0) + 1, sheets }))
+        }}
+      />
+      {file && (
+        <DataWrangler
+          // a new key starts another file without the old steps
+          key={file.id}
+          aria-label="Workbook"
+          sheets={file.sheets}
+          excel={downloadWranglerExcel}
+          onStepsChange={(steps, sheetId) => console.log(sheetId, steps)}
+          style={{ height: 700 }}
+        />
+      )}
+    </>
+  )
+}
+```
+
+`onSheetsChange` runs when a user adds or removes a Sheet, and gives every Sheet with its Cleaning Steps by then. You can keep them in state and pass them back as `sheets`. `onStepsChange` reports later steps. `wrangler.getSheetTables()` gives every Sheet's cleaned data.
 
 ## Operations
 
-- **Rows**: sort, filter, drop duplicates, drop rows with missing values
+- **Rows**: sort, filter, remove selected rows, drop duplicates, drop rows with missing values
 - **Columns**: drop, keep, rename, clone, change type
 - **Values**: fill missing values, find and replace, round, scale
 - **Text and dates**: split text, text length, extract part of a date
@@ -50,7 +113,7 @@ const clean = applyWranglerSteps(orders, steps)
 
 ## Get pandas code
 
-The workspace shows the steps as Python code to copy. From code, use `wranglerPandasCode`.
+The **View** menu shows the steps as Python code to copy. From code, use `wranglerPandasCode`.
 
 ## Get the cleaned rows
 

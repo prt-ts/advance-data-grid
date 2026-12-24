@@ -2,11 +2,9 @@
 
 import {
   Button,
-  Label,
   makeStyles,
   mergeClasses,
   SearchBox,
-  Select,
   tokens,
   useFluent,
 } from "@fluentui/react-components"
@@ -17,38 +15,36 @@ import {
   Delete16Regular,
   Edit16Regular,
 } from "@fluentui/react-icons"
-import { useId, type ReactNode } from "react"
+import type { ReactNode } from "react"
 
-import { WranglerDistribution } from "@/fluent/wrangler/wrangler-distribution"
+import { Shares } from "@/fluent/wrangler/wrangler-facts"
 import { WranglerOperationForm } from "@/fluent/wrangler/wrangler-operation-form"
-import type { WranglerColumn } from "@/shared/wrangler/table"
+import { focusOutline } from "@/fluent/wrangler/wrangler-styles"
 import {
-  useColumnFacts,
+  useOpenSection,
   useOperationList,
   useSearchFocus,
   useStepList,
-  useSummaryChoice,
-  useTableFacts,
-  type WranglerFact,
+  useSuggestions,
+  useTableSummary,
 } from "@/shared/wrangler/use-wrangler-panel"
 import { useWrangler } from "@/shared/wrangler/wrangler-context"
 
-const focusOutline = {
-  outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
-  outlineOffset: `calc(${tokens.strokeWidthThick} * -1)`,
-}
 const line = tokens.colorNeutralStroke2
 
 const useStyles = makeStyles({
   panel: {
     boxSizing: "border-box",
     flexShrink: 0,
-    maxHeight: "50%",
+    height: "40%",
     overflowY: "auto",
     borderBottom: `${tokens.strokeWidthThin} solid ${line}`,
     "@container (min-width: 768px)": {
+      display: "flex",
+      flexDirection: "column",
       width: "288px",
-      maxHeight: "none",
+      height: "auto",
+      overflowY: "visible",
       borderBottomStyle: "none",
       borderInlineEndWidth: tokens.strokeWidthThin,
       borderInlineEndStyle: "solid",
@@ -65,9 +61,9 @@ const useStyles = makeStyles({
     display: "flex",
     alignItems: "center",
     gap: tokens.spacingHorizontalXS,
-    paddingBlock: tokens.spacingVerticalSNudge,
+    paddingBlock: tokens.spacingVerticalS,
     paddingInline: tokens.spacingHorizontalS,
-    backgroundColor: tokens.colorNeutralBackground2,
+    ":hover": { backgroundColor: tokens.colorSubtleBackgroundHover },
     cursor: "pointer",
     listStyleType: "none",
     userSelect: "none",
@@ -81,40 +77,98 @@ const useStyles = makeStyles({
     fontSize: "inherit",
     fontWeight: tokens.fontWeightSemibold,
   },
-  smallHeading: { fontSize: tokens.fontSizeBase200 },
   content: {
     display: "flex",
     flexDirection: "column",
     gap: tokens.spacingVerticalM,
     padding: tokens.spacingHorizontalM,
   },
-  facts: {
-    display: "grid",
-    gridTemplateColumns: "1fr auto",
-    columnGap: tokens.spacingHorizontalM,
-    rowGap: tokens.spacingVerticalXS,
-    margin: 0,
-    fontSize: tokens.fontSizeBase200,
+  muted: { color: tokens.colorNeutralForeground3 },
+  note: { margin: 0, fontSize: tokens.fontSizeBase200 },
+  scroll: {
+    "@container (min-width: 768px)": {
+      flexGrow: 1,
+      flexBasis: 0,
+      minHeight: 0,
+      overflowY: "auto",
+    },
   },
-  fact: { display: "contents" },
-  factValue: {
-    maxWidth: "144px",
-    margin: 0,
+  grow: { flexGrow: 1, flexBasis: 0, minWidth: 0 },
+  block: { display: "block" },
+  truncate: {
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-    textAlign: "end",
-    fontVariantNumeric: "tabular-nums",
   },
-  muted: { color: tokens.colorNeutralForeground3 },
-  note: { margin: 0, fontSize: tokens.fontSizeBase200 },
-  histogram: { height: "64px" },
-  choice: {
+  summaryContent: {
+    gap: tokens.spacingVerticalL,
+    paddingTop: tokens.spacingVerticalXS,
+  },
+  shape: {
+    margin: 0,
+    paddingBlock: tokens.spacingVerticalS,
+    borderRadius: tokens.borderRadiusMedium,
+    backgroundColor: tokens.colorNeutralBackground2,
+    fontWeight: tokens.fontWeightSemibold,
+    fontVariantNumeric: "tabular-nums",
+    textAlign: "center",
+  },
+  types: {
+    display: "flex",
+    flexDirection: "column",
+    gap: tokens.spacingVerticalXS,
+    margin: 0,
+    fontSize: tokens.fontSizeBase200,
+  },
+  type: {
     display: "flex",
     alignItems: "center",
     gap: tokens.spacingHorizontalS,
   },
-  select: { flexGrow: 1, flexBasis: 0, minWidth: 0 },
+  typeMark: {
+    flexShrink: 0,
+    width: "28px",
+    color: tokens.colorNeutralForeground3,
+    fontFamily: tokens.fontFamilyMonospace,
+    fontSize: tokens.fontSizeBase100,
+  },
+  countBadge: {
+    flexShrink: 0,
+    margin: 0,
+    paddingInline: tokens.spacingHorizontalSNudge,
+    borderRadius: tokens.borderRadiusSmall,
+    backgroundColor: tokens.colorNeutralBackground3,
+    color: tokens.colorNeutralForeground3,
+    fontSize: tokens.fontSizeBase200,
+    fontVariantNumeric: "tabular-nums",
+  },
+  scrollList: {
+    maxHeight: "256px",
+    overflowY: "auto",
+    paddingInline: tokens.spacingHorizontalXS,
+    paddingBottom: tokens.spacingVerticalS,
+  },
+  rowItem: {
+    display: "flex",
+    alignItems: "center",
+    gap: tokens.spacingHorizontalS,
+    width: "100%",
+  },
+  itemNote: {
+    flexShrink: 0,
+    color: tokens.colorNeutralForeground3,
+    fontSize: tokens.fontSizeBase200,
+    fontVariantNumeric: "tabular-nums",
+  },
+  emptyList: {
+    paddingInline: tokens.spacingHorizontalM,
+    paddingBottom: tokens.spacingVerticalM,
+  },
+  stepsSection: {
+    flexShrink: 0,
+    "@container (min-width: 768px)": { maxHeight: "40%", overflowY: "auto" },
+    borderTop: `${tokens.strokeWidthThin} solid ${line}`,
+  },
   search: { maxWidth: "none", minWidth: 0 },
   category: {
     margin: 0,
@@ -173,12 +227,32 @@ const useStyles = makeStyles({
   },
 })
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({
+  title,
+  note,
+  closed = false,
+  needed = false,
+  className,
+  children,
+}: {
+  title: string
+  note?: string
+  /** Starts closed. */
+  closed?: boolean
+  /** Opens it, and is true while it has to stay in view. */
+  needed?: boolean
+  className?: string
+  children: ReactNode
+}) {
   const styles = useStyles()
   const Closed =
     useFluent().dir === "rtl" ? ChevronLeft16Regular : ChevronRight16Regular
   return (
-    <details open className={styles.section}>
+    <details
+      ref={useOpenSection(needed)}
+      open={!closed}
+      className={mergeClasses(styles.section, className)}
+    >
       <summary className={styles.summary}>
         <span aria-hidden data-open className={styles.chevron}>
           <ChevronDown16Regular />
@@ -186,79 +260,113 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
         <span aria-hidden data-closed className={styles.chevron}>
           <Closed />
         </span>
-        <h2 className={styles.heading}>{title}</h2>
+        <h2 className={mergeClasses(styles.heading, styles.grow)}>{title}</h2>
+        {note ? <span className={styles.countBadge}>{note}</span> : null}
       </summary>
       {children}
     </details>
   )
 }
 
-function Facts({ facts }: { facts: WranglerFact[] }) {
-  const styles = useStyles()
-  return (
-    <dl className={styles.facts}>
-      {facts.map(([label, value]) => (
-        <div key={label} className={styles.fact}>
-          <dt className={styles.muted}>{label}</dt>
-          <dd className={styles.factValue}>{value}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
-
-function TableSummary() {
-  return <Facts facts={useTableFacts()} />
-}
-
-function ColumnSummary({ column }: { column: WranglerColumn }) {
+function Summary() {
   const styles = useStyles()
   const { text } = useWrangler()
-  const { facts, mostCommon, hasHistogram } = useColumnFacts(column)
+  const { shape, quality, types, columns } = useTableSummary()
   return (
     <>
-      <Facts facts={facts} />
-      {hasHistogram ? (
-        <WranglerDistribution column={column} className={styles.histogram} />
-      ) : null}
-      {mostCommon.length ? (
-        <div>
-          <h3 className={mergeClasses(styles.heading, styles.smallHeading)}>
-            {text.mostCommon}
-          </h3>
-          <Facts facts={mostCommon} />
+      <Section title={text.summary}>
+        <div className={mergeClasses(styles.content, styles.summaryContent)}>
+          <p className={styles.shape}>{shape}</p>
+          <Shares shares={quality} />
+          <dl className={styles.types}>
+            {types.map(({ type, mark, label, count }) => (
+              <div key={type} className={styles.type}>
+                <span aria-hidden className={styles.typeMark}>
+                  {mark}
+                </span>
+                <dt className={styles.grow}>{label}</dt>
+                <dd className={styles.countBadge}>{count}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
-      ) : null}
+      </Section>
+      <Section title={text.columns} note={String(columns.length)} closed>
+        <ul className={mergeClasses(styles.list, styles.scrollList)}>
+          {columns.map((column) => (
+            <li key={column.name}>
+              <button
+                type="button"
+                aria-pressed={column.selected}
+                className={mergeClasses(styles.item, styles.rowItem)}
+                onClick={column.select}
+              >
+                <span aria-hidden className={styles.typeMark}>
+                  {column.mark}
+                </span>
+                <span className={mergeClasses(styles.grow, styles.truncate)}>
+                  {column.name}
+                </span>
+                {column.missing ? (
+                  <span title={column.missingLabel} className={styles.itemNote}>
+                    {column.missing}
+                  </span>
+                ) : null}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Section>
     </>
   )
 }
 
-function Summary() {
+function Suggestions() {
   const styles = useStyles()
   const { text } = useWrangler()
-  const id = useId()
-  const { column, value, onChange, options } = useSummaryChoice()
+  const suggestions = useSuggestions()
   return (
-    <Section title={text.summary}>
-      <div className={styles.content}>
-        <div className={styles.choice}>
-          <Label htmlFor={id}>{text.summaryOf}</Label>
-          <Select
-            id={id}
-            size="small"
-            className={styles.select}
-            value={value}
-            onChange={(_, data) => onChange(data.value)}
-          >
-            {options.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </Select>
-        </div>
-        {column ? <ColumnSummary column={column} /> : <TableSummary />}
-      </div>
+    <Section
+      title={text.suggestions}
+      note={suggestions.length ? String(suggestions.length) : undefined}
+    >
+      {suggestions.length ? (
+        <ul className={mergeClasses(styles.list, styles.scrollList)}>
+          {suggestions.map(({ key, title, column, count, start }) => (
+            <li key={key}>
+              <button
+                type="button"
+                className={mergeClasses(styles.item, styles.rowItem)}
+                onClick={start}
+              >
+                <span className={styles.grow}>
+                  <span className={mergeClasses(styles.block, styles.truncate)}>
+                    {title}
+                  </span>
+                  {column === undefined ? null : (
+                    <span
+                      className={mergeClasses(
+                        styles.block,
+                        styles.truncate,
+                        styles.itemNote
+                      )}
+                    >
+                      {column}
+                    </span>
+                  )}
+                </span>
+                <span className={styles.countBadge}>{count}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p
+          className={mergeClasses(styles.note, styles.muted, styles.emptyList)}
+        >
+          {text.noSuggestions}
+        </p>
+      )}
     </Section>
   )
 }
@@ -309,7 +417,7 @@ function Operations() {
   const { wrangler, text } = useWrangler()
   const { draft } = wrangler
   return (
-    <Section title={text.operations}>
+    <Section title={text.operations} needed={draft !== undefined}>
       <div ref={useSearchFocus()}>
         {draft ? (
           <WranglerOperationForm
@@ -329,7 +437,11 @@ function Steps() {
   const { text } = useWrangler()
   const { original, steps } = useStepList()
   return (
-    <Section title={text.steps}>
+    <Section
+      title={text.steps}
+      note={steps.length ? String(steps.length) : undefined}
+      className={styles.stepsSection}
+    >
       <div className={styles.steps}>
         <button
           type="button"
@@ -408,15 +520,20 @@ function Steps() {
 
 export function WranglerPanel() {
   const styles = useStyles()
-  const { text } = useWrangler()
+  const { wrangler, text } = useWrangler()
   return (
     <section
       aria-label={text.panel}
       data-slot="data-wrangler-panel"
       className={styles.panel}
     >
-      <Summary />
-      <Operations />
+      <div className={styles.scroll}>
+        <div hidden={wrangler.draft !== undefined}>
+          <Summary />
+          <Suggestions />
+        </div>
+        <Operations />
+      </div>
       <Steps />
     </section>
   )

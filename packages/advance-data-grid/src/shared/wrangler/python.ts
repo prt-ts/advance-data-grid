@@ -9,7 +9,7 @@ export function py(value: unknown): string {
       ? String(value)
       : `float("${value > 0 ? "inf" : "-inf"}")`
   }
-  if (value instanceof Date) return `pd.Timestamp(${py(dateText(value))})`
+  if (value instanceof Date) return `pd.Timestamp(${py(dateText(value, true))})`
   if (Array.isArray(value)) return `[${value.map(py).join(", ")}]`
   return JSON.stringify(String(value))
 }

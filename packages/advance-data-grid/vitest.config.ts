@@ -121,6 +121,7 @@ export default defineConfig({
       "@base-ui/react/radio",
       "@base-ui/react/radio-group",
       "@base-ui/react/switch",
+      "@base-ui/react/tabs",
       "class-variance-authority",
       "cn",
       "lucide-react",

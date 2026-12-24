@@ -1,5 +1,6 @@
 import { csvField } from "@/headless/csv-export"
 import {
+  dateText,
   parseNumber,
   valueText,
   type WranglerColumnInput,
@@ -12,10 +13,13 @@ function splitCsv(text: string, delimiter: string): string[][] {
   let row: string[] = []
   let field = ""
   let quoted = false
+  // tells an empty value, `""`, from a blank line
+  let hasQuotes = false
   const endRow = () => {
     row.push(field)
     // a blank line is no row
-    if (row.length > 1 || field !== "") rows.push(row)
+    if (row.length > 1 || field !== "" || hasQuotes) rows.push(row)
+    hasQuotes = false
     row = []
     field = ""
   }
@@ -31,8 +35,10 @@ function splitCsv(text: string, delimiter: string): string[][] {
         field += '"'
         index++
       } else quoted = false
-    } else if (char === '"' && field === "") quoted = true
-    else if (char === delimiter) {
+    } else if (char === '"' && field === "") {
+      quoted = true
+      hasQuotes = true
+    } else if (char === delimiter) {
       row.push(field)
       field = ""
     } else if (char === "\n" || char === "\r") {
@@ -44,6 +50,18 @@ function splitCsv(text: string, delimiter: string): string[][] {
   return rows
 }
 
+/** Names for the columns under these headers, like pandas: a repeated one gets a number, a blank one its place. */
+export function columnNames(headers: readonly string[]): string[] {
+  const names = new Set<string>()
+  headers.forEach((label, index) => {
+    const base = label || `Unnamed: ${index}`
+    let name = base
+    for (let copy = 1; names.has(name); copy++) name = `${base}.${copy}`
+    names.add(name)
+  })
+  return [...names]
+}
+
 /**
  * Reads CSV text with a header row into `data` and `columns` for `<DataWrangler>`.
  * Like pandas' `read_csv`, empty fields are missing and dates stay text until you change the column's type.
@@ -53,13 +71,14 @@ export function parseCsv(
   { delimiter = "," }: { delimiter?: string } = {}
 ): { data: WranglerRecord[]; columns: WranglerColumnInput[] } {
   const [header = [], ...rows] = splitCsv(text, delimiter)
-  const names: string[] = []
-  header.forEach((label, index) => {
-    const base = label || `Unnamed: ${index}`
-    let name = base
-    for (let copy = 1; names.includes(name); copy++) name = `${base}.${copy}`
-    names.push(name)
-  })
+  // a row longer than the header has fields too
+  const width = rows.reduce(
+    (most, row) => Math.max(most, row.length),
+    header.length
+  )
+  const names = columnNames(
+    Array.from({ length: width }, (_, index) => header[index] ?? "")
+  )
   const parsed = names.map((name, index) => {
     const fields = rows.map((row) => row[index] || null)
     const filled = fields.filter((field) => field !== null)
@@ -102,12 +121,29 @@ export function wranglerCsv(
     ...table.rowIds.map((_, index) =>
       table.columns.map(({ type, values }) =>
         csvField(
-          valueText(values[index]),
+          valueText(values[index], true),
           ",",
           escapeFormulas && type === "text"
         )
       )
     ),
   ]
-  return lines.map((line) => line.join(",")).join("\r\n")
+  // a blank line would not be read back as a row
+  return lines.map((line) => line.join(",") || '""').join("\r\n")
+}
+
+/** The table as a JSON array of rows, dates written like in the CSV. `limit` keeps the first rows only. */
+export function wranglerJson(
+  table: WranglerTable,
+  { limit = Infinity }: { limit?: number } = {}
+): string {
+  const rows = table.rowIds.slice(0, limit).map((_, index) =>
+    Object.fromEntries(
+      table.columns.map(({ name, values }) => {
+        const value = values[index]
+        return [name, value instanceof Date ? dateText(value, true) : value]
+      })
+    )
+  )
+  return JSON.stringify(rows, null, 2)
 }

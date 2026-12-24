@@ -8,14 +8,22 @@ import {
   profileWranglerColumn,
   profileWranglerTable,
   runWranglerSteps,
+  suggestWranglerSteps,
+  transposeWranglerTable,
   wranglerCsv,
   WranglerError,
+  wranglerJson,
   wranglerPandasCode,
+  type DataWranglerInstance,
   type DataWranglerProps,
   type WranglerOperation,
   type WranglerParams,
+  type WranglerSheet,
+  type WranglerSheetTable,
   type WranglerStep,
 } from "@prt-ts/advance-data-grid/wrangler"
+import { parseExcel, wranglerExcel } from "@prt-ts/advance-data-grid/excel"
+import { useState } from "react"
 import { beforeEach, expect, test, vi } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
@@ -266,18 +274,21 @@ test("an operation previews its change, then becomes a step", async () => {
     .poll(
       () => grid.element().querySelectorAll('[data-change="removed"]').length
     )
-    .toBe(4)
+    .toBe(6)
   expect(onStepsChange).not.toHaveBeenCalled()
 
   await start("Apply")
   await expect.element(status).toMatchTextContent("3 rows × 4 columns")
-  expect(onStepsChange).toHaveBeenCalledWith([
-    {
-      id: "step-1",
-      operation: "dropDuplicates",
-      params: { keep: "first" },
-    },
-  ])
+  expect(onStepsChange).toHaveBeenCalledWith(
+    [
+      {
+        id: "step-1",
+        operation: "dropDuplicates",
+        params: { keep: "first" },
+      },
+    ],
+    "data"
+  )
   await expect
     .element(screen.getByRole("list", { name: "Cleaning steps" }))
     .toMatchTextContent("1. Drop duplicate rows")
@@ -397,16 +408,481 @@ test("a column's menu starts an operation for that column", async () => {
     .toHaveValue("city")
 })
 
-test("the summary shows the table, then the chosen column", async () => {
-  const { screen, grid } = await renderWrangler()
+test("the panel sums up the data and suggests what to fix", async () => {
+  const { screen, start, status } = await renderWrangler()
   const panel = screen.getByRole("region", { name: "Data tools" })
   await expect.element(panel).toMatchTextContent("Duplicate rows1 (25%)")
-  await grid.getByRole("button", { name: "quantity" }).click()
+  await expect.element(panel).toMatchTextContent("Missing values3 (19%)")
+  await panel.getByRole("button", { name: /^Repeated rows/ }).click()
+  await expect.element(status).toMatchTextContent("1 row removed")
+  await start("Apply")
+  await expect.element(status).toMatchTextContent("3 rows × 4 columns")
   await expect
-    .element(panel.getByRole("combobox", { name: "Show" }))
-    .toHaveDisplayValue("quantity")
-  await expect.element(panel).toMatchTextContent("Missing1 (25%)")
-  await expect.element(panel).toMatchTextContent("Mean3.3333")
+    .element(panel.getByRole("button", { name: /^Repeated rows/ }))
+    .not.toBeInTheDocument()
+})
+
+test("suggestions find text that hides numbers, dates, spaces and case", () => {
+  const found = suggestWranglerSteps(
+    createWranglerTable([
+      { n: "1", day: "2024-01-02", name: "Ana ", same: "x", all: "a" },
+      { n: "2", day: "2024-02-03", name: "ana", same: "x", all: null },
+      { n: "3", day: "2024-03-04", name: "Bo", same: "x", all: "b" },
+    ])
+  )
+  expect(found.map(({ kind, column }) => [kind, column])).toEqual([
+    ["numbersAsText", "n"],
+    ["datesAsText", "day"],
+    ["extraSpaces", "name"],
+    ["mixedCase", "name"],
+    ["oneValue", "same"],
+    ["missingValues", "all"],
+  ])
+})
+
+test("a clicked column opens its analysis, which can change the column", async () => {
+  const { screen, grid, start, status } = await renderWrangler()
+  await grid.getByRole("columnheader", { name: "quantity" }).click()
+  const analysis = screen.getByRole("region", { name: "Analysis of quantity" })
+  await expect.element(analysis).toMatchTextContent("Missing1 (25%)")
+  await expect.element(analysis).toMatchTextContent("Mean3.3333")
+
+  await analysis.getByRole("button", { name: "Previous column" }).click()
+  const price = screen.getByRole("region", { name: "Analysis of price" })
+  await expect.element(price).toBeVisible()
+  // the grid follows
+  await expect
+    .element(grid.getByRole("columnheader", { name: "price" }))
+    .toHaveAttribute("aria-selected", "true")
+  await price.getByRole("button", { name: "Remove" }).click()
+  await expect.element(status).toMatchTextContent("4 rows × 3 columns")
+  await expect.element(price).not.toBeInTheDocument()
+
+  await start("Undo")
+  await expect.element(price).toBeVisible()
+  await start("Close analysis")
+  await grid.getByRole("columnheader", { name: "quantity" }).click()
+  await expect.element(analysis).not.toBeInTheDocument()
+  await start("Analysis")
+  await expect.element(analysis).toBeVisible()
+})
+
+test("the View switches show charts and code", async () => {
+  const { screen, grid, start } = await renderWrangler()
+  const header = grid.getByRole("columnheader", { name: "quantity" })
+  const chart = grid.getByRole("img", { name: /^Distribution of quantity/ })
+  await expect.element(header).toBeVisible()
+  await expect.element(chart).not.toBeInTheDocument()
+  await start("View")
+  const flip = (name: string) =>
+    (screen.getByRole("switch", { name }).element() as HTMLElement).click()
+  await expect
+    .element(screen.getByRole("switch", { name: "Data tools" }))
+    .toBeChecked()
+  flip("Charts in column headers")
+  flip("Generated pandas code")
+  await expect.element(chart).toBeInTheDocument()
+  await expect
+    .element(screen.getByRole("region", { name: "Generated pandas code" }))
+    .toMatchTextContent("def clean_data(df):")
+})
+
+test("checked rows can be removed, as a step that undoes", async () => {
+  const { screen, grid, start, status } = await renderWrangler({
+    defaultCodeOpen: true,
+  })
+  const boxes = grid.getByRole("checkbox", { name: "Select row" })
+  ;(boxes.nth(1).element() as HTMLElement).click()
+  ;(boxes.nth(3).element() as HTMLElement).click()
+  const selection = screen.getByRole("region", { name: "Selection" })
+  await expect.element(selection).toMatchTextContent("2 rows")
+  await start("Remove rows")
+  await expect.element(status).toMatchTextContent("2 rows × 4 columns")
+  await expect
+    .element(screen.getByRole("region", { name: "Generated pandas code" }))
+    .toMatchTextContent('df = df.drop(index=[1, 3], errors="ignore")')
+  await expect.element(selection).not.toBeInTheDocument()
+  // it has no form to edit
+  await expect
+    .element(screen.getByRole("button", { name: /^Edit: Remove 2/ }))
+    .not.toBeInTheDocument()
+  await start("Undo")
+  await expect.element(status).toMatchTextContent("4 rows × 4 columns")
+})
+
+test("whole columns can be removed", async () => {
+  const { screen, grid, start, status } = await renderWrangler()
+  await grid.getByRole("columnheader", { name: "city" }).click()
+  await grid
+    .getByRole("columnheader", { name: "price" })
+    .click({ modifiers: ["Shift"] })
+  await expect
+    .element(screen.getByRole("region", { name: "Selection" }))
+    .toMatchTextContent("2 columns")
+  await start("Remove columns")
+  await expect.element(status).toMatchTextContent("4 rows × 2 columns")
+})
+
+test("a selection becomes a sheet of its own, with its own steps", async () => {
+  const onSheetsChange = vi.fn()
+  const { screen, grid, start, status } = await renderWrangler({
+    onSheetsChange,
+  })
+  await grid.getByRole("columnheader", { name: "city" }).click()
+  await start("Extract to new sheet")
+  await expect.element(status).toMatchTextContent("4 rows × 1 column")
+  expect(onSheetsChange).toHaveBeenCalledWith([
+    expect.objectContaining({ id: "data" }),
+    {
+      id: "Data extract",
+      name: "Data extract",
+      columns: [{ name: "city", type: "text" }],
+      data: orders.map(({ city }) => ({ city })),
+      steps: [],
+    },
+  ])
+  await start("Drop duplicate rows")
+  await start("Apply")
+  await expect.element(status).toMatchTextContent("3 rows × 1 column")
+
+  await screen.getByRole("tab", { name: "Data", exact: true }).click()
+  await expect.element(status).toMatchTextContent("4 rows × 4 columns")
+  await expect
+    .element(screen.getByRole("button", { name: "Undo" }))
+    .toBeDisabled()
+  await screen.getByRole("tab", { name: "Data extract" }).click()
+  await expect.element(status).toMatchTextContent("3 rows × 1 column")
+
+  await start("Remove sheet: Data extract")
+  await expect.element(status).toMatchTextContent("4 rows × 4 columns")
+  await expect
+    .element(screen.getByRole("tab", { name: /extract/ }))
+    .not.toBeInTheDocument()
+})
+
+test("transposing swaps rows and columns", async () => {
+  const { grid, start, status } = await renderWrangler()
+  const boxes = grid.getByRole("checkbox", { name: "Select row" })
+  ;(boxes.nth(1).element() as HTMLElement).click()
+  ;(boxes.nth(2).element() as HTMLElement).click()
+  await start("Transpose to new sheet")
+  // the customers name the columns
+  await expect.element(status).toMatchTextContent("3 rows × 3 columns")
+  await expect
+    .element(grid.getByRole("columnheader", { name: "Chidi" }))
+    .toBeVisible()
+
+  const plain = transposeWranglerTable(
+    createWranglerTable([
+      { a: 1, b: 2 },
+      { a: 1, b: 3 },
+    ])
+  )
+  expect(plain.data).toEqual([
+    { column: "a", "row 1": 1, "row 2": 1 },
+    { column: "b", "row 1": 2, "row 2": 3 },
+  ])
+})
+
+test("search hides rows without changing the data", async () => {
+  const { screen, grid, start, status } = await renderWrangler()
+  await screen
+    .getByRole("searchbox", { name: "Search", exact: true })
+    .fill("lima")
+  await expect.element(screen.getByText("1 of 4 rows shown")).toBeVisible()
+  await expect
+    .element(grid.getByRole("gridcell", { name: "Oslo" }))
+    .not.toBeInTheDocument()
+  await expect.element(status).toMatchTextContent("4 rows × 4 columns")
+  await start("Clear search and filters")
+  await expect
+    .element(grid.getByRole("gridcell", { name: "Oslo" }))
+    .toBeVisible()
+})
+
+test("several sheets keep their own steps, and export together", async () => {
+  const excel = vi.fn()
+  const { screen, status, start } = await renderWrangler({
+    data: undefined,
+    sheets: [
+      { name: "Orders", data: orders, steps: twoSteps },
+      { name: "Cities", data: [{ city: "Oslo", big: true }] },
+    ],
+    excel,
+  })
+  await expect.element(status).toMatchTextContent("2 rows × 3 columns")
+  await screen.getByRole("tab", { name: "Cities" }).click()
+  await expect.element(status).toMatchTextContent("1 row × 2 columns")
+  await start("Export")
+  await screen.getByRole("menuitem", { name: "Excel, all sheets" }).click()
+  const [sheets, options] = excel.mock.calls[0] as [
+    WranglerSheetTable[],
+    unknown,
+  ]
+  expect(options).toEqual({ fileName: "cleaned.xlsx" })
+  expect(sheets.map(({ name, table }) => [name, table.rowIds.length])).toEqual([
+    ["Orders", 2],
+    ["Cities", 1],
+  ])
+})
+
+test("a sheet keeps its open form while another is shown", async () => {
+  const { screen, status, start } = await renderWrangler({
+    data: undefined,
+    sheets: [
+      { name: "Orders", data: orders },
+      { name: "Cities", data: [{ city: "Oslo" }, { city: "Oslo" }] },
+    ],
+  })
+  await start("Drop columns")
+  toggle("price")
+  await expect.element(status).toMatchTextContent("1 column removed")
+  await screen.getByRole("tab", { name: "Cities" }).click()
+  await expect.element(status).toMatchTextContent("2 rows × 1 column")
+  await start("Drop duplicate rows")
+  await expect.element(status).toMatchTextContent("1 row removed")
+  await screen.getByRole("tab", { name: "Orders" }).click()
+  await expect.element(status).toMatchTextContent("1 column removed")
+  await start("Apply")
+  await expect.element(status).toMatchTextContent("4 rows × 3 columns")
+})
+
+test("the Raw JSON tab shows the rows", async () => {
+  const { screen } = await renderWrangler()
+  await screen.getByRole("tab", { name: "Raw JSON" }).click()
+  await expect
+    .element(screen.getByRole("region", { name: "Raw JSON" }))
+    .toMatchTextContent('"city": "Oslo"')
+  expect(
+    JSON.parse(
+      wranglerJson(createWranglerTable([{ on: new Date(2024, 1, 3), n: 1 }]))
+    )
+  ).toEqual([{ on: "2024-02-03", n: 1 }])
+})
+
+test("Excel files are read and written with their types", async () => {
+  const bytes = await wranglerExcel([
+    {
+      name: "Q1/Q2: sales",
+      table: createWranglerTable([
+        { item: "Desk", price: 1.5, on: new Date(2024, 1, 3), ok: true },
+        { item: null, price: 2, on: null, ok: false },
+      ]),
+    },
+    { name: "Empty", table: createWranglerTable([]) },
+  ])
+  const sheets = await parseExcel(bytes.buffer)
+  expect(sheets).toEqual([
+    {
+      name: "Q1_Q2_ sales",
+      columns: ["item", "price", "on", "ok"].map((name) => ({ name })),
+      data: [
+        { item: "Desk", price: 1.5, on: new Date(2024, 1, 3), ok: true },
+        { item: null, price: 2, on: null, ok: false },
+      ],
+    },
+  ])
+})
+
+test("a column chosen beside the JSON is selected when the grid returns", async () => {
+  const { screen, grid } = await renderWrangler()
+  await grid.getByRole("columnheader", { name: "price" }).click()
+  await screen.getByRole("tab", { name: "Raw JSON" }).click()
+  await screen.getByRole("button", { name: "Next column" }).click()
+  await screen.getByRole("tab", { name: "Grid" }).click()
+  await expect
+    .element(grid.getByRole("columnheader", { name: "quantity" }))
+    .toHaveAttribute("aria-selected", "true")
+  await expect
+    .element(screen.getByRole("region", { name: "Analysis of quantity" }))
+    .toBeVisible()
+})
+
+test("a form opens the section it is in", async () => {
+  const { screen, start } = await renderWrangler()
+  const section = screen
+    .getByRole("searchbox", { name: "Search operations…" })
+    .element()
+    .closest("details")!
+  section.open = false
+  await screen.getByRole("button", { name: /^Repeated rows/ }).click()
+  await expect
+    .element(screen.getByRole("form", { name: "Drop duplicate rows" }))
+    .toBeVisible()
+  await start("Apply")
+})
+
+test("sheets can be held by the app", async () => {
+  function App() {
+    const [sheets, setSheets] = useState<readonly WranglerSheet[]>([
+      { name: "Orders", data: orders, steps: twoSteps },
+    ])
+    return (
+      <>
+        <output>
+          {sheets.map((sheet) => sheet.steps?.length ?? 0).join()}
+        </output>
+        <DataWrangler
+          aria-label="Orders"
+          sheets={sheets}
+          onSheetsChange={setSheets}
+          style={{ height: 800, width: 1150 }}
+        />
+      </>
+    )
+  }
+  const screen = await render(<App />)
+  const click = (name: string) =>
+    screen.getByRole("button", { name, exact: true }).click()
+  await click('Remove: Drop "price"')
+  await screen.getByRole("columnheader", { name: "city" }).click()
+  await click("Extract to new sheet")
+  const tabs = screen.getByRole("tablist", { name: "Sheets" }).getByRole("tab")
+  await expect.element(tabs.nth(1)).toMatchTextContent("Orders extract")
+  expect(tabs.elements()).toHaveLength(2)
+  // the first sheet's steps as they are now, not as it started
+  await expect.element(screen.getByText("1,0")).toBeVisible()
+  await click("Remove sheet: Orders extract")
+  await expect
+    .element(screen.getByText("1", { exact: true }).first())
+    .toBeVisible()
+  await expect.element(tabs.first()).not.toBeInTheDocument()
+})
+
+test("a column of one row can be selected", async () => {
+  const { screen, grid } = await renderWrangler({ data: orders.slice(0, 1) })
+  await grid.getByRole("columnheader", { name: "city" }).click()
+  await expect
+    .element(screen.getByRole("region", { name: "Analysis of city" }))
+    .toBeVisible()
+  await expect
+    .element(screen.getByRole("region", { name: "Selection" }))
+    .toMatchTextContent("1 column")
+})
+
+test("changing a column's type clears its filter", async () => {
+  let wrangler!: DataWranglerInstance
+  const { screen, grid } = await renderWrangler({
+    data: [{ p: "10" }, { p: "210" }, { p: "3", customer: "x" }],
+    actions: (instance) => {
+      wrangler = instance
+      return null
+    },
+  })
+  await screen.getByRole("button", { name: "Filters" }).click()
+  const box = grid.getByRole("textbox").first()
+  await box.fill("10")
+  await expect.element(screen.getByText("2 of 3 rows shown")).toBeVisible()
+  wrangler.applyOperation("changeType", { column: "p", type: "number" })
+  await expect
+    .element(screen.getByText("2 of 3 rows shown"))
+    .not.toBeInTheDocument()
+  await expect
+    .poll(() =>
+      [...grid.element().querySelectorAll("input")]
+        .filter((input) => input.type !== "checkbox")
+        .map((input) => input.value)
+        .join("")
+    )
+    .toBe("")
+})
+
+test("keeping a value works for dates with a time", async () => {
+  const on = new Date(2024, 1, 3, 14, 30, 5, 255)
+  const { screen, grid, start, status } = await renderWrangler({
+    data: [
+      { on, customer: "a" },
+      { on: new Date(on), customer: "b" },
+      { on: new Date(2024, 1, 3), customer: "" },
+    ],
+  })
+  await grid.getByRole("columnheader", { name: "on" }).click()
+  await screen.getByRole("button", { name: /^2024-02-03T14:30:05/ }).click()
+  await expect.element(status).toMatchTextContent("1 row removed")
+  await expect
+    .element(screen.getByLabelText("Value", { exact: true }))
+    .toHaveValue("2024-02-03T14:30:05.255")
+  await start("Apply")
+  await expect.element(status).toMatchTextContent("2 rows × 2 columns")
+})
+
+test("calls in one event handler build on each other", async () => {
+  let wrangler!: DataWranglerInstance
+  const { screen, status } = await renderWrangler({
+    actions: (instance) => {
+      wrangler = instance
+      return null
+    },
+  })
+  const first = wrangler
+  first.applyOperation("dropColumns", { columns: ["price"] })
+  first.applyOperation("dropColumns", { columns: ["city"] })
+  await expect.element(status).toMatchTextContent("4 rows × 2 columns")
+  expect(wrangler.steps.map(({ id }) => id)).toEqual(["step-1", "step-2"])
+  const second = wrangler
+  second.addSheet({ name: "constructor", data: orders })
+  second.addSheet({ name: "constructor", data: orders })
+  await expect
+    .element(screen.getByRole("tab", { name: "constructor 2" }))
+    .toBeVisible()
+  expect(wrangler.sheets).toHaveLength(3)
+  await screen.getByRole("tab", { name: "constructor", exact: true }).click()
+  await expect.element(status).toMatchTextContent("4 rows × 4 columns")
+})
+
+test("the keyboard stays in the wrangler when its button goes away", async () => {
+  const { screen, grid } = await renderWrangler()
+  await grid.getByRole("columnheader", { name: "city" }).click()
+  ;(
+    screen
+      .getByRole("button", { name: "Close analysis" })
+      .element() as HTMLElement
+  ).focus()
+  await userEvent.keyboard("{Enter}")
+  await expect
+    .poll(() => grid.element().contains(document.activeElement))
+    .toBe(true)
+  ;(
+    screen
+      .getByRole("button", { name: "Extract to new sheet" })
+      .element() as HTMLElement
+  ).focus()
+  await userEvent.keyboard("{Enter}")
+  await expect
+    .element(screen.getByRole("tab", { name: "Data extract" }))
+    .toBeVisible()
+  await expect
+    .poll(() => grid.element().contains(document.activeElement))
+    .toBe(true)
+})
+
+test("small numbers keep their digits", async () => {
+  const { screen, grid } = await renderWrangler({
+    data: [0.00001, 0.00002, 0.00003].map((n) => ({ n, customer: "a" })),
+  })
+  await grid.getByRole("columnheader", { name: "n", exact: true }).click()
+  await expect
+    .element(screen.getByRole("region", { name: "Analysis of n" }))
+    .toMatchTextContent("Mean0.00002")
+})
+
+test("files keep every row and field, and sheet names Excel allows", async () => {
+  const table = createWranglerTable([{ a: "x" }, { a: null }, { a: "y" }])
+  expect(parseCsv(wranglerCsv(table)).data).toEqual([
+    { a: "x" },
+    { a: null },
+    { a: "y" },
+  ])
+  expect(parseCsv("a,b\n1,2,3").data).toEqual([{ a: 1, b: 2, "Unnamed: 2": 3 }])
+  const bytes = await wranglerExcel([
+    { name: `${"x".repeat(30)}'y`, table },
+    { name: "History", table },
+  ])
+  const sheets = await parseExcel(bytes.buffer)
+  expect(sheets.map(({ name }) => name)).toEqual([
+    `${"x".repeat(30)}_`,
+    "History_",
+  ])
 })
 
 test("operations can be searched, and your own added", async () => {
@@ -434,7 +910,9 @@ test("operations can be searched, and your own added", async () => {
   }
   const operations = [...builtInWranglerOperations, shout]
   const { screen, grid, start } = await renderWrangler({ operations })
-  await screen.getByRole("searchbox").fill("exclamation")
+  await screen
+    .getByRole("searchbox", { name: "Search operations…" })
+    .fill("exclamation")
   await expect
     .element(screen.getByRole("button", { name: "Sort", exact: true }))
     .not.toBeInTheDocument()
@@ -452,6 +930,150 @@ test("controlled steps only change when the consumer changes them", async () => 
     onStepsChange,
   })
   await start('Remove: Drop "price"')
-  expect(onStepsChange).toHaveBeenCalledWith([twoSteps[1]])
+  expect(onStepsChange).toHaveBeenCalledWith([twoSteps[1]], "data")
   await expect.element(status).toMatchTextContent("2 rows × 3 columns")
+})
+
+test("files keep milliseconds and empty rows", async () => {
+  const at = new Date(2024, 1, 3, 4, 5, 6, 789)
+  const table = createWranglerTable([{ at }, { at: null }, { at }])
+  const data = [{ at }, { at: null }, { at }]
+  const bytes = await wranglerExcel([{ name: "Log", table }])
+  expect((await parseExcel(bytes.buffer))[0]?.data).toEqual(data)
+  expect(JSON.parse(wranglerJson(table))[0].at).toBe("2024-02-03T04:05:06.789")
+  expect(wranglerCsv(table)).toBe(
+    'at\r\n2024-02-03T04:05:06.789\r\n""\r\n2024-02-03T04:05:06.789'
+  )
+})
+
+test("suggestions count every value and lead to a fix that works", () => {
+  const spaced = createWranglerTable(
+    Array.from({ length: 5_001 }, () => ({ word: " a" }))
+  )
+  expect(suggestWranglerSteps(spaced)).toContainEqual(
+    expect.objectContaining({ kind: "extraSpaces", count: 5_001 })
+  )
+  // capitalizing would leave " Ana" and "ana" different
+  expect(
+    suggestWranglerSteps(
+      createWranglerTable([{ word: " Ana" }, { word: "ana" }])
+    ).map(({ kind }) => kind)
+  ).toEqual(["extraSpaces"])
+  let rows: Record<string, unknown>[] = [" Ana", "ana", "ANA", "Bo"].map(
+    (word) => ({ word })
+  )
+  for (const kind of ["mixedCase", "extraSpaces", "mixedCase"]) {
+    const found = suggestWranglerSteps(createWranglerTable(rows)).find(
+      (item) => item.kind === kind
+    )
+    if (found) rows = applyWranglerSteps(rows, [{ id: "a", ...found }])
+  }
+  const kinds = suggestWranglerSteps(createWranglerTable(rows)).map(
+    ({ kind }) => kind
+  )
+  expect(kinds).not.toContain("mixedCase")
+  expect(kinds).not.toContain("extraSpaces")
+})
+
+test("nothing is applied after a failed step", async () => {
+  let wrangler!: DataWranglerInstance
+  const { grid, screen } = await renderWrangler({
+    defaultSteps: [step("dropColumns", { columns: ["gone"] })],
+    actions: (instance) => {
+      wrangler = instance
+      return null
+    },
+  })
+  expect(wrangler.applyOperation("dropRows", { rows: [0] })).toBe(false)
+  expect(wrangler.steps).toHaveLength(1)
+  await grid.getByRole("columnheader", { name: "price" }).click()
+  await expect
+    .element(screen.getByRole("button", { name: "Remove columns" }))
+    .toBeDisabled()
+})
+
+test("a form and the sheets can be read in the handler that changed them", async () => {
+  let wrangler!: DataWranglerInstance
+  const { screen } = await renderWrangler({
+    actions: (instance) => {
+      wrangler = instance
+      return null
+    },
+  })
+  const first = wrangler
+  first.applyOperation("dropColumns", { columns: ["price"] })
+  first.addSheet({ name: "More", data: orders })
+  expect(
+    first.getSheetTables().map(({ table }) => table.columns.length)
+  ).toEqual([3, 4])
+  await expect.poll(() => wrangler.activeSheetId).toBe("More")
+  const second = wrangler
+  second.startOperation("dropColumns")
+  second.setDraftParams({ columns: ["city"] })
+  await expect
+    .element(screen.getByRole("form", { name: "Drop columns" }))
+    .toBeVisible()
+  expect(wrangler.draft?.params).toEqual({ columns: ["city"] })
+})
+
+test("infinity can't be kept, as the form can't hold it", async () => {
+  const { screen, grid } = await renderWrangler({
+    data: [
+      { customer: "a", size: Infinity },
+      { customer: "b", size: 2 },
+    ],
+  })
+  await grid.getByRole("columnheader", { name: "size" }).click()
+  const analysis = screen.getByRole("region", { name: "Analysis of size" })
+  await expect
+    .element(analysis.getByRole("button", { name: /2/ }).first())
+    .toBeVisible()
+  await expect
+    .element(analysis.getByRole("button", { name: /∞/ }))
+    .toBeDisabled()
+})
+
+test("Raw JSON shows the viewed step, in the panel of its tab", async () => {
+  const { screen, start } = await renderWrangler({
+    defaultSteps: [step("dropColumns", { columns: ["price"] })],
+  })
+  const tab = screen.getByRole("tab", { name: "Raw JSON" })
+  await tab.click()
+  const panel = screen.getByRole("tabpanel", { name: "Raw JSON" })
+  await expect.element(panel).toMatchTextContent('"city"')
+  expect(panel.element().textContent).not.toContain('"price"')
+  await expect.element(tab).toHaveAttribute("aria-controls", panel.element().id)
+  await start("Original data")
+  await expect.element(panel).toMatchTextContent('"price"')
+})
+
+test("sheet tabs name the panel they control", async () => {
+  const { screen } = await renderWrangler({
+    data: undefined,
+    sheets: [
+      { name: "One", data: orders },
+      { name: "Two", data: orders },
+    ],
+  })
+  const tab = screen.getByRole("tab", { name: "Two" })
+  await tab.click()
+  const panel = screen.getByRole("tabpanel", { name: "Two" })
+  await expect.element(panel).toBeVisible()
+  await expect.element(tab).toHaveAttribute("aria-controls", panel.element().id)
+})
+
+test("several selected columns stay selected after a look at the JSON", async () => {
+  const { screen, grid } = await renderWrangler()
+  await grid.getByRole("columnheader", { name: "city" }).click()
+  await grid
+    .getByRole("columnheader", { name: "price" })
+    .click({ modifiers: ["ControlOrMeta"] })
+  const remove = screen.getByRole("region", { name: "Selection" })
+  await expect.element(remove).toMatchTextContent("2 columns")
+  await screen.getByRole("tab", { name: "Raw JSON" }).click()
+  await screen.getByRole("tab", { name: "Grid" }).click()
+  await expect
+    .element(grid.getByRole("columnheader", { name: "city" }))
+    .toBeVisible()
+  await expect.element(remove).toMatchTextContent("2 columns")
 })

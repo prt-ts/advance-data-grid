@@ -92,6 +92,10 @@ export function runWranglerSteps(
   })
 }
 
+/** Whether a step failed, so that steps after it never run. */
+export const hasFailedStep = (results: readonly WranglerStepResult[]) =>
+  results.some(({ error }) => error !== undefined)
+
 /** Cleans rows with saved steps, without any UI. Throws a `WranglerError` when a step fails. */
 export function applyWranglerSteps(
   data: readonly object[],

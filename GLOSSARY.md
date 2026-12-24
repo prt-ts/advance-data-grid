@@ -146,6 +146,10 @@ _Avoid_: Global filter (TanStack's name for the mechanism), find (that is Find, 
 A workspace for exploring and cleaning tabular data: a **Grid** with column statistics, **Operations** and a list of **Cleaning Steps**.
 _Avoid_: Data cleaner, data prep, ETL
 
+**Sheet**:
+One of several tables open in the same **Data Wrangler**, with its own **Cleaning Steps** and undo history. Users make more by extracting or transposing a selection.
+_Avoid_: Dataset, tab, worksheet
+
 **Operation**:
 A kind of change the **Data Wrangler** offers, such as filling missing values or splitting text, together with the parameters it asks for.
 _Avoid_: Transform, action, command

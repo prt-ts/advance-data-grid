@@ -77,6 +77,8 @@ export interface WranglerOperation {
   describe: (params: WranglerParams) => string
   /** Lines of pandas code that change the data frame `df`. */
   toPandas: (params: WranglerParams, table: WranglerTable) => string[]
+  /** Works on what is selected in the grid, so it isn't offered in the lists and its steps can't be edited. */
+  fromSelection?: boolean
 }
 
 const text = (params: WranglerParams, name: string) =>
@@ -355,6 +357,30 @@ const filter: WranglerOperation = {
 }
 
 // Schema
+
+/** The operation behind "Remove rows"; `rows` holds row ids, which are the data frame's index. */
+const dropRows: WranglerOperation = {
+  id: "dropRows",
+  label: "Remove rows",
+  category: "Sort and filter",
+  description: "Remove the selected rows.",
+  fromSelection: true,
+  params: [],
+  apply(table, params) {
+    const dropped = new Set(params.rows as number[] | undefined)
+    return takeRows(
+      table,
+      rowIndexes(table, (index) => !dropped.has(table.rowIds[index]!))
+    )
+  },
+  describe(params) {
+    const { length } = list(params, "rows")
+    return `Remove ${length} selected ${length === 1 ? "row" : "rows"}`
+  },
+  toPandas: (params) => [
+    `df = df.drop(index=[${list(params, "rows").join(", ")}], errors="ignore")`,
+  ],
+}
 
 const dropColumns: WranglerOperation = {
   id: "dropColumns",
@@ -1439,6 +1465,7 @@ const groupBy: WranglerOperation = {
 export const builtInWranglerOperations: readonly WranglerOperation[] = [
   sort,
   filter,
+  dropRows,
   dropColumns,
   keepColumns,
   renameColumn,

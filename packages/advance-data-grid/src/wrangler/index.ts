@@ -4,6 +4,9 @@ export {
   type DataWranglerInstance,
   type DataWranglerOptions,
   type WranglerDraft,
+  type WranglerSheet,
+  type WranglerSheetInfo,
+  type WranglerSheetTable,
 } from "@/shared/wrangler/use-data-wrangler"
 export {
   defaultWranglerText,
@@ -40,7 +43,7 @@ export {
   type WranglerDiffColumn,
   type WranglerDiffRow,
 } from "@/shared/wrangler/diff"
-export { parseCsv, wranglerCsv } from "@/shared/wrangler/csv"
+export { parseCsv, wranglerCsv, wranglerJson } from "@/shared/wrangler/csv"
 export {
   createWranglerTable,
   WranglerError,
@@ -51,3 +54,9 @@ export {
   type WranglerRecord,
   type WranglerTable,
 } from "@/shared/wrangler/table"
+export {
+  suggestWranglerSteps,
+  type WranglerSuggestion,
+  type WranglerSuggestionKind,
+} from "@/shared/wrangler/suggestions"
+export { transposeWranglerTable } from "@/shared/wrangler/transpose"

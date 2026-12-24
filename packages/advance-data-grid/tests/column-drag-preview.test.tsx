@@ -376,3 +376,28 @@ test("the preview keeps the look it was picked up with while it drops", async ()
 
   expect([...seen]).toEqual([pickedUp])
 })
+
+test("the preview's cells line up below tall headers and the Filter Row", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Orders"
+      data={orders}
+      columns={columns}
+      getRowId={(order) => order.id}
+      headerHeight={104}
+      enableFilterRow
+      style={{ height: 400, width: 400 }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Orders" })
+  const price = grid.getByRole("columnheader", { name: "Price" })
+  const topOf = (element: Element) => element.getBoundingClientRect().top
+  await pickUp(price, grid.getByRole("columnheader", { name: "Product" }))
+  await expect.poll(() => previewCells().length).toBe(3)
+  const cell = grid.getByRole("gridcell", { name: "20", exact: true })
+  expect(topOf(previewCells()[0]!) - topOf(preview()!)).toBeCloseTo(
+    topOf(cell.element()) - topOf(price.element()),
+    0
+  )
+  await userEvent.keyboard("{Escape}")
+})

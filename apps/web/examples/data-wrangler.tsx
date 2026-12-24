@@ -1,6 +1,14 @@
 "use client"
 
-import { parseCsv, type WranglerStep } from "@prt-ts/advance-data-grid/wrangler"
+import {
+  downloadWranglerExcel,
+  parseExcel,
+} from "@prt-ts/advance-data-grid/excel"
+import {
+  parseCsv,
+  type WranglerSheet,
+  type WranglerStep,
+} from "@prt-ts/advance-data-grid/wrangler"
 import { useMemo, useRef, useState } from "react"
 
 import { Button, DataWrangler } from "@/examples/ui"
@@ -51,41 +59,74 @@ const firstSteps: WranglerStep[] = [
   },
 ]
 
+const customers = people.map((name, index) => ({
+  customer: name.trim(),
+  city: cities[index] ?? null,
+  since: `${2016 + index}-0${index + 1}-15`,
+  discount: [0, 5, 5, null, 10][index],
+}))
+
+async function readFile(file: File): Promise<WranglerSheet[]> {
+  return /\.xlsx$/i.test(file.name)
+    ? parseExcel(file)
+    : [{ name: file.name, ...parseCsv(await file.text()) }]
+}
+
 export function DataWranglerExample() {
-  const sales = useMemo(() => makeMessySales(2_000), [])
-  const [file, setFile] = useState<
-    ReturnType<typeof parseCsv> & { name: string; version: number }
-  >()
+  const sales = useMemo<WranglerSheet[]>(
+    () => [
+      { name: "Sales", data: makeMessySales(2_000), steps: firstSteps },
+      { name: "Customers", data: customers },
+    ],
+    []
+  )
+  const [file, setFile] = useState<{
+    name: string
+    sheets: WranglerSheet[]
+    version: number
+  }>()
+  const [error, setError] = useState<string>()
   const inputRef = useRef<HTMLInputElement>(null)
+
+  const open = async (chosen: File) => {
+    try {
+      const sheets = await readFile(chosen)
+      if (!sheets.length) throw new Error("The file is empty.")
+      setFile((old) => ({
+        name: chosen.name,
+        sheets,
+        version: (old?.version ?? 0) + 1,
+      }))
+      setError(undefined)
+    } catch {
+      setError(`Couldn't read ${chosen.name}`)
+    }
+  }
+
   return (
     <DataWrangler
       // another file starts without steps
       key={file?.version ?? 0}
       aria-label={file?.name ?? "Sales"}
-      data={file?.data ?? sales}
-      columns={file?.columns}
-      defaultSteps={file ? undefined : firstSteps}
-      defaultCodeOpen
+      sheets={file?.sheets ?? sales}
+      fileName={file?.name ?? "sales.csv"}
+      excel={downloadWranglerExcel}
       actions={() => (
         <>
+          <span role="alert">{error}</span>
           <input
             ref={inputRef}
             type="file"
-            accept=".csv,text/csv"
-            aria-label="CSV file"
+            accept=".csv,.xlsx,text/csv"
+            aria-label="CSV or Excel file"
             hidden
-            onChange={async (event) => {
-              const chosen = event.target.files?.[0]
-              if (!chosen) return
-              const parsed = parseCsv(await chosen.text())
-              setFile((old) => ({
-                ...parsed,
-                name: chosen.name,
-                version: (old?.version ?? 0) + 1,
-              }))
+            onChange={(event) => {
+              const [chosen] = event.target.files ?? []
+              event.target.value = ""
+              if (chosen) void open(chosen)
             }}
           />
-          <Button onClick={() => inputRef.current?.click()}>Open CSV</Button>
+          <Button onClick={() => inputRef.current?.click()}>Open file</Button>
         </>
       )}
     />

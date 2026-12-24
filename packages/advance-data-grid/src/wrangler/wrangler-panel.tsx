@@ -1,103 +1,165 @@
 "use client"
 
 import { ChevronRightIcon, PencilIcon, Trash2Icon } from "lucide-react"
-import { useId, type ReactNode } from "react"
+import type { ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { cn } from "@/lib/utils"
-import type { WranglerColumn } from "@/shared/wrangler/table"
 import {
-  useColumnFacts,
+  useOpenSection,
   useOperationList,
   useSearchFocus,
   useStepList,
-  useSummaryChoice,
-  useTableFacts,
-  type WranglerFact,
+  useSuggestions,
+  useTableSummary,
 } from "@/shared/wrangler/use-wrangler-panel"
 import { useWrangler } from "@/shared/wrangler/wrangler-context"
-import { WranglerDistribution } from "@/wrangler/wrangler-distribution"
+import { Shares } from "@/wrangler/wrangler-facts"
 import { WranglerOperationForm } from "@/wrangler/wrangler-operation-form"
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({
+  title,
+  note,
+  closed = false,
+  needed = false,
+  className,
+  children,
+}: {
+  title: string
+  note?: string
+  /** Starts closed. */
+  closed?: boolean
+  /** Opens it, and is true while it has to stay in view. */
+  needed?: boolean
+  className?: string
+  children: ReactNode
+}) {
   return (
-    <details open className="group border-b border-border last:border-b-0">
-      <summary className="flex cursor-pointer list-none items-center gap-1 bg-muted/50 px-2 py-1.5 outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [&::-webkit-details-marker]:hidden">
+    <details
+      ref={useOpenSection(needed)}
+      open={!closed}
+      className={cn("group border-b border-border last:border-b-0", className)}
+    >
+      <summary className="flex cursor-pointer list-none items-center gap-1 px-2 py-2 outline-none select-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [&::-webkit-details-marker]:hidden">
         <ChevronRightIcon
           aria-hidden="true"
-          className="size-4 flex-none transition-transform group-open:rotate-90 rtl:rotate-180"
+          className="size-4 flex-none text-muted-foreground transition-transform group-open:rotate-90 rtl:rotate-180"
         />
-        <h2 className="text-sm font-medium">{title}</h2>
+        <h2 className="flex-1 text-sm font-medium">{title}</h2>
+        {note ? <CountBadge>{note}</CountBadge> : null}
       </summary>
       {children}
     </details>
   )
 }
 
-function Facts({ facts }: { facts: WranglerFact[] }) {
+function CountBadge({ children }: { children: ReactNode }) {
   return (
-    <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-xs">
-      {facts.map(([label, value]) => (
-        <div key={label} className="contents">
-          <dt className="text-muted-foreground">{label}</dt>
-          <dd className="max-w-36 truncate text-end tabular-nums">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <span className="flex-none rounded-sm bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">
+      {children}
+    </span>
   )
 }
 
-function TableSummary() {
-  return <Facts facts={useTableFacts()} />
+function TypeMark({ children }: { children: string }) {
+  return (
+    <span
+      aria-hidden
+      className="w-7 flex-none font-mono text-[10px] text-muted-foreground"
+    >
+      {children}
+    </span>
+  )
 }
 
-function ColumnSummary({ column }: { column: WranglerColumn }) {
+const itemClass =
+  "flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-start outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-pressed:bg-accent"
+
+function Summary() {
   const { text } = useWrangler()
-  const { facts, mostCommon, hasHistogram } = useColumnFacts(column)
+  const { shape, quality, types, columns } = useTableSummary()
   return (
     <>
-      <Facts facts={facts} />
-      {hasHistogram ? (
-        <WranglerDistribution column={column} className="h-16" />
-      ) : null}
-      {mostCommon.length ? (
-        <div className="flex flex-col gap-1">
-          <h3 className="text-xs font-medium">{text.mostCommon}</h3>
-          <Facts facts={mostCommon} />
+      <Section title={text.summary}>
+        <div className="flex flex-col gap-4 px-3 pt-1 pb-3">
+          <p className="rounded-md bg-muted/50 py-2 text-center font-medium tabular-nums">
+            {shape}
+          </p>
+          <Shares shares={quality} />
+          <dl className="flex flex-col gap-1 text-xs">
+            {types.map(({ type, mark, label, count }) => (
+              <div key={type} className="flex items-center gap-2">
+                <TypeMark>{mark}</TypeMark>
+                <dt className="flex-1">{label}</dt>
+                <dd>
+                  <CountBadge>{count}</CountBadge>
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
-      ) : null}
+      </Section>
+      <Section title={text.columns} note={String(columns.length)} closed>
+        <ul className="max-h-64 overflow-y-auto px-1 pb-2">
+          {columns.map((column) => (
+            <li key={column.name}>
+              <button
+                type="button"
+                aria-pressed={column.selected}
+                className={itemClass}
+                onClick={column.select}
+              >
+                <TypeMark>{column.mark}</TypeMark>
+                <span className="min-w-0 flex-1 truncate">{column.name}</span>
+                {column.missing ? (
+                  <span
+                    title={column.missingLabel}
+                    className="flex-none text-xs text-muted-foreground tabular-nums"
+                  >
+                    {column.missing}
+                  </span>
+                ) : null}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Section>
     </>
   )
 }
 
-function Summary() {
+function Suggestions() {
   const { text } = useWrangler()
-  const id = useId()
-  const { column, value, onChange, options } = useSummaryChoice()
+  const suggestions = useSuggestions()
   return (
-    <Section title={text.summary}>
-      <div className="flex flex-col gap-3 p-3">
-        <div className="flex items-center gap-2">
-          <Label htmlFor={id}>{text.summaryOf}</Label>
-          <NativeSelect
-            id={id}
-            size="sm"
-            className="min-w-0 flex-1"
-            value={value}
-            onChange={(event) => onChange(event.target.value)}
-          >
-            {options.map((option) => (
-              <NativeSelectOption key={option.value} value={option.value}>
-                {option.label}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </div>
-        {column ? <ColumnSummary column={column} /> : <TableSummary />}
-      </div>
+    <Section
+      title={text.suggestions}
+      note={suggestions.length ? String(suggestions.length) : undefined}
+    >
+      {suggestions.length ? (
+        <ul className="max-h-56 overflow-y-auto px-1 pb-2">
+          {suggestions.map(({ key, title, column, count, start }) => (
+            <li key={key}>
+              <button type="button" className={itemClass} onClick={start}>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{title}</span>
+                  {column === undefined ? null : (
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {column}
+                    </span>
+                  )}
+                </span>
+                <CountBadge>{count}</CountBadge>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="px-3 pb-3 text-xs text-muted-foreground">
+          {text.noSuggestions}
+        </p>
+      )}
     </Section>
   )
 }
@@ -106,7 +168,7 @@ function OperationList() {
   const { text } = useWrangler()
   const { query, setQuery, categories, start } = useOperationList()
   return (
-    <div className="flex flex-col gap-3 p-3">
+    <div className="flex flex-col gap-3 px-3 pt-1 pb-3">
       <Input
         type="search"
         aria-label={text.searchOperations}
@@ -145,7 +207,7 @@ function Operations() {
   const { wrangler, text } = useWrangler()
   const { draft } = wrangler
   return (
-    <Section title={text.operations}>
+    <Section title={text.operations} needed={draft !== undefined}>
       <div ref={useSearchFocus()}>
         {draft ? (
           <WranglerOperationForm
@@ -167,8 +229,12 @@ function Steps() {
   const { text } = useWrangler()
   const { original, steps } = useStepList()
   return (
-    <Section title={text.steps}>
-      <div className="p-2">
+    <Section
+      title={text.steps}
+      note={steps.length ? String(steps.length) : undefined}
+      className="flex-none border-t @3xl:max-h-2/5 @3xl:overflow-y-auto"
+    >
+      <div className="px-2 pb-2">
         <button type="button" {...original} className={cn(stepClass, "w-full")}>
           {text.originalData}
         </button>
@@ -231,15 +297,20 @@ function Steps() {
 }
 
 export function WranglerPanel() {
-  const { text } = useWrangler()
+  const { wrangler, text } = useWrangler()
   return (
     <section
       aria-label={text.panel}
       data-slot="data-wrangler-panel"
-      className="max-h-1/2 flex-none overflow-y-auto border-b border-border text-sm @3xl:max-h-none @3xl:w-72 @3xl:border-e @3xl:border-b-0"
+      className="h-2/5 flex-none overflow-y-auto border-b border-border text-sm @3xl:flex @3xl:h-auto @3xl:w-72 @3xl:flex-col @3xl:overflow-visible @3xl:border-e @3xl:border-b-0"
     >
-      <Summary />
-      <Operations />
+      <div className="@3xl:min-h-0 @3xl:flex-1 @3xl:overflow-y-auto">
+        <div hidden={wrangler.draft !== undefined}>
+          <Summary />
+          <Suggestions />
+        </div>
+        <Operations />
+      </div>
       <Steps />
     </section>
   )

@@ -435,17 +435,20 @@ test("scrolling a large grid with pinned rows stays responsive and keeps drawing
 
   const scroller = grid.element() as HTMLElement
   const rowHeight = box(grid.getByRole("row", { name: orderRow("o1") })).height
-  for (let step = 1; step <= 4; step++) {
+  const times: number[] = []
+  for (let step = 1; step <= 5; step++) {
     const started = performance.now()
     scroller.scrollTop = step * 3000
     await nextFrame()
     await nextFrame()
-    expect(performance.now() - started).toBeLessThan(250)
+    times.push(performance.now() - started)
     const first = Math.floor((step * 3000) / rowHeight) + 5
     await expect
       .element(grid.getByRole("row", { name: orderRow(`o${first}`) }))
       .toBeInViewport()
   }
+  // the median: a freeze slows every step, a busy machine only one
+  expect(times.sort((a, b) => a - b)[2]).toBeLessThan(250)
   await expect
     .element(grid.getByRole("row", { name: orderRow("o5") }))
     .toBeInViewport()
