@@ -1,6 +1,6 @@
 # Advance Data Grid
 
-A data grid component library you can publish to npm. It gives a spreadsheet-like experience for viewing, editing, grouping and analysing tabular data. It is built on TanStack Table and shadcn components.
+A data grid component library you can publish to npm. It gives a spreadsheet-like experience for viewing, editing, grouping and analysing tabular data. It is built on TanStack Table, and comes in two versions: the **shadcn Grid** and the **Fluent Grid**.
 
 ## Language
 
@@ -27,6 +27,14 @@ _Avoid_: Fetcher, adapter, provider
 **Grid**:
 One rendered instance of the data grid, with its columns, rows and state.
 _Avoid_: Table (that name is TanStack's), sheet
+
+**shadcn Grid**:
+The version of the **Grid** drawn with shadcn components and Tailwind CSS. It is the package's main entry.
+_Avoid_: Default grid, Tailwind grid
+
+**Fluent Grid**:
+The version of the **Grid** drawn with Fluent UI v9, from the `/fluent` entry. It behaves like the **shadcn Grid**.
+_Avoid_: Fluent table, Fluent theme
 
 **Loading Skeleton**:
 The placeholder shown while rows load. It copies the shape of the real columns: their widths and pinning, and each cell's kind of content.

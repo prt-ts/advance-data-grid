@@ -1,0 +1,109 @@
+"use client"
+
+import { makeStyles, mergeClasses, tokens } from "@fluentui/react-components"
+import type { RowData } from "@tanstack/react-table"
+import type { ComponentProps, ReactNode } from "react"
+
+import type { DataGridInstance } from "@/headless/features"
+import type { DataGridRowHeight } from "@/headless/use-data-grid-virtualizer"
+import { DataGridDragPreview } from "@/fluent/data-grid-drag-preview"
+import {
+  DataGridContentContext,
+  DataGridRootContext,
+  useDataGridRoot,
+} from "@/shared/use-data-grid-root"
+import { forwardRef } from "@/lib/forward-ref"
+
+const useStyles = makeStyles({
+  root: {
+    isolation: "isolate",
+    boxSizing: "border-box",
+    borderRadius: tokens.borderRadiusMedium,
+    border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+    backgroundColor: tokens.colorNeutralBackground1,
+    color: tokens.colorNeutralForeground1,
+    fontFamily: tokens.fontFamilyBase,
+    fontSize: tokens.fontSizeBase300,
+    lineHeight: tokens.lineHeightBase300,
+    outlineStyle: "none",
+    ":focus-visible": {
+      outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
+    },
+  },
+})
+
+export interface DataGridRootProps<TData extends RowData> extends Omit<
+  ComponentProps<"div">,
+  "role"
+> {
+  grid: DataGridInstance<TData, unknown>
+  /** Row height in pixels, a function per row, or automatic; the density's height when omitted. */
+  rowHeight?: DataGridRowHeight<TData>
+  /** First guess of an automatic row height, in pixels. */
+  estimatedRowHeight?: number
+  /** Height of a header row in pixels; the density's when omitted. */
+  headerHeight?: number
+  /** Rendered above the scroll area, inside the grid's contexts. */
+  toolbar?: ReactNode
+  /** Rows and columns glide when they move (filter, drags, expand, resize, pin; not sort); default true. Off with `prefers-reduced-motion`. */
+  animate?: boolean
+}
+
+export const DataGridRoot = forwardRef(function DataGridRoot<
+  TData extends RowData,
+>({
+  grid,
+  rowHeight,
+  estimatedRowHeight,
+  headerHeight,
+  toolbar,
+  animate,
+  className,
+  style,
+  children,
+  onKeyDown,
+  onFocus,
+  onBlur,
+  onMouseDown,
+  onMouseUp,
+  onContextMenu,
+  ref,
+  ...props
+}: DataGridRootProps<TData>) {
+  const styles = useStyles()
+  const { rootProps, contentStyle, context } = useDataGridRoot({
+    grid,
+    rowHeight,
+    estimatedRowHeight,
+    headerHeight,
+    style,
+    onKeyDown,
+    onFocus,
+    onBlur,
+    onMouseDown,
+    onMouseUp,
+    onContextMenu,
+    ref,
+  })
+
+  return (
+    <DataGridRootContext
+      context={context}
+      animate={animate}
+      DragPreview={DataGridDragPreview}
+    >
+      {toolbar}
+      <div
+        {...rootProps}
+        className={mergeClasses(styles.root, className)}
+        {...props}
+      >
+        <div style={contentStyle}>
+          <DataGridContentContext context={context} striped={undefined}>
+            {children}
+          </DataGridContentContext>
+        </div>
+      </div>
+    </DataGridRootContext>
+  )
+})

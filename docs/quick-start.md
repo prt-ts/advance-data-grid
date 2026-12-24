@@ -79,6 +79,49 @@ Four things matter here:
 - **`getRowId`.** It ties selection, edits and undo to the row, not to its position.
 - **`aria-label`.** It names the Grid for screen readers.
 
+## With Fluent UI (preview)
+
+Apps that use Fluent UI v9 can use the Fluent Grid instead. It needs no Tailwind and no stylesheet, and follows your `FluentProvider` theme.
+
+```sh
+npm install @prt-ts/advance-data-grid @tanstack/react-table @fluentui/react-components @fluentui/react-icons
+```
+
+```tsx
+import { FluentProvider, webLightTheme } from "@fluentui/react-components"
+import {
+  DataGrid,
+  type DataGridColumnDef,
+} from "@prt-ts/advance-data-grid/fluent"
+
+interface Order {
+  id: string
+  product: string
+}
+
+const orders: Order[] = [{ id: "o1", product: "Desk" }]
+
+const columns: DataGridColumnDef<Order>[] = [
+  { accessorKey: "product", header: "Product" },
+]
+
+export function Orders() {
+  return (
+    <FluentProvider theme={webLightTheme}>
+      <DataGrid
+        aria-label="Orders"
+        data={orders}
+        columns={columns}
+        getRowId={(order) => order.id}
+        style={{ height: 400 }}
+      />
+    </FluentProvider>
+  )
+}
+```
+
+**The Fluent Grid is a preview.** For now it only shows data. It has no filters, menus, editing or row checkboxes yet, and shows no message while rows load or when there are none.
+
 `"use client"` is for Next.js and other frameworks with server components.
 
 ## 4. Turn on more

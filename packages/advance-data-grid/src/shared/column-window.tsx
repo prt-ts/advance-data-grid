@@ -97,7 +97,7 @@ export function pinnedColumnStyle<TData extends RowData>(
 
 export function pinnedColumnEdge<TData extends RowData>(
   column: GridColumn<TData>
-) {
+): "start" | "end" | undefined {
   const pinned = column.getIsPinned()
   if (pinned === "start" && column.getAfter("start") === 0) return "start"
   if (pinned === "end" && column.getStart("end") === 0) return "end"

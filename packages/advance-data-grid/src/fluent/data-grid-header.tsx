@@ -1,0 +1,350 @@
+"use client"
+
+import { SortableContext } from "@dnd-kit/sortable"
+import {
+  Button,
+  makeStyles,
+  mergeClasses,
+  tokens,
+} from "@fluentui/react-components"
+import {
+  ArrowDown12Regular,
+  ArrowSort16Regular,
+  ArrowUp12Regular,
+  ChevronLeft16Regular,
+  ChevronRight16Regular,
+} from "@fluentui/react-icons"
+import { flexRender, type RowData } from "@tanstack/react-table"
+import type { ComponentProps, CSSProperties, ReactNode } from "react"
+
+import type { GridHeader } from "@/headless/features"
+import { usePinnedEdgeClass } from "@/fluent/use-pinned-edge-class"
+import { useDataGridHeader } from "@/shared/use-data-grid-header"
+import {
+  useColumnGroupHeaderCell,
+  useLeafHeaderCell,
+} from "@/shared/use-header-cell"
+import { forwardRef } from "@/lib/forward-ref"
+
+const useStyles = makeStyles({
+  header: {
+    backgroundColor: tokens.colorNeutralBackground2,
+    fontWeight: tokens.fontWeightSemibold,
+  },
+  row: {
+    borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+  },
+  cell: {
+    display: "flex",
+    alignItems: "center",
+    gap: tokens.spacingHorizontalXS,
+    overflow: "hidden",
+    ":focus": {
+      outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
+      outlineOffset: `calc(${tokens.strokeWidthThick} * -1)`,
+    },
+  },
+  group: {
+    borderInlineEndWidth: tokens.strokeWidthThin,
+    borderInlineEndStyle: "solid",
+    borderInlineEndColor: tokens.colorNeutralStroke2,
+  },
+  end: { justifyContent: "flex-end", textAlign: "end" },
+  opaque: { backgroundColor: tokens.colorNeutralBackground2 },
+  selected: {
+    backgroundColor: tokens.colorBrandBackground2,
+    color: tokens.colorBrandForeground2,
+  },
+  clickSelects: { cursor: "pointer", userSelect: "none" },
+  dragging: { opacity: 0.5 },
+  contents: { display: "contents" },
+  label: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
+  },
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  // a plain button: Fluent's would restyle the label
+  labelButton: {
+    display: "flex",
+    alignItems: "center",
+    gap: tokens.spacingHorizontalXS,
+    height: "100%",
+    margin: 0,
+    padding: 0,
+    border: "none",
+    backgroundColor: "transparent",
+    color: "inherit",
+    font: "inherit",
+    textAlign: "inherit",
+    cursor: "pointer",
+  },
+  labelButtonEnd: { flexDirection: "row-reverse" },
+  sortIndicator: {
+    display: "flex",
+    alignItems: "center",
+    flexShrink: 0,
+    color: tokens.colorNeutralForeground3,
+    fontSize: tokens.fontSizeBase200,
+  },
+  dropIndicator: { backgroundColor: tokens.colorCompoundBrandStroke },
+})
+
+export interface DataGridHeaderProps<
+  TData extends RowData = RowData,
+> extends Omit<ComponentProps<"div">, "children" | "role"> {
+  children?: (header: GridHeader<TData>) => ReactNode
+}
+
+const renderHeaderCell = (header: GridHeader<RowData>) => (
+  <DataGridHeaderCell header={header} />
+)
+
+export const DataGridHeader = forwardRef(function DataGridHeader<
+  TData extends RowData = RowData,
+>({ children, className, style, ...props }: DataGridHeaderProps<TData>) {
+  const styles = useStyles()
+  const { headerProps, sortable, rows } = useDataGridHeader({
+    renderCell: (children ?? renderHeaderCell) as typeof renderHeaderCell,
+    style,
+  })
+  return (
+    <div
+      {...headerProps}
+      className={mergeClasses(styles.header, className)}
+      {...props}
+    >
+      <SortableContext {...sortable}>
+        {rows.map(({ key, rowProps, cells }) => (
+          <div key={key} {...rowProps} className={styles.row}>
+            {cells}
+          </div>
+        ))}
+      </SortableContext>
+    </div>
+  )
+})
+
+export interface DataGridHeaderCellProps<
+  TData extends RowData = RowData,
+> extends Omit<ComponentProps<"div">, "role"> {
+  header: GridHeader<TData>
+}
+
+export const DataGridHeaderCell = forwardRef(function DataGridHeaderCell<
+  TData extends RowData = RowData,
+>(props: DataGridHeaderCellProps<TData>) {
+  return props.header.column.columns.length > 0 ? (
+    <ColumnGroupHeaderCell {...props} />
+  ) : (
+    <LeafHeaderCell {...props} />
+  )
+})
+
+const ColumnGroupHeaderCell = forwardRef(function ColumnGroupHeaderCell<
+  TData extends RowData,
+>({
+  header,
+  className,
+  style,
+  children,
+  onKeyDown,
+  onMouseDown,
+  onClick,
+  ref,
+  ...props
+}: DataGridHeaderCellProps<TData>) {
+  const styles = useStyles()
+  const {
+    cellProps,
+    labelId,
+    collapsed,
+    toggleProps,
+    dragging,
+    pinned,
+    selected,
+    clickSelects,
+    dropIndicatorStyle,
+  } = useColumnGroupHeaderCell({
+    header,
+    hasChildren: Boolean(children),
+    style,
+    onKeyDown,
+    onMouseDown,
+    onClick,
+    ref,
+  })
+  const pinnedEdgeClass = usePinnedEdgeClass(cellProps["data-pinned-edge"])
+  const pointsRight =
+    (header.getContext().table.getDirection() === "rtl") !== collapsed
+  const Chevron = pointsRight ? ChevronRight16Regular : ChevronLeft16Regular
+
+  return (
+    <div
+      {...cellProps}
+      className={mergeClasses(
+        styles.cell,
+        styles.group,
+        dragging && styles.dragging,
+        pinned && styles.opaque,
+        selected && styles.selected,
+        clickSelects && styles.clickSelects,
+        pinnedEdgeClass,
+        className
+      )}
+      {...props}
+    >
+      {children ?? (
+        <>
+          <span
+            id={labelId}
+            className={mergeClasses(styles.label, styles.truncate)}
+          >
+            {flexRender(header.column.columnDef.header, header.getContext())}
+          </span>
+          {toggleProps ? (
+            <Button
+              {...toggleProps}
+              appearance="subtle"
+              size="small"
+              icon={<Chevron />}
+            />
+          ) : null}
+        </>
+      )}
+      {dropIndicatorStyle ? <DropIndicator style={dropIndicatorStyle} /> : null}
+    </div>
+  )
+})
+
+const LeafHeaderCell = forwardRef(function LeafHeaderCell<
+  TData extends RowData,
+>({
+  header,
+  className,
+  style,
+  children,
+  onKeyDown,
+  onContextMenu,
+  onMouseDown,
+  onClick,
+  ref,
+  ...props
+}: DataGridHeaderCellProps<TData>) {
+  const styles = useStyles()
+  const {
+    cellProps,
+    labelId,
+    align,
+    sorted,
+    sortIndex,
+    labelSortProps,
+    sortButtonProps,
+    dragging,
+    overlaps,
+    selected,
+    clickSelects,
+    dropIndicatorStyle,
+  } = useLeafHeaderCell({
+    header,
+    hasChildren: children !== undefined,
+    style,
+    onKeyDown,
+    onContextMenu,
+    onMouseDown,
+    onClick,
+    ref,
+  })
+  const pinnedEdgeClass = usePinnedEdgeClass(cellProps["data-pinned-edge"])
+  const label = header.isPlaceholder
+    ? null
+    : flexRender(header.column.columnDef.header, header.getContext())
+  const sortIndicator = sorted ? (
+    <SortIndicator direction={sorted} index={sortIndex} />
+  ) : null
+
+  return (
+    <div
+      {...cellProps}
+      className={mergeClasses(
+        styles.cell,
+        align === "end" && styles.end,
+        dragging && styles.dragging,
+        overlaps && styles.opaque,
+        selected && styles.selected,
+        clickSelects && styles.clickSelects,
+        pinnedEdgeClass,
+        className
+      )}
+      {...props}
+    >
+      <span id={labelId} className={styles.contents}>
+        {children ??
+          (labelSortProps ? (
+            <button
+              {...labelSortProps}
+              className={mergeClasses(
+                styles.labelButton,
+                styles.label,
+                align === "end" && styles.labelButtonEnd
+              )}
+            >
+              <span className={styles.truncate}>{label}</span>
+              {sortIndicator}
+            </button>
+          ) : (
+            <span className={mergeClasses(styles.label, styles.truncate)}>
+              {label}
+            </span>
+          ))}
+      </span>
+      {sortButtonProps ? (
+        <Button
+          {...sortButtonProps}
+          appearance="subtle"
+          size="small"
+          icon={sortIndicator ?? <ArrowSort16Regular />}
+        />
+      ) : null}
+      {dropIndicatorStyle ? <DropIndicator style={dropIndicatorStyle} /> : null}
+    </div>
+  )
+})
+
+function SortIndicator({
+  direction,
+  index,
+}: {
+  direction: "asc" | "desc"
+  index: number | undefined
+}) {
+  const styles = useStyles()
+  const Arrow = direction === "asc" ? ArrowUp12Regular : ArrowDown12Regular
+  return (
+    <span
+      aria-hidden
+      data-slot="data-grid-sort-indicator"
+      data-direction={direction}
+      className={styles.sortIndicator}
+    >
+      <Arrow />
+      {index === undefined ? null : <span>{index}</span>}
+    </span>
+  )
+}
+
+function DropIndicator({ style }: { style: CSSProperties }) {
+  return (
+    <span
+      aria-hidden
+      data-slot="data-grid-drop-indicator"
+      className={useStyles().dropIndicator}
+      style={style}
+    />
+  )
+}

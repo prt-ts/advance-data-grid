@@ -45,7 +45,7 @@ export default defineConfig({
     alias: [
       { find: /^@prt-ts\/advance-data-grid$/, replacement: src("index.ts") },
       {
-        find: /^@prt-ts\/advance-data-grid\/(headless|excel|charts|formulas|wrangler)$/,
+        find: /^@prt-ts\/advance-data-grid\/(headless|excel|charts|formulas|wrangler|fluent)$/,
         replacement: src("$1/index.ts"),
       },
       { find: /^@\//, replacement: src("") },
@@ -76,6 +76,8 @@ export default defineConfig({
       "class-variance-authority",
       "cn",
       "lucide-react",
+      "@fluentui/react-components",
+      "@fluentui/react-icons",
       "exceljs",
       "recharts",
     ],

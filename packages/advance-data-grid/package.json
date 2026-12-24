@@ -32,6 +32,9 @@
       ],
       "wrangler": [
         "./dist/wrangler/index.d.ts"
+      ],
+      "fluent": [
+        "./dist/fluent/index.d.ts"
       ]
     }
   },
@@ -42,6 +45,7 @@
     "./charts": "./dist/charts/index.js",
     "./formulas": "./dist/formulas/index.js",
     "./wrangler": "./dist/wrangler/index.js",
+    "./fluent": "./dist/fluent/index.js",
     "./theme.css": "./dist/theme.css",
     "./package.json": "./package.json"
   },
@@ -59,6 +63,8 @@
     "test:watch": "vitest"
   },
   "peerDependencies": {
+    "@fluentui/react-components": ">=9.70.0 <10",
+    "@fluentui/react-icons": ">=2.0.314",
     "@tanstack/react-table": "^9.3.6",
     "exceljs": "^4.4.0",
     "react": ">=18",
@@ -66,6 +72,12 @@
     "recharts": ">=3"
   },
   "peerDependenciesMeta": {
+    "@fluentui/react-components": {
+      "optional": true
+    },
+    "@fluentui/react-icons": {
+      "optional": true
+    },
     "exceljs": {
       "optional": true
     },
@@ -85,6 +97,8 @@
     "react-resizable-panels": "^4.28.0"
   },
   "devDependencies": {
+    "@fluentui/react-components": "^9.75.3",
+    "@fluentui/react-icons": "^2.0.348",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-table": "^9.3.6",
     "@types/react": "^19.3.4",

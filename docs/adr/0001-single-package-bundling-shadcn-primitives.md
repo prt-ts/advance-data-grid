@@ -4,4 +4,6 @@ The grid ships as one npm package, `@prt-ts/advance-data-grid`. That package inc
 
 ## Consequences
 
+These apply only to the shadcn Grid. The Fluent Grid at `/fluent` needs no Tailwind or stylesheet ([ADR 0006](0006-two-uis-in-one-package.md)).
+
 The included components style themselves with the standard shadcn CSS variables. They don't ship compiled CSS. So consumers must use Tailwind v4 and add one `@source` line pointing at the package's `dist`. The package ships `theme.css` with default values for apps that don't use shadcn.
