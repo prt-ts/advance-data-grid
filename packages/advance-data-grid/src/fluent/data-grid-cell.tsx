@@ -5,6 +5,7 @@ import type { RowData } from "@tanstack/react-table"
 import type { ComponentProps } from "react"
 
 import type { GridCell } from "@/headless/features"
+import { DataGridCellEditor } from "@/fluent/data-grid-cell-editor"
 import { DataGridRowExpander } from "@/fluent/data-grid-row-expander"
 import { usePinnedEdgeClass } from "@/fluent/use-pinned-edge-class"
 import { renderCellContent, type CellContentParts } from "@/shared/cell-content"
@@ -32,6 +33,10 @@ const useStyles = makeStyles({
   spansRows: {
     alignItems: "flex-start",
     borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+  },
+  editing: {
+    outline: `${tokens.strokeWidthThick} solid ${tokens.colorCompoundBrandStroke}`,
+    outlineOffset: `calc(${tokens.strokeWidthThick} * -1)`,
   },
   failed: { color: tokens.colorStatusDangerForeground1 },
   dragging: { opacity: 0.5 },
@@ -84,6 +89,7 @@ export const DataGridCell = forwardRef(function DataGridCell<
     grid,
     align,
     pinned,
+    editing,
     wraps,
     formulaFailed,
     dragged,
@@ -99,8 +105,11 @@ export const DataGridCell = forwardRef(function DataGridCell<
     onMouseEnter,
   })
   const pinnedEdgeClass = usePinnedEdgeClass(cellProps["data-pinned-edge"])
-  const inner =
-    children !== undefined ? children : renderCellContent(contentParts, cell)
+  const inner = editing
+    ? renderCellContent(contentParts, cell, <DataGridCellEditor cell={cell} />)
+    : children !== undefined
+      ? children
+      : renderCellContent(contentParts, cell)
 
   return (
     <div
@@ -111,6 +120,7 @@ export const DataGridCell = forwardRef(function DataGridCell<
         wraps && styles.wraps,
         (pinned || stickyLabelStyle) && styles.opaque,
         stickyLabelStyle && styles.spansRows,
+        editing && styles.editing,
         formulaFailed && styles.failed,
         dragged && styles.dragging,
         pinnedEdgeClass,

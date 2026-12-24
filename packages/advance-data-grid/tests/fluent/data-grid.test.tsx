@@ -23,7 +23,7 @@ import {
 } from "@prt-ts/advance-data-grid/fluent"
 import { createRef } from "react"
 import { expect, test } from "vitest"
-import { userEvent } from "vitest/browser"
+import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 
 interface Order {
@@ -62,10 +62,11 @@ const themes: Record<string, Theme> = {
 
 function renderGrid(
   props: Partial<DataGridProps<Order>> = {},
-  theme: Theme = webLightTheme
+  theme: Theme = webLightTheme,
+  dir: "ltr" | "rtl" = "ltr"
 ) {
   return render(
-    <FluentProvider theme={theme}>
+    <FluentProvider theme={theme} dir={dir}>
       <DataGrid
         aria-label="Orders"
         data={few}
@@ -198,7 +199,7 @@ test("a pinned cell hides the cells that scroll under it, also while its row is 
     .toEqual(rgb(webLightTheme.colorNeutralBackground1Hover))
 })
 
-test("nothing opens an editor or a menu in the preview", async () => {
+test("a column whose Cell Editor is not in the preview yet can't be edited", async () => {
   const screen = await renderGrid({
     columns: columns.map((column) => ({ ...column, editable: true })),
   })
@@ -296,7 +297,7 @@ test("a Grid composed from the building blocks has the preview's limits too", as
 
   // one header row and three rows: no Filter Row
   await expect.element(grid).toHaveAttribute("aria-rowcount", "4")
-  expect(document.querySelector("[aria-expanded]")).toBeNull()
+  expect(document.querySelector("[data-expanded]")).toBeNull()
 
   await cell.dblClick()
   await userEvent.keyboard("{Enter}x")
@@ -310,13 +311,6 @@ test("a Grid composed from the building blocks has the preview's limits too", as
       new ClipboardEvent("paste", { clipboardData, bubbles: true })
     )
   await expect.element(cell).toHaveTextContent("Product 1")
-
-  const menu = new MouseEvent("contextmenu", {
-    bubbles: true,
-    cancelable: true,
-  })
-  screen.getByRole("columnheader").first().element().dispatchEvent(menu)
-  expect(menu.defaultPrevented).toBe(false)
 })
 
 test("a custom cell can add the row expander itself", async () => {
@@ -361,3 +355,113 @@ test("a custom cell can add the row expander itself", async () => {
 
   await expect.element(screen.getByText("GUIDE")).toBeVisible()
 })
+
+const openMenu = async (
+  screen: Awaited<ReturnType<typeof renderGrid>>,
+  name: string
+) => {
+  const header = screen.getByRole("columnheader", { name, exact: true })
+  ;(header.element() as HTMLElement).focus()
+  await userEvent.keyboard("{Shift>}{F10}{/Shift}")
+  await expect.element(page.getByRole("menu")).toBeVisible()
+  return header
+}
+
+test("a menu, a filter and a popup editor opened from the Grid keep the app's theme", async () => {
+  const theme = themes["custom brand, light"]!
+  const screen = await renderGrid(
+    {
+      columns: columns.map((column) => ({
+        ...column,
+        editable: true,
+        cellEditor: "longText",
+      })),
+    },
+    theme
+  )
+  const usesTheme = (element: Element) => {
+    expect(screen.getByRole("grid").element().contains(element)).toBe(false)
+    expect(
+      styleOf(element).getPropertyValue("--colorCompoundBrandStroke").trim()
+    ).toBe(theme.colorCompoundBrandStroke)
+  }
+
+  await openMenu(screen, "Product")
+  usesTheme(page.getByRole("menu").element())
+  await userEvent.keyboard("{Escape}")
+
+  await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}")
+  const filter = page.getByRole("dialog", { name: "Filter Product" })
+  await expect.element(filter).toBeVisible()
+  usesTheme(filter.element())
+  await userEvent.keyboard("{Escape}")
+
+  await screen.getByRole("gridcell", { name: "Product 1" }).dblClick()
+  const editor = page.getByRole("dialog", { name: "Edit Product" })
+  await expect.element(editor).toBeVisible()
+  usesTheme(editor.element())
+})
+
+test("submenus and ticked items in the column menu work from the keyboard", async () => {
+  const chosen: string[] = []
+  const screen = await renderGrid({
+    columnMenuItems: () => [
+      {
+        id: "share",
+        label: "Share",
+        items: [
+          { id: "mail", label: "Mail", onSelect: () => chosen.push("mail") },
+        ],
+      },
+      {
+        id: "highlight",
+        label: "Highlight",
+        checked: true,
+        onSelect: () => chosen.push("highlight"),
+      },
+    ],
+  })
+  const header = await openMenu(screen, "Product")
+
+  await userEvent.keyboard("{ArrowDown}{Enter}")
+  expect(chosen).toEqual(["highlight"])
+  await expect
+    .element(page.getByRole("menuitemcheckbox", { name: "Highlight" }))
+    .toHaveAttribute("aria-checked", "true")
+
+  await userEvent.keyboard("{ArrowUp}{ArrowRight}")
+  await expect
+    .element(page.getByRole("menuitem", { name: "Mail" }))
+    .toHaveFocus()
+  await userEvent.keyboard("{Enter}")
+  expect(chosen).toEqual(["highlight", "mail"])
+  await expect.element(page.getByRole("menu")).not.toBeInTheDocument()
+  await expect.element(header).toHaveFocus()
+})
+
+test.each(["ltr", "rtl"] as const)(
+  "a right-click opens the column menu at the pointer (%s)",
+  async (dir) => {
+    const screen = await renderGrid({ direction: dir }, webLightTheme, dir)
+    const header = screen
+      .getByRole("columnheader", { name: "Order", exact: true })
+      .element()
+    const { left, top } = header.getBoundingClientRect()
+    header.dispatchEvent(
+      new MouseEvent("contextmenu", {
+        bubbles: true,
+        cancelable: true,
+        clientX: left + 60,
+        clientY: top + 10,
+      })
+    )
+    await expect.element(page.getByRole("menu")).toBeVisible()
+    // from the header, which moves when opening the menu scrolls the page
+    const distance = () => {
+      const box = page.getByRole("menu").element().getBoundingClientRect()
+      const edge = dir === "ltr" ? box.left : box.right
+      return Math.round(edge - header.getBoundingClientRect().left)
+    }
+    await expect.poll(distance).toBe(60)
+  }
+)

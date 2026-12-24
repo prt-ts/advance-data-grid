@@ -11,7 +11,6 @@ import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react"
 import type {
   CellEditor,
   CellEditorProps,
-  GridCellEditor,
   GridCellEditorProps,
 } from "@/headless/cell-editing-feature"
 import type { GridCell, GridColumn } from "@/headless/features"
@@ -37,11 +36,13 @@ import {
   tagsCellEditor,
 } from "@/components/data-grid/data-grid-choice-editors"
 import { builtInToggles, getCellToggle } from "@/shared/cell-toggle"
+import {
+  resolveCellEditorFrom,
+  type BuiltInCellEditor,
+} from "@/shared/resolve-cell-editor"
 import { cn } from "@/lib/utils"
 
 type AnyEditorProps = GridCellEditorProps<RowData, CellData>
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- built-in editors fit every row and value type
-type BuiltInCellEditor = GridCellEditor<any, any>
 
 // The locale and `Intl` options the cell is shown with.
 interface EditFormat {
@@ -467,15 +468,7 @@ export const builtInCellEditors: Record<string, BuiltInCellEditor> = {
 export function resolveCellEditor<TData extends RowData>(
   column: GridColumn<TData>
 ): CellEditor | undefined {
-  const editor = column.getCellEditor()
-  if (editor === undefined) return undefined
-  const resolved =
-    typeof editor === "string"
-      ? (column.table.options.cellEditors?.[editor] ??
-        builtInCellEditors[editor] ??
-        textCellEditor)
-      : editor
-  return resolved as unknown as CellEditor
+  return resolveCellEditorFrom(builtInCellEditors, column)
 }
 
 /** The cell's in-place editor (checkbox, switch), when the cell can be edited. */

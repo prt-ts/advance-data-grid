@@ -15,7 +15,7 @@ Every public export of `@prt-ts/advance-data-grid`, by entry.
 | `<DataGridAdvancedFilterButton>` | A button, marked while the Advanced Filter filters rows, that opens the builder. |
 | `<DataGridBody>` |  |
 | `<DataGridCell>` |  |
-| `<DataGridCellEditor>` | The editing cell's Cell Editor, with Excel's keys: Enter/Tab save and move, Escape cancels, leaving saves. |
+| `<DataGridCellEditor>` | The editing cell's Cell Editor, in the cell or in a popup under it. |
 | `<DataGridCellMenu>` | The cell menu: one per grid, opened by right-click, Shift+F10 or the Menu key on a cell. |
 | `<DataGridCellMenuItems>` | Renders cell menu items, with a separator between groups. |
 | `<DataGridColumnFilter>` | The filter UI a column declares (`filterUI`), else its Set or Condition Filter. |

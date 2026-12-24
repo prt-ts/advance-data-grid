@@ -13,6 +13,32 @@ export {
   DataGridRowExpander,
   type DataGridRowExpanderProps,
 } from "@/fluent/data-grid-row-expander"
+export {
+  DataGridColumnMenu,
+  DataGridColumnMenuButton,
+  DataGridColumnMenuItems,
+  type DataGridColumnMenuButtonProps,
+  type DataGridColumnMenuContext,
+  type DataGridColumnMenuItemsProps,
+  type DataGridColumnMenuProps,
+} from "@/fluent/data-grid-column-menu"
+export {
+  DataGridHeaderFilter,
+  type DataGridHeaderFilterProps,
+} from "@/fluent/data-grid-header-filter"
+export {
+  DataGridColumnFilter,
+  type DataGridColumnFilterProps,
+} from "@/fluent/data-grid-column-filter"
+export {
+  DataGridConditionFilter,
+  type DataGridConditionFilterProps,
+} from "@/fluent/data-grid-condition-filter"
+export {
+  DataGridSetFilter,
+  type DataGridSetFilterProps,
+} from "@/fluent/data-grid-set-filter"
+export { longTextCellEditor } from "@/fluent/data-grid-popup-editors"
 // takes the place of the headless one below
 export { useDataGrid } from "@/fluent/use-data-grid"
 export * from "@/headless/index"

@@ -1,6 +1,5 @@
 "use client"
 
-import type { CellData, RowData } from "@tanstack/react-table"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import {
   useEffect,
@@ -11,10 +10,6 @@ import {
   type KeyboardEvent,
 } from "react"
 
-import type {
-  GridCellEditor,
-  GridCellEditorProps,
-} from "@/headless/cell-editing-feature"
 import {
   formatEditDate,
   formatEditDateTime,
@@ -26,72 +21,28 @@ import {
   toTimeOfDay,
   type TimeOfDay,
 } from "@/headless/locale-dates"
+import {
+  focusAtEnd,
+  useLongTextEditor,
+  type AnyEditorProps,
+} from "@/shared/popup-editors"
+import type { BuiltInCellEditor } from "@/shared/resolve-cell-editor"
 import { cn } from "@/lib/utils"
 
-type AnyEditorProps = GridCellEditorProps<RowData, CellData>
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- built-in editors fit every row and value type
-type BuiltInCellEditor = GridCellEditor<any, any>
-
-const focusAtEnd = (field: HTMLInputElement | HTMLTextAreaElement | null) => {
-  if (!field || field === document.activeElement) return
-  field.focus({ preventScroll: true })
-  field.setSelectionRange(field.value.length, field.value.length)
-}
-
-function LongTextCellEditor({
-  cell,
-  value,
-  startKey,
-  active: editing,
-  label,
-  onValueChange,
-}: AnyEditorProps) {
-  const hint = useId()
-  const [text, setText] = useState(() =>
-    startKey !== undefined
-      ? startKey
-      : value === null || value === undefined
-        ? ""
-        : String(value)
-  )
-  useEffect(() => {
-    if (startKey !== undefined) onValueChange(startKey)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- report the starting key once
-  }, [])
-
-  const change = (next: string) => {
-    setText(next)
-    onValueChange(next)
-  }
-
-  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    // Alt+Enter adds a line, like Excel; Enter still saves.
-    if (event.key !== "Enter" || !event.altKey) return
-    event.preventDefault()
-    const field = event.currentTarget
-    field.setRangeText("\n", field.selectionStart, field.selectionEnd, "end")
-    change(field.value)
-  }
-
+function LongTextCellEditor(props: AnyEditorProps) {
+  const { textareaProps, change, hintId, hint } = useLongTextEditor(props)
   return (
     <>
       <textarea
-        ref={editing ? focusAtEnd : undefined}
-        aria-label={label}
-        aria-describedby={hint}
-        rows={4}
-        spellCheck
-        value={text}
-        data-slot="data-grid-cell-editor-textarea"
+        {...textareaProps}
         className={cn(
           "min-h-20 w-72 max-w-full resize rounded-md border border-border bg-background px-2 py-1",
           "text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         )}
         onChange={(event) => change(event.target.value)}
-        onKeyDown={onKeyDown}
       />
-      <span id={hint} className="text-xs text-muted-foreground">
-        {cell.table.getText().editNewLineHint}
+      <span id={hintId} className="text-xs text-muted-foreground">
+        {hint}
       </span>
     </>
   )

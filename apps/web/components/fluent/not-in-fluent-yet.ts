@@ -5,16 +5,14 @@ export const notInFluentYet: Record<string, string> = {
   "client-paging":
     "page controls, row checkboxes, quick search and the status bar",
   clipboard: "cut and paste, which need editing",
-  "column-menu": "the column menu",
   "column-reordering": "the preview of the whole column while you drag it",
   "column-sizing": "resize handles",
-  filtering: "filter menus and quick search",
+  filtering: "quick search",
   "advanced-filter": "the filter editor and quick search",
   "filter-row": "the Filter Row",
-  "set-filter": "the Set Filter",
   find: "the find bar",
   "cell-editors": "Cell Editors",
-  "popup-editors": "Cell Editors",
+  "popup-editors": "the date and time Cell Editors",
   editing: "editing",
   "row-editing": "Row Editing Mode",
   validation: "editing",
@@ -35,11 +33,10 @@ export const notInFluentYet: Record<string, string> = {
   "row-dragging": "drag handles",
   "loading-and-empty-states":
     "the Loading Skeleton and the empty and error messages",
-  "right-to-left": "row checkboxes and filter menus",
+  "right-to-left": "row checkboxes",
   "server-paging": "page controls and quick search",
-  "server-endless-scrolling":
-    "the Loading Skeleton, quick search and filter menus",
+  "server-endless-scrolling": "the Loading Skeleton and quick search",
   "server-pivot": "the Loading Skeleton",
   "server-row-grouping": "the Group Panel and the Loading Skeleton",
-  "server-set-filter": "the Set Filter and quick search",
+  "server-set-filter": "quick search",
 }

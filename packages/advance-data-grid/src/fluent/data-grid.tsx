@@ -1,9 +1,14 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
+import type { ReactNode } from "react"
 
 import type { DataGridOptions } from "@/headless/features"
 import { DataGridBody } from "@/fluent/data-grid-body"
+import {
+  DataGridColumnMenu,
+  type DataGridColumnMenuContext,
+} from "@/fluent/data-grid-column-menu"
 import { DataGridHeader } from "@/fluent/data-grid-header"
 import { DataGridRoot, type DataGridRootProps } from "@/fluent/data-grid-root"
 import { useDataGrid } from "@/fluent/use-data-grid"
@@ -19,9 +24,12 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     | "estimatedRowHeight"
     | "headerHeight"
     | "animate"
-  >
+  > & {
+    /** Replaces the column menu's content. */
+    columnMenu?: (context: DataGridColumnMenuContext<TData>) => ReactNode
+  }
 
-/** The ready-made Fluent Grid. A preview: it shows data, and can't edit or filter it yet. */
+/** The ready-made Fluent Grid. A preview: not every feature of the shadcn Grid is here yet. */
 export function DataGrid<TData extends RowData>({
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
@@ -31,6 +39,7 @@ export function DataGrid<TData extends RowData>({
   estimatedRowHeight,
   headerHeight,
   animate,
+  columnMenu,
   ...options
 }: DataGridProps<TData>) {
   const grid = useDataGrid(options)
@@ -46,7 +55,13 @@ export function DataGrid<TData extends RowData>({
       headerHeight={headerHeight}
       animate={animate}
     >
-      <DataGridHeader />
+      <DataGridHeader
+        columnMenu={
+          columnMenu ? (
+            <DataGridColumnMenu<TData>>{columnMenu}</DataGridColumnMenu>
+          ) : undefined
+        }
+      />
       <DataGridBody />
     </DataGridRoot>
   )

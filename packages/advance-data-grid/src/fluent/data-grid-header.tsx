@@ -18,6 +18,11 @@ import { flexRender, type RowData } from "@tanstack/react-table"
 import type { ComponentProps, CSSProperties, ReactNode } from "react"
 
 import type { GridHeader } from "@/headless/features"
+import {
+  DataGridColumnMenu,
+  DataGridColumnMenuButton,
+} from "@/fluent/data-grid-column-menu"
+import { DataGridHeaderFilter } from "@/fluent/data-grid-header-filter"
 import { usePinnedEdgeClass } from "@/fluent/use-pinned-edge-class"
 import { useDataGridHeader } from "@/shared/use-data-grid-header"
 import {
@@ -39,6 +44,9 @@ const useStyles = makeStyles({
     alignItems: "center",
     gap: tokens.spacingHorizontalXS,
     overflow: "hidden",
+    "--data-grid-header-controls": "0",
+    ":hover": { "--data-grid-header-controls": "1" },
+    ":focus-within": { "--data-grid-header-controls": "1" },
     ":focus": {
       outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
       outlineOffset: `calc(${tokens.strokeWidthThick} * -1)`,
@@ -99,6 +107,8 @@ export interface DataGridHeaderProps<
   TData extends RowData = RowData,
 > extends Omit<ComponentProps<"div">, "children" | "role"> {
   children?: (header: GridHeader<TData>) => ReactNode
+  /** The column menu; default `<DataGridColumnMenu />`, `null` for none. */
+  columnMenu?: ReactNode
 }
 
 const renderHeaderCell = (header: GridHeader<RowData>) => (
@@ -107,7 +117,13 @@ const renderHeaderCell = (header: GridHeader<RowData>) => (
 
 export const DataGridHeader = forwardRef(function DataGridHeader<
   TData extends RowData = RowData,
->({ children, className, style, ...props }: DataGridHeaderProps<TData>) {
+>({
+  children,
+  columnMenu = <DataGridColumnMenu />,
+  className,
+  style,
+  ...props
+}: DataGridHeaderProps<TData>) {
   const styles = useStyles()
   const { headerProps, sortable, rows } = useDataGridHeader({
     renderCell: (children ?? renderHeaderCell) as typeof renderHeaderCell,
@@ -126,6 +142,7 @@ export const DataGridHeader = forwardRef(function DataGridHeader<
           </div>
         ))}
       </SortableContext>
+      {columnMenu}
     </div>
   )
 })
@@ -245,6 +262,8 @@ const LeafHeaderCell = forwardRef(function LeafHeaderCell<
     sortIndex,
     labelSortProps,
     sortButtonProps,
+    hasFilter,
+    hasMenuButton,
     dragging,
     overlaps,
     selected,
@@ -311,6 +330,8 @@ const LeafHeaderCell = forwardRef(function LeafHeaderCell<
           icon={sortIndicator ?? <ArrowSort16Regular />}
         />
       ) : null}
+      {hasFilter ? <DataGridHeaderFilter header={header} /> : null}
+      {hasMenuButton ? <DataGridColumnMenuButton header={header} /> : null}
       {dropIndicatorStyle ? <DropIndicator style={dropIndicatorStyle} /> : null}
     </div>
   )

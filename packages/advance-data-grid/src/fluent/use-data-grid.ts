@@ -9,19 +9,33 @@ import type {
   DataGridOptions,
   DataGridState,
 } from "@/headless/features"
+import { builtInCellEditors } from "@/fluent/data-grid-cell-editors"
 import { useDataGrid as useHeadlessDataGrid } from "@/headless/use-data-grid"
 
+type NamedEditors<TData extends RowData> = DataGridOptions<TData>["cellEditors"]
+
+// only the editors that exist in Fluent UI, and custom ones
+function hasEditor<TData extends RowData>(
+  { cellEditor }: DataGridColumnDef<TData>,
+  named: NamedEditors<TData>
+) {
+  return typeof cellEditor === "string"
+    ? cellEditor in builtInCellEditors || named?.[cellEditor] !== undefined
+    : cellEditor !== undefined && !cellEditor.toggle
+}
+
 function withoutMissingParts<TData extends RowData>(
-  columns: readonly DataGridColumnDef<TData>[]
+  columns: readonly DataGridColumnDef<TData>[],
+  named: NamedEditors<TData>
 ): DataGridColumnDef<TData>[] {
   return columns.map((column) => ({
     ...column,
-    editable: false,
-    columnMenuTrigger: "none" as const,
+    ...(!hasEditor(column, named) && { editable: false }),
     ...("columns" in column && column.columns
       ? {
           columns: withoutMissingParts(
-            column.columns as DataGridColumnDef<TData>[]
+            column.columns as DataGridColumnDef<TData>[],
+            named
           ),
         }
       : {}),
@@ -34,8 +48,8 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
   selector?: (state: DataGridState) => TSelected
 ): DataGridInstance<TData, TSelected> {
   const columns = useMemo(
-    () => withoutMissingParts(options.columns),
-    [options.columns]
+    () => withoutMissingParts(options.columns, options.cellEditors),
+    [options.columns, options.cellEditors]
   )
   return useHeadlessDataGrid(
     { ...options, columns, enableFilterRow: false, renderDetailRow: undefined },

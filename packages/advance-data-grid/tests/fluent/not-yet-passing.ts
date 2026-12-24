@@ -1,35 +1,5 @@
 /** Shared tests the Fluent Grid can't pass yet, by the ticket or stage of #63 that will fix them. "*" is every test in the file. */
 export const notYetPassing: Record<string, Record<string, string[]>> = {
-  "#76 Menus, popovers and popup editors": {
-    "column-menu.test.tsx": [
-      "the ⋮ button opens the column menu without sorting, and its items sort",
-      "add to sort and clear sort change only that column's sort",
-      "pin, unpin and hide from the menu update the consumer's state",
-      "auto-size fits one column, or every column, to its content",
-      "right-clicking a header opens its menu instead of the browser's, and never sorts",
-      "the grid and each column choose where the menu opens from",
-      "{Shift>}{F10}{/Shift} on a focused header opens its menu, which works from the keyboard and gives focus back",
-      "{ContextMenu} on a focused header opens its menu, which works from the keyboard and gives focus back",
-      "{Alt>}{ArrowDown}{/Alt} on a focused header opens its menu, which works from the keyboard and gives focus back",
-      "consumers add, remove and reorder menu items",
-      "the ready-made grid's columnMenu slot replaces the whole menu",
-      "built from blocks, the header takes a custom column menu or none",
-      "the menu is non-modal and stays under its header as the grid scrolls, pinned or not",
-      "a menu whose header scrolls out of the grid closes",
-      "the ⋮ button shows on hover and focus, and always on touch screens",
-      "the ⋮ button sits at the header's end (ltr)",
-      "the ⋮ button sits at the header's end (rtl)",
-      "with a filter, Alt+ArrowDown opens the filter and Shift+F10 the menu, whose keys stay in it",
-      "the menu's labels come from the text table",
-      "the menu's Group by item groups rows by the column, and Ungroup removes it",
-    ],
-    "column-selection.test.tsx": [
-      "the column menu selects the column, ready to copy",
-    ],
-    "keyboard-navigation.test.tsx": [
-      "the header filter button stays out of the tab order and Alt+ArrowDown opens it",
-    ],
-  },
   "#77 Column headers": {
     "column-drag-preview.test.tsx": ["*"],
     "column-selection.test.tsx": ["resizing a column doesn't select it"],
@@ -48,9 +18,6 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
   },
   "#78 Selection and keyboard": {
     "column-menu.test.tsx": ["the row selection column has no column menu"],
-    "column-selection.test.tsx": [
-      "selecting a selected column again unselects it",
-    ],
     "control-columns.test.tsx": [
       "control cells still take focus, and Shift+arrows select nothing there",
     ],
@@ -142,7 +109,13 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
       "dragging the Fill Handle past the grid's edge scrolls it and keeps filling",
       "a fill dragged past the bottom edge follows the last row above pinned rows",
     ],
-    "popup-editors.test.tsx": ["*"],
+    "popup-editors.test.tsx": [
+      "popup Cell Editors keep focus inside and save, cancel and move like inline ones",
+      "the date Cell Editor types and shows dates in the user's locale and picks them from a calendar",
+      "date and date-time Cell Editors follow the Grid's locale",
+      "the time Cell Editor types times in the user's locale or picks one from a list",
+      "the time Cell Editor follows the Grid's locale",
+    ],
     "row-editing.test.tsx": [
       "editing a row opens every editable cell and saves them as one Edit Transaction",
       "Escape restores the whole row",
@@ -156,7 +129,7 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
       "the editing row stays in view while the Grid scrolls (open Detail Row: false)",
       "the editing row stays in view while the Grid scrolls (open Detail Row: true)",
       "the cell being edited stays in view while the Grid scrolls (customer)",
-      "the cell being edited stays in view while the Grid scrolls (notes)",
+
       "scrolling sideways keeps the open Cell Editor and its text (cell mode)",
       "scrolling sideways keeps the open Cell Editor and its text (row mode)",
       "undo reverts a saved row edit as one step",
@@ -207,38 +180,13 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
       "the status bar and page controls share one row, and stack when narrow",
     ],
     "condition-filter.test.tsx": [
-      "a text Condition Filter keeps the rows that contain the text and marks the header",
-      'the text condition Contains ["lamp"] keeps ["Red Lamp","Blue Lamp"]',
-      'the text condition Doesn\'t contain ["lamp"] keeps ["Quiet Chair","","Oak Desk"]',
-      'the text condition Equals ["oak desk"] keeps ["Oak Desk"]',
-      'the text condition Doesn\'t equal ["Oak Desk"] keeps ["Red Lamp","Quiet Chair","Blue Lamp",""]',
-      'the text condition Starts with ["blue"] keeps ["Blue Lamp"]',
-      'the text condition Ends with ["chair"] keeps ["Quiet Chair"]',
-      'the text condition Empty [] keeps [""]',
-      'the text condition Not empty [] keeps ["Red Lamp","Quiet Chair","Blue Lamp","Oak Desk"]',
-      'the number condition Equals ["12"] keeps ["Quiet Chair"]',
-      'the number condition Doesn\'t equal ["12"] keeps ["Red Lamp","Blue Lamp","","Oak Desk"]',
-      'the number condition Less than ["12"] keeps ["Red Lamp"]',
-      'the number condition Less than or equal ["12"] keeps ["Red Lamp","Quiet Chair"]',
-      'the number condition Greater than ["12"] keeps ["Blue Lamp","Oak Desk"]',
-      'the number condition Greater than or equal ["25"] keeps ["Blue Lamp","Oak Desk"]',
-      'the number condition Between ["10","30"] keeps ["Quiet Chair","Blue Lamp"]',
-      'the number condition Empty [] keeps [""]',
-      'the number condition Not empty [] keeps ["Red Lamp","Quiet Chair","Blue Lamp","Oak Desk"]',
-      'the date condition Equals ["2024-03-05"] keeps ["Quiet Chair"]',
-      'the date condition Less than ["2024-03-05"] keeps ["Red Lamp"]',
-      'the date condition Greater than or equal ["2024-06-20"] keeps ["Blue Lamp","","Oak Desk"]',
-      'the date condition Between ["2024-03-01","2024-09-01"] keeps ["Quiet Chair","Blue Lamp",""]',
-      "the value input's placeholder names the column and the chosen condition",
       "two conditions combine with AND or OR",
-      "filter state can be controlled from outside and the consumer receives each model",
+
       "Clear removes the column's filter",
       "quick search keeps rows where a searchable column shows the text",
       "quick search matches the displayed text and can be controlled from outside",
       "custom filter types and conditions can be registered",
       "typing in a header's filter neither sorts nor moves the column",
-      "a column with its own filter function has no Condition Filter button",
-      "opening another column's filter while one is open shows the new one",
     ],
     "data-grid.test.tsx": [
       "the toolbar building block matches the ready-made grid's toolbar",
@@ -256,15 +204,14 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
     ],
     "find.test.tsx": ["*"],
     "grid-frame.test.tsx": ["*"],
-    "layout.test.tsx": [
-      "the chosen Aggregations are saved and come back with the layout",
-    ],
     "server-paging.test.tsx": ["*"],
     "server-row-model.test.tsx": [
       "Find steps to a match below rows that are not loaded",
-      "a Set Filter on a server grid lists the loaded values and sends its model",
     ],
-    "server-set-filter.test.tsx": ["*"],
+    "server-set-filter.test.tsx": [
+      "the values follow the other columns' filters, and ticking sends a Set Filter to the Data Source",
+      "the values follow the Advanced Filter, and the grid says no rows match it",
+    ],
     "set-filter.test.tsx": [
       "the Set Filter lists each distinct value with its count, and unticking one hides its rows",
       "search narrows the list and select-all applies only to the matching values",
@@ -280,8 +227,6 @@ export const notYetPassing: Record<string, Record<string, string[]>> = {
   },
   "Stage 5: Structure and server": {
     "aggregations.test.tsx": [
-      "users change a column's Aggregation from its column menu",
-      "the chosen Aggregation shows on Group Rows, and None clears it",
       "a grand-total row pinned to the bottom totals every value column over the filtered rows",
       "the bottom grand-total row stays at the bottom of the viewport while rows scroll",
       "a grand-total row pinned to the top sits under the header, and Group Rows keep their Aggregations",

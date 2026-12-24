@@ -24,24 +24,20 @@ import {
   UnfoldHorizontal,
   X,
 } from "lucide-react"
-import {
-  Fragment,
-  useContext,
-  useLayoutEffect,
-  useRef,
-  useSyncExternalStore,
-  type ComponentProps,
-  type ReactNode,
-} from "react"
+import { Fragment, useRef, type ComponentProps, type ReactNode } from "react"
 
 import { type ColumnMenuItem } from "@/headless/column-menu-feature"
-import type { GridColumn, GridHeader } from "@/headless/features"
-import { useGridContext, useLayoutContext } from "@/shared/data-grid-context"
+import type { GridHeader } from "@/headless/features"
 import {
   useColumnMenuController,
   useColumnMenuOpen,
 } from "@/shared/data-grid-column-menu-controller"
-import { FocusContext } from "@/shared/data-grid-focus"
+import {
+  focusFirstMenuItem,
+  isColumnMenuButton,
+  useColumnMenu,
+  type DataGridColumnMenuProps,
+} from "@/shared/use-column-menu"
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -54,18 +50,6 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
 import { forwardRef } from "@/lib/forward-ref"
-
-export interface DataGridColumnMenuContext<TData extends RowData = RowData> {
-  column: GridColumn<TData>
-  /** The items capabilities registered, after the grid's `columnMenuItems` option. */
-  items: ColumnMenuItem[]
-  close: () => void
-}
-
-export interface DataGridColumnMenuProps<TData extends RowData = RowData> {
-  /** Replaces the menu's content; default renders `items` with `DataGridColumnMenuItems`. */
-  children?: (context: DataGridColumnMenuContext<TData>) => ReactNode
-}
 
 const builtInIcons: Record<string, ReactNode> = {
   sortAscending: <ArrowUp />,
@@ -92,94 +76,53 @@ const builtInIcons: Record<string, ReactNode> = {
   chartRange: <ChartColumn />,
 }
 
+export type {
+  DataGridColumnMenuContext,
+  DataGridColumnMenuProps,
+} from "@/shared/use-column-menu"
+
 /** The column menu: one per grid, opened from header ⋮ buttons, right-click or the keyboard. */
 export function DataGridColumnMenu<TData extends RowData = RowData>({
   children,
 }: DataGridColumnMenuProps<TData>) {
-  const grid = useGridContext("DataGridColumnMenu")
-  const layout = useLayoutContext("DataGridColumnMenu")
-  const controller = useColumnMenuController("DataGridColumnMenu")
-  const state = useSyncExternalStore(
-    controller.subscribe,
-    controller.getSnapshot,
-    () => null
-  )
-  const column = state ? grid.getColumn(state.columnId) : undefined
+  const menu = useColumnMenu<TData>()
   const popupRef = useRef<HTMLDivElement>(null)
-  const focus = useContext(FocusContext)
-  const focusInCells = useRef(false)
-
-  useLayoutEffect(() => {
-    // A header that leaves the column window takes its menu with it.
-    if (state?.open && !controller.findHeader(state.columnId)) {
-      controller.close()
-    }
-  }, [controller, state, layout])
-
-  if (!state || !column) return null
-  const close = () => controller.close()
-  const element = controller.gridRef.current
-  const context: DataGridColumnMenuContext<TData> = {
-    column: column as unknown as GridColumn<TData>,
-    items: column.getColumnMenuItems(element).map((item) =>
-      item.id === "selectColumn"
-        ? {
-            ...item,
-            onSelect: () => {
-              item.onSelect?.()
-              focus?.focusCells([column.id])
-              focusInCells.current = true
-            },
-          }
-        : item
-    ),
-    close,
-  }
-  const { columnId, offsetX } = state
+  if (!menu) return null
+  const { columnId, offsetX, context, findHeader } = menu
 
   return (
     <DropdownMenu
-      open={state.open}
+      open={menu.open}
       onOpenChange={(open, details) => {
         if (open) return
-        const target = details.event.target
-        // the menu's own ⋮ button toggles it on click
         if (
           details.reason === "outside-press" &&
-          target instanceof Element &&
-          target.closest(
-            `[data-slot="data-grid-column-menu-button"][data-column-menu-for="${CSS.escape(columnId)}"]`
-          )
+          isColumnMenuButton(details.event.target, columnId)
         ) {
           details.cancel()
           return
         }
-        close()
+        context.close()
       }}
       modal={false}
       onOpenChangeComplete={(open) => {
-        if (open && state.keyboard) focusFirstItem(popupRef.current)
+        if (open && menu.keyboard) focusFirstMenuItem(popupRef.current)
       }}
     >
       <DropdownMenuContent
         ref={popupRef}
         data-slot="data-grid-column-menu"
         data-column-menu-for={columnId}
-        aria-label={headerText(column)}
+        aria-label={menu.label}
         className="w-max min-w-44"
-        finalFocus={() => {
-          const restore = !focusInCells.current
-          focusInCells.current = false
-          return restore
-        }}
+        finalFocus={menu.takeReturnsFocus}
         side="bottom"
         align={offsetX === undefined ? "end" : "start"}
         sideOffset={offsetX === undefined ? 2 : 0}
         anchor={{
-          contextElement: controller.findHeader(columnId) ?? undefined,
+          contextElement: findHeader() ?? undefined,
           getBoundingClientRect: () => {
-            const header = controller.findHeader(columnId)
-            const rect = header?.getBoundingClientRect() ?? new DOMRect()
+            const rect = findHeader()?.getBoundingClientRect() ?? new DOMRect()
             if (offsetX === undefined) return rect
             return new DOMRect(rect.left + offsetX, rect.top, 0, rect.height)
           },
@@ -193,19 +136,6 @@ export function DataGridColumnMenu<TData extends RowData = RowData>({
       </DropdownMenuContent>
     </DropdownMenu>
   )
-}
-
-function focusFirstItem(popup: HTMLElement | null) {
-  popup
-    ?.querySelector<HTMLElement>(
-      '[role^="menuitem"]:not([aria-disabled="true"]):not([data-disabled])'
-    )
-    ?.focus()
-}
-
-function headerText(column: GridColumn<RowData>) {
-  const header = column.columnDef.header
-  return typeof header === "string" ? header : column.id
 }
 
 export interface DataGridColumnMenuItemsProps {
