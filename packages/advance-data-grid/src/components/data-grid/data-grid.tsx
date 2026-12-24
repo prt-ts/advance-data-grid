@@ -40,8 +40,14 @@ import { DataGridGroupPanel } from "@/components/data-grid/data-grid-group-panel
 import { DataGridHeader } from "@/components/data-grid/data-grid-header"
 import { DataGridQuickSearch } from "@/components/data-grid/data-grid-quick-search"
 import { DataGridToolbar } from "@/components/data-grid/data-grid-toolbar"
-import { DataGridStatusBar } from "@/components/data-grid/data-grid-status-bar"
-import { DataGridPagination } from "@/components/data-grid/data-grid-pagination"
+import {
+  DataGridStatusBar,
+  type DataGridStatusBarTemplate,
+} from "@/components/data-grid/data-grid-status-bar"
+import {
+  DataGridPagination,
+  type DataGridPaginationTemplate,
+} from "@/components/data-grid/data-grid-pagination"
 import {
   DataGridSidePanel,
   type DataGridSidePanelProps,
@@ -106,12 +112,14 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     cellMenu?: (context: DataGridCellMenuContext<TData>) => ReactNode
     /** Shows the Group Panel above the grid. */
     groupPanel?: boolean
-    /** Shows the number of rows, and count, sum, average, min and max of the selected cells, below the grid. */
-    statusBar?: boolean
+    /** Shows the number of rows, and count, sum, average, min and max of the selected cells, below the grid; a function draws its content. */
+    statusBar?: boolean | DataGridStatusBarTemplate<TData>
     /** Shows the side panel beside the grid; an object sets its panels and open state. */
     sidePanel?: boolean | Omit<DataGridSidePanelProps<TData>, "grid">
     /** Rows-per-page choices of the page controls shown with `enablePagination` or `serverPaging`. */
     pageSizeOptions?: number[]
+    /** Replaces the content of the page controls. */
+    pagination?: DataGridPaginationTemplate<TData>
     /** Adds "Chart range" to the cell menu, e.g. `DataGridChart` from the `/charts` entry; the chart shows below the grid. */
     chart?: DataGridChartComponent<NoInfer<TData>>
   }
@@ -139,6 +147,7 @@ export function DataGrid<TData extends RowData>({
   statusBar,
   sidePanel,
   pageSizeOptions,
+  pagination,
   chart: Chart,
   ...options
 }: DataGridProps<TData>) {
@@ -309,13 +318,14 @@ export function DataGrid<TData extends RowData>({
             className="flex flex-none flex-wrap items-center justify-end border-t border-border"
           >
             {statusBar ? (
-              <DataGridStatusBar grid={grid} className="min-w-64 flex-1" />
+              <DataGridStatusBar grid={grid} className="min-w-64 flex-1">
+                {typeof statusBar === "function" ? statusBar : undefined}
+              </DataGridStatusBar>
             ) : null}
             {paging ? (
-              <DataGridPagination
-                grid={grid}
-                pageSizeOptions={pageSizeOptions}
-              />
+              <DataGridPagination grid={grid} pageSizeOptions={pageSizeOptions}>
+                {pagination}
+              </DataGridPagination>
             ) : null}
           </div>
         ) : null}

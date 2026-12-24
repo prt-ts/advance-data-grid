@@ -10,11 +10,18 @@ import {
 import type { ComponentProps } from "react"
 
 import type { DataGridInstance } from "@/headless/features"
-import { defaultPageSizeOptions, usePagination } from "@/shared/use-pagination"
+import {
+  defaultPageSizeOptions,
+  usePagination,
+  type DataGridPaginationContext,
+  type DataGridPaginationTemplate,
+} from "@/shared/use-pagination"
 import { Button } from "@/components/ui/button"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { cn } from "@/lib/utils"
 import { forwardRef } from "@/lib/forward-ref"
+
+export type { DataGridPaginationContext, DataGridPaginationTemplate }
 
 export interface DataGridPaginationProps<
   TData extends RowData = RowData,
@@ -23,6 +30,8 @@ export interface DataGridPaginationProps<
   grid?: DataGridInstance<TData, unknown>
   /** Choices for rows per page; the current page size is always listed. */
   pageSizeOptions?: number[]
+  /** Replaces the content; default shows `parts.pageSize`, `parts.range`, then `parts.pages`. */
+  children?: DataGridPaginationTemplate<TData>
 }
 
 /** Page controls for `enablePagination`, or `serverPaging` with a Data Source. */
@@ -32,6 +41,7 @@ export const DataGridPagination = forwardRef(function DataGridPagination<
   grid: gridProp,
   pageSizeOptions = defaultPageSizeOptions,
   className,
+  children,
   ...props
 }: DataGridPaginationProps<TData>) {
   const pages = usePagination(gridProp, pageSizeOptions)
@@ -46,17 +56,8 @@ export const DataGridPagination = forwardRef(function DataGridPagination<
     </Button>
   )
 
-  return (
-    <nav
-      aria-label={pages.label}
-      data-slot="data-grid-pagination"
-      dir={pages.dir}
-      className={cn(
-        "flex flex-wrap items-center justify-end gap-x-4 gap-y-2 px-3 py-2 text-sm",
-        className
-      )}
-      {...props}
-    >
+  const parts = {
+    pageSize: (
       <div className="flex items-center gap-2">
         <label htmlFor={size.id} className="text-muted-foreground">
           {size.label}
@@ -74,6 +75,8 @@ export const DataGridPagination = forwardRef(function DataGridPagination<
           ))}
         </NativeSelect>
       </div>
+    ),
+    range: (
       <span
         aria-live="polite"
         data-slot="data-grid-pagination-range"
@@ -81,6 +84,8 @@ export const DataGridPagination = forwardRef(function DataGridPagination<
       >
         {pages.range}
       </span>
+    ),
+    pages: (
       <div className="flex items-center gap-1">
         {iconButton(pages.first, rtl ? ChevronsRightIcon : ChevronsLeftIcon)}
         {iconButton(pages.previous, rtl ? ChevronRightIcon : ChevronLeftIcon)}
@@ -109,6 +114,32 @@ export const DataGridPagination = forwardRef(function DataGridPagination<
         {iconButton(pages.next, rtl ? ChevronLeftIcon : ChevronRightIcon)}
         {iconButton(pages.last, rtl ? ChevronsLeftIcon : ChevronsRightIcon)}
       </div>
+    ),
+  }
+
+  return (
+    <nav
+      aria-label={pages.label}
+      data-slot="data-grid-pagination"
+      dir={pages.dir}
+      className={cn(
+        "flex flex-wrap items-center justify-end gap-x-4 gap-y-2 px-3 py-2 text-sm",
+        className
+      )}
+      {...props}
+    >
+      {children ? (
+        children({
+          ...(pages.context as Omit<DataGridPaginationContext<TData>, "parts">),
+          parts,
+        })
+      ) : (
+        <>
+          {parts.pageSize}
+          {parts.range}
+          {parts.pages}
+        </>
+      )}
     </nav>
   )
 })

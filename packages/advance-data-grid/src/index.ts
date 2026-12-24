@@ -159,11 +159,15 @@ export {
 } from "@/components/data-grid/data-grid-header-filter"
 export {
   DataGridStatusBar,
+  type DataGridStatusBarContext,
   type DataGridStatusBarProps,
+  type DataGridStatusBarTemplate,
 } from "@/components/data-grid/data-grid-status-bar"
 export {
   DataGridPagination,
+  type DataGridPaginationContext,
   type DataGridPaginationProps,
+  type DataGridPaginationTemplate,
 } from "@/components/data-grid/data-grid-pagination"
 export {
   DataGridHistoryActions,

@@ -18,9 +18,10 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 | `columnMenu` | `(context: DataGridColumnMenuContext<TData>) => ReactNode` | Replaces the column menu's content. |
 | `cellMenu` | `(context: DataGridCellMenuContext<TData>) => ReactNode` | Replaces the cell menu's content. |
 | `groupPanel` | `boolean` | Shows the Group Panel above the grid. |
-| `statusBar` | `boolean` | Shows the number of rows, and count, sum, average, min and max of the selected cells, below the grid. |
+| `statusBar` | `boolean \| DataGridStatusBarTemplate<TData>` | Shows the number of rows, and count, sum, average, min and max of the selected cells, below the grid; a function draws its content. |
 | `sidePanel` | `boolean \| Omit<DataGridSidePanelProps<TData>, "grid">` | Shows the side panel beside the grid; an object sets its panels and open state. |
 | `pageSizeOptions` | `number[]` | Rows-per-page choices of the page controls shown with `enablePagination` or `serverPaging`. |
+| `pagination` | `DataGridPaginationTemplate<TData>` | Replaces the content of the page controls. |
 | `chart` | `DataGridChartComponent<NoInfer<TData>>` | Adds "Chart range" to the cell menu, e.g. `DataGridChart` from the `/charts` entry; the chart shows below the grid. |
 | `emptyState` | `(context: DataGridEmptyStateContext<TData>) => ReactNode` | Replaces the message shown when there are no rows or no rows match the filters. |
 | `rowHeight` | `DataGridRowHeight<TData>` | Row height in pixels, a function per row, or automatic; the density's height when omitted. |

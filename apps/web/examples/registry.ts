@@ -56,6 +56,13 @@ export const examples: readonly Example[] = [
       "10,000 orders in numbered pages. Ticked rows, columns and Cell Ranges stay selected from page to page: Shift-click on another page to extend a range. Search, find and the status bar totals cover every page.",
   },
   {
+    slug: "footer-templates",
+    group: "Basics",
+    title: "Your own footer",
+    description:
+      "The row count, the figures and the page controls below the Grid are drawn by the example. Tick rows, search, or select a few numbers to see the footer follow. The rows-per-page box is the built-in one.",
+  },
+  {
     slug: "sorting",
     group: "Sorting and filtering",
     title: "Sorting",
