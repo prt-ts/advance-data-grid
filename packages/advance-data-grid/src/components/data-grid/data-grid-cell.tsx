@@ -11,7 +11,7 @@ import { resolveCellEditor } from "@/components/data-grid/data-grid-cell-editors
 import { getToggleCellEditor } from "@/components/data-grid/data-grid-cell-editors"
 import { CellRangeOutline } from "@/components/data-grid/data-grid-cell-range"
 import {
-  pinnedEdgeClass,
+  cellEdgeClass,
   stripeClass,
 } from "@/components/data-grid/data-grid-classes"
 import {
@@ -148,7 +148,7 @@ export const DataGridCell = forwardRef(function DataGridCell<
         stickyLabelStyle && "items-start border-b border-border bg-background",
         "data-[find-match=active]:bg-(--data-grid-find-active) data-[find-match=match]:bg-(--data-grid-find-match)",
         dragged && "opacity-50",
-        pinnedEdgeClass,
+        cellEdgeClass,
         className
       )}
       {...props}

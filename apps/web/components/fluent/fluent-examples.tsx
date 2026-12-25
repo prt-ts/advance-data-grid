@@ -66,6 +66,11 @@ export const fluentExamples: Record<string, ComponentType> = {
       (module) => module.ServerSelectAllExample
     )
   ),
+  "borders-and-stripes": dynamic(() =>
+    import("@/examples/borders-and-stripes").then(
+      (module) => module.BordersAndStripesExample
+    )
+  ),
   "row-heights": dynamic(() =>
     import("@/examples/row-heights").then((module) => module.RowHeightsExample)
   ),

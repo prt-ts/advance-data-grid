@@ -49,6 +49,13 @@ export const examples: readonly Example[] = [
       "100,000 rows × 100 columns. Only the rows and columns on screen are drawn.",
   },
   {
+    slug: "borders-and-stripes",
+    group: "Basics",
+    title: "Borders and stripes",
+    description:
+      "A border around every cell, useful when the Grid is for editing. Turn it off for lines between rows only, or add striped rows or columns.",
+  },
+  {
     slug: "client-paging",
     group: "Basics",
     title: "Pagination",

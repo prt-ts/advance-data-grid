@@ -18,6 +18,7 @@ import {
   useGridContext,
   useRowPosition,
   useRowStripe,
+  useCellBorder,
 } from "@/shared/data-grid-context"
 
 type Style = ComponentProps<"div">["style"]
@@ -67,6 +68,7 @@ export function useSkeletonCell<TData extends RowData>({
   style: Style
 }) {
   const columnIndex = useColumnIndex("DataGridSkeletonCell")
+  const bordered = useCellBorder(column)
   const striped = useColumnStripe(columnIndex)
   const position = useRowPosition("DataGridSkeletonCell")
   const grid = useGridContext("DataGridSkeletonCell")
@@ -83,6 +85,7 @@ export function useSkeletonCell<TData extends RowData>({
       "data-skeleton": typeof custom === "function" ? "custom" : kind,
       "data-pinned": pinned || undefined,
       "data-striped": striped,
+      "data-bordered": bordered,
       "data-pinned-edge": pinnedColumnEdge(column),
       style: {
         flex: "none",

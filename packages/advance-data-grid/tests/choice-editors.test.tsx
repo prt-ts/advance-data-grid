@@ -198,6 +198,33 @@ test("the multi-select Cell Editor ticks options with Space and saves them as an
   expect(changes(transactions)).toEqual([["feature", "docs"]])
 })
 
+test("the arrow keys wrap around the ends of a dropdown", async () => {
+  await renderIssues()
+  const active = () =>
+    popup().element().querySelector("[data-active]")?.textContent
+  const ends = [
+    [0, "Open"],
+    [1, "bug"],
+    [2, "Ada"],
+  ] as const
+  for (const [column, first] of ends) {
+    await focusCell(1, column)
+    await userEvent.keyboard("{Enter}")
+    await expect.poll(active).toBe(first)
+    await userEvent.keyboard("{ArrowUp}")
+    await expect.poll(active).toBe("Clear selection")
+    await userEvent.keyboard("{ArrowDown}")
+    await expect.poll(active).toBe(first)
+    // a page stops at the end
+    await userEvent.keyboard("{PageUp}")
+    await expect.poll(active).toBe(first)
+    await userEvent.keyboard("{PageDown}{PageDown}")
+    await expect.poll(active).toBe("Clear selection")
+    await userEvent.keyboard("{Escape}")
+    await expect.element(popup()).not.toBeInTheDocument()
+  }
+})
+
 test("the async picker loads options as the user types, ignores earlier responses and shows loading and empty states", async () => {
   const pending: {
     query: string
@@ -400,4 +427,33 @@ test("Clear selection stays in view under a long list, and never covers the acti
   expect(active.getBoundingClientRect().bottom).toBeLessThanOrEqual(
     clear.element().getBoundingClientRect().top
   )
+})
+
+test("the arrow keys still work when the options shrink while a dropdown is open", async () => {
+  const gridWith = (editorOptions: string[]) => (
+    <DataGrid
+      aria-label="Issues"
+      data={[{ a: "9" }]}
+      columns={[
+        {
+          accessorKey: "a",
+          header: "a",
+          editable: true,
+          cellEditor: "multiSelect",
+          editorClearable: false,
+          editorOptions,
+        },
+      ]}
+    />
+  )
+  const screen = await render(
+    gridWith(Array.from({ length: 9 }, (_, n) => String(n + 1)))
+  )
+  await cell(1, 0).dblClick()
+  await userEvent.keyboard("{End}")
+  await screen.rerender(gridWith(["1", "2", "3"]))
+  await userEvent.keyboard("{ArrowUp}")
+  await expect
+    .poll(() => popup().element().querySelector("[data-active]")?.textContent)
+    .toBe("2")
 })

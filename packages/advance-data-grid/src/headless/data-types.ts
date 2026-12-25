@@ -1,8 +1,10 @@
 import { defaultDataGridText, type DataGridText } from "@/headless/grid-text"
 import {
+  isDateOnly,
   parseLocaleDate,
   parseLocaleDateTime,
   parseLocaleTime,
+  readDate,
   toTimeOfDay,
 } from "@/headless/locale-dates"
 
@@ -242,10 +244,11 @@ function dateType(
     aggregations: ["count", "min", "max", "first", "last"],
     format: (value, { locale, formatOptions }) => {
       if (isBlank(value)) return ""
-      const date =
-        value instanceof Date ? value : new Date(value as string | number)
-      if (Number.isNaN(date.getTime())) return String(value)
+      const date = readDate(value)
+      if (!date) return String(value)
       const options = { ...defaults, ...formatOptions }
+      // a day without a time has no time zone to convert to
+      if (isDateOnly(value)) delete options.timeZone
       return cached(
         "date",
         locale,

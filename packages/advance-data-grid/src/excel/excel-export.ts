@@ -12,6 +12,7 @@ import {
   type ExportOptions,
 } from "@/headless/export-table"
 import type { DataGridInstance, GridColumn, GridRow } from "@/headless/features"
+import { readDate } from "@/headless/locale-dates"
 import { excelDateFormat, excelNumberFormat } from "@/excel/number-format"
 
 export interface ExcelExportOptions extends Omit<ExportOptions, "values"> {
@@ -86,9 +87,8 @@ function getTypedCell<TData extends RowData>(
       }
     }
     case "date": {
-      const date =
-        value instanceof Date ? value : new Date(value as string | number)
-      if (Number.isNaN(date.getTime())) return text()
+      const date = readDate(value)
+      if (!date) return text()
       return {
         value: wallClock(date),
         numFmt: definition.excelFormat ?? excelDateFormat(locale, options),

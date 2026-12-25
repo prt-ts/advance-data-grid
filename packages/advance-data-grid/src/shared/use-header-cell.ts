@@ -27,6 +27,7 @@ import {
   useColumnIndex,
   useGridContext,
   useLayoutContext,
+  useCellBorder,
 } from "@/shared/data-grid-context"
 import {
   isColumnDrag,
@@ -68,6 +69,7 @@ export function useColumnGroupHeaderCell<TData extends RowData>({
     .filter((leaf) => leaf.subHeaders.length === 0)
   const first = leaves[0]?.column
   const last = leaves.at(-1)?.column
+  const bordered = useCellBorder(last)
   const pinned = first?.getIsPinned() ?? false
   const edgeColumn = pinned === "end" ? first : last
   const stickyColumn = pinned === "end" ? last : first
@@ -110,6 +112,7 @@ export function useColumnGroupHeaderCell<TData extends RowData>({
       "data-dragging": isDragging || dragged || undefined,
       "data-drop-position": dropPosition,
       "data-pinned": pinned || undefined,
+      "data-bordered": bordered,
       "data-pinned-edge": edgeColumn ? pinnedColumnEdge(edgeColumn) : undefined,
       style: {
         position: "relative",
@@ -178,6 +181,7 @@ export function useLeafHeaderCell<TData extends RowData>({
     ? "none"
     : header.column.getColumnMenuTrigger()
   const columnIndex = useColumnIndex("DataGridHeaderCell")
+  const bordered = useCellBorder(header.column)
   const grid = useGridContext("DataGridHeaderCell")
   const layout = useLayoutContext("DataGridHeaderCell")
   const { column } = header
@@ -244,6 +248,7 @@ export function useLeafHeaderCell<TData extends RowData>({
       "data-dragging": isDragging || dragged || undefined,
       "data-drop-position": dropPosition,
       "data-pinned": pinned || undefined,
+      "data-bordered": bordered,
       "data-pinned-edge": pinnedColumnEdge(column),
       "data-filtered": column.getIsFiltered() || undefined,
       style: {

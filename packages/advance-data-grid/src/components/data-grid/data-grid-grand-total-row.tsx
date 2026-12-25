@@ -3,7 +3,7 @@
 import type { RowData } from "@tanstack/react-table"
 
 import type { GridColumn } from "@/headless/features"
-import { pinnedEdgeClass } from "@/components/data-grid/data-grid-classes"
+import { cellEdgeClass } from "@/components/data-grid/data-grid-classes"
 import {
   useGrandTotalCell,
   useGrandTotalRow,
@@ -63,7 +63,7 @@ export const DataGridGrandTotalCell = forwardRef(
           "flex items-center overflow-hidden whitespace-nowrap",
           align === "end" && "justify-end text-end tabular-nums",
           pinned && "bg-muted",
-          pinnedEdgeClass,
+          cellEdgeClass,
           className
         )}
         {...props}

@@ -12,7 +12,7 @@ import { resolveCellEditor } from "@/fluent/data-grid-cell-editors"
 import { getToggleCellEditor } from "@/fluent/data-grid-cell-editors"
 import { FillHandle, FillPreviewOutline } from "@/fluent/data-grid-fill-handle"
 import { DataGridRowExpander } from "@/fluent/data-grid-row-expander"
-import { usePinnedEdgeClass } from "@/fluent/use-pinned-edge-class"
+import { useCellEdgeClass } from "@/fluent/use-cell-edge-class"
 import { useRowStyles } from "@/fluent/use-row-styles"
 import { renderCellContent, type CellContentParts } from "@/shared/cell-content"
 import { cellRangeOutlineStyle } from "@/shared/cell-range"
@@ -196,7 +196,7 @@ export const DataGridCell = forwardRef(function DataGridCell<
     onMouseDown,
     onMouseEnter,
   })
-  const pinnedEdgeClass = usePinnedEdgeClass(cellProps["data-pinned-edge"])
+  const cellEdgeClass = useCellEdgeClass(cellProps)
   const findMatch = cellProps["data-find-match"]
   const rtl = grid.getDirection() === "rtl"
   const toggle = toggles ? getToggleCellEditor(cell) : undefined
@@ -239,7 +239,7 @@ export const DataGridCell = forwardRef(function DataGridCell<
           (editingAside ? !invalid && styles.editingAside : styles.editing),
         formulaFailed && styles.failed,
         dragged && styles.dragging,
-        pinnedEdgeClass,
+        cellEdgeClass,
         className
       )}
       {...props}

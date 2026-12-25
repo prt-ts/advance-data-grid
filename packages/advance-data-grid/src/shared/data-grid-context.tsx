@@ -31,6 +31,20 @@ export function useRowStripe(rowIndex: number) {
   return striped || undefined
 }
 
+export const BorderedContext = createContext(false)
+/** Whether a column's cells have a line at their end; the first end-pinned column draws the one before it. */
+export function useCellBorder<TData extends RowData>(
+  column: GridColumn<TData> | undefined
+) {
+  const bordered = useContext(BorderedContext)
+  if (!bordered || !column) return undefined
+  const besideEndPinned =
+    !column.getIsPinned() &&
+    column.getAfter("center") === 0 &&
+    column.table.getEndTotalSize() > 0
+  return !besideEndPinned || undefined
+}
+
 /** True for the `aside` of a `<DataGridRoot>`, which sits in a resizable panel group. */
 export const ResizableAsideContext = createContext(false)
 export const LayoutContext = createContext<DataGridVirtualizer<RowData> | null>(

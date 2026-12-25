@@ -187,6 +187,8 @@ test("code saves the layout, and restoring it puts the grid back and tells contr
 })
 
 test("the chosen Aggregations are saved and come back with the layout", async () => {
+  // in a narrower page, clicks scroll it and the menu moves with its header
+  await page.viewport(1000, 700)
   const layouts: DataGridLayout[] = []
   const { screen } = await renderOrders({
     initialState: { grouping: ["product"] },

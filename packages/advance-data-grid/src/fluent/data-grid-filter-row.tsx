@@ -12,7 +12,7 @@ import type { RowData } from "@tanstack/react-table"
 import type { ComponentProps, ReactNode } from "react"
 
 import type { GridColumn } from "@/headless/features"
-import { usePinnedEdgeClass } from "@/fluent/use-pinned-edge-class"
+import { useCellEdgeClass } from "@/fluent/use-cell-edge-class"
 import {
   useFilterRow,
   useFilterRowCell,
@@ -92,11 +92,11 @@ export const DataGridFilterRowCell = forwardRef(function DataGridFilterRowCell<
     style,
     onKeyDown,
   })
-  const pinnedEdgeClass = usePinnedEdgeClass(cellProps["data-pinned-edge"])
+  const cellEdgeClass = useCellEdgeClass(cellProps)
   return (
     <div
       {...cellProps}
-      className={mergeClasses(styles.cell, pinnedEdgeClass, className)}
+      className={mergeClasses(styles.cell, cellEdgeClass, className)}
       {...props}
     >
       {children ??

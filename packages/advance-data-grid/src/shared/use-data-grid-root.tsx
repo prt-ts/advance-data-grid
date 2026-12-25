@@ -37,6 +37,7 @@ import {
 import {
   GridContext,
   LayoutContext,
+  BorderedContext,
   StripesContext,
   type AnyDataGrid,
   type DataGridStripes,
@@ -438,21 +439,25 @@ export function DataGridRootContext({
   )
 }
 
-/** Context for the header and body only: the menus and stripes. */
+/** Context for the header and body only: the menus, stripes and cell borders. */
 export function DataGridContentContext({
   context: { columnMenu, cellMenu },
   striped,
+  bordered = false,
   children,
 }: {
   context: RootContext
   striped: DataGridStripes | undefined
+  bordered: boolean | undefined
   children: ReactNode
 }) {
   return (
     <ColumnMenuControllerContext.Provider value={columnMenu}>
       <CellMenuControllerContext.Provider value={cellMenu}>
         <StripesContext.Provider value={striped}>
-          {children}
+          <BorderedContext.Provider value={bordered}>
+            {children}
+          </BorderedContext.Provider>
         </StripesContext.Provider>
       </CellMenuControllerContext.Provider>
     </ColumnMenuControllerContext.Provider>

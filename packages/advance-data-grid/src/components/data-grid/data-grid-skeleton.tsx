@@ -8,7 +8,7 @@ import { useSkeletonCell, useSkeletonRow } from "@/shared/use-skeleton-row"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   stripeClass,
-  pinnedEdgeClass,
+  cellEdgeClass,
 } from "@/components/data-grid/data-grid-classes"
 import { cn } from "@/lib/utils"
 import { forwardRef } from "@/lib/forward-ref"
@@ -70,7 +70,7 @@ export const DataGridSkeletonCell = forwardRef(function DataGridSkeletonCell<
         pinned &&
           "group-data-striped/row:bg-[linear-gradient(var(--data-grid-stripe),var(--data-grid-stripe))]",
         stripeClass,
-        pinnedEdgeClass,
+        cellEdgeClass,
         className
       )}
       {...props}

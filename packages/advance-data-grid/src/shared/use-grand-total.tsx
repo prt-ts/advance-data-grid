@@ -15,6 +15,7 @@ import {
   useColumnIndex,
   useGridContext,
   useRowPosition,
+  useCellBorder,
 } from "@/shared/data-grid-context"
 
 export interface DataGridGrandTotalRowProps<
@@ -65,6 +66,7 @@ export function useGrandTotalCell<TData extends RowData>(
 ) {
   const grid = useGridContext("DataGridGrandTotalCell")
   const columnIndex = useColumnIndex("DataGridGrandTotalCell")
+  const bordered = useCellBorder(column)
   const position = useRowPosition("DataGridGrandTotalCell")
   const pinned = column.getIsPinned()
   const value = column.accessorFn
@@ -83,6 +85,7 @@ export function useGrandTotalCell<TData extends RowData>(
       "data-slot": "data-grid-grand-total-cell",
       "data-column-id": column.id,
       "data-pinned": pinned || undefined,
+      "data-bordered": bordered,
       "data-pinned-edge": pinnedColumnEdge(column),
       style: {
         flex: "none",

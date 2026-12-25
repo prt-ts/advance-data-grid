@@ -402,3 +402,45 @@ test("Tab goes round inside the calendar popup, and Enter on a month button turn
   await expect.element(input).not.toHaveFocus()
   expect(popup().element().contains(document.activeElement)).toBe(true)
 })
+
+test.each([
+  ["longText", "a", "[data-slot=data-grid-cell-editor-textarea]"],
+  ["tags", ["a"], "div:has(> input)"],
+  ["date", "2026-03-04", "table"],
+] as const)(
+  "the %s popup is filled when the column is wide, and keeps its size when narrow",
+  async (cellEditor, value, selector) => {
+    await page.viewport(1000, 700)
+    const sizes = async (size: number) => {
+      const screen = await render(
+        <DataGrid
+          aria-label="Wide"
+          data={[{ a: value }]}
+          columns={[
+            { accessorKey: "a", header: "a", editable: true, cellEditor, size },
+          ]}
+          // a lone column fills the Grid
+          style={{ height: 300, width: size }}
+        />
+      )
+      await page.getByRole("gridcell").first().dblClick()
+      const popup = page.getByRole("dialog")
+      await expect.element(popup).toBeInTheDocument()
+      const box = popup.element() as HTMLElement
+      const style = getComputedStyle(box)
+      const inner =
+        box.clientWidth -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight)
+      const field = box.querySelector<HTMLElement>(selector)!.offsetWidth
+      await screen.unmount()
+      return { inner, field }
+    }
+    const wide = await sizes(600)
+    expect(wide.inner).toBeGreaterThan(550)
+    expect(Math.abs(wide.field - wide.inner)).toBeLessThanOrEqual(1)
+    const narrow = await sizes(100)
+    expect(narrow.inner).toBeLessThan(330)
+    expect(narrow.field).toBeLessThanOrEqual(narrow.inner + 1)
+  }
+)

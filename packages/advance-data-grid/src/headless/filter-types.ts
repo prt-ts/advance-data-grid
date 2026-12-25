@@ -1,4 +1,5 @@
 import type { DataGridText } from "@/headless/grid-text"
+import { readDate } from "@/headless/locale-dates"
 
 export type FilterOperand = string | number | boolean | null
 
@@ -133,19 +134,6 @@ const comparisonConditions: Record<string, ConditionDefinition<number>> = {
   notBlank,
 }
 
-const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/
-
-function toDate(value: unknown): Date | null {
-  if (isBlank(value)) return null
-  if (value instanceof Date) return value
-  if (typeof value === "string") {
-    const match = DATE_ONLY.exec(value)
-    if (match) return new Date(+match[1]!, +match[2]! - 1, +match[3]!)
-  }
-  const date = new Date(value as string | number)
-  return Number.isNaN(date.getTime()) ? null : date
-}
-
 const startOfDay = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
 const startOfMinute = (date: Date) => Math.floor(date.getTime() / 60_000)
@@ -169,7 +157,7 @@ export const builtInFilterTypes = {
   date: {
     inputType: "date",
     parse: (value) => {
-      const date = toDate(value)
+      const date = readDate(value)
       return date && startOfDay(date)
     },
     conditions: comparisonConditions,
@@ -177,7 +165,7 @@ export const builtInFilterTypes = {
   datetime: {
     inputType: "datetime-local",
     parse: (value) => {
-      const date = toDate(value)
+      const date = readDate(value)
       return date && startOfMinute(date)
     },
     conditions: comparisonConditions,

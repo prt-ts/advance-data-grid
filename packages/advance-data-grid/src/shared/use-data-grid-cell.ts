@@ -30,6 +30,7 @@ import {
   useColumnIndex,
   useColumnStripe,
   useGridContext,
+  useCellBorder,
 } from "@/shared/data-grid-context"
 import { useIsTabStop } from "@/shared/data-grid-focus"
 import { useColumnGlide } from "@/shared/data-grid-motion"
@@ -56,6 +57,7 @@ export function useDataGridCell<TData extends RowData>({
 }: DataGridCellOptions<TData>) {
   const grid = useGridContext("DataGridCell")
   const columnIndex = useColumnIndex("DataGridCell")
+  const bordered = useCellBorder(cell.column)
   const striped = useColumnStripe(columnIndex)
   const { focus, isTabStop } = useIsTabStop(cell.id)
   const editing = useSyncExternalStore(
@@ -228,6 +230,7 @@ export function useDataGridCell<TData extends RowData>({
     "data-dragging": dragged || undefined,
     "data-pinned": pinned || undefined,
     "data-striped": striped,
+    "data-bordered": bordered,
     "data-pinned-edge": pinnedColumnEdge(column),
     style: {
       flex: "none",

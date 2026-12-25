@@ -17,6 +17,12 @@ import {
 import type { DataGridText } from "@/headless/grid-text"
 import { columnLabel } from "@/shared/column-label"
 
+// "" (no choice yet) when the first condition would already filter, like "Yes"
+function defaultCondition(filterType: FilterTypeDefinition) {
+  const first = Object.keys(filterType.conditions)[0] ?? ""
+  return isConditionComplete(filterType, { condition: first }) ? "" : first
+}
+
 function initialDraft(
   value: unknown,
   filterType: FilterTypeDefinition
@@ -25,7 +31,7 @@ function initialDraft(
   return {
     kind: "condition",
     join: "and",
-    conditions: [{ condition: Object.keys(filterType.conditions)[0] ?? "" }],
+    conditions: [{ condition: defaultCondition(filterType) }],
   }
 }
 
@@ -94,9 +100,7 @@ export function useConditionFilter<TData extends RowData>(
   ): ConditionRowProps => ({
     columnName,
     filterType,
-    condition: condition ?? {
-      condition: Object.keys(filterType.conditions)[0] ?? "",
-    },
+    condition: condition ?? { condition: defaultCondition(filterType) },
     text,
     second: index === 1,
     onChange: (next) => updateCondition(index, next),
@@ -123,7 +127,9 @@ export function getConditionInputs({
   second,
   onChange,
 }: ConditionRowProps) {
-  const count = getOperandCount(filterType, condition.condition)
+  const count = condition.condition
+    ? getOperandCount(filterType, condition.condition)
+    : 0
   const name = (label: string) =>
     second ? text.conditionFilterSecond({ label }) : label
   const labels =
@@ -152,12 +158,15 @@ export function getConditionInputs({
       label: name(text.conditionFilterCondition),
       value: condition.condition,
       onChange: (next: string) => onChange({ ...condition, condition: next }),
-      options: Object.entries(filterType.conditions).map(
-        ([value, definition]) => ({
+      options: [
+        ...(defaultCondition(filterType) === ""
+          ? [{ value: "", label: text.filterRowAny }]
+          : []),
+        ...Object.entries(filterType.conditions).map(([value, definition]) => ({
           value,
           label: getConditionLabel(definition, text),
-        })
-      ),
+        })),
+      ],
     },
     inputs: labels.slice(0, count).map((label, index) => ({
       key: label,

@@ -6,7 +6,7 @@ import type { ComponentProps, ReactNode } from "react"
 import type { GridColumn } from "@/headless/features"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
-import { pinnedEdgeClass } from "@/components/data-grid/data-grid-classes"
+import { cellEdgeClass } from "@/components/data-grid/data-grid-classes"
 import {
   useFilterRow,
   useFilterRowCell,
@@ -73,7 +73,7 @@ export const DataGridFilterRowCell = forwardRef(function DataGridFilterRowCell<
       {...cellProps}
       className={cn(
         "flex items-center bg-muted font-normal focus:outline-2 focus:-outline-offset-2 focus:outline-primary",
-        pinnedEdgeClass,
+        cellEdgeClass,
         className
       )}
       {...props}

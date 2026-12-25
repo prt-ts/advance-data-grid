@@ -14,8 +14,10 @@ import {
   formatEditDate,
   formatEditDateTime,
   formatEditTime,
+  isDateOnly,
   parseLocaleDate,
   parseLocaleDateTime,
+  readDate,
   readLocaleTime,
   timeOfDayToText,
   toTimeOfDay,
@@ -28,12 +30,8 @@ import {
 } from "@/shared/cell-editors/parts"
 import type { BuiltInCellEditor } from "@/shared/resolve-cell-editor"
 
-function toDate(value: unknown) {
-  if (value === null || value === undefined || value === "") return null
-  const date =
-    value instanceof Date ? value : new Date(value as string | number)
-  return Number.isNaN(date.getTime()) ? null : date
-}
+const wallClockInUtc = (date: Date) =>
+  new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
 
 const dayKey = (date: Date) =>
   `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`
@@ -352,7 +350,7 @@ export function createPopupCellEditors({
       const classes = useClasses()
       const locale = cell.table.getLocale()
       const text = cell.table.getText()
-      const initial = toDate(value)
+      const initial = readDate(value)
       const [input, setInput] = useState(() =>
         startKey !== undefined
           ? startKey
@@ -366,6 +364,13 @@ export function createPopupCellEditors({
       const [active, setActive] = useState(() => selected ?? new Date())
       const parsed = parse(input, locale)
       const invalid = parsed === undefined
+
+      // a day without a time, shown in UTC, stays that day in UTC
+      const inUtc =
+        isDateOnly(value) &&
+        cell.column.columnDef.formatOptions?.timeZone === "UTC"
+      const toSaved = (date: Date | null) =>
+        date && inUtc ? wallClockInUtc(date) : date
 
       // A picked day keeps the time of day it had.
       const withTime = (day: Date) => {
@@ -385,14 +390,14 @@ export function createPopupCellEditors({
       const report = (next: string) => {
         const date = parse(next, locale)
         if (date === undefined) return
-        onValueChange(date)
+        onValueChange(toSaved(date))
         setSelected(date)
         if (date) setActive(date)
       }
       useEffect(() => {
         const date =
           startKey === undefined ? undefined : parse(startKey, locale)
-        if (date !== undefined) onValueChange(date)
+        if (date !== undefined) onValueChange(toSaved(date))
         // eslint-disable-next-line react-hooks/exhaustive-deps -- report the starting key once
       }, [])
 
@@ -400,8 +405,9 @@ export function createPopupCellEditors({
         const date = withTime(day)
         setSelected(date)
         setInput(format(date, locale))
-        onValueChange(date)
-        return date
+        const saved = toSaved(date)
+        onValueChange(saved)
+        return saved
       }
 
       return (
