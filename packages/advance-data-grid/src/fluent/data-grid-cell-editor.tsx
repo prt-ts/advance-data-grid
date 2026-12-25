@@ -13,13 +13,14 @@ import { useEffect, useLayoutEffect, useRef } from "react"
 
 import type { GridCell } from "@/headless/features"
 import { resolveCellEditor } from "@/fluent/data-grid-cell-editors"
+import { DataGridEditorIcon } from "@/fluent/data-grid-editor-icon"
 import { focusEditor, useCellEditor } from "@/shared/use-cell-editor"
 
 export interface DataGridCellEditorProps<TData extends RowData = RowData> {
   cell: GridCell<TData>
 }
 
-// Fluent's focus manager must not act on Tab: it saves the value and moves to the next cell
+// Fluent's focus manager must not act on Tab: the editor keeps it in the popup
 const ownTabKey = JSON.stringify({
   focusable: { ignoreKeydown: { Tab: true } },
 })
@@ -32,12 +33,8 @@ const useStyles = makeStyles({
     minWidth: 0,
     height: "100%",
   },
-  behindPopup: { overflow: "hidden" },
-  value: {
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-  },
+  behindPopup: { overflow: "hidden", outlineStyle: "none" },
+  value: { flexGrow: 1, minWidth: 0 },
   popup: {
     display: "flex",
     flexDirection: "column",
@@ -54,8 +51,16 @@ export function DataGridCellEditor<TData extends RowData = RowData>({
 }: DataGridCellEditorProps<TData>) {
   const styles = useStyles()
   const editor = resolveCellEditor(cell.column)
-  const { containerProps, editorProps, popupRef, findGridCell, closePopup } =
-    useCellEditor(cell, editor)
+  const {
+    containerProps,
+    editorProps,
+    popupRef,
+    popupOpen,
+    icon,
+    valueStyle,
+    findGridCell,
+    closePopup,
+  } = useCellEditor(cell, editor)
   const inPopup = editor?.placement === "popup"
   const positioning = useRef<PositioningImperativeRef>(null)
 
@@ -64,10 +69,9 @@ export function DataGridCellEditor<TData extends RowData = RowData>({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the cell never changes while it is edited
   }, [inPopup])
 
-  const { active } = editorProps
   useEffect(() => {
-    if (inPopup && active) focusEditor(popupRef.current)
-  }, [inPopup, active, popupRef])
+    if (inPopup && popupOpen) focusEditor(popupRef.current)
+  }, [inPopup, popupOpen, popupRef])
 
   if (!editor) return null
   const Editor = editor.component
@@ -79,12 +83,13 @@ export function DataGridCellEditor<TData extends RowData = RowData>({
     >
       {inPopup ? (
         <>
-          <span className={styles.value}>
+          <span className={styles.value} style={valueStyle}>
             {flexRender(cell.column.columnDef.cell, cell.getContext())}
           </span>
+          <DataGridEditorIcon icon={icon} />
           <Popover
             // Row Editing Mode: only the active cell's popup opens
-            open={active}
+            open={popupOpen}
             unstable_disableAutoFocus
             positioning={{
               position: "below",

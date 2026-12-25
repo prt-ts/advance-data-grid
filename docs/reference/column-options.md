@@ -25,6 +25,8 @@ See [Columns](../guides/columns.md) for how to use them.
 | `editable` | `boolean \| ((cell: Cell<TFeatures, TData, TValue>) => boolean)` | Whether the column's cells can be edited; a function decides per cell. Off when omitted. |
 | `cellEditor` | `string \| CellEditor<TFeatures, TData, TValue>` | A Cell Editor, or one by name (built-in or from `cellEditors`); the data type's editor when omitted. |
 | `editorOptions` | `readonly CellEditorOption[]` | Choices the `"select"` and `"multiSelect"` Cell Editors offer. |
+| `editorIcon` | `ReactNode` | Replaces the icon of the column's popup editor, e.g. the arrow of a dropdown; `false` hides it. |
+| `editorClearable` | `boolean` | Whether the option lists end with "Clear selection". On when omitted. |
 
 ## Cell flash
 

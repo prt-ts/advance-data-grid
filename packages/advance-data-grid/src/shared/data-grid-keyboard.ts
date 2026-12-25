@@ -58,7 +58,12 @@ export function handleGridKeyDown(
       altKey: event.altKey,
       isComposing: event.nativeEvent.isComposing,
     },
-    { position, onCell: target === focus.getCellElement(), canOpenCellMenu }
+    {
+      position,
+      onCell: target === focus.getCellElement(),
+      canOpenCellMenu,
+      popupClosed: focus.getPopupClosed(),
+    }
   )
   if (action && runAction(action, position, target, event.shiftKey, keyboard)) {
     // for a fill, also keeps Ctrl+R from reloading the page

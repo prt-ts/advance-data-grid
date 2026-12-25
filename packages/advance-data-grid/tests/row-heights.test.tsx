@@ -9,7 +9,7 @@ import {
 import { useDataGrid } from "@prt-ts/advance-data-grid/headless"
 import { expect, test } from "vitest"
 import { render, renderHook } from "vitest-browser-react"
-import type { Locator } from "vitest/browser"
+import { userEvent, type Locator } from "vitest/browser"
 
 interface Note {
   id: string
@@ -242,4 +242,58 @@ test("the headless grid tells the consumer which columns wrap text", async () =>
 
   expect(result.current.getColumn("body")?.getWrapsText()).toBe(true)
   expect(result.current.getColumn("title")?.getWrapsText()).toBe(false)
+})
+
+test("a measured row keeps its height while it is edited, with the long text on one line", async () => {
+  const text = `${notes[1]!.body}\nand a second line`
+  for (const editMode of ["cell", "row"] as const) {
+    const screen = await render(
+      <DataGrid
+        aria-label="Notes"
+        data={[{ id: "n1", title: "Note", body: text }]}
+        columns={[
+          { accessorKey: "title", header: "Title", size: 100, editable: true },
+          {
+            accessorKey: "body",
+            header: "Body",
+            size: 160,
+            editable: true,
+            cellEditor: "longText",
+            // breaks lines whatever the cell does
+            cell: ({ getValue }) => (
+              <div style={{ whiteSpace: "pre-wrap" }}>
+                {getValue() as string}
+              </div>
+            ),
+          },
+        ]}
+        editMode={editMode}
+        editOwnership="uncontrolled"
+        rowHeight="auto"
+        style={{ height: 300, width: 400 }}
+      />
+    )
+    const row = screen.getByRole("row", { name: /Note/ })
+    await expect.element(row).toBeVisible()
+    const height = heightOf(row)
+    expect(height).toBeGreaterThan(60)
+
+    await row.getByRole("gridcell").nth(1).dblClick()
+    const popup = screen.getByRole("dialog")
+    await expect.element(popup).toBeVisible()
+    expect(heightOf(row)).toBe(height)
+    const value = row
+      .element()
+      .querySelector('[data-slot="data-grid-cell-editor"] > span')!
+    expect(value.getBoundingClientRect().height).toBeLessThan(30)
+
+    // saved, it follows its content again
+    await userEvent.fill(popup.getByRole("textbox"), "Short")
+    await userEvent.keyboard("{Enter}")
+    if (editMode === "row") {
+      await userEvent.keyboard("{Control>}{Enter}{/Control}")
+    }
+    await expect.poll(() => heightOf(row)).toBeLessThan(height)
+    await screen.unmount()
+  }
 })

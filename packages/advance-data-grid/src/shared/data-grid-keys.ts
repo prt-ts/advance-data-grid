@@ -28,6 +28,8 @@ export interface GridKeyContext {
   /** Whether the key was pressed on the Focused Cell itself, not on a control in it. */
   onCell: boolean
   canOpenCellMenu: boolean
+  /** Whether a popup editor just closed on this cell: Enter then goes on instead of opening it again. */
+  popupClosed?: boolean
 }
 
 /** What a key does on the Grid's cells. */
@@ -93,7 +95,7 @@ function spaceAction(
 export function getGridKeyAction(
   grid: AnyDataGrid,
   event: GridKey,
-  { position, onCell, canOpenCellMenu }: GridKeyContext
+  { position, onCell, canOpenCellMenu, popupClosed }: GridKeyContext
 ): GridKeyAction | undefined {
   const cell = onCell ? position?.cell : undefined
   if (isSelectColumnKey(event) && position?.cell.column.getCanSelect()) {
@@ -115,14 +117,20 @@ export function getGridKeyAction(
   if (action) return { kind: "history", action }
   const extend = grid.getCellRangeMoveForKey(event)
   if (extend) return { kind: "extendRange", move: extend }
+  const enters =
+    event.key === "Enter" && !event.altKey && !event.ctrlKey && !event.metaKey
   const startKey = editStartKey(event)
   if (
     cell &&
+    !(enters && popupClosed) &&
     startKey !== undefined &&
     cell.getCanEdit() &&
     !getCellToggle(cell)
   ) {
     return { kind: "edit", startKey }
+  }
+  if (cell && enters && !event.isComposing) {
+    return { kind: "move", move: grid.getEnterMove(event.shiftKey) }
   }
   const move = grid.getFocusMoveForKey(event)
   if (!move) return undefined

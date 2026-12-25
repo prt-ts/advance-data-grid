@@ -16,6 +16,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react"
+import { flushSync } from "react-dom"
 
 import type { DataGridInstance } from "@/headless/features"
 import { getGridRowModel } from "@/headless/grid-row-model"
@@ -49,6 +50,22 @@ import { emptyMessage } from "@/shared/empty-state"
 import { useRememberedScroll } from "@/shared/use-remembered-scroll"
 import { inDetailRow, useGridFocus } from "@/shared/use-grid-focus"
 import { useMergedRef } from "@/lib/use-merged-ref"
+
+// the row's Save and Cancel buttons, and the host's own
+const keepsRowEditing =
+  '[data-slot="data-grid-row-edit-actions"], [data-keep-row-editing]'
+
+function isScrollbar(event: globalThis.MouseEvent, target: Element) {
+  const rect = target.getBoundingClientRect()
+  const x = event.clientX - rect.left - target.clientLeft
+  const y = event.clientY - rect.top - target.clientTop
+  return (
+    target.clientWidth > 0 &&
+    (x < 0 || y < 0 || x > target.clientWidth || y > target.clientHeight) &&
+    (target.scrollWidth > target.clientWidth ||
+      target.scrollHeight > target.clientHeight)
+  )
+}
 
 export interface DataGridRootOptions<TData extends RowData> extends Pick<
   ComponentProps<"div">,
@@ -121,6 +138,37 @@ export function useDataGridRoot<TData extends RowData>({
     // the editing row stays rendered so its Cell Editor survives scrolling
     keepRowId: draggedRowId ?? editingRowId ?? editingCell?.rowId,
   })
+
+  // Row Editing Mode: a press outside the row saves it
+  const pressOutside = (event: globalThis.MouseEvent) => {
+    const target = event.target
+    const root = scrollRef.current
+    if (!(target instanceof Element) || !root || focus.isInside(event)) return
+    if (target.closest(keepsRowEditing)) return
+    const pressed = target.closest<HTMLElement>('[data-slot="data-grid-cell"]')
+    if (
+      pressed &&
+      root.contains(pressed) &&
+      pressed.dataset.rowId === editingRowId
+    ) {
+      return
+    }
+    if (isScrollbar(event, target)) return
+    flushSync(() => focus.commitEditors())
+    grid.saveRowEdit()
+  }
+  const pressOutsideRef = useRef(pressOutside)
+  useLayoutEffect(() => {
+    pressOutsideRef.current = pressOutside
+  })
+  const editingRow = editingRowId !== undefined
+  useEffect(() => {
+    if (!editingRow) return
+    const listener = (event: globalThis.MouseEvent) =>
+      pressOutsideRef.current(event)
+    document.addEventListener("mousedown", listener)
+    return () => document.removeEventListener("mousedown", listener)
+  }, [editingRow])
 
   const layoutRef = useRef(layout)
   useLayoutEffect(() => {

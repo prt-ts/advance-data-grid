@@ -18,6 +18,19 @@ const columns: DataGridColumnDef<Order>[] = [
 
 Users double-click, press Enter, or just start typing.
 
+Enter saves and goes to the next cell of the row. For data typed column by column, make it go down instead:
+
+```tsx
+<DataGrid
+  aria-label="Orders"
+  data={orders}
+  columns={columns}
+  enterDirection="column"
+/>
+```
+
+[Keyboard shortcuts](keyboard.md#edit) lists every key.
+
 ## Keep the edits
 
 By default your app owns the rows, so apply each [Edit Transaction](../concepts.md#edit-transactions) to them:
@@ -74,6 +87,28 @@ const status: DataGridColumnDef<Order> = {
 }
 ```
 
+### Let users clear a choice
+
+Dropdowns, multi-selects and server searches end with **Clear selection**, below a line. It saves `null`, or an empty list for a multi-select. Set `editorClearable: false` on a column that must always have a value.
+
+### Change the icons
+
+Cells with a popup editor show an icon while they are edited, such as an arrow or a calendar. Set a column's `editorIcon` to your own, or to `false` for none.
+
+```tsx
+const due: DataGridColumnDef<Order> = {
+  accessorKey: "due",
+  header: "Due",
+  dataType: "date",
+  editable: true,
+  editorIcon: <span>⏰</span>,
+}
+```
+
+While a popup editor is open, its cell shows the value on one line, cut off with "…". A row that is as tall as its content (`rowHeight="auto"`) keeps its height until the edit ends.
+
+To show the icons on every editable cell all the time, set `editorIcons="always"` on the Grid.
+
 ### Search a server for the choices
 
 ```tsx
@@ -124,7 +159,7 @@ export const sizeEditor: GridCellEditor<Order, string> = {
 }
 ```
 
-Pass it as a column's `cellEditor`, or give it a name in `cellEditors` on the Grid. Set `placement: "popup"` when it needs more room than the cell.
+Pass it as a column's `cellEditor`, or give it a name in `cellEditors` on the Grid. Set `placement: "popup"` when it needs more room than the cell, and `icon` to show an icon in the cell.
 
 ## Check values
 
@@ -165,6 +200,8 @@ An invalid cell shows its message, stays in the [Draft](../concepts.md#the-draft
 />
 ```
 
+The row stays open until the user presses Enter on its last cell, clicks outside it, or uses the buttons. Enter on the last cell also opens the next row. A row with an error stays open.
+
 ## Undo and redo
 
 Ctrl+Z undoes and Ctrl+Shift+Z or Ctrl+Y redoes (Cmd on a Mac). `undoRedo` adds buttons above the Grid.
@@ -187,6 +224,49 @@ With `commitMode="batch"`, edits collect in the Draft. Changed cells get a mark,
     fetch("/api/orders", { method: "PATCH", body: JSON.stringify(changes) })
   }
 />
+```
+
+### Use your own Save button
+
+`editActions={false}` hides the Grid's Save, Cancel and Discard buttons. Call the Grid through `gridRef` instead:
+
+```tsx
+import { DataGrid, type DataGridInstance } from "@prt-ts/advance-data-grid"
+import { useRef } from "react"
+
+export function OrdersWithToolbar() {
+  const gridRef = useRef<DataGridInstance<Order, unknown>>(null)
+  return (
+    <>
+      <button onClick={() => gridRef.current?.saveDraft()}>Save</button>
+      <button onClick={() => gridRef.current?.discardDraft()}>Discard</button>
+      <DataGrid
+        gridRef={gridRef}
+        aria-label="Orders"
+        data={orders}
+        columns={columns}
+        getRowId={(order) => order.id}
+        editOwnership="uncontrolled"
+        commitMode="batch"
+        editActions={false}
+        onSaveDraft={(changes) =>
+          fetch("/api/orders", {
+            method: "PATCH",
+            body: JSON.stringify(changes),
+          })
+        }
+      />
+    </>
+  )
+}
+```
+
+With `editMode="row"`, call `saveRowEdit()` and `cancelRowEdit()`. A click outside the row saves it, so put `data-keep-row-editing` on your Cancel button, or on a toolbar around it (`grid` is `gridRef.current`):
+
+```tsx
+<button data-keep-row-editing onClick={() => grid.cancelRowEdit()}>
+  Cancel
+</button>
 ```
 
 `onSaveDraft` can't report a failed save. If your server can refuse a change, save through a [Data Source](server-data.md#save-edits).

@@ -12,8 +12,10 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type CSSProperties,
   type FocusEvent,
   type KeyboardEvent,
+  type MouseEvent,
 } from "react"
 import { flushSync } from "react-dom"
 
@@ -23,10 +25,12 @@ import type {
   CellEditorSaveOptions,
 } from "@/headless/cell-editing-feature"
 import type { GridCell } from "@/headless/features"
+import type { FocusMove } from "@/headless/keyboard-navigation-feature"
 import { sameValue } from "@/headless/same-value"
 import { columnLabel } from "@/shared/column-label"
 import { useGridContext } from "@/shared/data-grid-context"
 import { FocusContext } from "@/shared/data-grid-focus"
+import { getEditorIcon } from "@/shared/resolve-cell-editor"
 
 // The edited value between renders; `close` succeeds once.
 class EditSession {
@@ -69,12 +73,31 @@ export function focusEditor(node: HTMLElement | null) {
 const focusable =
   "input, textarea, select, button, [contenteditable], [tabindex]"
 
+// focus guards of popup libraries are hidden
+const tabStops =
+  ":is(a[href], button, input, select, textarea, [contenteditable], [tabindex]):not([disabled], [aria-hidden=true])"
+
+/** Moves focus to the next control of a popup, from the last one to the first. */
+function moveFocusInside(popup: HTMLElement, back: boolean) {
+  const stops = [...popup.querySelectorAll<HTMLElement>(tabStops)].filter(
+    (node) => node.tabIndex >= 0 && node.getClientRects().length > 0
+  )
+  const index = stops.indexOf(document.activeElement as HTMLElement)
+  const next = back
+    ? stops.at(index > 0 ? index - 1 : -1)
+    : stops[(index + 1) % stops.length]
+  next?.focus()
+}
+
+const isPlain = (event: KeyboardEvent) =>
+  !event.altKey && !event.ctrlKey && !event.metaKey
+
 const isActive = (
   state: { rowId: string; columnId: string } | null,
   cell: GridCell<RowData>
 ) => state?.rowId === cell.row.id && state.columnId === cell.column.id
 
-/** The editing cell's Cell Editor, with Excel's keys: Enter/Tab save and move, Escape cancels, leaving saves. */
+/** The editing cell's Cell Editor: Enter and Tab save and move, Escape cancels, leaving saves. A popup keeps Tab, and gives focus back to the cell when it closes. */
 export function useCellEditor<TData extends RowData>(
   cell: GridCell<TData>,
   editor: CellEditor | undefined
@@ -85,6 +108,7 @@ export function useCellEditor<TData extends RowData>(
   const popup = useRef<HTMLDivElement>(null)
   const editingCell = grid.atoms.editingCell
   const rowMode = grid.options.editMode === "row"
+  const inPopup = editor?.placement === "popup"
   const [session] = useState(() => {
     const state = editingCell.get()
     return new EditSession(
@@ -110,9 +134,14 @@ export function useCellEditor<TData extends RowData>(
     startKey: session.startKey,
   })
   const [wasActive, setWasActive] = useState(active)
+  // Row Editing Mode: the popup is closed while its cell stays the active one
+  const [closed, setClosed] = useState(false)
+  const popupOpen = active && !closed
+  const wasOpen = useRef(false)
   if (active !== wasActive) {
     setWasActive(active)
-    if (wasActive && editor?.placement === "popup") {
+    setClosed(false)
+    if (wasActive && inPopup) {
       setStart({ value: session.getValue(), startKey: undefined })
     }
   }
@@ -137,6 +166,16 @@ export function useCellEditor<TData extends RowData>(
     stored.current = changes[0]?.newValue
   }
 
+  const latestCommit = useRef(commit)
+  useLayoutEffect(() => {
+    latestCommit.current = commit
+  })
+  useLayoutEffect(
+    () =>
+      rowMode ? focus?.addEditor(() => latestCommit.current()) : undefined,
+    [rowMode, focus]
+  )
+
   const gridCell = () =>
     container.current?.closest<HTMLElement>('[role="gridcell"]') ?? null
 
@@ -153,7 +192,13 @@ export function useCellEditor<TData extends RowData>(
     node?.focus({ preventScroll: true })
   }
 
-  // Tab moves between the row's editable cells
+  const activate = (columnId: string) => {
+    grid.setFocusedCell(cell.row.id, columnId)
+    grid.setEditingCell({ rowId: cell.row.id, columnId })
+    focus?.reveal()
+  }
+
+  // Tab and Enter move between the row's editable cells; false at its end
   const moveInRow = (move: "next" | "previous") => {
     commit()
     const cells = cell.row
@@ -161,24 +206,63 @@ export function useCellEditor<TData extends RowData>(
       .filter((c) => (c as unknown as GridCell<RowData>).getCanEdit())
     const index = cells.findIndex((c) => c.column.id === cell.column.id)
     const target = cells[index + (move === "next" ? 1 : -1)]
-    if (!target) return
-    grid.setFocusedCell(cell.row.id, target.column.id)
-    grid.setEditingCell({ rowId: cell.row.id, columnId: target.column.id })
-    focus?.reveal()
+    if (target) activate(target.column.id)
+    return !!target
+  }
+
+  // Enter on the row's last editable cell saves it and goes on in the next row
+  const enterInRow = (back: boolean) => {
+    if (moveInRow(back ? "previous" : "next") || back) return
+    flushSync(commit)
+    const node = gridCell()
+    const saved = flushSync(() => grid.editNextRow())
+    if (!saved) {
+      const issue = grid
+        .getValidationIssues()
+        .find(({ rowId }) => rowId === cell.row.id)
+      if (issue) activate(issue.columnId)
+    } else if (grid.getEditingRowId() !== undefined) focus?.reveal()
+    else node?.focus({ preventScroll: true })
+  }
+
+  // Row Editing Mode: closes the popup and stays on its cell
+  const closeInRow = (save: boolean, keepFocus = true) => {
+    if (closed) return
+    if (save) commit()
+    else session.setValue(start.value)
+    setStart({ value: session.getValue(), startKey: undefined })
+    if (keepFocus) container.current?.focus({ preventScroll: true })
+    setClosed(true)
+  }
+
+  const openInRow = (startKey?: string) => {
+    setStart({ value: session.getValue(), startKey })
+    setClosed(false)
+  }
+
+  // the cell of a closed popup, in a row that is being edited
+  const handleClosedKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const { key } = event
+    const typed = key.length === 1 && isPlain(event)
+    if (key === "F2" || key === "ArrowDown" || key === " ") openInRow()
+    else if (typed) openInRow(key)
+    else if (!/^(Arrow|Home|End|Page)/.test(key)) return false
+    event.preventDefault()
+    return true
   }
 
   const handleRowKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const fromPopup = inPopup && popupOpen
+    if (inPopup && !popupOpen && handleClosedKeyDown(event)) return
     if (event.key === "Escape") {
       event.preventDefault()
-      cancelRow()
-    } else if (
-      event.key === "Enter" &&
-      !event.altKey &&
-      !event.ctrlKey &&
-      !event.metaKey
-    ) {
+      if (fromPopup) closeInRow(false)
+      else cancelRow()
+    } else if (event.key === "Enter" && !event.altKey) {
       event.preventDefault()
-      saveRow()
+      if (event.ctrlKey || event.metaKey) saveRow()
+      else if (fromPopup) closeInRow(true)
+      else enterInRow(event.shiftKey)
     } else if (event.key === "Tab") {
       event.preventDefault()
       moveInRow(event.shiftKey ? "previous" : "next")
@@ -187,7 +271,7 @@ export function useCellEditor<TData extends RowData>(
 
   const finish = (
     save: boolean,
-    options: CellEditorSaveOptions = {},
+    options: Omit<CellEditorSaveOptions, "move"> & { move?: FocusMove } = {},
     keepFocus = true
   ) => {
     if (!session.close()) return
@@ -201,22 +285,26 @@ export function useCellEditor<TData extends RowData>(
       grid.cancelEdit()
     }
     if (options.move) focus?.navigate(options.move)
+    else if (inPopup && keepFocus) {
+      focus?.setPopupClosed(cell.id)
+      if (save) focus?.reveal()
+    }
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.defaultPrevented || event.nativeEvent.isComposing) return
+    if (event.key === "Tab" && inPopup && popupOpen) {
+      event.preventDefault()
+      if (popup.current) moveFocusInside(popup.current, event.shiftKey)
+      return
+    }
     if (rowMode) return handleRowKeyDown(event)
     if (event.key === "Escape") {
       event.preventDefault()
       finish(false)
-    } else if (
-      event.key === "Enter" &&
-      !event.altKey &&
-      !event.ctrlKey &&
-      !event.metaKey
-    ) {
+    } else if (event.key === "Enter" && isPlain(event)) {
       event.preventDefault()
-      finish(true, { move: event.shiftKey ? "up" : "down" })
+      finish(true, inPopup ? {} : { move: grid.getEnterMove(event.shiftKey) })
     } else if (event.key === "Tab") {
       event.preventDefault()
       finish(true, { move: event.shiftKey ? "previous" : "next" })
@@ -245,7 +333,8 @@ export function useCellEditor<TData extends RowData>(
       if (options && "value" in options) session.setValue(options.value)
       if (options?.move === "next" || options?.move === "previous") {
         moveInRow(options.move)
-      } else commit()
+      } else if (inPopup) closeInRow(true)
+      else commit()
     },
     cancel: () => (rowMode ? cancelRow() : finish(false)),
   }
@@ -255,7 +344,24 @@ export function useCellEditor<TData extends RowData>(
     containerProps: {
       ref: container,
       "data-slot": "data-grid-cell-editor",
-      "data-placement": editor?.placement === "popup" ? "popup" : undefined,
+      "data-placement": inPopup ? "popup" : undefined,
+      // in a row being edited, it takes the keys while its popup is closed
+      ...(rowMode &&
+        inPopup && {
+          role: "button",
+          tabIndex: -1,
+          "aria-haspopup": "dialog" as const,
+          "aria-expanded": popupOpen,
+          "aria-label": editorProps.label,
+          onClick: () => {
+            if (active && !popupOpen && !wasOpen.current) openInRow()
+          },
+        }),
+      onPointerDownCapture: () => {
+        wasOpen.current = popupOpen
+      },
+      onMouseDownCapture: (event: MouseEvent<HTMLDivElement>) =>
+        focus?.markInside(event.nativeEvent),
       onKeyDown: handleKeyDown,
       onBlur: handleBlur,
       onFocus: () => {
@@ -267,12 +373,23 @@ export function useCellEditor<TData extends RowData>(
     },
     editorProps,
     popupRef: popup,
+    popupOpen,
+    icon: inPopup && editor ? getEditorIcon(cell.column, editor) : undefined,
+    /** Set on the value behind a popup: one line, however the column draws it. */
+    valueStyle: {
+      display: "-webkit-box",
+      WebkitBoxOrient: "vertical",
+      WebkitLineClamp: 1,
+      maxHeight: grid.getDensityMetrics().rowHeight,
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+      whiteSpace: "nowrap",
+    } satisfies CSSProperties,
     findGridCell: gridCell,
     /** The user closed the popup: Escape cancels, anything else saves; only a press elsewhere moves focus. */
     closePopup: (reason: "escape" | "outside" | "other") => {
       if (rowMode) {
-        if (reason === "escape") cancelRow()
-        else commit()
+        closeInRow(reason !== "escape", reason !== "outside")
       } else if (reason === "escape") finish(false)
       else finish(true, {}, reason !== "outside")
     },

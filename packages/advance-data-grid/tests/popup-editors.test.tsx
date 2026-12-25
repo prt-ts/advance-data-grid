@@ -148,7 +148,7 @@ test("the long-text Cell Editor opens as a popup next to the cell, with Alt+Ente
 
   await userEvent.keyboard("{Enter}")
   await expect.element(popup()).not.toBeInTheDocument()
-  await expect.element(cell(2, 1)).toHaveFocus()
+  await expect.element(cell(1, 1)).toHaveFocus()
   expect(transactions.map((t) => t.changes)).toEqual([
     [
       {
@@ -161,7 +161,7 @@ test("the long-text Cell Editor opens as a popup next to the cell, with Alt+Ente
   ])
 })
 
-test("popup Cell Editors keep focus inside and save, cancel and move like inline ones", async () => {
+test("popup Cell Editors keep focus inside, and give it back to their cell", async () => {
   const { transactions } = await renderTasks()
   await focusCell(1, 1)
 
@@ -177,12 +177,14 @@ test("popup Cell Editors keep focus inside and save, cancel and move like inline
   await expect.element(cell(1, 1)).toHaveTextContent("First line")
 
   await userEvent.keyboard("{F2} more{Tab}")
+  await expect.element(editor).toHaveFocus()
+  await userEvent.keyboard("{Enter}")
   await expect.element(popup()).not.toBeInTheDocument()
-  await expect.element(cell(1, 2)).toHaveFocus()
+  await expect.element(cell(1, 1)).toHaveFocus()
   await expect.element(cell(1, 1)).toHaveTextContent("First line more")
 
   await focusCell(3, 1)
-  await userEvent.keyboard("{Enter}!{Shift>}{Tab}{/Shift}")
+  await userEvent.keyboard("{Enter}!{Enter}{Shift>}{Enter}{/Shift}")
   await expect.element(cell(3, 0)).toHaveFocus()
 
   await focusCell(2, 1)
@@ -224,13 +226,13 @@ test("the date Cell Editor types and shows dates in the user's locale and picks 
   await userEvent.keyboard("{ArrowRight}{ArrowDown}{Enter}")
   await expect.element(popup()).not.toBeInTheDocument()
   await expect.element(cell(1, 2)).toHaveTextContent("Dec 30, 2026")
-  await expect.element(cell(2, 2)).toHaveFocus()
+  await expect.element(cell(1, 2)).toHaveFocus()
 
-  await userEvent.keyboard("{F2}")
+  await userEvent.keyboard("{ArrowDown}{F2}")
   await expect.element(input).toHaveValue("01/05/2027")
   await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}2/30/2027{Enter}")
   await expect.element(input).toHaveAttribute("aria-invalid", "true")
-  await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}2/28/27{Tab}")
+  await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}2/28/27{Enter}")
   await expect.element(cell(2, 2)).toHaveTextContent("Feb 28, 2027")
 
   await focusCell(3, 2)
@@ -305,9 +307,9 @@ test("the time Cell Editor types times in the user's locale or picks one from a 
   await expect.element(input).toHaveValue("9:00 AM")
   await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}2:45 pm{Enter}")
   await expect.element(cell(1, 1)).toHaveTextContent("2:45 PM")
-  await expect.element(cell(2, 1)).toHaveFocus()
+  await expect.element(cell(1, 1)).toHaveFocus()
 
-  await userEvent.keyboard("{Enter}{ArrowDown}")
+  await userEvent.keyboard("{ArrowDown}{Enter}{ArrowDown}")
   const times = popup().getByRole("listbox", { name: "Times" })
   await expect
     .element(times.getByRole("option", { name: "9:00 AM" }))
@@ -378,4 +380,25 @@ test("a custom Cell Editor can open as a popup", async () => {
   await button.click()
   await expect.element(cell(1, 0)).toHaveTextContent("Picked")
   expect(transactions).toHaveLength(1)
+})
+
+test("Tab goes round inside the calendar popup, and Enter on a month button turns the page", async () => {
+  await renderTasks()
+  await focusCell(1, 2)
+  await userEvent.keyboard("{Enter}")
+  const input = popup().getByRole("textbox", { name: "Edit Due" })
+  await expect.element(input).toHaveFocus()
+  await userEvent.keyboard("{Tab}{Tab}")
+  const next = popup().getByRole("button", { name: "Next month" })
+  await expect.element(next).toHaveFocus()
+  await userEvent.keyboard("{Enter}")
+  await expect
+    .element(popup().getByRole("grid", { name: "January 2027" }))
+    .toBeVisible()
+  await expect.element(next).toHaveFocus()
+  await userEvent.keyboard("{Tab}{Tab}")
+  await expect.element(input).toHaveFocus()
+  await userEvent.keyboard("{Shift>}{Tab}{/Shift}")
+  await expect.element(input).not.toHaveFocus()
+  expect(popup().element().contains(document.activeElement)).toBe(true)
 })

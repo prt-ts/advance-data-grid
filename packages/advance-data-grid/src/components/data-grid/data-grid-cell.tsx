@@ -5,6 +5,9 @@ import type { ComponentProps, ReactNode } from "react"
 
 import type { GridCell } from "@/headless/features"
 import { DataGridCellEditor } from "@/components/data-grid/data-grid-cell-editor"
+import { DataGridEditorIcon } from "@/components/data-grid/data-grid-editor-icon"
+import { getIdleEditorIcon } from "@/shared/resolve-cell-editor"
+import { resolveCellEditor } from "@/components/data-grid/data-grid-cell-editors"
 import { getToggleCellEditor } from "@/components/data-grid/data-grid-cell-editors"
 import { CellRangeOutline } from "@/components/data-grid/data-grid-cell-range"
 import {
@@ -71,6 +74,7 @@ export const DataGridCell = forwardRef(function DataGridCell<
     align,
     pinned,
     editing,
+    editingAside,
     toggles,
     wraps,
     dirty,
@@ -93,7 +97,7 @@ export const DataGridCell = forwardRef(function DataGridCell<
     onMouseEnter,
   })
   const toggle = toggles ? getToggleCellEditor(cell) : undefined
-  const inner = editing
+  const content = editing
     ? defaultCellContent(cell, <DataGridCellEditor cell={cell} />)
     : children !== undefined
       ? children
@@ -104,6 +108,20 @@ export const DataGridCell = forwardRef(function DataGridCell<
           )
         : defaultCellContent(cell)
 
+  const idleIcon = editing
+    ? undefined
+    : getIdleEditorIcon(cell, resolveCellEditor)
+  const inner = idleIcon ? (
+    <>
+      <span className={cn("min-w-0 flex-1", !wraps && "truncate")}>
+        {content}
+      </span>
+      <DataGridEditorIcon icon={idleIcon} onClick={() => cell.startEditing()} />
+    </>
+  ) : (
+    content
+  )
+
   return (
     <div
       {...cellProps}
@@ -111,7 +129,11 @@ export const DataGridCell = forwardRef(function DataGridCell<
         "flex items-center overflow-hidden focus:outline-2 focus:-outline-offset-2 focus:outline-primary",
         invalid &&
           "outline-2 -outline-offset-2 outline-destructive focus:outline-destructive",
-        editing && "outline-2 -outline-offset-2 outline-primary",
+        editing &&
+          (editingAside
+            ? !invalid &&
+              "outline-1 -outline-offset-1 outline-muted-foreground/40"
+            : "outline-2 -outline-offset-2 outline-primary"),
         formulaFailed && "text-destructive",
         saveFailed &&
           !editing &&

@@ -2,13 +2,25 @@
 
 import {
   type DataGridColumnDef,
+  type DataGridInstance,
   type EditTransaction,
   type RowValidator,
 } from "@prt-ts/advance-data-grid/headless"
 import { makeSampleRows, type SampleRow } from "@workspace/sample-data"
-import { useState } from "react"
+import { useRef, useState } from "react"
 
-import { Block, DataGrid, Heading, Note, Page, PlainList } from "@/examples/ui"
+import {
+  Block,
+  Button,
+  Controls,
+  DataGrid,
+  Heading,
+  InlineField,
+  Note,
+  Page,
+  PlainList,
+  Select,
+} from "@/examples/ui"
 
 const columns: DataGridColumnDef<SampleRow>[] = [
   { accessorKey: "id", header: "Order", size: 110 },
@@ -62,10 +74,37 @@ const describe = (transaction: EditTransaction) =>
 export function RowEditingExample() {
   const [rows] = useState(() => makeSampleRows(1_000))
   const [log, setLog] = useState<string[]>([])
+  const [ownButtons, setOwnButtons] = useState(false)
+  const grid = useRef<DataGridInstance<SampleRow, unknown>>(null)
 
   return (
     <Page>
+      {/* a press here keeps the row open, so Cancel can cancel it */}
+      <Controls data-keep-row-editing>
+        <InlineField>
+          Save and Cancel
+          <Select
+            value={ownButtons ? "own" : "grid"}
+            onChange={(event) => setOwnButtons(event.target.value === "own")}
+          >
+            <option value="grid">The Grid&apos;s buttons</option>
+            <option value="own">Our own buttons</option>
+          </Select>
+        </InlineField>
+        {ownButtons && (
+          <>
+            <Button onClick={() => grid.current?.saveRowEdit()}>
+              Save order
+            </Button>
+            <Button onClick={() => grid.current?.cancelRowEdit()}>
+              Cancel order
+            </Button>
+          </>
+        )}
+      </Controls>
       <DataGrid
+        gridRef={grid}
+        editActions={!ownButtons}
         aria-label="Sample orders"
         data={rows}
         columns={columns}
@@ -93,10 +132,12 @@ export function RowEditingExample() {
         </PlainList>
       </Block>
       <Note>
-        Double-click a cell or press Enter to edit the whole row. Tab moves
-        between the row&apos;s editors, Enter or Save row saves the row as one
-        Edit Transaction, Escape or Cancel restores it. A row with an invalid
-        cell, or a discount over 30% with fewer than 10 items, is not saved.
+        Double-click a cell or press Enter to edit the whole row. Enter and Tab
+        move between the row&apos;s editors. Enter on the last one saves the row
+        as one Edit Transaction and edits the next row. A click outside the row,
+        Ctrl+Enter or Save row also saves it, and Escape or Cancel restores it.
+        A row with an invalid cell, or a discount over 30% with fewer than 10
+        items, is not saved.
       </Note>
     </Page>
   )

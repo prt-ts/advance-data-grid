@@ -198,6 +198,7 @@ export const defaultDataGridText = {
   editMultiSelectHint: "Space ticks an option, Enter saves",
   editLoadingOptions: "Loading…",
   editNoOptions: "No matches",
+  editClearSelection: "Clear selection",
   editTagsHint: "Enter adds a tag, Backspace removes one",
   editRemoveTag: ({ tag }: { tag: string }) => `Remove ${tag}`,
   dirtyCell: "Unsaved change",

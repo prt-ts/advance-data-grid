@@ -17,6 +17,10 @@ import {
   startRowEdit,
   type RowDraftSnapshot,
 } from "@/headless/grid-edits"
+import {
+  getRows,
+  type NavigationTable,
+} from "@/headless/keyboard-navigation-feature"
 
 /** `cell` edits one cell at a time; `row` opens every editable cell of the row and saves the row at once. */
 export type EditMode = "cell" | "row"
@@ -59,6 +63,8 @@ export interface Table_RowEditing {
   startRowEditing: (rowId: string, columnId?: string) => boolean
   /** Saves the editing row as one Edit Transaction; false while a cell or the row rule blocks it. */
   saveRowEdit: () => boolean
+  /** Saves the editing row, then opens the next row that can be edited, at its first editable cell; false while something blocks the save. */
+  editNextRow: () => boolean
   /** Closes the row's editors and restores the row. */
   cancelRowEdit: () => void
   /** Id of the row being edited in row edit mode. */
@@ -100,13 +106,39 @@ declare module "@tanstack/table-core" {
 }
 /* eslint-enable @typescript-eslint/no-unused-vars */
 
+interface EditableCell {
+  row: { id: string }
+  column: { id: string }
+  getCanEdit: () => boolean
+}
+
 interface RowEditingTable extends Table_RowEditing {
+  startEditing: (rowId: string, columnId: string) => boolean
   options: TableOptions_RowEditing
   atoms: { editingRow?: { get: () => EditingRowState | null } }
 }
 
 const editingRowOf = (table: RowEditingTable) =>
   table.atoms.editingRow?.get() ?? null
+
+function editNextRow(table: RowEditingTable) {
+  const rows = getRows(table as unknown as NavigationTable)
+  const rowId = editingRowOf(table)?.rowId
+  let next: EditableCell | undefined
+  // found first: the save may sort the row elsewhere
+  for (
+    let index = rows.findIndex((row) => row?.id === rowId) + 1;
+    index > 0 && index < rows.length && !next;
+    index++
+  ) {
+    next = (
+      rows[index]?.getVisibleCells() as unknown as EditableCell[] | undefined
+    )?.find((cell) => cell.getCanEdit())
+  }
+  if (!saveRowEdit(table)) return false
+  if (next) table.startEditing(next.row.id, next.column.id)
+  return true
+}
 
 export const rowEditingFeature: TableFeature = {
   getInitialState: (initialState) => ({
@@ -127,6 +159,7 @@ export const rowEditingFeature: TableFeature = {
         fn: (rowId: string) => startRowEdit(table, rowId),
       },
       table_saveRowEdit: { fn: () => saveRowEdit(table) },
+      table_editNextRow: { fn: () => editNextRow(table) },
       table_cancelRowEdit: { fn: () => cancelRowEdit(table) },
       table_getEditingRowId: { fn: () => editingRowOf(table)?.rowId },
       table_getRowEditError: { fn: () => editingRowOf(table)?.error },

@@ -30,6 +30,8 @@ import type { BuiltInCellEditor } from "@/shared/resolve-cell-editor"
 interface Choice {
   value: unknown
   label: string
+  /** The last choice, which empties the cell. */
+  clear?: boolean
 }
 
 const toChoice = (option: CellEditorOption): Choice =>
@@ -53,6 +55,27 @@ const keepIfSame = (old: unknown, next: unknown[]) => {
     ? old
     : next
 }
+
+const isBlank = (value: unknown) =>
+  value === null ||
+  value === undefined ||
+  value === "" ||
+  (Array.isArray(value) && value.length === 0)
+
+/** The choices, then "Clear selection" unless the column has none or offers its own empty choice. */
+const withClear = (cell: AnyEditorProps["cell"], choices: Choice[]) =>
+  cell.column.columnDef.editorClearable === false ||
+  !choices.length ||
+  choices.some((choice) => isBlank(choice.value))
+    ? choices
+    : [
+        ...choices,
+        {
+          value: null,
+          label: cell.table.getText().editClearSelection,
+          clear: true,
+        },
+      ]
 
 const step = (key: string, index: number, count: number) => {
   const moves: Record<string, number> = {
@@ -151,7 +174,8 @@ export function createChoiceCellEditors({
   useClasses,
   Selected,
   RemoveTag,
-}: Pick<CellEditorParts, "useClasses" | "Selected" | "RemoveTag">) {
+  icons,
+}: Pick<CellEditorParts, "useClasses" | "Selected" | "RemoveTag" | "icons">) {
   function OptionList({
     id,
     label,
@@ -172,9 +196,11 @@ export function createChoiceCellEditors({
       if (focusable && autoFocus) list.current?.focus({ preventScroll: true })
       // eslint-disable-next-line react-hooks/exhaustive-deps -- focus when it becomes active
     }, [autoFocus])
+    const clearable = choices.at(-1)?.clear
     useLayoutEffect(() => {
+      // Clear selection is always in view
       list.current
-        ?.querySelector(`[data-index="${active}"]`)
+        ?.querySelector(`[data-index="${active}"]:not([data-clear])`)
         ?.scrollIntoView({ block: "nearest" })
     }, [active])
 
@@ -192,10 +218,11 @@ export function createChoiceCellEditors({
         tabIndex={focusable ? 0 : -1}
         data-slot="data-grid-cell-editor-options"
         className={classes.optionList}
+        style={clearable ? { scrollPaddingBottom: 44 } : undefined}
         onKeyDown={onKeyDown}
       >
         {choices.map((choice, index) => {
-          const selected = isSelected(choice.value)
+          const selected = !choice.clear && isSelected(choice.value)
           return (
             <div
               key={index}
@@ -203,8 +230,13 @@ export function createChoiceCellEditors({
               role="option"
               data-index={index}
               data-active={index === active || undefined}
+              data-clear={choice.clear}
               aria-selected={selected}
-              className={classes.option}
+              className={
+                choice.clear
+                  ? `${classes.option} ${classes.clearOption}`
+                  : classes.option
+              }
               onPointerMove={() => onActiveChange(index)}
               // keep focus on the list or input
               onMouseDown={(event) => event.preventDefault()}
@@ -230,6 +262,7 @@ export function createChoiceCellEditors({
     const id = useId()
     const locale = cell.table.getLocale()
     const choices = columnChoices(cell)
+    const shown = withClear(cell, choices)
     const find = useTypeahead(choices, locale)
     const [start] = useState(() => findStartKey(choices, startKey, locale))
     const [selected, setSelected] = useState<unknown>(() =>
@@ -244,12 +277,16 @@ export function createChoiceCellEditors({
           )
     )
 
+    // clearing an empty cell changes nothing
+    const valueOf = (choice: Choice) =>
+      choice.clear && isBlank(value) ? value : choice.value
+
     const select = (index: number) => {
-      const choice = choices[index]
+      const choice = shown[index]
       if (!choice) return
       setActive(index)
       setSelected(choice.value)
-      onValueChange(choice.value)
+      onValueChange(valueOf(choice))
     }
     useEffect(() => {
       if (start >= 0) onValueChange(choices[start]!.value)
@@ -257,7 +294,7 @@ export function createChoiceCellEditors({
     }, [])
 
     const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-      const target = step(event.key, active, choices.length)
+      const target = step(event.key, active, shown.length)
       if (target !== undefined) {
         event.preventDefault()
         select(target)
@@ -272,14 +309,14 @@ export function createChoiceCellEditors({
       <OptionList
         id={id}
         label={cell.table.getText().editOptions}
-        choices={choices}
+        choices={shown}
         active={active}
         focusable
         autoFocus={editing}
         isSelected={(option) => sameValue(option, selected)}
         onKeyDown={onKeyDown}
         onActiveChange={setActive}
-        onPick={(index) => save({ value: choices[index]!.value })}
+        onPick={(index) => save({ value: valueOf(shown[index]!) })}
       />
     )
   }
@@ -287,6 +324,7 @@ export function createChoiceCellEditors({
   /** Picks one value from the column's `editorOptions`. */
   const selectCellEditor: BuiltInCellEditor = {
     component: SelectCellEditor,
+    icon: icons.options,
     placement: "popup",
   }
 
@@ -303,6 +341,7 @@ export function createChoiceCellEditors({
     const locale = cell.table.getLocale()
     const text = cell.table.getText()
     const choices = columnChoices(cell)
+    const shown = withClear(cell, choices)
     const find = useTypeahead(choices, locale)
     const [selected, setSelected] = useState(() => toArray(value))
     const [active, setActive] = useState(() => {
@@ -319,9 +358,14 @@ export function createChoiceCellEditors({
       selected.some((item) => sameValue(item, option))
 
     const toggle = (index: number) => {
-      const choice = choices[index]
+      const choice = shown[index]
       if (!choice) return
       setActive(index)
+      if (choice.clear) {
+        setSelected([])
+        onValueChange(isBlank(value) ? value : [])
+        return
+      }
       const ticked = !isSelected(choice.value)
       // keep the options' order
       const next = choices
@@ -334,10 +378,13 @@ export function createChoiceCellEditors({
     }
 
     const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-      const target = step(event.key, active, choices.length)
+      const target = step(event.key, active, shown.length)
       if (target !== undefined) {
         event.preventDefault()
         setActive(target)
+      } else if (event.key === "Enter" && shown[active]?.clear) {
+        // the wrapper then saves it
+        toggle(active)
       } else if (event.key === " ") {
         event.preventDefault()
         toggle(active)
@@ -352,7 +399,7 @@ export function createChoiceCellEditors({
         <OptionList
           id={id}
           label={text.editOptions}
-          choices={choices}
+          choices={shown}
           active={active}
           multiple
           focusable
@@ -373,6 +420,7 @@ export function createChoiceCellEditors({
   /** Ticks any number of values from the column's `editorOptions`; saves them as an array. */
   const multiSelectCellEditor: BuiltInCellEditor = {
     component: MultiSelectCellEditor,
+    icon: icons.options,
     placement: "popup",
   }
 
@@ -415,7 +463,8 @@ export function createChoiceCellEditors({
               // a response to earlier input is dropped
               if (controller.signal.aborted) return
               const next = options.map(toChoice)
-              setChoices(next)
+              // nothing to clear in an empty cell
+              setChoices(isBlank(value) ? next : withClear(cell, next))
               setActive(next.length ? 0 : -1)
               setLoading(false)
             },
@@ -503,6 +552,7 @@ export function createChoiceCellEditors({
     }
     return {
       component: AsyncPickerCellEditor,
+      icon: icons.options,
       placement: "popup",
     } as unknown as GridCellEditor<TData, TValue>
   }

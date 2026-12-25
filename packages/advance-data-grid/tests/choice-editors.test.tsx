@@ -132,7 +132,8 @@ test("the select Cell Editor offers the column's options and saves the chosen on
   await expect
     .element(list.getByRole("option", { selected: true }))
     .toHaveTextContent("Open")
-  await expect.element(list.getByRole("option")).toHaveLength(3)
+  // the options, then Clear selection
+  await expect.element(list.getByRole("option")).toHaveLength(4)
 
   await userEvent.keyboard("{ArrowDown}")
   await expect
@@ -140,7 +141,7 @@ test("the select Cell Editor offers the column's options and saves the chosen on
     .toHaveTextContent("In progress")
   await userEvent.keyboard("{Enter}")
   await expect.element(popup()).not.toBeInTheDocument()
-  await expect.element(cell(2, 0)).toHaveFocus()
+  await expect.element(cell(1, 0)).toHaveFocus()
 
   // typing starts the edit and jumps to the matching label
   await focusCell(2, 0)
@@ -175,7 +176,7 @@ test("the multi-select Cell Editor ticks options with Space and saves them as an
     .element(list.getByRole("option", { name: "bug" }))
     .toHaveAttribute("aria-selected", "true")
 
-  await userEvent.keyboard("{End} {Home} ")
+  await userEvent.keyboard("{End}{ArrowUp} {Home} ")
   await expect
     .element(list.getByRole("option", { name: "bug" }))
     .toHaveAttribute("aria-selected", "false")
@@ -222,11 +223,11 @@ test("the async picker loads options as the user types, ignores earlier response
 
   // the "al" response comes first, then the stale "a" one
   pending[2]!.resolve(["Alan"])
-  await expect.element(popup().getByRole("option")).toHaveLength(1)
+  await expect.element(popup().getByRole("option")).toHaveLength(2)
   pending[1]!.resolve(["Ada", "Alan"])
   pending[0]!.resolve(people)
   await new Promise((resolve) => setTimeout(resolve, 50))
-  await expect.element(popup().getByRole("option")).toHaveLength(1)
+  await expect.element(popup().getByRole("option")).toHaveLength(2)
   await expect
     .element(popup().getByRole("option", { name: "Alan" }))
     .toBeInTheDocument()
@@ -237,7 +238,7 @@ test("the async picker loads options as the user types, ignores earlier response
   await expect.element(popup().getByText("No matches")).toBeInTheDocument()
   await userEvent.keyboard("{Backspace}")
   pending[4]!.resolve(["Alan", "Alonzo"])
-  await expect.element(popup().getByRole("option")).toHaveLength(2)
+  await expect.element(popup().getByRole("option")).toHaveLength(3)
 
   await userEvent.keyboard("{ArrowDown}")
   await expect
@@ -248,7 +249,7 @@ test("the async picker loads options as the user types, ignores earlier response
     )
   await userEvent.keyboard("{Enter}")
   await expect.element(popup()).not.toBeInTheDocument()
-  await expect.element(cell(2, 2)).toHaveFocus()
+  await expect.element(cell(1, 2)).toHaveFocus()
   expect(changes(transactions)).toEqual(["Alonzo"])
 })
 
@@ -297,14 +298,106 @@ test("the tags Cell Editor adds and removes free-text values from the keyboard",
   await userEvent.keyboard("{ArrowRight}")
   await expect.element(input).toHaveFocus()
 
-  // Enter on an empty input saves; typed text not yet added is kept on Tab
+  // Enter on an empty input saves; typed text not yet added is kept on leaving
   await userEvent.keyboard("{Enter}")
   await expect.element(popup()).not.toBeInTheDocument()
   await expect.element(cell(1, 3)).toHaveTextContent("ui, docs")
 
   await focusCell(2, 3)
-  await userEvent.keyboard("new{Tab}")
+  await userEvent.keyboard("new")
+  await page.getByRole("button", { name: "After" }).click()
   await expect.element(popup()).not.toBeInTheDocument()
 
   expect(changes(transactions)).toEqual([["ui", "docs"], ["new"]])
+})
+
+test("Clear selection empties a dropdown, and Enter then goes on instead of opening it again", async () => {
+  const transactions = await renderIssues()
+  await focusCell(1, 0)
+  await userEvent.keyboard("{Enter}")
+  const clear = popup().getByRole("option", { name: "Clear selection" })
+  await expect.element(clear).toBeVisible()
+  await userEvent.keyboard("{End}{Enter}")
+  await expect.element(popup()).not.toBeInTheDocument()
+  await expect.element(cell(1, 0)).toHaveFocus()
+  await expect.element(cell(1, 0)).toHaveTextContent("")
+  await userEvent.keyboard("{Enter}")
+  await expect.element(cell(1, 1)).toHaveFocus()
+  expect(popup().elements()).toHaveLength(0)
+
+  // a multi-select stays open, so other options can be ticked
+  await userEvent.keyboard("{Enter}")
+  await clear.click()
+  await expect
+    .element(popup().getByRole("option", { selected: true }))
+    .not.toBeInTheDocument()
+  await userEvent.keyboard("{Enter}")
+  await expect.element(popup()).not.toBeInTheDocument()
+
+  await focusCell(1, 2)
+  await userEvent.keyboard("{Enter}")
+  await clear.click()
+  await expect.element(popup()).not.toBeInTheDocument()
+  expect(changes(transactions)).toEqual([null, [], null])
+})
+
+test("a dropdown shows its icon while edited, or always; a column can set or hide it", async () => {
+  const icons = () =>
+    [...document.querySelectorAll('[data-slot="data-grid-editor-icon"]')].map(
+      (icon) => icon.textContent || "default"
+    )
+  const show = (editorIcons?: "always") => (
+    <DataGrid
+      aria-label="Issues"
+      data={[{ a: "x", b: "x", c: "x" }]}
+      columns={["a", "b", "c"].map((id) => ({
+        accessorKey: id,
+        header: id,
+        editable: true,
+        cellEditor: "select",
+        editorOptions: ["x", "y"],
+        editorClearable: id !== "a",
+        editorIcon: id === "b" ? <b>B</b> : id === "c" ? false : undefined,
+      }))}
+      editorIcons={editorIcons}
+    />
+  )
+  const { rerender } = await render(show())
+  expect(icons()).toEqual([])
+  await cell(1, 0).dblClick()
+  await expect.poll(icons).toEqual(["default"])
+  await expect.element(popup().getByRole("option")).toHaveLength(2)
+  await userEvent.keyboard("{Escape}")
+
+  await rerender(show("always"))
+  await expect.poll(icons).toEqual(["default", "B"])
+  await page.getByText("B", { exact: true }).click()
+  await expect.element(popup()).toBeVisible()
+})
+
+test("Clear selection stays in view under a long list, and never covers the active option", async () => {
+  await render(
+    <DataGrid
+      aria-label="Issues"
+      data={[{ a: "1" }]}
+      columns={[
+        {
+          accessorKey: "a",
+          header: "a",
+          editable: true,
+          cellEditor: "select",
+          editorOptions: Array.from({ length: 40 }, (_, n) => String(n + 1)),
+        },
+      ]}
+    />
+  )
+  await cell(1, 0).dblClick()
+  const clear = popup().getByRole("option", { name: "Clear selection" })
+  await expect.element(clear).toBeInViewport({ ratio: 1 })
+  await userEvent.keyboard("{PageDown}{PageDown}")
+  const active = popup().element().querySelector("[data-active]")!
+  expect(active.textContent).toBe("17")
+  expect(active.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+    clear.element().getBoundingClientRect().top
+  )
 })

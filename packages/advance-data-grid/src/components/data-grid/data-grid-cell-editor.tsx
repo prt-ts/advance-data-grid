@@ -6,6 +6,7 @@ import { flexRender, type RowData } from "@tanstack/react-table"
 import type { GridCell } from "@/headless/features"
 import { resolveCellEditor } from "@/components/data-grid/data-grid-cell-editors"
 import { useCellEditor } from "@/shared/use-cell-editor"
+import { DataGridEditorIcon } from "@/components/data-grid/data-grid-editor-icon"
 import { cn } from "@/lib/utils"
 
 export interface DataGridCellEditorProps<TData extends RowData = RowData> {
@@ -17,8 +18,16 @@ export function DataGridCellEditor<TData extends RowData = RowData>({
   cell,
 }: DataGridCellEditorProps<TData>) {
   const editor = resolveCellEditor(cell.column)
-  const { containerProps, editorProps, popupRef, findGridCell, closePopup } =
-    useCellEditor(cell, editor)
+  const {
+    containerProps,
+    editorProps,
+    popupRef,
+    popupOpen,
+    icon,
+    valueStyle,
+    findGridCell,
+    closePopup,
+  } = useCellEditor(cell, editor)
   if (!editor) return null
   const Editor = editor.component
   const inPopup = editor.placement === "popup"
@@ -28,17 +37,18 @@ export function DataGridCellEditor<TData extends RowData = RowData>({
       {...containerProps}
       className={cn(
         "flex h-full w-full min-w-0 items-center",
-        inPopup && "overflow-hidden"
+        inPopup && "overflow-hidden outline-none"
       )}
     >
       {inPopup ? (
         <>
-          <span className="truncate">
+          <span className="min-w-0 flex-1" style={valueStyle}>
             {flexRender(cell.column.columnDef.cell, cell.getContext())}
           </span>
+          <DataGridEditorIcon icon={icon} />
           <Popover.Root
             // Row Editing Mode: only the active cell's popup opens
-            open={editorProps.active}
+            open={popupOpen}
             modal="trap-focus"
             onOpenChange={(open, details) => {
               if (open) return

@@ -67,12 +67,17 @@ export function useGridFocus(
     )
   }
 
+  // read anew: an edit that just ended leaves the row where it really is
+  const isEditingRow = (rowId: string) =>
+    rowId === layout.stickyRowId &&
+    (grid.getEditingRowId() ?? grid.atoms.editingCell.get()?.rowId) === rowId
+
   const scrollTo = (target: GridFocusPosition) => {
     // Pinned rows and the sticky editing row are always on screen.
     const rowIndex = centerIndexOf(target)
     if (
       rowIndex >= 0 &&
-      target.cell.row.id !== layout.stickyRowId &&
+      !isEditingRow(target.cell.row.id) &&
       !isAboveDetailInView(rowIndex)
     ) {
       layout.rowVirtualizer.scrollToIndex(rowIndex)
@@ -231,6 +236,8 @@ export function useGridFocus(
         (item) => layout.columns[item.index]?.id === position.cell.column.id
       ),
     getCellElement,
+    /** Whether a popup editor just closed on the Focused Cell. */
+    getPopupClosed: () => focus.isPopupClosed(tabStop),
     reveal,
     /** Moves the Focused Cell, into the headers above the first row; false when Tab leaves the Grid. */
     move: (move: FocusMove) => {

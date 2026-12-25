@@ -7,12 +7,16 @@ import {
   tokens,
 } from "@fluentui/react-components"
 import {
+  CalendarLtr16Regular,
   Checkmark16Regular,
+  ChevronDown16Regular,
   ChevronLeft16Regular,
   ChevronRight16Regular,
+  Clock16Regular,
   Dismiss12Regular,
   Star16Filled,
   Star16Regular,
+  TextDescription16Regular,
 } from "@fluentui/react-icons"
 
 import type { CellEditorParts } from "@/shared/cell-editors/parts"
@@ -216,6 +220,22 @@ const useClasses = makeStyles({
     },
     '&[aria-selected="true"]': { fontWeight: tokens.fontWeightSemibold },
   },
+  clearOption: {
+    // stays in view under a long list
+    position: "sticky",
+    bottom: 0,
+    marginTop: tokens.spacingVerticalS,
+    backgroundColor: tokens.colorNeutralBackground1,
+    boxShadow: `0 calc(${tokens.spacingVerticalXS} * -1) 0 ${tokens.colorNeutralBackground1}`,
+    color: tokens.colorNeutralForeground2,
+    "::before": {
+      content: '""',
+      position: "absolute",
+      insetInline: 0,
+      top: `calc(${tokens.spacingVerticalXS} * -1)`,
+      borderTop: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+    },
+  },
   tagBox: {
     ...box,
     display: "flex",
@@ -292,4 +312,10 @@ export const cellEditorParts: CellEditorParts = {
     />
   ),
   RemoveTag: () => <Dismiss12Regular />,
+  icons: {
+    options: <ChevronDown16Regular />,
+    date: <CalendarLtr16Regular />,
+    time: <Clock16Regular />,
+    longText: <TextDescription16Regular />,
+  },
 }

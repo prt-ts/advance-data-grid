@@ -34,7 +34,14 @@ const columns: DataGridColumnDef<Note>[] = [
   { accessorKey: "id", header: "Note", size: 90 },
   { accessorKey: "title", header: "Title", size: 160 },
   { accessorKey: "priority", header: "Priority", size: 100 },
-  { accessorKey: "body", header: "Body", size: 360, wrapText: true },
+  {
+    accessorKey: "body",
+    header: "Body",
+    size: 360,
+    wrapText: true,
+    editable: true,
+    cellEditor: "longText",
+  },
 ]
 
 const modes = {
@@ -88,6 +95,7 @@ export function RowHeightsExample() {
         columns={columns}
         getRowId={(row) => row.id}
         rowHeight={modes[mode].rowHeight}
+        editOwnership="uncontrolled"
       />
     </Page>
   )

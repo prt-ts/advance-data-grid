@@ -25,6 +25,7 @@ import {
 } from "@/shared/data-grid-context"
 import { RowDragContext } from "@/shared/data-grid-dnd"
 import { getRowDragShift, useRowGlide } from "@/shared/data-grid-motion"
+import { useEditingHeight } from "@/shared/use-editing-height"
 import { sharedSubscribe } from "@/lib/shared-subscribe"
 import { useMergedRef } from "@/lib/use-merged-ref"
 
@@ -104,10 +105,11 @@ export function useDataGridRow<TData extends RowData>({
     getRowDragShift(rowDrag, row, position.index, position.getRowsHeight),
     !inGroup
   )
-  const rowRef = useMergedRef(ref, measureElement, setGlideRef)
   const sticky = position.stickyBottom !== undefined
   const autoHeight =
     measureElement !== undefined || position.autoHeight === true
+  const [editingHeight, setHeightRef] = useEditingHeight(row, autoHeight)
+  const rowRef = useMergedRef(ref, measureElement, setGlideRef, setHeightRef)
   const selectable = row.getCanSelect()
   const dropPosition =
     rowDrag.overRowId === row.id ? rowDrag.position : undefined
@@ -141,7 +143,7 @@ export function useDataGridRow<TData extends RowData>({
       insetInlineStart: inGroup ? undefined : 0,
       minWidth: "100%",
       height: autoHeight ? undefined : position.size,
-      minHeight: autoHeight ? position.minHeight : undefined,
+      minHeight: autoHeight ? (editingHeight ?? position.minHeight) : undefined,
       transform: glideTransform,
       ...style,
     } as CSSProperties,

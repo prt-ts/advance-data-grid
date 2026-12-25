@@ -11,7 +11,7 @@ import {
 
 import { isClientPaging } from "@/headless/client-paging-feature"
 
-/** Where a key press moves the Focused Cell. `data*` moves jump like Excel's Ctrl+arrow. */
+/** Where a key press moves the Focused Cell. `data*` moves jump like Excel's Ctrl+arrow; `nextCell` and `previousCell` go on in the row below or above. */
 export type FocusMove =
   | "up"
   | "down"
@@ -19,6 +19,8 @@ export type FocusMove =
   | "right"
   | "next"
   | "previous"
+  | "nextCell"
+  | "previousCell"
   | "rowStart"
   | "rowEnd"
   | "gridStart"
@@ -54,6 +56,14 @@ export interface FocusMoveOptions {
   pageSize?: number
 }
 
+/** Where Enter goes: along the row, or down the column. */
+export type EnterDirection = "row" | "column"
+
+export interface TableOptions_KeyboardNavigation {
+  /** Where Enter goes after an edit, and on a cell that can't be edited: `row` (default) to the next cell, `column` to the cell below. Shift+Enter goes back. */
+  enterDirection?: EnterDirection
+}
+
 export interface Table_KeyboardNavigation<
   TFeatures extends TableFeatures,
   TData extends RowData,
@@ -67,12 +77,22 @@ export interface Table_KeyboardNavigation<
   ) => FocusPosition<TFeatures, TData> | undefined
   /** The move a key press stands for, or `undefined` when the Grid ignores the key. ArrowLeft/ArrowRight swap in RTL. */
   getFocusMoveForKey: (event: FocusKeyEvent) => FocusMove | undefined
+  /** The move Enter makes, or Shift+Enter with `back`; follows `enterDirection`. */
+  getEnterMove: (back?: boolean) => FocusMove
 }
 
 declare module "@tanstack/table-core" {
   interface Plugins {
     keyboardNavigationFeature: TableFeature
   }
+  /* eslint-disable @typescript-eslint/no-unused-vars -- merged interfaces repeat TanStack's type parameters */
+  interface TableOptions_FeatureMap<
+    TFeatures extends TableFeatures,
+    TData extends RowData,
+  > {
+    keyboardNavigationFeature: TableOptions_KeyboardNavigation
+  }
+  /* eslint-enable @typescript-eslint/no-unused-vars */
   interface Table_FeatureMap<
     TFeatures extends TableFeatures,
     TData extends RowData,
@@ -103,6 +123,7 @@ export type NavigationTable = ColumnOrderTable & {
   setFocusedCell: (rowId: string, columnId: string) => void
   getCellSelectionMergeBounds?: () => MergeBounds[]
   getDirection?: () => "ltr" | "rtl"
+  options?: TableOptions_KeyboardNavigation
 }
 
 // Row indexes are display indexes (`row.getDisplayIndex()`); columns are cell selection column indexes.
@@ -128,7 +149,8 @@ const displayRows = new WeakMap<
   { top: AnyRow[]; center: AnyRow[]; bottom: AnyRow[]; rows: AnyRow[] }
 >()
 
-function getRows(table: NavigationTable) {
+/** The rows in display order. */
+export function getRows(table: NavigationTable) {
   const center = table.getCenterRows?.() ?? table.getRowModel().rows
   const top = table.getTopRows?.() ?? []
   const bottom = table.getBottomRows?.() ?? []
@@ -248,6 +270,11 @@ export function stepFocus(
   const lastRow = rows.length - 1
   const lastColumn = columns.length - 1
   const pageSize = Math.max(1, options.pageSize ?? 10)
+  // past tick boxes and drag handles
+  const firstDataColumn = Math.max(
+    0,
+    columns.findIndex((column) => column.accessorFn)
+  )
   let { rowIndex, columnIndex } = current
 
   // A merged cell is one stop: leave it from its far edge, land on its top-left anchor.
@@ -274,9 +301,13 @@ export function stepFocus(
     } else if (move === "up" || move === "pageUp") {
       const top = rowIndexAt(from.minRowIndex)
       if (top >= 0) rowIndex = top
-    } else if (move === "right" || move === "next") {
+    } else if (move === "right" || move === "next" || move === "nextCell") {
       columnIndex = from.maxColumnIndex
-    } else if (move === "left" || move === "previous") {
+    } else if (
+      move === "left" ||
+      move === "previous" ||
+      move === "previousCell"
+    ) {
       columnIndex = from.minColumnIndex
     }
   }
@@ -306,6 +337,20 @@ export function stepFocus(
     case "previous":
       if (columnIndex === 0) return undefined
       columnIndex -= 1
+      break
+    case "nextCell":
+      if (columnIndex < lastColumn) columnIndex += 1
+      else if (rowIndex < lastRow) {
+        rowIndex += 1
+        columnIndex = firstDataColumn
+      } else return undefined
+      break
+    case "previousCell":
+      if (columnIndex > firstDataColumn) columnIndex -= 1
+      else if (rowIndex > 0) {
+        rowIndex -= 1
+        columnIndex = lastColumn
+      } else return undefined
       break
     case "rowStart":
       columnIndex = 0
@@ -400,6 +445,16 @@ export const keyboardNavigationFeature: TableFeature = {
       },
       table_getFocusMoveForKey: {
         fn: (event: FocusKeyEvent) => getFocusMoveForKey(navigation, event),
+      },
+      table_getEnterMove: {
+        fn: (back?: boolean): FocusMove =>
+          navigation.options?.enterDirection === "column"
+            ? back
+              ? "up"
+              : "down"
+            : back
+              ? "previousCell"
+              : "nextCell",
       },
     })
   },

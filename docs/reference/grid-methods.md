@@ -168,6 +168,7 @@ See [Call the Grid from code](../guides/custom-layout.md#call-the-grid-from-code
 | `getFocusPosition` | `() => FocusPosition<TFeatures, TData> \| undefined` | The Focused Cell, or the first cell when none is focused or it is no longer shown. |
 | `moveFocus` | `( move: FocusMove, options?: FocusMoveOptions ) => FocusPosition<TFeatures, TData> \| undefined` | Moves the Focused Cell; `undefined` when the move would leave the row (Tab at its end). |
 | `getFocusMoveForKey` | `(event: FocusKeyEvent) => FocusMove \| undefined` | The move a key press stands for, or `undefined` when the Grid ignores the key. ArrowLeft/ArrowRight swap in RTL. |
+| `getEnterMove` | `(back?: boolean) => FocusMove` | The move Enter makes, or Shift+Enter with `back`; follows `enterDirection`. |
 
 ## Loading skeleton
 
@@ -216,6 +217,7 @@ See [Call the Grid from code](../guides/custom-layout.md#call-the-grid-from-code
 | `setEditingRow` | `(updater: Updater<EditingRowState \| null>) => void` | Sets the `editingRow` state. |
 | `startRowEditing` | `(rowId: string, columnId?: string) => boolean` | Opens editors for every editable cell of the row; saves the row being edited first. |
 | `saveRowEdit` | `() => boolean` | Saves the editing row as one Edit Transaction; false while a cell or the row rule blocks it. |
+| `editNextRow` | `() => boolean` | Saves the editing row, then opens the next row that can be edited, at its first editable cell; false while something blocks the save. |
 | `cancelRowEdit` | `() => void` | Closes the row's editors and restores the row. |
 | `getEditingRowId` | `() => string \| undefined` | Id of the row being edited in row edit mode. |
 | `getRowEditError` | `() => string \| undefined` | The row validator's error for the editing row. |
