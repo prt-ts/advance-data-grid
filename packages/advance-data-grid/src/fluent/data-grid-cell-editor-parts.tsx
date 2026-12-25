@@ -112,6 +112,8 @@ const useClasses = makeStyles({
   textarea: {
     ...box,
     width: "288px",
+    // fills the popup of a wider column
+    minWidth: "100%",
     maxWidth: "100%",
     minHeight: "80px",
     resize: "both",
@@ -158,7 +160,11 @@ const useClasses = makeStyles({
   },
   monthButton: { ...plainButton, width: "28px", height: "28px" },
   monthName: { fontWeight: tokens.fontWeightSemibold },
-  calendarTable: { borderCollapse: "collapse", textAlign: "center" },
+  calendarTable: {
+    width: "100%",
+    borderCollapse: "collapse",
+    textAlign: "center",
+  },
   weekday: {
     width: "32px",
     height: "32px",
@@ -242,6 +248,7 @@ const useClasses = makeStyles({
     flexWrap: "wrap",
     alignItems: "center",
     gap: tokens.spacingHorizontalXS,
+    minWidth: "100%",
     maxWidth: "320px",
     padding: tokens.spacingVerticalXS,
     ":focus-within": editing,

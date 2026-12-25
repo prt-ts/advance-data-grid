@@ -27,7 +27,7 @@ const classes: ReturnType<CellEditorParts["useClasses"]> = {
   rating: "flex h-full items-center gap-0.5 outline-none",
   ratingStar: "cursor-pointer text-muted-foreground data-filled:text-primary",
   textarea:
-    "min-h-20 w-72 max-w-full resize rounded-md border border-border bg-background px-2 py-1 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+    "min-h-20 w-72 max-w-full min-w-full resize rounded-md border border-border bg-background px-2 py-1 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
   field:
     "h-8 w-full min-w-0 rounded-md border border-border bg-background px-2 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40 aria-invalid:border-destructive aria-invalid:text-destructive",
   hint: "text-xs text-muted-foreground",
@@ -37,7 +37,7 @@ const classes: ReturnType<CellEditorParts["useClasses"]> = {
   monthButton:
     "inline-flex size-7 items-center justify-center rounded-md hover:bg-muted",
   monthName: "font-medium",
-  calendarTable: "border-collapse text-center",
+  calendarTable: "w-full border-collapse text-center",
   weekday: "size-8 text-xs font-normal text-muted-foreground",
   day: "p-0",
   dayButton:
@@ -52,7 +52,7 @@ const classes: ReturnType<CellEditorParts["useClasses"]> = {
   clearOption:
     "sticky bottom-0 mt-2 bg-popover text-muted-foreground shadow-[0_-4px_0_var(--color-popover)] before:absolute before:inset-x-0 before:-top-1 before:border-t before:border-border",
   tagBox:
-    "flex max-w-80 flex-wrap items-center gap-1 rounded-md border border-border bg-background p-1",
+    "flex max-w-80 min-w-full flex-wrap items-center gap-1 rounded-md border border-border bg-background p-1",
   tag: "inline-flex items-center gap-1 rounded-sm bg-muted px-1.5 py-0.5 text-xs",
   tagRemove:
     "rounded-sm outline-none hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring/60",
