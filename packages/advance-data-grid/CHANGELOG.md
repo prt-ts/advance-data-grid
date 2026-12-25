@@ -1,5 +1,18 @@
 # @prt-ts/advance-data-grid
 
+## 1.3.0
+
+### Minor Changes
+
+- 78fc75d: `bordered` puts a border around every cell, in the shadcn and Fluent Grids. It can be used together with `striped`.
+- d2e47e2: In select, multi-select and async picker editors, the up and down arrows now wrap around: down on the last option goes to the first, and up on the first goes to the last.
+
+### Patch Changes
+
+- a0b5308: Opening the filter of a Yes/No column no longer crashes the page. It starts at "Any".
+- fd34608: A date stored as text, such as `"2026-03-04"`, is now that day in every time zone. In time zones behind UTC, cells, the date editor and the Excel export showed the day before. Text that isn't a real day, such as `"2026-02-31"`, is shown as it is.
+- 6fd146b: The long-text, tags and date editors fill their popup when the column is wide.
+
 ## 1.2.0
 
 ### Minor Changes
