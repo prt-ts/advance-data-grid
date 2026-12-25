@@ -43,30 +43,11 @@ export type DataGridToolbarTemplate<TData extends RowData = RowData> = (
   context: DataGridToolbarContext<TData>
 ) => ReactNode
 
-/** What the title and toolbar templates get; redraws them as selection, edits and rows change. */
+/** What the title and toolbar templates get; redraws them as the Grid's state changes. */
 export function useTitleContext(gridProp: unknown, part: string) {
   const grid = useGridProp(gridProp, part)
-  const { atoms } = grid
-  useSyncExternalStore(
-    sharedSubscribe(atoms, "cellSelection"),
-    () => atoms.cellSelection.get(),
-    () => atoms.cellSelection.get()
-  )
-  useSyncExternalStore(
-    sharedSubscribe(atoms, "editingRow"),
-    () => atoms.editingRow.get(),
-    () => atoms.editingRow.get()
-  )
-  useSyncExternalStore(
-    sharedSubscribe(atoms, "editDraft"),
-    () => atoms.editDraft.get(),
-    () => atoms.editDraft.get()
-  )
-  useSyncExternalStore(
-    sharedSubscribe(atoms, "editHistory"),
-    () => atoms.editHistory.get(),
-    () => atoms.editHistory.get()
-  )
+  const getState = () => grid.store.get()
+  useSyncExternalStore(sharedSubscribe(grid, "store"), getState, getState)
   useSyncExternalStore(
     grid.subscribeServerRows,
     grid.getServerRowsVersion,

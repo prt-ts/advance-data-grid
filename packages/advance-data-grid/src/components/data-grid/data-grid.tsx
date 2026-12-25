@@ -248,21 +248,17 @@ export function DataGrid<TData extends RowData>({
         grid={grid}
         title={title}
         description={description}
-        titleId={titleId}
+        titleId={toolbarTemplate ? undefined : titleId}
       />
     ) : null,
     groupPanel: (
       <DataGridGroupPanel className="-my-1 min-h-9 flex-1 border-transparent px-0" />
     ),
     undoRedo: <DataGridHistoryActions grid={grid} />,
-    rowEditActions:
-      options.editMode === "row" ? (
-        <DataGridRowEditActions grid={grid} />
-      ) : null,
-    draftActions:
-      options.commitMode === "batch" ? (
-        <DataGridDraftActions grid={grid} />
-      ) : null,
+    rowEditActions: rowEditActions ? (
+      <DataGridRowEditActions grid={grid} />
+    ) : null,
+    draftActions: draftActions ? <DataGridDraftActions grid={grid} /> : null,
     exportMenu:
       csv || excelExport ? (
         <DataGridExportMenu
@@ -280,15 +276,32 @@ export function DataGrid<TData extends RowData>({
   const toolbar = barShown ? (
     <DataGridToolbar>
       {toolbarTemplate ? (
-        <ToolbarContent grid={grid} template={toolbarTemplate} parts={parts} />
+        <>
+          {" "}
+          <ToolbarContent
+            grid={grid}
+            template={toolbarTemplate}
+            parts={parts}
+          />
+          {/* names the Grid, wherever the template puts the title */}
+          {isShown(title) && typeof title !== "string" ? (
+            <div hidden>
+              <DataGridTitle<TData>
+                grid={grid}
+                title={title}
+                titleId={titleId}
+              />
+            </div>
+          ) : null}
+        </>
       ) : (
         <>
           {parts.title}
           {groupPanel && !titled ? parts.groupPanel : null}
           {advancedFilter && !quickSearch ? parts.advancedFilter : null}
           {undoRedo ? parts.undoRedo : null}
-          {rowEditActions ? parts.rowEditActions : null}
-          {draftActions ? parts.draftActions : null}
+          {parts.rowEditActions}
+          {parts.draftActions}
           {csvExport || excelExport ? parts.exportMenu : null}
           {quickSearch ? (
             <DataGridQuickSearch grid={grid} className="ms-auto w-56" />

@@ -43,14 +43,14 @@
 />
 ```
 
-| `parts`                          | What it shows                                                                                     |
-| -------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `title`                          | The `title` and `description`                                                                     |
-| `groupPanel`                     | The Group Panel                                                                                   |
-| `quickSearch`, `advancedFilter`  | The search box and the Advanced Filter button                                                     |
-| `undoRedo`                       | Undo and Redo                                                                                     |
-| `rowEditActions`, `draftActions` | Save and Cancel with `editMode="row"`, Save and Discard with `commitMode="batch"`; otherwise null |
-| `exportMenu`                     | The export menu: CSV, and Excel with `excelExport`                                                |
+| `parts`                          | What it shows                                                                                                                                |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`                          | The `title` and `description`                                                                                                                |
+| `groupPanel`                     | The Group Panel                                                                                                                              |
+| `quickSearch`, `advancedFilter`  | The search box and the Advanced Filter button                                                                                                |
+| `undoRedo`                       | Undo and Redo                                                                                                                                |
+| `rowEditActions`, `draftActions` | Save and Cancel with `editMode="row"`, Save and Discard with `commitMode="batch"`; otherwise nothing, and nothing with `editActions={false}` |
+| `exportMenu`                     | The export menu: CSV, and Excel with `excelExport`                                                                                           |
 
 See the [header example](../../apps/web/examples/header-templates.tsx).
 

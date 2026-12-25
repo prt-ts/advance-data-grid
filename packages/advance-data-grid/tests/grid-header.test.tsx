@@ -171,3 +171,51 @@ test("DataGridTitle works in a layout of your own", async () => {
     .toBeVisible()
   await expect.element(page.getByText("3 rows")).toBeVisible()
 })
+
+test("a title outside the Grid follows the search, though its parent doesn't draw again", async () => {
+  function Own() {
+    const grid = useDataGrid({ data: sales, columns }, (): unknown => null)
+    return (
+      <>
+        <DataGridTitle
+          grid={grid}
+          title={({ rows }) => `${rows?.shown} left`}
+        />
+        <button type="button" onClick={() => grid.setGlobalFilter("North")}>
+          Search
+        </button>
+      </>
+    )
+  }
+  await render(<Own />)
+  await expect.element(page.getByText("3 left")).toBeVisible()
+  await page.getByRole("button", { name: "Search" }).click()
+  await expect.element(page.getByText("2 left")).toBeVisible()
+})
+
+test("a title a composed bar leaves out still names the Grid", async () => {
+  await render(
+    sale({
+      title: <b>Sales</b>,
+      toolbar: ({ parts }) => parts.quickSearch,
+    })
+  )
+  await expect.element(page.getByRole("grid", { name: "Sales" })).toBeVisible()
+  await expect.element(page.getByText("Sales")).not.toBeVisible()
+})
+
+test("editActions false keeps the Grid's save buttons out of a composed bar", async () => {
+  const own = (editActions?: false) =>
+    sale({
+      "aria-label": "Sales",
+      commitMode: "batch",
+      editActions,
+      toolbar: ({ parts }) => <>Bar {parts.draftActions}</>,
+    })
+  const { rerender } = await render(own())
+  const actions = () =>
+    document.querySelector("[data-slot=data-grid-draft-actions]")
+  await expect.poll(actions).not.toBeNull()
+  await rerender(own(false))
+  await expect.poll(actions).toBeNull()
+})
