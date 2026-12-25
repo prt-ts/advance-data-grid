@@ -10,6 +10,9 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 
 | Prop | Type | What it does |
 | --- | --- | --- |
+| `title` | `DataGridTitleContent<TData>` | Shows a title at the start of the bar above the grid; a function gets the Grid and its row counts. It names the Grid when there is no `aria-label`. |
+| `description` | `DataGridTitleContent<TData>` | Smaller text under the title; a function gets the Grid and its row counts. |
+| `toolbar` | `DataGridToolbarTemplate<TData>` | Draws the content of the bar above the grid; `parts` has the built-in pieces. |
 | `csvExport` | `boolean \| Omit< DataGridExportMenuProps<TData>, "grid" \| "children" \| "csv" \| "excel" >` | Shows a CSV export menu above the grid; an object sets its export options. |
 | `excelExport` | `DataGridExcelExport<TData>` | Adds Excel downloads to the export menu, e.g. `downloadExcel` from the `/excel` entry. |
 | `quickSearch` | `boolean` | Shows a quick search box above the grid. |
@@ -19,7 +22,7 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 | `gridRef` | `Ref<DataGridInstance<TData, unknown>>` | The Grid, to call its methods from outside, e.g. `saveDraft()`. |
 | `columnMenu` | `(context: DataGridColumnMenuContext<TData>) => ReactNode` | Replaces the column menu's content. |
 | `cellMenu` | `(context: DataGridCellMenuContext<TData>) => ReactNode` | Replaces the cell menu's content. |
-| `groupPanel` | `boolean` | Shows the Group Panel above the grid. |
+| `groupPanel` | `boolean` | Shows the Group Panel above the grid, under the `title` if there is one. |
 | `statusBar` | `boolean \| DataGridStatusBarTemplate<TData>` | Shows the number of rows, and count, sum, average, min and max of the selected cells, below the grid; a function draws its content. |
 | `sidePanel` | `boolean \| Omit<DataGridSidePanelProps<TData>, "grid">` | Shows the side panel beside the grid; an object sets its panels and open state. |
 | `pageSizeOptions` | `number[]` | Rows-per-page choices of the page controls shown with `enablePagination` or `serverPaging`. |

@@ -2,7 +2,13 @@
 
 import { makeStyles, mergeClasses, tokens } from "@fluentui/react-components"
 import type { RowData } from "@tanstack/react-table"
-import { useImperativeHandle, useMemo, type ReactNode, type Ref } from "react"
+import {
+  useId,
+  useImperativeHandle,
+  useMemo,
+  type ReactNode,
+  type Ref,
+} from "react"
 
 import type {
   DataGridColumnDef,
@@ -46,6 +52,14 @@ import {
   DataGridStatusBar,
   type DataGridStatusBarTemplate,
 } from "@/fluent/data-grid-status-bar"
+import { DataGridTitle } from "@/fluent/data-grid-title"
+import {
+  isShown,
+  titleLabel,
+  ToolbarContent,
+  type DataGridTitleContent,
+  type DataGridToolbarTemplate,
+} from "@/shared/toolbar"
 import { DataGridToolbar } from "@/fluent/data-grid-toolbar"
 import { useDataGrid } from "@/headless/use-data-grid"
 import { rowDragColumnId, rowSelectionColumnId } from "@/shared/control-columns"
@@ -74,7 +88,12 @@ const useStyles = makeStyles({
     paddingInline: 0,
     border: `${tokens.strokeWidthThin} dashed transparent`,
   },
-  quickSearch: { width: "224px", marginInlineStart: "auto" },
+  ownLine: {
+    flexBasis: "100%",
+    marginTop: 0,
+  },
+  quickSearch: { width: "224px" },
+  atEnd: { marginInlineStart: "auto" },
 })
 
 export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
@@ -92,6 +111,12 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     | "striped"
   > &
   Pick<DataGridBodyProps<TData>, "emptyState"> & {
+    /** Shows a title at the start of the bar above the grid; a function gets the Grid and its row counts. It names the Grid when there is no `aria-label`. */
+    title?: DataGridTitleContent<TData>
+    /** Smaller text under the title; a function gets the Grid and its row counts. */
+    description?: DataGridTitleContent<TData>
+    /** Draws the content of the bar above the grid; `parts` has the built-in pieces. */
+    toolbar?: DataGridToolbarTemplate<TData>
     /** Shows Undo and Redo buttons above the grid. */
     undoRedo?: boolean
     /** Shows the Save and Cancel buttons of `editMode="row"` and `commitMode="batch"` above the grid; `false` when your app has its own. Default true. */
@@ -100,7 +125,7 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     gridRef?: Ref<DataGridInstance<TData, unknown>>
     /** Replaces the column menu's content. */
     columnMenu?: (context: DataGridColumnMenuContext<TData>) => ReactNode
-    /** Shows the Group Panel above the grid. */
+    /** Shows the Group Panel above the grid, under the `title` if there is one. */
     groupPanel?: boolean
     /** Replaces the cell menu's content. */
     cellMenu?: (context: DataGridCellMenuContext<TData>) => ReactNode
@@ -139,6 +164,9 @@ export function DataGrid<TData extends RowData>({
   animate,
   striped,
   emptyState,
+  title,
+  description,
+  toolbar: toolbarTemplate,
   undoRedo,
   editActions = true,
   gridRef,
@@ -184,53 +212,112 @@ export function DataGrid<TData extends RowData>({
     cellMenuItems: cellMenuWithExcel,
   })
   useImperativeHandle(gridRef, () => grid, [grid])
+  const titleId = useId()
   const { waiting, frameProps, message } = useWaitingForViews(grid)
   const paging = grid.getIsServerPaging() || grid.getIsClientPaging()
   const draftActions = editActions && options.commitMode === "batch"
   const rowEditActions = editActions && options.editMode === "row"
-  const controls = Boolean(
-    csvExport ||
-    excelExport ||
-    quickSearch ||
-    advancedFilter ||
-    undoRedo ||
-    draftActions ||
-    rowEditActions
-  )
-  const framed = controls || groupPanel || sidePanel || statusBar || paging
-  const toolbar =
-    controls || groupPanel ? (
-      <DataGridToolbar>
-        {groupPanel ? (
-          <DataGridGroupPanel className={styles.groupPanel} />
-        ) : null}
-        {advancedFilter && !quickSearch ? (
-          <DataGridAdvancedFilterButton grid={grid} />
-        ) : null}
-        {undoRedo ? <DataGridHistoryActions grid={grid} /> : null}
-        {rowEditActions ? <DataGridRowEditActions grid={grid} /> : null}
-        {draftActions ? <DataGridDraftActions grid={grid} /> : null}
-        {csvExport || excelExport ? (
-          <DataGridExportMenu
+  const titled = isShown(title) || isShown(description)
+  const barShown =
+    titled ||
+    toolbarTemplate !== undefined ||
+    Boolean(
+      groupPanel ||
+      csvExport ||
+      excelExport ||
+      quickSearch ||
+      advancedFilter ||
+      undoRedo ||
+      draftActions ||
+      rowEditActions
+    )
+
+  const framed = barShown || sidePanel || statusBar || paging
+  const csv = csvExport ?? !excelExport
+  const parts = {
+    title: titled ? (
+      <DataGridTitle<TData>
+        grid={grid}
+        title={title}
+        description={description}
+        titleId={toolbarTemplate ? undefined : titleId}
+      />
+    ) : null,
+    groupPanel: <DataGridGroupPanel className={styles.groupPanel} />,
+    undoRedo: <DataGridHistoryActions grid={grid} />,
+    rowEditActions: rowEditActions ? (
+      <DataGridRowEditActions grid={grid} />
+    ) : null,
+    draftActions: draftActions ? <DataGridDraftActions grid={grid} /> : null,
+    exportMenu:
+      csv || excelExport ? (
+        <DataGridExportMenu
+          grid={grid}
+          {...(typeof csvExport === "object" ? csvExport : {})}
+          csv={!!csv}
+          excel={excelExport}
+        />
+      ) : null,
+    quickSearch: (
+      <DataGridQuickSearch grid={grid} className={styles.quickSearch} />
+    ),
+    advancedFilter: (
+      <DataGridAdvancedFilterButton grid={grid} iconOnly={!!quickSearch} />
+    ),
+  }
+  const toolbar = barShown ? (
+    <DataGridToolbar>
+      {toolbarTemplate ? (
+        <>
+          {" "}
+          <ToolbarContent
             grid={grid}
-            {...(typeof csvExport === "object" ? csvExport : {})}
-            csv={!!csvExport}
-            excel={excelExport}
+            template={toolbarTemplate}
+            parts={parts}
           />
-        ) : null}
-        {quickSearch ? (
-          <DataGridQuickSearch grid={grid} className={styles.quickSearch} />
-        ) : null}
-        {advancedFilter && quickSearch ? (
-          <DataGridAdvancedFilterButton grid={grid} iconOnly />
-        ) : null}
-      </DataGridToolbar>
-    ) : undefined
+          {/* names the Grid, wherever the template puts the title */}
+          {isShown(title) && typeof title !== "string" ? (
+            <div hidden>
+              <DataGridTitle<TData>
+                grid={grid}
+                title={title}
+                titleId={titleId}
+              />
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <>
+          {parts.title}
+          {groupPanel && !titled ? parts.groupPanel : null}
+          {advancedFilter && !quickSearch ? parts.advancedFilter : null}
+          {undoRedo ? parts.undoRedo : null}
+          {parts.rowEditActions}
+          {parts.draftActions}
+          {csvExport || excelExport ? parts.exportMenu : null}
+          {quickSearch ? (
+            <DataGridQuickSearch
+              grid={grid}
+              className={mergeClasses(styles.quickSearch, styles.atEnd)}
+            />
+          ) : null}
+          {advancedFilter && quickSearch ? parts.advancedFilter : null}
+          {groupPanel && titled ? (
+            <DataGridGroupPanel
+              className={mergeClasses(styles.groupPanel, styles.ownLine)}
+            />
+          ) : null}
+        </>
+      )}
+    </DataGridToolbar>
+  ) : undefined
   const root = (
     <DataGridRoot
       grid={grid}
-      aria-label={ariaLabel}
-      aria-labelledby={ariaLabelledBy}
+      {...titleLabel(title, titleId, {
+        "aria-label": ariaLabel,
+        "aria-labelledby": ariaLabelledBy,
+      })}
       className={framed ? framedGridClass : className}
       style={framed ? undefined : style}
       rowHeight={rowHeight}

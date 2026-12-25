@@ -799,7 +799,8 @@ export function FullLayoutExample() {
           />
         )}
         // striped="rows"
-        groupPanel
+        title="Sellers"
+        description="Who sells what, where, and how much each month"
         undoRedo
         quickSearch
         advancedFilter

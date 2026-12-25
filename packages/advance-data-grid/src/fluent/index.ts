@@ -64,6 +64,16 @@ export { DataGridFind, type DataGridFindProps } from "@/fluent/data-grid-find"
 export { DataGridFrame } from "@/fluent/data-grid-frame"
 export { DataGridToolbar } from "@/fluent/data-grid-toolbar"
 export {
+  DataGridTitle,
+  type DataGridTitleProps,
+} from "@/fluent/data-grid-title"
+export type {
+  DataGridTitleContent,
+  DataGridTitleContext,
+  DataGridToolbarContext,
+  DataGridToolbarTemplate,
+} from "@/shared/toolbar"
+export {
   DataGridStatusBar,
   type DataGridStatusBarContext,
   type DataGridStatusBarProps,

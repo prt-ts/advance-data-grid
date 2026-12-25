@@ -1,5 +1,15 @@
 export { DataGridToolbar } from "@/components/data-grid/data-grid-toolbar"
 export {
+  DataGridTitle,
+  type DataGridTitleProps,
+} from "@/components/data-grid/data-grid-title"
+export type {
+  DataGridTitleContent,
+  DataGridTitleContext,
+  DataGridToolbarContext,
+  DataGridToolbarTemplate,
+} from "@/shared/toolbar"
+export {
   DataGrid,
   type DataGridChartComponent,
   type DataGridProps,

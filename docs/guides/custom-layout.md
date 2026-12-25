@@ -2,6 +2,58 @@
 
 `<DataGrid>` covers most needs. Go further when you want your own toolbar, or your own markup.
 
+## Give the Grid a title
+
+`title` and `description` show at the start of the bar above the Grid. Each takes text, elements, or a function that gets the Grid and its row counts.
+
+```tsx
+<DataGrid
+  title="Orders"
+  description={({ rows }) => `${rows?.shown ?? 0} orders`}
+  data={orders}
+  columns={columns}
+  quickSearch
+/>
+```
+
+- The title also names the Grid for screen readers, so you can leave `aria-label` out.
+- With a title, the [Group Panel](grouping-and-pivoting.md) gets its own line below. Leave `groupPanel` out to group from the column menu only.
+
+## Draw the header yourself
+
+`toolbar` takes a function that draws the whole bar. Place the pieces from `parts` in any order, and add your own. A piece you place shows without its own prop: `parts.quickSearch` works without `quickSearch`.
+
+```tsx
+<DataGrid
+  title="Orders"
+  data={orders}
+  columns={columns}
+  getRowId={(order) => order.id}
+  enableRowSelection
+  toolbar={({ grid, parts }) => (
+    <>
+      {parts.title}
+      {parts.quickSearch}
+      <button type="button" onClick={() => grid.clearRowSelection()}>
+        Clear {grid.getSelectedRowIds().length} selected
+      </button>
+      {parts.exportMenu}
+    </>
+  )}
+/>
+```
+
+| `parts`                          | What it shows                                                                                                                                |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`                          | The `title` and `description`                                                                                                                |
+| `groupPanel`                     | The Group Panel                                                                                                                              |
+| `quickSearch`, `advancedFilter`  | The search box and the Advanced Filter button                                                                                                |
+| `undoRedo`                       | Undo and Redo                                                                                                                                |
+| `rowEditActions`, `draftActions` | Save and Cancel with `editMode="row"`, Save and Discard with `commitMode="batch"`; otherwise nothing, and nothing with `editActions={false}` |
+| `exportMenu`                     | The export menu: CSV, and Excel with `excelExport`                                                                                           |
+
+See the [header example](../../apps/web/examples/header-templates.tsx).
+
 ## Draw the footer yourself
 
 `statusBar` and `pagination` take a function that draws the content below the Grid. It gets the numbers, the Grid and the built-in pieces in `parts`. Leave a piece out, move it, or draw your own.
@@ -86,6 +138,7 @@ export function CustomOrders() {
 ```
 
 - `DataGridHeader` and `DataGridBody` go inside `DataGridRoot`. Everything else can go anywhere, with a `grid` prop.
+- For a bar like the one of `<DataGrid>`, put `DataGridTitle` and your controls in `DataGridToolbar`, and pass it as the `toolbar` of `DataGridRoot`.
 - Add the checkbox and drag handle columns yourself, with `createRowSelectionColumn` and `createRowDragColumn`. `<DataGrid>` does this for you.
 
 All parts are listed in [Exports](../reference/exports.md).
