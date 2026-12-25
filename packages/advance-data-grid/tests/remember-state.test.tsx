@@ -46,6 +46,8 @@ const ordersGrid = (props: Props = {}) => (
     getRowId={(order) => order.id}
     style={{ height: 400, width: 700 }}
     rememberState="orders"
+    // these tests measure where rows rest
+    animate={false}
     {...props}
   />
 )
