@@ -32,7 +32,7 @@ export const examples: readonly Example[] = [
     group: "Basics",
     title: "Full layout",
     description:
-      "Everything in one frame: Group Panel, undo and redo, quick search and advanced filter on top, side tabs for columns, filters and saved views, cell and row editing with every kind of Cell Editor and a Fill Handle, columns selected by clicking their header, Detail Rows with a table and pie chart of monthly sales, and a status bar and page controls at the bottom. Columns widen to fill the space.",
+      "Everything in one frame: a title and description, undo and redo, quick search and advanced filter on top, side tabs for columns, filters and saved views, cell and row editing with every kind of Cell Editor and a Fill Handle, columns selected by clicking their header, Detail Rows with a table and pie chart of monthly sales, and a status bar and page controls at the bottom. Columns widen to fill the space.",
   },
   {
     slug: "basic-grid",
@@ -54,6 +54,13 @@ export const examples: readonly Example[] = [
     title: "Pagination",
     description:
       "10,000 orders in numbered pages. Ticked rows, columns and Cell Ranges stay selected from page to page: Shift-click on another page to extend a range. Search, find and the status bar totals cover every page.",
+  },
+  {
+    slug: "header-templates",
+    group: "Basics",
+    title: "Your own header",
+    description:
+      "A title and description at the start of the bar above the Grid. The description follows the search. The Group Panel can go on its own line, or the example can place every piece itself.",
   },
   {
     slug: "footer-templates",
