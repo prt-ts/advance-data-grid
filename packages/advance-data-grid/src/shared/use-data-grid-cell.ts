@@ -57,7 +57,7 @@ export function useDataGridCell<TData extends RowData>({
 }: DataGridCellOptions<TData>) {
   const grid = useGridContext("DataGridCell")
   const columnIndex = useColumnIndex("DataGridCell")
-  const bordered = useCellBorder()
+  const bordered = useCellBorder(cell.column)
   const striped = useColumnStripe(columnIndex)
   const { focus, isTabStop } = useIsTabStop(cell.id)
   const editing = useSyncExternalStore(

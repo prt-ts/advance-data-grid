@@ -60,7 +60,6 @@ export function useColumnGroupHeaderCell<TData extends RowData>({
   ref,
 }: HeaderCellOptions<TData>) {
   const columnIndex = useColumnIndex("DataGridHeaderCell")
-  const bordered = useCellBorder()
   const labelId = useId()
   const { column } = header
   const canCollapse = column.getCanCollapseGroup()
@@ -70,6 +69,7 @@ export function useColumnGroupHeaderCell<TData extends RowData>({
     .filter((leaf) => leaf.subHeaders.length === 0)
   const first = leaves[0]?.column
   const last = leaves.at(-1)?.column
+  const bordered = useCellBorder(last)
   const pinned = first?.getIsPinned() ?? false
   const edgeColumn = pinned === "end" ? first : last
   const stickyColumn = pinned === "end" ? last : first
@@ -181,7 +181,7 @@ export function useLeafHeaderCell<TData extends RowData>({
     ? "none"
     : header.column.getColumnMenuTrigger()
   const columnIndex = useColumnIndex("DataGridHeaderCell")
-  const bordered = useCellBorder()
+  const bordered = useCellBorder(header.column)
   const grid = useGridContext("DataGridHeaderCell")
   const layout = useLayoutContext("DataGridHeaderCell")
   const { column } = header

@@ -428,3 +428,32 @@ test("Clear selection stays in view under a long list, and never covers the acti
     clear.element().getBoundingClientRect().top
   )
 })
+
+test("the arrow keys still work when the options shrink while a dropdown is open", async () => {
+  const gridWith = (editorOptions: string[]) => (
+    <DataGrid
+      aria-label="Issues"
+      data={[{ a: "9" }]}
+      columns={[
+        {
+          accessorKey: "a",
+          header: "a",
+          editable: true,
+          cellEditor: "multiSelect",
+          editorClearable: false,
+          editorOptions,
+        },
+      ]}
+    />
+  )
+  const screen = await render(
+    gridWith(Array.from({ length: 9 }, (_, n) => String(n + 1)))
+  )
+  await cell(1, 0).dblClick()
+  await userEvent.keyboard("{End}")
+  await screen.rerender(gridWith(["1", "2", "3"]))
+  await userEvent.keyboard("{ArrowUp}")
+  await expect
+    .poll(() => popup().element().querySelector("[data-active]")?.textContent)
+    .toBe("2")
+})

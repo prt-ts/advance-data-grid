@@ -77,8 +77,10 @@ const withClear = (cell: AnyEditorProps["cell"], choices: Choice[]) =>
         },
       ]
 
-const step = (key: string, index: number, count: number) => {
+const step = (key: string, active: number, count: number) => {
   const last = Math.max(0, count - 1)
+  // the options can shrink while the list is open
+  const index = Math.min(active, last)
   const moves: Record<string, number> = {
     // the arrows wrap around the ends
     ArrowDown: index >= last ? 0 : index + 1,

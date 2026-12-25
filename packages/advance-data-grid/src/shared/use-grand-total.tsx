@@ -66,7 +66,7 @@ export function useGrandTotalCell<TData extends RowData>(
 ) {
   const grid = useGridContext("DataGridGrandTotalCell")
   const columnIndex = useColumnIndex("DataGridGrandTotalCell")
-  const bordered = useCellBorder()
+  const bordered = useCellBorder(column)
   const position = useRowPosition("DataGridGrandTotalCell")
   const pinned = column.getIsPinned()
   const value = column.accessorFn

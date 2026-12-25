@@ -35,6 +35,7 @@ const columns: DataGridColumnDef<Order>[] = [
     header: "UTC",
     dataType: "date",
     formatOptions: { timeZone: "UTC" },
+    editable: true,
   },
   { accessorKey: "bad", header: "Bad", dataType: "date" },
 ]
@@ -81,6 +82,14 @@ test.each([
     await popup.getByRole("button", { name: /March 5,|\b5 March/ }).click()
     await expect.poll(() => transactions).toHaveLength(1)
     expect(transactions[0]!.changes[0]!.newValue).toEqual(new Date(2026, 2, 5))
+
+    // a column that shows UTC gets the picked day in UTC
+    await cell(1).dblClick()
+    await popup.getByRole("button", { name: /March 5,|\b5 March/ }).click()
+    await expect.poll(() => transactions).toHaveLength(2)
+    expect(transactions[1]!.changes[0]!.newValue).toEqual(
+      new Date(Date.UTC(2026, 2, 5))
+    )
 
     const { result } = await renderHook(() =>
       useDataGrid({ data: orders, columns, locale })

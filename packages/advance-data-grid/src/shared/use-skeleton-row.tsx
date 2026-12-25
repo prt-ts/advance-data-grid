@@ -68,7 +68,7 @@ export function useSkeletonCell<TData extends RowData>({
   style: Style
 }) {
   const columnIndex = useColumnIndex("DataGridSkeletonCell")
-  const bordered = useCellBorder()
+  const bordered = useCellBorder(column)
   const striped = useColumnStripe(columnIndex)
   const position = useRowPosition("DataGridSkeletonCell")
   const grid = useGridContext("DataGridSkeletonCell")

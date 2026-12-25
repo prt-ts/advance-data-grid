@@ -164,7 +164,7 @@ export function useFilterRowCell<TData extends RowData>({
 }) {
   const grid = useGridContext("DataGridFilterRowCell")
   const columnIndex = useColumnIndex("DataGridFilterRowCell")
-  const bordered = useCellBorder()
+  const bordered = useCellBorder(column)
   const fieldRef = useRef<HTMLInputElement & HTMLSelectElement>(null)
   const text = grid.getText()
   const canFilter = column.getCanFilterRow()
