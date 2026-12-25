@@ -117,11 +117,13 @@ test("bordered draws a line after every cell: header, filter row, body and total
 
   await renderOrders({ ...props, bordered: true, striped: "rows" })
   await expect.poll(() => kinds().size).toBe(6)
-  expect(
-    cells()
-      .map(endLine)
-      .every((width) => width === 1)
-  ).toBe(true)
+  // the last scrolling column leaves its line to the end-pinned one
+  const isBeside = (item: Element) => item.getAttribute("aria-colindex") === "2"
+  const own = cells().filter((item) => !isBeside(item))
+  expect(own.map(endLine).every((width) => width === 1)).toBe(true)
+  const beside = cells().filter(isBeside)
+  expect(beside).toHaveLength(6)
+  expect(beside.map(endLine).some(Boolean)).toBe(false)
   // pinned columns have one line, not two
   expect(getComputedStyle(cell("a")).boxShadow).not.toContain("inset")
   expect(cells().map((item) => item.clientHeight)).toEqual(heights)
