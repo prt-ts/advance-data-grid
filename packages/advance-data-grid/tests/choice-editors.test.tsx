@@ -198,6 +198,33 @@ test("the multi-select Cell Editor ticks options with Space and saves them as an
   expect(changes(transactions)).toEqual([["feature", "docs"]])
 })
 
+test("the arrow keys wrap around the ends of a dropdown", async () => {
+  await renderIssues()
+  const active = () =>
+    popup().element().querySelector("[data-active]")?.textContent
+  const ends = [
+    [0, "Open"],
+    [1, "bug"],
+    [2, "Ada"],
+  ] as const
+  for (const [column, first] of ends) {
+    await focusCell(1, column)
+    await userEvent.keyboard("{Enter}")
+    await expect.poll(active).toBe(first)
+    await userEvent.keyboard("{ArrowUp}")
+    await expect.poll(active).toBe("Clear selection")
+    await userEvent.keyboard("{ArrowDown}")
+    await expect.poll(active).toBe(first)
+    // a page stops at the end
+    await userEvent.keyboard("{PageUp}")
+    await expect.poll(active).toBe(first)
+    await userEvent.keyboard("{PageDown}{PageDown}")
+    await expect.poll(active).toBe("Clear selection")
+    await userEvent.keyboard("{Escape}")
+    await expect.element(popup()).not.toBeInTheDocument()
+  }
+})
+
 test("the async picker loads options as the user types, ignores earlier responses and shows loading and empty states", async () => {
   const pending: {
     query: string

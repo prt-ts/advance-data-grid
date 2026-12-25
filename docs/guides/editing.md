@@ -89,7 +89,7 @@ const status: DataGridColumnDef<Order> = {
 
 ### Let users clear a choice
 
-Dropdowns, multi-selects and server searches end with **Clear selection**, below a line. It saves `null`, or an empty list for a multi-select. Set `editorClearable: false` on a column that must always have a value.
+Dropdowns, multi-selects and server searches end with **Clear selection**, below a line. It saves `null`, or an empty list for a multi-select. Set `editorClearable: false` on a column that must always have a value. The up and down arrows wrap around: down on the last option goes to the first.
 
 ### Change the icons
 

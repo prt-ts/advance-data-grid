@@ -78,18 +78,17 @@ const withClear = (cell: AnyEditorProps["cell"], choices: Choice[]) =>
       ]
 
 const step = (key: string, index: number, count: number) => {
+  const last = Math.max(0, count - 1)
   const moves: Record<string, number> = {
-    ArrowDown: index + 1,
-    ArrowUp: index - 1,
+    // the arrows wrap around the ends
+    ArrowDown: index >= last ? 0 : index + 1,
+    ArrowUp: index <= 0 ? last : index - 1,
     Home: 0,
-    End: count - 1,
-    PageDown: index + 8,
-    PageUp: index - 8,
+    End: last,
+    PageDown: Math.min(last, index + 8),
+    PageUp: Math.max(0, index - 8),
   }
-  const target = moves[key]
-  return target === undefined
-    ? undefined
-    : Math.max(0, Math.min(count - 1, target))
+  return moves[key]
 }
 
 // Type-to-find over option labels, like a native select.
