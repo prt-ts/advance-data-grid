@@ -221,3 +221,20 @@ export function parseLocaleTime(
   const time = readLocaleTime(text, locale)
   return time ? timeOfDayToText(time) : time
 }
+
+const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/
+
+/** Whether a value is a day without a time ("2026-03-04"). */
+export const isDateOnly = (value: unknown): value is string =>
+  typeof value === "string" && dateOnly.test(value)
+
+/** A cell value as a date; `null` when blank or not a date. A day without a time is that day in every time zone. */
+export function readDate(value: unknown): Date | null {
+  if (value === null || value === undefined || value === "") return null
+  if (isDateOnly(value)) {
+    return toDate(value.split("-").map(Number), [4, 2, 2], undefined) ?? null
+  }
+  const date =
+    value instanceof Date ? value : new Date(value as string | number)
+  return Number.isNaN(date.getTime()) ? null : date
+}

@@ -16,6 +16,7 @@ import {
   formatEditTime,
   parseLocaleDate,
   parseLocaleDateTime,
+  readDate,
   readLocaleTime,
   timeOfDayToText,
   toTimeOfDay,
@@ -27,13 +28,6 @@ import {
   type CellEditorParts,
 } from "@/shared/cell-editors/parts"
 import type { BuiltInCellEditor } from "@/shared/resolve-cell-editor"
-
-function toDate(value: unknown) {
-  if (value === null || value === undefined || value === "") return null
-  const date =
-    value instanceof Date ? value : new Date(value as string | number)
-  return Number.isNaN(date.getTime()) ? null : date
-}
 
 const dayKey = (date: Date) =>
   `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`
@@ -352,7 +346,7 @@ export function createPopupCellEditors({
       const classes = useClasses()
       const locale = cell.table.getLocale()
       const text = cell.table.getText()
-      const initial = toDate(value)
+      const initial = readDate(value)
       const [input, setInput] = useState(() =>
         startKey !== undefined
           ? startKey

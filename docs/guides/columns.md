@@ -17,7 +17,7 @@ A column needs an `accessorKey` (the field to read) and a `header`. Every settin
 | `"select"`         | The value          | List of values           | Select               |
 | `"sparkline"`      | A summary in words | Text conditions          | None                 |
 
-Numbers and dates follow the user's language. Set `locale` on the Grid to fix it.
+Numbers and dates follow the user's language. Set `locale` on the Grid to fix it. A date stored as text, such as `"2026-03-04"`, is that day in every time zone.
 
 ## Change the format
 
