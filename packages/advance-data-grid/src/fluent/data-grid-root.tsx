@@ -71,6 +71,8 @@ export interface DataGridRootProps<TData extends RowData> extends Omit<
   animate?: boolean
   /** Tints every other column or row, in the `--data-grid-stripe` color. */
   striped?: DataGridStripes
+  /** Draws lines between the columns too, so every cell has a border. */
+  bordered?: boolean
 }
 
 export const DataGridRoot = forwardRef(function DataGridRoot<
@@ -86,6 +88,7 @@ export const DataGridRoot = forwardRef(function DataGridRoot<
   find,
   animate,
   striped,
+  bordered,
   className,
   style,
   children,
@@ -122,7 +125,11 @@ export const DataGridRoot = forwardRef(function DataGridRoot<
       {...props}
     >
       <div style={contentStyle}>
-        <DataGridContentContext context={context} striped={striped}>
+        <DataGridContentContext
+          context={context}
+          striped={striped}
+          bordered={bordered}
+        >
           {children}
         </DataGridContentContext>
       </div>

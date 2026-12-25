@@ -12,7 +12,7 @@ import {
 import type { ComponentProps, CSSProperties, ReactNode } from "react"
 
 import type { GridHeader } from "@/headless/features"
-import { pinnedEdgeClass } from "@/components/data-grid/data-grid-classes"
+import { cellEdgeClass } from "@/components/data-grid/data-grid-classes"
 import {
   DataGridColumnMenu,
   DataGridColumnMenuButton,
@@ -139,7 +139,7 @@ const ColumnGroupHeaderCell = forwardRef(function ColumnGroupHeaderCell<
         pinned && "bg-muted",
         selected && selectedClass,
         clickSelects && clickSelectsClass,
-        pinnedEdgeClass,
+        cellEdgeClass,
         className
       )}
       {...props}
@@ -220,7 +220,7 @@ const LeafHeaderCell = forwardRef(function LeafHeaderCell<
         overlaps && "bg-muted",
         selected && selectedClass,
         clickSelects && clickSelectsClass,
-        pinnedEdgeClass,
+        cellEdgeClass,
         className
       )}
       {...props}

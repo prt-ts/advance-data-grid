@@ -109,6 +109,7 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     | "headerHeight"
     | "animate"
     | "striped"
+    | "bordered"
   > &
   Pick<DataGridBodyProps<TData>, "emptyState"> & {
     /** Shows a title at the start of the bar above the grid; a function gets the Grid and its row counts. It names the Grid when there is no `aria-label`. */
@@ -163,6 +164,7 @@ export function DataGrid<TData extends RowData>({
   headerHeight,
   animate,
   striped,
+  bordered,
   emptyState,
   title,
   description,
@@ -327,6 +329,7 @@ export function DataGrid<TData extends RowData>({
       // the view takes its place at once
       animate={waiting ? false : animate}
       striped={striped}
+      bordered={bordered}
       toolbar={toolbar}
       aside={
         sidePanel ? (

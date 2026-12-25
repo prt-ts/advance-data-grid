@@ -25,7 +25,7 @@ import {
 import { DataGridFilterRow } from "@/fluent/data-grid-filter-row"
 import { DataGridHeaderFilter } from "@/fluent/data-grid-header-filter"
 import { DataGridColumnResizeHandle } from "@/fluent/data-grid-column-resize-handle"
-import { usePinnedEdgeClass } from "@/fluent/use-pinned-edge-class"
+import { useCellEdgeClass } from "@/fluent/use-cell-edge-class"
 import { useRowStyles } from "@/fluent/use-row-styles"
 import { useDataGridHeader } from "@/shared/use-data-grid-header"
 import {
@@ -232,7 +232,7 @@ const ColumnGroupHeaderCell = forwardRef(function ColumnGroupHeaderCell<
     onClick,
     ref,
   })
-  const pinnedEdgeClass = usePinnedEdgeClass(cellProps["data-pinned-edge"])
+  const cellEdgeClass = useCellEdgeClass(cellProps)
   const pointsRight =
     (header.getContext().table.getDirection() === "rtl") !== collapsed
   const Chevron = pointsRight ? ChevronRight16Regular : ChevronLeft16Regular
@@ -247,7 +247,7 @@ const ColumnGroupHeaderCell = forwardRef(function ColumnGroupHeaderCell<
         pinned && rowStyles.pinnedCell,
         selected && styles.selected,
         clickSelects && styles.clickSelects,
-        pinnedEdgeClass,
+        cellEdgeClass,
         className
       )}
       {...props}
@@ -316,7 +316,7 @@ const LeafHeaderCell = forwardRef(function LeafHeaderCell<
     onClick,
     ref,
   })
-  const pinnedEdgeClass = usePinnedEdgeClass(cellProps["data-pinned-edge"])
+  const cellEdgeClass = useCellEdgeClass(cellProps)
   const label = header.isPlaceholder
     ? null
     : flexRender(header.column.columnDef.header, header.getContext())
@@ -334,7 +334,7 @@ const LeafHeaderCell = forwardRef(function LeafHeaderCell<
         overlaps && rowStyles.pinnedCell,
         selected && styles.selected,
         clickSelects && styles.clickSelects,
-        pinnedEdgeClass,
+        cellEdgeClass,
         className
       )}
       {...props}

@@ -798,6 +798,7 @@ export function FullLayoutExample() {
             sellers={row.table}
           />
         )}
+        bordered
         // striped="rows"
         title="Sellers"
         description="Who sells what, where, and how much each month"

@@ -4,7 +4,7 @@ import { makeStyles, mergeClasses, tokens } from "@fluentui/react-components"
 import type { RowData } from "@tanstack/react-table"
 
 import type { GridColumn } from "@/headless/features"
-import { usePinnedEdgeClass } from "@/fluent/use-pinned-edge-class"
+import { useCellEdgeClass } from "@/fluent/use-cell-edge-class"
 import {
   useGrandTotalCell,
   useGrandTotalRow,
@@ -76,7 +76,7 @@ export const DataGridGrandTotalCell = forwardRef(
       style
     )
     const styles = useStyles()
-    const pinnedEdgeClass = usePinnedEdgeClass(cellProps["data-pinned-edge"])
+    const cellEdgeClass = useCellEdgeClass(cellProps)
     return (
       <div
         {...cellProps}
@@ -84,7 +84,7 @@ export const DataGridGrandTotalCell = forwardRef(
           styles.cell,
           align === "end" && styles.end,
           pinned && styles.opaque,
-          pinnedEdgeClass,
+          cellEdgeClass,
           className
         )}
         {...props}

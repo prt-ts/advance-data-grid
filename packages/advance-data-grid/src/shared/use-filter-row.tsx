@@ -35,6 +35,7 @@ import {
   useColumnIndex,
   useGridContext,
   useLayoutContext,
+  useCellBorder,
 } from "@/shared/data-grid-context"
 
 /** The Filter Row's cells, one per laid-out column. */
@@ -163,6 +164,7 @@ export function useFilterRowCell<TData extends RowData>({
 }) {
   const grid = useGridContext("DataGridFilterRowCell")
   const columnIndex = useColumnIndex("DataGridFilterRowCell")
+  const bordered = useCellBorder()
   const fieldRef = useRef<HTMLInputElement & HTMLSelectElement>(null)
   const text = grid.getText()
   const canFilter = column.getCanFilterRow()
@@ -228,6 +230,7 @@ export function useFilterRowCell<TData extends RowData>({
       "data-slot": "data-grid-filter-row-cell",
       "data-filtered": filtered || undefined,
       "data-pinned": pinned || undefined,
+      "data-bordered": bordered,
       "data-pinned-edge": pinnedColumnEdge(column),
       style: {
         position: "relative",

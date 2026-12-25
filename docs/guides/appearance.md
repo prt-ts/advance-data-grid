@@ -39,11 +39,26 @@ Put the class `dark` on `<html>` or any parent. The Grid follows it.
   data={orders}
   columns={columns}
   density="compact"
+/>
+```
+
+## Borders and stripes
+
+`bordered` puts a border around every cell, which helps in Grids made for editing. Without it there are lines between rows only. `striped` tints every other row or column. You can use both.
+
+```tsx
+<DataGrid
+  aria-label="Orders"
+  data={orders}
+  columns={columns}
+  bordered
   striped="rows"
 />
 ```
 
-`striped` tints every other row or column. `animate={false}` stops rows and columns from gliding. The Grid also stops them when the user's system asks for less motion.
+## Motion
+
+`animate={false}` stops rows and columns from gliding. The Grid also stops them when the user's system asks for less motion.
 
 ## Language and formats
 

@@ -31,6 +31,12 @@ export function useRowStripe(rowIndex: number) {
   return striped || undefined
 }
 
+export const BorderedContext = createContext(false)
+/** Whether cells have a line at their end. */
+export function useCellBorder() {
+  return useContext(BorderedContext) || undefined
+}
+
 /** True for the `aside` of a `<DataGridRoot>`, which sits in a resizable panel group. */
 export const ResizableAsideContext = createContext(false)
 export const LayoutContext = createContext<DataGridVirtualizer<RowData> | null>(

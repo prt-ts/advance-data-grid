@@ -10,7 +10,7 @@ import type { RowData } from "@tanstack/react-table"
 import type { ComponentProps, ReactNode } from "react"
 
 import type { GridColumn } from "@/headless/features"
-import { usePinnedEdgeClass } from "@/fluent/use-pinned-edge-class"
+import { useCellEdgeClass } from "@/fluent/use-cell-edge-class"
 import { useRowStyles } from "@/fluent/use-row-styles"
 import { useSkeletonCell, useSkeletonRow } from "@/shared/use-skeleton-row"
 import { forwardRef } from "@/lib/forward-ref"
@@ -81,7 +81,7 @@ export const DataGridSkeletonCell = forwardRef(function DataGridSkeletonCell<
     column,
     style,
   })
-  const pinnedEdgeClass = usePinnedEdgeClass(cellProps["data-pinned-edge"])
+  const cellEdgeClass = useCellEdgeClass(cellProps)
   return (
     <div
       {...cellProps}
@@ -90,7 +90,7 @@ export const DataGridSkeletonCell = forwardRef(function DataGridSkeletonCell<
         kind === "number" && styles.end,
         pinned && rowStyles.pinnedCell,
         cellProps["data-striped"] && rowStyles.stripedCell,
-        pinnedEdgeClass,
+        cellEdgeClass,
         className
       )}
       {...props}
