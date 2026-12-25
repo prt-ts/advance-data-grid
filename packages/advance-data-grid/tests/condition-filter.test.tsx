@@ -485,3 +485,52 @@ test("opening another column's filter while one is open shows the new one", asyn
   await expect.element(stock).toBeVisible()
   await expect.poll(visibleNames).toEqual(["Blue Lamp"])
 })
+
+test("a Yes/No column's filter starts at Any and follows filters set elsewhere", async () => {
+  await render(
+    <DataGrid
+      aria-label="Products"
+      data={[
+        { id: "1", name: "Lamp", active: true },
+        { id: "2", name: "Chair", active: false },
+      ]}
+      columns={[
+        { accessorKey: "name", header: "Name" },
+        { accessorKey: "active", header: "Active", dataType: "boolean" },
+      ]}
+      getRowId={(product) => product.id}
+      enableFilterRow
+      style={{ height: 400, width: 700 }}
+    />
+  )
+  const filter = await openFilter("Active")
+  const condition = filter.getByRole("combobox", {
+    name: "Condition",
+    exact: true,
+  })
+  await expect.element(condition).toHaveDisplayValue("Any")
+  expect(filter.getByRole("textbox").query()).toBeNull()
+  expect(visibleNames()).toEqual(["Lamp", "Chair"])
+
+  await condition.selectOptions("No")
+  await expect.poll(visibleNames).toEqual(["Chair"])
+  const second = filter.getByRole("combobox").nth(1)
+  await expect.element(second).toHaveDisplayValue("Any")
+  await condition.selectOptions("Any")
+  await expect.poll(visibleNames).toEqual(["Lamp", "Chair"])
+
+  await condition.selectOptions("Yes")
+  await expect.poll(visibleNames).toEqual(["Lamp"])
+  await filter.getByRole("button", { name: "Clear" }).click()
+  await expect.element(condition).toHaveDisplayValue("Any")
+  await expect.poll(visibleNames).toEqual(["Lamp", "Chair"])
+
+  await userEvent.keyboard("{Escape}")
+  await page
+    .getByRole("combobox", { name: "Active filter" })
+    .selectOptions("Yes")
+  await page
+    .getByRole("button", { name: "Filter Active (filtered)", exact: true })
+    .click()
+  await expect.element(condition).toHaveDisplayValue("Yes")
+})
