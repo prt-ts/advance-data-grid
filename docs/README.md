@@ -1,6 +1,6 @@
 # Advance Data Grid documentation
 
-`@prt-ts/advance-data-grid` is a data grid for React. It gives a spreadsheet-like way to view, edit, group and analyse tabular data. It is built on TanStack Table v9, runs on React 18 and 19, and comes in two versions with the same features: one for shadcn/ui and one for Fluent UI v9.
+`@prt-ts/advance-data-grid` is a data grid for React. It gives a spreadsheet-like way to view, edit, group and analyse tabular data. It is built on TanStack Table v9, runs on React 18 and 19, and comes in two versions: one for shadcn/ui and one for Fluent UI v9. Both have the same features, except charts, which need the shadcn version.
 
 Try it in the [live examples](https://prt-ts.github.io/advance-data-grid/), which show both versions.
 
