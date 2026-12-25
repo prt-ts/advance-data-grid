@@ -106,6 +106,8 @@ const columns: DataGridColumnDef<Ticket>[] = [
     header: "Status",
     dataType: "select",
     editable: true,
+    // a ticket always has a status
+    editorClearable: false,
     editorOptions: statuses,
     cell: ({ getValue }) => statusLabel(getValue() as string),
     size: 120,
@@ -146,6 +148,7 @@ export function ChoiceEditorsExample() {
     <Page>
       <DataGrid
         aria-label="Tickets"
+        editorIcons="always"
         data={rows}
         columns={columns}
         getRowId={(row) => row.id}

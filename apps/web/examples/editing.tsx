@@ -4,11 +4,21 @@ import {
   applyEditTransactionToRows,
   type DataGridColumnDef,
   type EditTransaction,
+  type EnterDirection,
 } from "@prt-ts/advance-data-grid/headless"
 import { makeSampleRows, type SampleRow } from "@workspace/sample-data"
 import { useState } from "react"
 
-import { Block, DataGrid, Heading, Note, Page, PlainList } from "@/examples/ui"
+import {
+  Block,
+  DataGrid,
+  Heading,
+  InlineField,
+  Note,
+  Page,
+  PlainList,
+  Select,
+} from "@/examples/ui"
 
 // Delivered and cancelled orders are read-only.
 const isOpen = (row: SampleRow) =>
@@ -50,11 +60,25 @@ const describe = (transaction: EditTransaction) =>
 
 export function EditingExample() {
   const [rows, setRows] = useState(() => makeSampleRows(1_000))
+  const [enterDirection, setEnterDirection] = useState<EnterDirection>("row")
   const [log, setLog] = useState<EditTransaction[]>([])
 
   return (
     <Page>
+      <InlineField>
+        Enter goes
+        <Select
+          value={enterDirection}
+          onChange={(event) =>
+            setEnterDirection(event.target.value as EnterDirection)
+          }
+        >
+          <option value="row">Along the row</option>
+          <option value="column">Down the column</option>
+        </Select>
+      </InlineField>
       <DataGrid
+        enterDirection={enterDirection}
         aria-label="Sample orders"
         data={rows}
         columns={columns}

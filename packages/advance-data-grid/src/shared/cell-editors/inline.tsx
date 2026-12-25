@@ -13,9 +13,10 @@ import {
   parseLocalePercent,
   type FormatOptions,
 } from "@/headless/data-types"
-import type {
-  AnyEditorProps,
-  CellEditorParts,
+import {
+  focusAtEnd,
+  type AnyEditorProps,
+  type CellEditorParts,
 } from "@/shared/cell-editors/parts"
 import { builtInToggles } from "@/shared/cell-toggle"
 import { useGridContext } from "@/shared/data-grid-context"
@@ -184,12 +185,8 @@ export function createInlineCellEditors({
 
       const input = (
         <input
-          ref={(input) => {
-            if (!input || !props.active || input === document.activeElement)
-              return
-            input.focus({ preventScroll: true })
-            input.setSelectionRange(input.value.length, input.value.length)
-          }}
+          // the same function each time: a redraw must not take focus back
+          ref={props.active ? focusAtEnd : undefined}
           type="text"
           inputMode={inputMode}
           aria-label={label}

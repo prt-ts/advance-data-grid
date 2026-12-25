@@ -3,11 +3,12 @@ import {
   DataGrid,
   type CellChange,
   type DataGridColumnDef,
+  type DataGridInstance,
   type EditMode,
   type EditTransaction,
   type RowValidator,
 } from "@prt-ts/advance-data-grid"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { expect, test } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
@@ -48,6 +49,9 @@ const reservedWithinStock: RowValidator<Product> = (row) =>
 
 const cell = (row: number, column: number) =>
   page.getByRole("row").nth(row).getByRole("gridcell").nth(column)
+
+// saves the row from any of its cells
+const saveKeys = "{Control>}{Enter}{/Control}"
 
 const editors = () => page.getByRole("grid").getByRole("textbox")
 
@@ -106,7 +110,7 @@ test("editing a row opens every editable cell and saves them as one Edit Transac
   await expect
     .element(page.getByRole("textbox", { name: "Edit Stock" }))
     .toHaveFocus()
-  await enter("7", "{Enter}")
+  await enter("7", saveKeys)
 
   await expect.poll(() => editors().elements().length).toBe(0)
   await expect.element(cell(1, 1)).toHaveTextContent("Lantern")
@@ -153,13 +157,13 @@ test("an invalid cell or a failing row rule blocks saving the row", async () => 
   )
 
   await cell(1, 1).dblClick()
-  await enter(" ", "{Enter}")
+  await enter(" ", saveKeys)
   await expect.element(cell(1, 1)).toHaveAttribute("aria-invalid", "true")
   expect(editors().elements()).toHaveLength(3)
   expect(transactions).toEqual([])
 
   await enter("Desk", "{Tab}")
-  await enter("0", "{Enter}")
+  await enter("0", saveKeys)
   await expect
     .element(page.getByText("Reserved can't exceed stock"))
     .toBeVisible()
@@ -311,6 +315,7 @@ test("a row of popup, choice, simple and toggle editors opens without a render l
     )
     .toBe(1)
   await userEvent.keyboard("{Enter}")
+  await userEvent.keyboard(saveKeys)
   await expect.poll(() => transactions.length).toBe(1)
   expect(transactions[0]?.changes[0]).toMatchObject({
     columnId: "name",
@@ -529,7 +534,8 @@ test.each([false, true])(
     await new Promise((resolve) => setTimeout(resolve, 100))
     expect(scroller.scrollTop).toBe(4000)
 
-    await userEvent.keyboard("{Escape}")
+    // the first Escape closes the popup Tab opened
+    await userEvent.keyboard("{Escape}{Escape}")
     await expect.poll(() => at("o20", "customer")).toBeNull()
     expect(scroller.scrollTop).toBe(4000)
   }
@@ -602,7 +608,7 @@ test.each(["cell", "row"] as const)(
       .poll(() => document.querySelector("[data-column-id=c22]"))
       .not.toBeNull()
     expect(document.activeElement).toBe(input)
-    await userEvent.keyboard("{Enter}")
+    await userEvent.keyboard(editMode === "row" ? saveKeys : "{Enter}")
     scroller.scrollLeft = 0
     await expect.element(cell(1, 0)).toHaveTextContent("Edited")
   }
@@ -616,7 +622,7 @@ test("undo reverts a saved row edit as one step", async () => {
 
   await cell(1, 1).dblClick()
   await enter("Lantern", "{Tab}")
-  await enter("7", "{Enter}")
+  await enter("7", saveKeys)
   await expect.element(cell(1, 2)).toHaveFocus()
 
   await userEvent.keyboard(undoKeys)
@@ -636,7 +642,7 @@ test("in batch Commit Mode undo reverts a saved row edit as one step", async () 
 
   await cell(1, 1).dblClick()
   await enter("Lantern", "{Tab}")
-  await enter("7", "{Enter}")
+  await enter("7", saveKeys)
   await expect.element(cell(1, 2)).toHaveFocus()
 
   await userEvent.keyboard(undoKeys)
@@ -650,7 +656,7 @@ test("a cancelled row edit leaves nothing to undo", async () => {
   await render(<Products onTransaction={(t) => transactions.push(t)} />)
 
   await cell(2, 1).dblClick()
-  await enter("Bench", "{Enter}")
+  await enter("Bench", saveKeys)
   await expect.element(cell(2, 1)).toHaveTextContent("Bench")
 
   await cell(1, 1).dblClick()
@@ -663,4 +669,163 @@ test("a cancelled row edit leaves nothing to undo", async () => {
   await expect.element(cell(2, 1)).toHaveTextContent("Chair")
   await expect.element(cell(1, 1)).toHaveTextContent("Lamp")
   expect(transactions).toHaveLength(2)
+})
+
+const press = (keys: string) => userEvent.keyboard(keys)
+const editor = (name: string) => page.getByRole("textbox", { name })
+
+test("Enter goes through the row's cells, then saves and edits the next row; after the last row it stops", async () => {
+  const transactions: EditTransaction[] = []
+  await render(<Products onTransaction={(t) => transactions.push(t)} />)
+  await cell(1, 1).dblClick()
+  await enter("Lantern", "{Enter}")
+  await expect.element(editor("Edit Stock")).toHaveFocus()
+  await press("{Shift>}{Enter}{/Shift}")
+  await expect.element(editor("Edit Name")).toHaveFocus()
+  await press("{Enter}{Enter}")
+  await expect.element(editor("Edit Reserved")).toHaveFocus()
+  expect(transactions).toEqual([])
+
+  await press("{Enter}")
+  await expect.element(editor("Edit Name")).toHaveValue("Chair")
+  await expect.element(editor("Edit Name")).toHaveFocus()
+  expect(editors().elements()).toHaveLength(3)
+  expect(transactions).toHaveLength(1)
+
+  await press("{Enter}{Enter}{Enter}")
+  await expect.poll(() => editors().elements().length).toBe(0)
+  await expect.element(cell(2, 3)).toHaveFocus()
+  expect(transactions).toHaveLength(1)
+})
+
+test("Enter on the last cell of an invalid row goes to the cell to fix", async () => {
+  await render(<Products onTransaction={() => {}} />)
+  await cell(1, 1).dblClick()
+  await enter(" ", "{Enter}{Enter}{Enter}")
+  await expect.element(editor("Edit Name")).toHaveFocus()
+  await expect.element(cell(1, 1)).toHaveAttribute("aria-invalid", "true")
+  expect(editors().elements()).toHaveLength(3)
+})
+
+test("a press outside saves the row; one inside, or on an element that keeps the row open, doesn't", async () => {
+  const transactions: EditTransaction[] = []
+  await render(
+    <>
+      <Products onTransaction={(t) => transactions.push(t)} />
+      <button type="button" data-keep-row-editing>
+        Help
+      </button>
+      <p>Outside</p>
+    </>
+  )
+  await cell(1, 1).dblClick()
+  await userEvent.fill(document.activeElement!, "Lantern")
+  // a read-only cell of the same row
+  await cell(1, 0).click()
+  await page.getByRole("button", { name: "Help" }).click()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  expect(editors().elements()).toHaveLength(3)
+
+  await editor("Edit Stock").click()
+  await userEvent.fill(document.activeElement!, "8")
+  await page.getByText("Outside").click()
+  await expect.poll(() => editors().elements().length).toBe(0)
+  expect(
+    transactions.map(({ changes }) => changes.map((c) => c.newValue))
+  ).toEqual([["Lantern", 8]])
+
+  // Cancel still cancels
+  await cell(2, 1).dblClick()
+  await userEvent.fill(document.activeElement!, "Stool")
+  await page.getByRole("button", { name: "Cancel" }).click()
+  await expect.element(cell(2, 1)).toHaveTextContent("Chair")
+
+  // another row
+  await cell(2, 1).dblClick()
+  await userEvent.fill(document.activeElement!, "Stool")
+  await cell(1, 0).click()
+  await expect.element(cell(2, 1)).toHaveTextContent("Stool")
+  await expect.poll(() => editors().elements().length).toBe(0)
+})
+
+test("in a row, a popup closes back to its cell, where Enter goes on and Escape cancels the row", async () => {
+  const { at } = await renderOrders()
+  const dialog = page.getByRole("dialog")
+  await userEvent.dblClick(at("o1", "customer")!)
+  await press("{Enter}")
+  await expect.element(dialog.getByRole("listbox")).toHaveFocus()
+  await press("{Tab}")
+  await expect.element(dialog.getByRole("listbox")).toHaveFocus()
+  await press("{End}{ArrowUp}{Enter}")
+  await expect.element(dialog).not.toBeInTheDocument()
+  await expect
+    .poll(() => at("o1", "size")!.contains(document.activeElement))
+    .toBe(true)
+  const size = at("o1", "size")!.textContent
+
+  // reopens, and Escape drops only this cell's change
+  await press("{F2}")
+  await expect.element(dialog.getByRole("listbox")).toHaveFocus()
+  await press("{Home}{Escape}")
+  await expect.element(dialog).not.toBeInTheDocument()
+  expect(at("o1", "size")!.textContent).toBe(size)
+
+  await press("{Enter}")
+  await expect.element(dialog.getByRole("textbox")).toHaveFocus()
+  await press("{Escape}{Escape}")
+  await expect.poll(() => at("o1", "size")!.textContent).not.toBe(size)
+  expect(document.querySelector("[data-editing]")).toBeNull()
+})
+
+test("your own buttons can save through gridRef, without the Grid's", async () => {
+  const transactions: EditTransaction[] = []
+  const saves: CellChange[][] = []
+  function Outside() {
+    const grid = useRef<DataGridInstance<Product, unknown>>(null)
+    return (
+      <>
+        <button type="button" onClick={() => grid.current?.saveDraft()}>
+          Save all
+        </button>
+        <DataGrid
+          gridRef={grid}
+          aria-label="Products"
+          data={products}
+          columns={columns}
+          getRowId={(product) => product.id}
+          editOwnership="uncontrolled"
+          editMode="row"
+          commitMode="batch"
+          editActions={false}
+          onEditTransaction={(t) => transactions.push(t)}
+          onSaveDraft={(changes) => saves.push(changes)}
+        />
+      </>
+    )
+  }
+  await render(<Outside />)
+  await cell(1, 1).dblClick()
+  await userEvent.fill(document.activeElement!, "Lantern")
+  const ownButtons = page.getByRole("button", {
+    name: /^(Save|Cancel|Discard)/,
+  })
+  expect(ownButtons.elements().map((b) => b.textContent)).toEqual(["Save all"])
+  await page.getByRole("button", { name: "Save all" }).click()
+  await expect.poll(() => saves.length).toBe(1)
+  expect(saves[0]![0]).toMatchObject({ rowId: "p1", newValue: "Lantern" })
+  await expect.poll(() => editors().elements().length).toBe(0)
+})
+
+test("only the cell the user is in has the strong border; the row's other editors are lighter", async () => {
+  await render(<Products onTransaction={() => {}} />)
+  const widths = () =>
+    [...document.querySelectorAll("[data-editing]")].map(
+      (node) => getComputedStyle(node).outlineWidth
+    )
+  await cell(1, 1).dblClick()
+  await expect.poll(widths).toEqual(["2px", "1px", "1px"])
+  await press("{Enter}")
+  await expect.poll(widths).toEqual(["1px", "2px", "1px"])
+  await cell(1, 3).click()
+  await expect.poll(widths).toEqual(["1px", "1px", "2px"])
 })

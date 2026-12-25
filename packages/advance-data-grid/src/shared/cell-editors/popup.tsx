@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type MouseEvent,
 } from "react"
 
 import {
@@ -98,6 +99,11 @@ const timeSlots: TimeOfDay[] = Array.from({ length: 48 }, (_, slot) => ({
   seconds: 0,
 }))
 
+// Enter presses the button instead of saving
+const keepButtonKeys = (event: KeyboardEvent) => {
+  if (event.key === "Enter") event.stopPropagation()
+}
+
 const minutesOf = (time: TimeOfDay) => time.hours * 60 + time.minutes
 
 /** The long-text, date and time Cell Editors, which open in a popup. */
@@ -105,7 +111,11 @@ export function createPopupCellEditors({
   useClasses,
   PreviousMonth,
   NextMonth,
-}: Pick<CellEditorParts, "useClasses" | "PreviousMonth" | "NextMonth">) {
+  icons,
+}: Pick<
+  CellEditorParts,
+  "useClasses" | "PreviousMonth" | "NextMonth" | "icons"
+>) {
   function LongTextCellEditor({
     cell,
     value,
@@ -166,6 +176,7 @@ export function createPopupCellEditors({
   /** Multi-line text in a popup; Alt+Enter adds a line. */
   const longTextCellEditor: BuiltInCellEditor = {
     component: LongTextCellEditor,
+    icon: icons.longText,
     placement: "popup",
   }
 
@@ -209,6 +220,13 @@ export function createPopupCellEditors({
       onActiveChange(day)
     }
 
+    // a key press keeps focus on the button, to press it again
+    const changeMonth = (event: MouseEvent, months: number) => {
+      const month = addMonths(active, months)
+      if (event.detail === 0) onActiveChange(month)
+      else move(month)
+    }
+
     const onKeyDown = (event: KeyboardEvent<HTMLTableElement>) => {
       const forward = rtl ? -1 : 1
       const weekStart = addDays(active, -((active.getDay() - firstDay + 7) % 7))
@@ -239,10 +257,10 @@ export function createPopupCellEditors({
         <div className={classes.calendarHeader}>
           <button
             type="button"
-            tabIndex={-1}
             aria-label={labels.previous}
             className={classes.monthButton}
-            onClick={() => move(addMonths(active, -1))}
+            onKeyDown={keepButtonKeys}
+            onClick={(event) => changeMonth(event, -1)}
           >
             <PreviousMonth rtl={rtl} />
           </button>
@@ -251,10 +269,10 @@ export function createPopupCellEditors({
           </span>
           <button
             type="button"
-            tabIndex={-1}
             aria-label={labels.next}
             className={classes.monthButton}
-            onClick={() => move(addMonths(active, 1))}
+            onKeyDown={keepButtonKeys}
+            onClick={(event) => changeMonth(event, 1)}
           >
             <NextMonth rtl={rtl} />
           </button>
@@ -403,7 +421,7 @@ export function createPopupCellEditors({
               report(event.target.value)
             }}
             onKeyDown={(event) => {
-              if (invalid && (event.key === "Enter" || event.key === "Tab")) {
+              if (invalid && event.key === "Enter") {
                 event.preventDefault()
               } else if (event.key === "ArrowDown" && !event.altKey) {
                 event.preventDefault()
@@ -432,7 +450,11 @@ export function createPopupCellEditors({
         </>
       )
     }
-    return { component: DateCellEditor, placement: "popup" }
+    return {
+      component: DateCellEditor,
+      placement: "popup",
+      icon: icons.date,
+    }
   }
 
   /** Date typed in the user's locale or picked from a calendar. */
@@ -560,7 +582,7 @@ export function createPopupCellEditors({
             report(event.target.value)
           }}
           onKeyDown={(event) => {
-            if (invalid && (event.key === "Enter" || event.key === "Tab")) {
+            if (invalid && event.key === "Enter") {
               event.preventDefault()
             } else if (event.key === "ArrowDown" && !event.altKey) {
               event.preventDefault()
@@ -597,6 +619,7 @@ export function createPopupCellEditors({
   /** Time of day typed in the user's locale or picked from half-hour slots. */
   const timeCellEditor: BuiltInCellEditor = {
     component: TimeCellEditor,
+    icon: icons.time,
     placement: "popup",
   }
 

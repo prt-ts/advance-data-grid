@@ -63,6 +63,19 @@ export function useDataGridCell<TData extends RowData>({
     () => cell.getIsEditing(),
     () => cell.getIsEditing()
   )
+  // Row Editing Mode: open, while the user is in another cell of the row
+  const isEditingAside = () => {
+    const at = grid.atoms.editingCell.get()
+    return (
+      cell.getIsEditing() &&
+      (at?.rowId !== cell.row.id || at.columnId !== cell.column.id)
+    )
+  }
+  const editingAside = useSyncExternalStore(
+    sharedSubscribe(grid.atoms, "editingCell", "editingRow"),
+    isEditingAside,
+    isEditingAside
+  )
   const subscribeDraft = sharedSubscribe(grid.atoms, "editDraft")
   const draftStatus = () =>
     cell.getIsValidating()
@@ -158,6 +171,7 @@ export function useDataGridCell<TData extends RowData>({
       options.enableCellRangeSelection !== false &&
       !!options.isCellRangeSelectionEvent?.(event)
     cell.getSelectionStartHandler()(event)
+    focus.setPopupClosed(null)
     // no text selection while dragging; focus stays on the Focused Cell
     event.preventDefault()
     focus.setActive(true)
@@ -199,6 +213,7 @@ export function useDataGridCell<TData extends RowData>({
     "data-merged": span ? "" : undefined,
     "data-find-match": findMatch,
     "data-editing": editing || undefined,
+    "data-editing-active": (editing && !editingAside) || undefined,
     "data-formula-error": formulaError?.code,
     "data-dirty": dirty || undefined,
     "data-save-error": saveError !== undefined || undefined,
@@ -251,6 +266,8 @@ export function useDataGridCell<TData extends RowData>({
     align,
     pinned: pinned !== false,
     editing,
+    /** Open in the row being edited, but not the cell the user is in. */
+    editingAside,
     toggles,
     wraps,
     dirty,

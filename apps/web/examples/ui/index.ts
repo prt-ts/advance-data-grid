@@ -12,6 +12,7 @@ import {
   useMemo,
   type ComponentProps,
   type ComponentType,
+  type ReactElement,
   type ReactNode,
 } from "react"
 
@@ -185,7 +186,14 @@ export const createAsyncPickerCellEditor: CreatePicker = (options) => {
     }
     return createElement(editors.get(create)!, props)
   }
-  return { component: Picker, placement: "popup" }
+  // each UI draws its own arrow
+  const Icon = () =>
+    useUi().createAsyncPickerCellEditor(options).icon as ReactElement
+  return {
+    component: Picker,
+    icon: createElement(Icon),
+    placement: "popup",
+  }
 }
 
 export const DataGrid = part("DataGrid")

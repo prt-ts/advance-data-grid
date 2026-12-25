@@ -6,6 +6,9 @@ import type { ComponentProps, ReactNode } from "react"
 
 import type { GridCell } from "@/headless/features"
 import { DataGridCellEditor } from "@/fluent/data-grid-cell-editor"
+import { DataGridEditorIcon } from "@/fluent/data-grid-editor-icon"
+import { getIdleEditorIcon } from "@/shared/resolve-cell-editor"
+import { resolveCellEditor } from "@/fluent/data-grid-cell-editors"
 import { getToggleCellEditor } from "@/fluent/data-grid-cell-editors"
 import { FillHandle, FillPreviewOutline } from "@/fluent/data-grid-fill-handle"
 import { DataGridRowExpander } from "@/fluent/data-grid-row-expander"
@@ -18,6 +21,12 @@ import { useDataGridCell } from "@/shared/use-data-grid-cell"
 import { forwardRef } from "@/lib/forward-ref"
 
 const useStyles = makeStyles({
+  besideIcon: {
+    flexGrow: 1,
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+  },
   cell: {
     display: "flex",
     alignItems: "center",
@@ -42,6 +51,10 @@ const useStyles = makeStyles({
     zIndex: 1,
     outline: `${tokens.strokeWidthThick} solid ${tokens.colorCompoundBrandStroke}`,
     outlineOffset: `calc(${tokens.strokeWidthThick} * -1)`,
+  },
+  editingAside: {
+    outline: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
+    outlineOffset: `calc(${tokens.strokeWidthThin} * -1)`,
   },
   invalid: {
     outline: `${tokens.strokeWidthThick} solid ${tokens.colorStatusDangerBorder2}`,
@@ -161,6 +174,7 @@ export const DataGridCell = forwardRef(function DataGridCell<
     align,
     pinned,
     editing,
+    editingAside,
     toggles,
     wraps,
     dirty,
@@ -186,7 +200,7 @@ export const DataGridCell = forwardRef(function DataGridCell<
   const findMatch = cellProps["data-find-match"]
   const rtl = grid.getDirection() === "rtl"
   const toggle = toggles ? getToggleCellEditor(cell) : undefined
-  const inner = editing
+  const content = editing
     ? defaultCellContent(cell, <DataGridCellEditor cell={cell} />)
     : children !== undefined
       ? children
@@ -194,6 +208,18 @@ export const DataGridCell = forwardRef(function DataGridCell<
           cell,
           toggle && <ToggleCellEditor cell={cell} editor={toggle} />
         )
+
+  const idleIcon = editing
+    ? undefined
+    : getIdleEditorIcon(cell, resolveCellEditor)
+  const inner = idleIcon ? (
+    <>
+      <span className={styles.besideIcon}>{content}</span>
+      <DataGridEditorIcon icon={idleIcon} onClick={() => cell.startEditing()} />
+    </>
+  ) : (
+    content
+  )
 
   return (
     <div
@@ -209,7 +235,8 @@ export const DataGridCell = forwardRef(function DataGridCell<
         findMatch === "active" && styles.foundActive,
         invalid && styles.invalid,
         saveFailed && !editing && styles.saveFailed,
-        editing && styles.editing,
+        editing &&
+          (editingAside ? !invalid && styles.editingAside : styles.editing),
         formulaFailed && styles.failed,
         dragged && styles.dragging,
         pinnedEdgeClass,

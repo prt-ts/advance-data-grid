@@ -1,9 +1,13 @@
 "use client"
 
 import {
+  AlignLeftIcon,
+  CalendarIcon,
   CheckIcon,
+  ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  ClockIcon,
   StarIcon,
   XIcon,
 } from "lucide-react"
@@ -45,6 +49,8 @@ const classes: ReturnType<CellEditorParts["useClasses"]> = {
     "flex max-h-56 min-w-40 flex-col overflow-y-auto rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
   option:
     "flex cursor-default items-center gap-2 rounded-md px-2 py-1 aria-selected:font-medium data-active:bg-muted",
+  clearOption:
+    "sticky bottom-0 mt-2 bg-popover text-muted-foreground shadow-[0_-4px_0_var(--color-popover)] before:absolute before:inset-x-0 before:-top-1 before:border-t before:border-border",
   tagBox:
     "flex max-w-80 flex-wrap items-center gap-1 rounded-md border border-border bg-background p-1",
   tag: "inline-flex items-center gap-1 rounded-sm bg-muted px-1.5 py-0.5 text-xs",
@@ -79,4 +85,10 @@ export const cellEditorParts: CellEditorParts = {
     />
   ),
   RemoveTag: () => <XIcon aria-hidden="true" className="size-3" />,
+  icons: {
+    options: <ChevronDownIcon />,
+    date: <CalendarIcon />,
+    time: <ClockIcon />,
+    longText: <AlignLeftIcon />,
+  },
 }

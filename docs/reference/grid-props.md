@@ -15,6 +15,8 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 | `quickSearch` | `boolean` | Shows a quick search box above the grid. |
 | `advancedFilter` | `boolean` | Shows an Advanced Filter button above the grid. |
 | `undoRedo` | `boolean` | Shows Undo and Redo buttons above the grid. |
+| `editActions` | `boolean` | Shows the Save and Cancel buttons of `editMode="row"` and `commitMode="batch"` above the grid; `false` when your app has its own. Default true. |
+| `gridRef` | `Ref<DataGridInstance<TData, unknown>>` | The Grid, to call its methods from outside, e.g. `saveDraft()`. |
 | `columnMenu` | `(context: DataGridColumnMenuContext<TData>) => ReactNode` | Replaces the column menu's content. |
 | `cellMenu` | `(context: DataGridCellMenuContext<TData>) => ReactNode` | Replaces the cell menu's content. |
 | `groupPanel` | `boolean` | Shows the Group Panel above the grid. |
@@ -51,6 +53,7 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 | Prop | Type | What it does |
 | --- | --- | --- |
 | `cellEditors` | `Record<string, CellEditor<TFeatures, TData, any>>` | Cell Editors by name, for columns and data types to name; replaces a built-in editor of the same name. |
+| `editorIcons` | `"editing" \| "always"` | When cells show the icon of their popup editor: while they are edited (default), or `always`. |
 | `onEditingCellChange` | `OnChangeFn<EditingCellState \| null>` | Receives changes to the `editingCell` state. |
 | `onEditTransaction` | `(transaction: EditTransaction) => void` | Receives each Edit Transaction when it is saved; with controlled ownership the host applies it to its rows. |
 
@@ -166,6 +169,12 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 | --- | --- | --- |
 | `enableFind` | `boolean` | Ctrl/Cmd+F opens find; true when omitted. |
 | `onFindChange` | `OnChangeFn<FindState>` | Receives changes to the `find` state. |
+
+## Keyboard navigation
+
+| Prop | Type | What it does |
+| --- | --- | --- |
+| `enterDirection` | `EnterDirection` | Where Enter goes after an edit, and on a cell that can't be edited: `row` (default) to the next cell, `column` to the cell below. Shift+Enter goes back. |
 
 ## Loading skeleton
 

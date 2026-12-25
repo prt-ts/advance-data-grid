@@ -10,7 +10,7 @@ import {
   type TableFeatures,
   type Updater,
 } from "@tanstack/react-table"
-import type { ComponentType } from "react"
+import type { ComponentType, ReactNode } from "react"
 
 import type { DataGridFeatures } from "@/headless/features"
 import { applyEdits, editCell } from "@/headless/grid-edits"
@@ -38,7 +38,7 @@ export interface EditingCellState {
   startKey?: string
 }
 
-/** Where the Focused Cell goes after a save, like Enter/Shift+Enter/Tab/Shift+Tab in Excel. */
+/** Where the Focused Cell goes after a save. */
 export type CellEditMove = "down" | "up" | "next" | "previous"
 
 export interface CellEditorSaveOptions {
@@ -77,6 +77,8 @@ export interface CellEditor<
   toggle?: (value: TValue) => unknown
   /** `"popup"` opens the editor next to the cell, for editors that need room; inside the cell when omitted. */
   placement?: "cell" | "popup"
+  /** Shows in the cell beside the value, for `"popup"` editors, e.g. an arrow or a calendar. */
+  icon?: ReactNode
 }
 
 /** A choice for the select and multi-select Cell Editors: a value, or a value with its label. */
@@ -94,6 +96,10 @@ export interface ColumnDef_CellEditing<
   cellEditor?: string | CellEditor<TFeatures, TData, TValue>
   /** Choices the `"select"` and `"multiSelect"` Cell Editors offer. */
   editorOptions?: readonly CellEditorOption[]
+  /** Replaces the icon of the column's popup editor, e.g. the arrow of a dropdown; `false` hides it. */
+  editorIcon?: ReactNode
+  /** Whether the option lists end with "Clear selection". On when omitted. */
+  editorClearable?: boolean
 }
 
 export interface TableState_CellEditing {
@@ -107,6 +113,8 @@ export interface TableOptions_CellEditing<
   /** Cell Editors by name, for columns and data types to name; replaces a built-in editor of the same name. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- an editor may take any value type
   cellEditors?: Record<string, CellEditor<TFeatures, TData, any>>
+  /** When cells show the icon of their popup editor: while they are edited (default), or `always`. */
+  editorIcons?: "editing" | "always"
   onEditingCellChange?: OnChangeFn<EditingCellState | null>
   /** Receives each Edit Transaction when it is saved; with controlled ownership the host applies it to its rows. */
   onEditTransaction?: (transaction: EditTransaction) => void

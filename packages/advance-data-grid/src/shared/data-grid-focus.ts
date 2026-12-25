@@ -14,6 +14,10 @@ export interface HeaderRequest {
 // Which cell holds the tab stop, and whether the Grid should keep DOM focus on it.
 export class GridFocus extends ChangeEmitter {
   tabStopCellId: string | undefined = undefined
+  // the Focused Cell, when its popup editor has just closed
+  private popupClosedCellId: string | null = null
+  private readonly editors = new Set<() => void>()
+  private readonly insidePresses = new WeakSet<Event>()
   private active = false
   private holdingFocus = false
   private root: HTMLElement | null = null
@@ -43,6 +47,35 @@ export class GridFocus extends ChangeEmitter {
     this.revealer()
   }
 
+  setPopupClosed(cellId: string | null) {
+    this.popupClosedCellId = cellId
+  }
+
+  isPopupClosed(cellId: string | undefined) {
+    return cellId !== undefined && this.popupClosedCellId === cellId
+  }
+
+  // Row Editing Mode: an open editor writes its value to the Draft when asked.
+  addEditor(commit: () => void) {
+    this.editors.add(commit)
+    return () => {
+      this.editors.delete(commit)
+    }
+  }
+
+  commitEditors() {
+    for (const commit of [...this.editors]) commit()
+  }
+
+  // A press in an editor or its popup, wherever that is on the page.
+  markInside(event: Event) {
+    this.insidePresses.add(event)
+  }
+
+  isInside(event: Event) {
+    return this.insidePresses.has(event)
+  }
+
   isActive() {
     return this.active
   }
@@ -67,6 +100,7 @@ export class GridFocus extends ChangeEmitter {
 
   setTabStopCellId(cellId: string | undefined) {
     if (this.tabStopCellId === cellId) return
+    this.popupClosedCellId = null
     this.tabStopCellId = cellId
     this.notify()
   }

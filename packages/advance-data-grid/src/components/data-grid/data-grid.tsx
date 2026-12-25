@@ -2,11 +2,13 @@
 
 import type { CellSelectionState, RowData } from "@tanstack/react-table"
 import {
+  useImperativeHandle,
   useMemo,
   useState,
-  type ComponentType,
   type CSSProperties,
+  type ComponentType,
   type ReactNode,
+  type Ref,
 } from "react"
 
 import type {
@@ -106,6 +108,10 @@ export type DataGridProps<TData extends RowData> = DataGridOptions<TData> &
     advancedFilter?: boolean
     /** Shows Undo and Redo buttons above the grid. */
     undoRedo?: boolean
+    /** Shows the Save and Cancel buttons of `editMode="row"` and `commitMode="batch"` above the grid; `false` when your app has its own. Default true. */
+    editActions?: boolean
+    /** The Grid, to call its methods from outside, e.g. `saveDraft()`. */
+    gridRef?: Ref<DataGridInstance<TData, unknown>>
     /** Replaces the column menu's content. */
     columnMenu?: (context: DataGridColumnMenuContext<TData>) => ReactNode
     /** Replaces the cell menu's content. */
@@ -141,6 +147,8 @@ export function DataGrid<TData extends RowData>({
   quickSearch,
   advancedFilter,
   undoRedo,
+  editActions = true,
+  gridRef,
   columnMenu,
   cellMenu,
   groupPanel,
@@ -193,10 +201,11 @@ export function DataGrid<TData extends RowData>({
     columns: gridColumns,
     cellMenuItems: cellMenuWithAddOns,
   })
+  useImperativeHandle(gridRef, () => grid, [grid])
   const { waiting, frameProps, message } = useWaitingForViews(grid)
   const paging = grid.getIsServerPaging() || grid.getIsClientPaging()
-  const draftActions = options.commitMode === "batch"
-  const rowEditActions = options.editMode === "row"
+  const draftActions = editActions && options.commitMode === "batch"
+  const rowEditActions = editActions && options.editMode === "row"
   const controls = Boolean(
     csvExport ||
     excelExport ||

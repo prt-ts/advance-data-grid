@@ -247,7 +247,9 @@ test("the row being edited stays in view on other pages, and saves there", async
   await cell("Product 2").dblClick()
   const editor = () => grid().getByRole("textbox").first()
   await editor().fill("Changed")
-  await button("Next page").click()
+  // a click there would save the row
+  ;(button("Next page").element() as HTMLElement).focus()
+  await userEvent.keyboard("{Enter}")
   await expect.element(cell("Product 21")).toBeVisible()
   await expect.element(editor()).toHaveValue("Changed")
 
@@ -262,4 +264,12 @@ test("the row being edited stays in view on other pages, and saves there", async
   await expect.element(pagination().getByText("21–40 of 95")).toBeVisible()
   await button("Previous page").click()
   await expect.element(cell("Changed")).toBeVisible()
+
+  await cell("Product 3").dblClick()
+  await editor().fill("Also changed")
+  await button("Next page").click()
+  await expect.element(cell("Product 21")).toBeVisible()
+  await expect.element(editor()).not.toBeInTheDocument()
+  await button("Previous page").click()
+  await expect.element(cell("Also changed")).toBeVisible()
 })

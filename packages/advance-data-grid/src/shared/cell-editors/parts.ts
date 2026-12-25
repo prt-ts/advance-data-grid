@@ -1,5 +1,5 @@
 import type { CellData, RowData } from "@tanstack/react-table"
-import type { ComponentType } from "react"
+import type { ComponentType, ReactNode } from "react"
 
 import type { GridCellEditorProps } from "@/headless/cell-editing-feature"
 
@@ -28,6 +28,7 @@ type EditorPart =
   | "timeOption"
   | "optionList"
   | "option"
+  | "clearOption"
   | "tagBox"
   | "tag"
   | "tagRemove"
@@ -49,6 +50,8 @@ export interface CellEditorParts {
   NextMonth: ComponentType<{ rtl: boolean }>
   Selected: ComponentType<{ visible: boolean }>
   RemoveTag: ComponentType
+  /** Shown in the cell beside the value of a popup editor. */
+  icons: Record<"options" | "date" | "time" | "longText", ReactNode>
 }
 
 // A stable ref callback, so it focuses only on mount.

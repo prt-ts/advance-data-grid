@@ -74,7 +74,7 @@ const focusCell = async (row: number, column: number) => {
   await expect.element(cell(row, column)).toHaveFocus()
 }
 
-test("Enter edits the Focused Cell, Enter saves it as one Edit Transaction and moves down", async () => {
+test("Enter edits the Focused Cell, Enter saves it as one Edit Transaction and moves to the next cell", async () => {
   const { transactions } = await renderProducts()
   await focusCell(1, 0)
 
@@ -87,7 +87,7 @@ test("Enter edits the Focused Cell, Enter saves it as one Edit Transaction and m
     "{Backspace}{Backspace}{Backspace}{Backspace}Lantern{Enter}"
   )
   await expect.element(cell(1, 0)).toHaveTextContent("Lantern")
-  await expect.element(cell(2, 0)).toHaveFocus()
+  await expect.element(cell(1, 1)).toHaveFocus()
   expect(transactions).toEqual([
     {
       source: "edit",
@@ -138,7 +138,7 @@ test("typing a character replaces the value; Tab and Shift+Tab save and move alo
   await expect.element(cell(1, 1)).toHaveTextContent("Green")
   await expect.element(cell(1, 0)).toHaveFocus()
 
-  await focusCell(2, 0)
+  await focusCell(1, 1)
   await userEvent.keyboard("{Enter}{Shift>}{Enter}{/Shift}")
   await expect.element(cell(1, 0)).toHaveFocus()
 
@@ -333,4 +333,58 @@ test("Ctrl/Cmd+F in an open Cell Editor is left to the browser and doesn't open 
   await expect
     .element(page.getByRole("searchbox", { name: "Find in grid" }))
     .toHaveFocus()
+})
+
+test("enterDirection column: Enter goes down and Shift+Enter up", async () => {
+  await render(
+    <DataGrid
+      aria-label="Products"
+      data={[{ name: "Lamp" }, { name: "Chair" }]}
+      columns={[{ accessorKey: "name", header: "Name", editable: true }]}
+      editOwnership="uncontrolled"
+      enterDirection="column"
+    />
+  )
+  await focusCell(1, 0)
+  await userEvent.keyboard("Desk{Enter}")
+  await expect.element(cell(2, 0)).toHaveFocus()
+  await userEvent.keyboard("Stool{Shift>}{Enter}{/Shift}")
+  await expect.element(cell(1, 0)).toHaveFocus()
+})
+
+test("Enter goes past cells that can't be edited, and from the row's end to the next row", async () => {
+  await render(
+    <DataGrid
+      aria-label="Products"
+      data={[
+        { name: "Lamp", colour: "Red", stock: 1 },
+        { name: "Chair", colour: "Blue", stock: 2 },
+      ]}
+      columns={[
+        { accessorKey: "name", header: "Name", editable: true },
+        { accessorKey: "colour", header: "Colour" },
+        {
+          accessorKey: "stock",
+          header: "Stock",
+          dataType: "number",
+          editable: true,
+        },
+      ]}
+      enableRowSelection
+      editOwnership="uncontrolled"
+    />
+  )
+  await focusCell(1, 1)
+  await userEvent.keyboard("Desk{Enter}")
+  await expect.element(cell(1, 2)).toHaveFocus()
+  await userEvent.keyboard("{Enter}")
+  await expect.element(cell(1, 3)).toHaveFocus()
+  await userEvent.keyboard("5{Enter}")
+  // past the tick box of the next row
+  await expect.element(cell(2, 1)).toHaveFocus()
+  await userEvent.keyboard("{Shift>}{Enter}{/Shift}")
+  await expect.element(cell(1, 3)).toHaveFocus()
+  await focusCell(2, 3)
+  await userEvent.keyboard("{Enter}{Enter}")
+  await expect.element(cell(2, 3)).toHaveFocus()
 })

@@ -369,10 +369,12 @@ export {
 } from "@/headless/column-filter-ui-feature"
 export {
   keyboardNavigationFeature,
+  type EnterDirection,
   type FocusKeyEvent,
   type FocusMove,
   type FocusMoveOptions,
   type FocusPosition,
+  type TableOptions_KeyboardNavigation,
   type Table_KeyboardNavigation,
 } from "@/headless/keyboard-navigation-feature"
 export {
