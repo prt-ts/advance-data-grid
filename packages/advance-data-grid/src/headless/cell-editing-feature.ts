@@ -100,6 +100,9 @@ export interface ColumnDef_CellEditing<
   editorIcon?: ReactNode
   /** Whether the option lists end with "Clear selection". On when omitted. */
   editorClearable?: boolean
+  /** Shows in the Cell Editor's empty input, for the built-in editors that take typing; a function decides per cell. */
+  editorPlaceholder?:
+    string | ((cell: Cell<TFeatures, TData, TValue>) => string | undefined)
 }
 
 export interface TableState_CellEditing {

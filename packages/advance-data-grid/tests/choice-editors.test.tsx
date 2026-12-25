@@ -457,3 +457,76 @@ test("the arrow keys still work when the options shrink while a dropdown is open
     .poll(() => popup().element().querySelector("[data-active]")?.textContent)
     .toBe("2")
 })
+
+test("no ring around an open dropdown's list; the active option is highlighted", async () => {
+  await renderIssues()
+  await focusCell(1, 0)
+  await userEvent.keyboard("{Enter}")
+  const list = popup().getByRole("listbox")
+  await expect.element(list).toHaveFocus()
+  const style = getComputedStyle(list.element())
+  expect(style.outlineStyle).toBe("none")
+  expect(style.boxShadow).toBe("none")
+  const background = (selector: string) =>
+    getComputedStyle(list.element().querySelector(selector)!).backgroundColor
+  expect(background("[data-active]")).not.toBe(
+    background("[role=option]:not([data-active], [data-clear])")
+  )
+})
+
+test("editorPlaceholder shows in the empty input of every editor that takes typing", async () => {
+  const editors = {
+    text: "text",
+    longText: "longText",
+    date: "date",
+    time: "time",
+    tags: "tags",
+    search: createAsyncPickerCellEditor<{ search: string }>({
+      delay: 0,
+      loadOptions: () => Promise.resolve(people),
+    }),
+  }
+  await render(
+    <DataGrid
+      aria-label="Issues"
+      data={[{ search: "Ada" }]}
+      columns={Object.entries(editors).map(([id, cellEditor]) => ({
+        id,
+        accessorFn: (row: { search: string }) =>
+          id === "search" ? row.search : null,
+        header: id,
+        editable: true,
+        cellEditor,
+        // a function gets the cell
+        editorPlaceholder:
+          id === "text"
+            ? (cell: { column: { id: string } }) => `Type ${cell.column.id}`
+            : `Type ${id}`,
+        size: 90,
+      }))}
+      style={{ height: 300, width: 700 }}
+    />
+  )
+  for (const [index, id] of Object.keys(editors).entries()) {
+    await cell(1, index).dblClick()
+    const input = page.getByPlaceholder(`Type ${id}`)
+    await expect.element(input).toHaveFocus()
+    await expect.element(input).toHaveValue("")
+    await userEvent.keyboard("{Escape}")
+    await expect.element(input).not.toBeInTheDocument()
+  }
+})
+
+test("Clear selection has an icon where the options have their tick", async () => {
+  await renderIssues()
+  await focusCell(1, 0)
+  await userEvent.keyboard("{Enter}")
+  const icon = (name: string) =>
+    popup()
+      .getByRole("option", { name })
+      .element()
+      .querySelector("svg")!
+      .getBoundingClientRect()
+  expect(icon("Clear selection").left).toBe(icon("Open").left)
+  expect(icon("Clear selection").width).toBe(icon("Open").width)
+})

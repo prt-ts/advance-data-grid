@@ -24,6 +24,7 @@ import {
   type TimeOfDay,
 } from "@/headless/locale-dates"
 import {
+  editorPlaceholder,
   focusAtEnd,
   type AnyEditorProps,
   type CellEditorParts,
@@ -157,6 +158,7 @@ export function createPopupCellEditors({
           aria-label={label}
           aria-describedby={hint}
           rows={4}
+          placeholder={editorPlaceholder(cell)}
           spellCheck
           value={text}
           data-slot="data-grid-cell-editor-textarea"
@@ -419,6 +421,7 @@ export function createPopupCellEditors({
             aria-invalid={invalid || undefined}
             autoComplete="off"
             spellCheck={false}
+            placeholder={editorPlaceholder(cell)}
             value={input}
             data-slot="data-grid-cell-editor-input"
             className={classes.field}
@@ -580,6 +583,7 @@ export function createPopupCellEditors({
           aria-invalid={invalid || undefined}
           autoComplete="off"
           spellCheck={false}
+          placeholder={editorPlaceholder(cell)}
           value={input}
           data-slot="data-grid-cell-editor-input"
           className={classes.field}

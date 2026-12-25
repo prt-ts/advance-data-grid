@@ -21,6 +21,7 @@ import type {
 } from "@/headless/cell-editing-feature"
 import { sameValue } from "@/headless/same-value"
 import {
+  editorPlaceholder,
   focusAtEnd,
   type AnyEditorProps,
   type CellEditorParts,
@@ -175,8 +176,12 @@ export function createChoiceCellEditors({
   useClasses,
   Selected,
   RemoveTag,
+  Clear,
   icons,
-}: Pick<CellEditorParts, "useClasses" | "Selected" | "RemoveTag" | "icons">) {
+}: Pick<
+  CellEditorParts,
+  "useClasses" | "Selected" | "RemoveTag" | "Clear" | "icons"
+>) {
   function OptionList({
     id,
     label,
@@ -243,7 +248,7 @@ export function createChoiceCellEditors({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => onPick(index)}
             >
-              <Selected visible={selected} />
+              {choice.clear ? <Clear /> : <Selected visible={selected} />}
               {choice.label}
             </div>
           )
@@ -521,7 +526,8 @@ export function createChoiceCellEditors({
             autoComplete="off"
             spellCheck={false}
             placeholder={
-              value === null || value === undefined ? undefined : String(value)
+              editorPlaceholder(cell) ??
+              (isBlank(value) ? undefined : String(value))
             }
             value={query}
             data-slot="data-grid-cell-editor-input"
@@ -690,6 +696,7 @@ export function createChoiceCellEditors({
             aria-label={label}
             aria-describedby={hint}
             autoComplete="off"
+            placeholder={tags.length ? undefined : editorPlaceholder(cell)}
             value={input}
             data-slot="data-grid-cell-editor-input"
             className={classes.tagInput}

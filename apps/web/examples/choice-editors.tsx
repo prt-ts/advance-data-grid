@@ -128,6 +128,7 @@ const columns: DataGridColumnDef<Ticket>[] = [
     cellEditor: createAsyncPickerCellEditor<Ticket>({
       loadOptions: (query, { signal }) => searchPeople(query, signal),
     }),
+    editorPlaceholder: "Search people…",
     size: 170,
   },
   {
@@ -135,6 +136,7 @@ const columns: DataGridColumnDef<Ticket>[] = [
     header: "Tags",
     editable: true,
     cellEditor: "tags",
+    editorPlaceholder: "Add a tag",
     cell: ({ getValue }) => <Badges values={getValue() as string[]} />,
     size: 180,
   },

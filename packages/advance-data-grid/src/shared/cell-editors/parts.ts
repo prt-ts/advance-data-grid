@@ -50,6 +50,8 @@ export interface CellEditorParts {
   NextMonth: ComponentType<{ rtl: boolean }>
   Selected: ComponentType<{ visible: boolean }>
   RemoveTag: ComponentType
+  /** Before "Clear selection", where the options have their tick. */
+  Clear: ComponentType
   /** Shown in the cell beside the value of a popup editor. */
   icons: Record<"options" | "date" | "time" | "longText", ReactNode>
 }
@@ -61,4 +63,11 @@ export const focusAtEnd = (
   if (!field || field === document.activeElement) return
   field.focus({ preventScroll: true })
   field.setSelectionRange(field.value.length, field.value.length)
+}
+
+export function editorPlaceholder(cell: AnyEditorProps["cell"]) {
+  const { editorPlaceholder } = cell.column.columnDef
+  return typeof editorPlaceholder === "function"
+    ? editorPlaceholder(cell)
+    : editorPlaceholder
 }

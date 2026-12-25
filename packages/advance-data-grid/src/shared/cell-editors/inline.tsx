@@ -14,6 +14,7 @@ import {
   type FormatOptions,
 } from "@/headless/data-types"
 import {
+  editorPlaceholder,
   focusAtEnd,
   type AnyEditorProps,
   type CellEditorParts,
@@ -193,6 +194,7 @@ export function createInlineCellEditors({
           aria-invalid={invalid || undefined}
           autoComplete="off"
           spellCheck={false}
+          placeholder={editorPlaceholder(props.cell)}
           value={text}
           data-slot="data-grid-cell-editor-input"
           className={classes.inlineInput}

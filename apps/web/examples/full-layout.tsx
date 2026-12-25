@@ -285,6 +285,7 @@ const columns: DataGridColumnDef<Seller>[] = [
         cellEditor: createAsyncPickerCellEditor<Seller>({
           loadOptions: (query, { signal }) => searchManagers(query, signal),
         }),
+        editorPlaceholder: "Search managers…",
       },
     ],
   },
@@ -318,6 +319,7 @@ const columns: DataGridColumnDef<Seller>[] = [
         size: 160,
         editable: true,
         cellEditor: "tags",
+        editorPlaceholder: "Add a tag",
         cell: ({ getValue }) => <Badges values={getValue<string[]>()} />,
       },
       {
@@ -360,6 +362,7 @@ const columns: DataGridColumnDef<Seller>[] = [
         size: 260,
         editable: true,
         cellEditor: "longText",
+        editorPlaceholder: "Write a note",
       },
       {
         accessorKey: "address",
