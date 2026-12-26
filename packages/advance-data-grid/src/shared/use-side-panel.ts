@@ -26,9 +26,14 @@ export interface DataGridSidePanelDefinition<TData extends RowData = RowData> {
   content: ReactNode | ((context: DataGridSidePanelContext<TData>) => ReactNode)
 }
 
-/** The built-in panels by name ("pivot" is not in the defaults), or a custom panel. */
+/** The built-in panels by name ("pivot" and "properties" are not in the defaults), or a custom panel. */
 export type DataGridSidePanelItem<TData extends RowData = RowData> =
-  "columns" | "filters" | "pivot" | "views" | DataGridSidePanelDefinition<TData>
+  | "columns"
+  | "filters"
+  | "pivot"
+  | "views"
+  | "properties"
+  | DataGridSidePanelDefinition<TData>
 
 export interface DataGridSidePanelProps<
   TData extends RowData = RowData,
@@ -45,7 +50,7 @@ export interface DataGridSidePanelProps<
 
 /** What each UI draws for the built-in panels. */
 export type BuiltInSidePanels = Record<
-  "columns" | "filters" | "pivot" | "views",
+  "columns" | "filters" | "pivot" | "views" | "properties",
   {
     icon: ReactNode
     content: (
@@ -77,6 +82,7 @@ function resolvePanel<TData extends RowData>(
     filters: text.sidePanelFilters,
     pivot: text.sidePanelPivot,
     views: text.sidePanelViews,
+    properties: text.sidePanelProperties,
   }
   const { icon, content } = builtIns[item]
   return {

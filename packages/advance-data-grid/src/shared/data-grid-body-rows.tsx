@@ -28,6 +28,7 @@ import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import { getColumnWindow, type ColumnWindow } from "@/shared/column-window"
 import {
   RowPositionContext,
+  RowLookContext,
   SpanIndexContext,
   stickyRowZIndex,
   useGridContext,
@@ -378,6 +379,10 @@ const RowSlot = memo(function RowSlot({
 }: RowSlotProps) {
   const spanIndex = useContext(SpanIndexContext)!
   const { spanRowIndex, stickyTop, stickyBottom } = placement
+  const look = useContext(RowLookContext)
+  const rowNumber = row?.table.options.rowNumbers
+    ? row.getRowNumber()
+    : undefined
   // everything the cells show besides their size and place
   const cellsVersion = useMemo(
     () => ({
@@ -392,6 +397,8 @@ const RowSlot = memo(function RowSlot({
       spanRowIndex,
       stickyTop,
       stickyBottom,
+      look,
+      rowNumber,
     }),
     [
       row,
@@ -405,6 +412,8 @@ const RowSlot = memo(function RowSlot({
       spanRowIndex,
       stickyTop,
       stickyBottom,
+      look,
+      rowNumber,
     ]
   )
   const position: RowPosition = {

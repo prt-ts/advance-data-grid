@@ -19,6 +19,12 @@ import type { EditDraftState } from "@/headless/edit-draft-feature"
 import { applyEditDraftToRows, rebaseSavedEdits } from "@/headless/edited-rows"
 import { emptyEditDraft } from "@/headless/grid-edits"
 import {
+  addRowNumberColumn,
+  getInheritedLookContext,
+  withPropertyOptions,
+  type DataGridProperties,
+} from "@/headless/grid-properties-feature"
+import {
   getInitialLayoutState,
   subscribeToLayoutChanges,
 } from "@/headless/grid-layout-feature"
@@ -28,19 +34,46 @@ const noSubscription = () => () => {}
 const noVersion = () => 0
 
 export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
-  options: DataGridOptions<TData>,
+  hostOptions: DataGridOptions<TData>,
   selector?: (state: DataGridState) => TSelected
 ): DataGridInstance<TData, TSelected> {
-  const treeData = Boolean(options.getSubRows ?? options.getDataPath)
-  const server = options.dataSource !== undefined
-  const clientPaging = options.enablePagination === true && !server
   // a Grid inside a Detail Row picks up the state it had when the row last closed
   const detailRowState = useContext(getDetailRowStateContext())
   const [slot] = useState(() => detailRowState?.claim())
   const saved = slot === undefined ? undefined : detailRowState?.get(slot)
   // the feature set is fixed when the table is built
-  const [features] = useState(() => resolveDataGridFeatures(options.features))
-  const [layoutState] = useState(() => getInitialLayoutState(features, options))
+  const [features] = useState(() =>
+    resolveDataGridFeatures(hostOptions.features)
+  )
+  const [layoutState] = useState(() =>
+    getInitialLayoutState(features, hostOptions)
+  )
+  // the hook owns the properties (unless the host controls them) as they replace options
+  const [ownProperties, setOwnProperties] = useState<DataGridProperties>(
+    () =>
+      saved?.properties ??
+      (layoutState.properties as DataGridProperties | undefined) ??
+      hostOptions.initialState?.properties ??
+      {}
+  )
+  const inherited = useContext(getInheritedLookContext())
+  const propertiesControlled = hostOptions.state?.properties !== undefined
+  const properties = hostOptions.state?.properties ?? ownProperties
+  const rowNumbers = properties.rowNumbers ?? hostOptions.rowNumbers
+  const columns = useMemo(
+    () =>
+      rowNumbers
+        ? addRowNumberColumn(hostOptions.columns)
+        : hostOptions.columns,
+    [rowNumbers, hostOptions.columns]
+  )
+  const options = {
+    ...withPropertyOptions(hostOptions, { ...inherited, ...properties }),
+    columns,
+  }
+  const treeData = Boolean(options.getSubRows ?? options.getDataPath)
+  const server = options.dataSource !== undefined
+  const clientPaging = options.enablePagination === true && !server
   // the hook owns the Draft (unless the host controls it) so `data` can show it
   const [ownDraft, setOwnDraft] = useState<EditDraftState>(
     () => saved?.editDraft ?? options.initialState?.editDraft ?? emptyEditDraft
@@ -90,13 +123,12 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
       // a page holds whole groups and tree branches
       ...(clientPaging && { paginateExpandedRows: false }),
       ...(!draftControlled && { onEditDraftChange: setOwnDraft }),
+      ...(!propertiesControlled && { onPropertiesChange: setOwnProperties }),
       ...options,
-      state: draftControlled
-        ? options.state
-        : { ...options.state, editDraft: ownDraft },
+      state: { ...options.state, editDraft: draft, properties },
       data,
       initialState: {
-        ...((options.serverPaging || clientPaging) && {
+        ...((options.serverPaging || !server) && {
           pagination: { pageIndex: 0, pageSize: 100 },
         }),
         ...options.initialState,

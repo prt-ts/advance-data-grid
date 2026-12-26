@@ -48,6 +48,10 @@ _Avoid_: Input, edit control
 A layout a user saved under a name, to switch back to later. One can be the default that the Grid opens with.
 _Avoid_: Preset, bookmark
 
+**Property**:
+A setting of the Grid that a user can change in the Properties panel, such as density or stripes. It starts from the developer's prop and is saved in the layout.
+_Avoid_: Preference, option
+
 **Remembered State**:
 Where a user was in a Grid when they left the page: filters, sort, scroll position and focused cell. Used once, when they come back in the same browser tab.
 _Avoid_: Saved View, session, view transition

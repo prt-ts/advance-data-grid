@@ -209,6 +209,10 @@ export {
 } from "@/fluent/data-grid-row-edit-actions"
 export * from "@/headless/index"
 export {
+  DataGridPropertiesPanel,
+  type DataGridPropertiesPanelProps,
+} from "@/fluent/data-grid-properties-panel"
+export {
   DataGridViewsPanel,
   type DataGridViewsPanelProps,
 } from "@/fluent/data-grid-views-panel"

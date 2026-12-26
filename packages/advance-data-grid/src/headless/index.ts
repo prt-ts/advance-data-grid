@@ -60,6 +60,7 @@ export {
   columnTextWrapFeature,
   type ColumnDef_ColumnTextWrap,
   type Column_ColumnTextWrap,
+  type TableOptions_ColumnTextWrap,
 } from "@/headless/column-text-wrap-feature"
 export {
   gridTextFeature,
@@ -113,6 +114,18 @@ export {
   type TableOptions_ColumnReordering,
   type Table_ColumnReordering,
 } from "@/headless/column-reordering-feature"
+export {
+  gridPropertiesFeature,
+  rowNumberColumnId,
+  type DataGridFontSize,
+  type DataGridProperties,
+  type DataGridPropertyItem,
+  type DataGridPropertyItemsContext,
+  type Row_GridProperties,
+  type TableOptions_GridProperties,
+  type TableState_GridProperties,
+  type Table_GridProperties,
+} from "@/headless/grid-properties-feature"
 export {
   savedViewsFeature,
   type DataGridView,

@@ -2,9 +2,11 @@
 
 import type { RowData } from "@tanstack/react-table"
 import {
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -19,6 +21,10 @@ import {
 import { flushSync } from "react-dom"
 
 import type { DataGridInstance } from "@/headless/features"
+import {
+  getInheritedLookContext,
+  inheritedLook,
+} from "@/headless/grid-properties-feature"
 import { getGridRowModel } from "@/headless/grid-row-model"
 import {
   useDataGridVirtualizer,
@@ -37,6 +43,8 @@ import {
 import {
   GridContext,
   LayoutContext,
+  PropertyDefaultsContext,
+  RowLookContext,
   BorderedContext,
   StripesContext,
   type AnyDataGrid,
@@ -51,6 +59,9 @@ import { emptyMessage } from "@/shared/empty-state"
 import { useRememberedScroll } from "@/shared/use-remembered-scroll"
 import { inDetailRow, useGridFocus } from "@/shared/use-grid-focus"
 import { useMergedRef } from "@/lib/use-merged-ref"
+
+// "medium" is the UI's own size
+const fontSizes = { small: 12, medium: undefined, large: 16 }
 
 // the row's Save and Cancel buttons, and the host's own
 const keepsRowEditing =
@@ -130,9 +141,15 @@ export function useDataGridRoot<TData extends RowData>({
     () => editingRowAtom.get()?.rowId,
     () => editingRowAtom.get()?.rowId
   )
+  const { wrapText, fontSize = "medium" } = grid.options
+  const properties = usePropertiesInUse(grid as unknown as AnyDataGrid)
   const layout = useDataGridVirtualizer(grid, {
     getScrollElement: () => scrollRef.current,
-    rowHeight,
+    // a user who wraps the text needs rows that grow, whatever their height was
+    rowHeight:
+      properties.wrapText || (wrapText && rowHeight === undefined)
+        ? "auto"
+        : rowHeight,
     estimatedRowHeight,
     estimatedDetailRowHeight,
     headerHeight,
@@ -326,6 +343,7 @@ export function useDataGridRoot<TData extends RowData>({
     style: {
       position: "relative",
       overflow: "auto",
+      fontSize: fontSizes[fontSize],
       "--data-grid-cell-padding-inline": `${density.cellPaddingInline}px`,
       ...style,
     } as CSSProperties,
@@ -384,6 +402,7 @@ export function useDataGridRoot<TData extends RowData>({
       focus,
       columnMenu,
       cellMenu,
+      getElement: () => scrollRef.current,
       dndId,
       setDraggedRowId,
       status: layout.loading
@@ -395,21 +414,45 @@ export function useDataGridRoot<TData extends RowData>({
   }
 }
 
+/** The user's choices for a Grid, on top of those for the Grid whose Detail Row holds it. */
+function usePropertiesInUse(grid: AnyDataGrid) {
+  const inherited = useContext(getInheritedLookContext())
+  const own = grid.getProperties()
+  return useMemo(() => ({ ...inherited, ...own }), [inherited, own])
+}
+
 type RootContext = ReturnType<typeof useDataGridRoot>["context"]
 
 /** Gives the Grid's parts its state, and announces changes to screen readers. */
 export function DataGridRootContext({
   context,
   animate,
+  striped,
+  bordered,
   DragPreview,
   children,
 }: {
   context: RootContext
   animate?: boolean
+  striped?: DataGridStripes
+  bordered?: boolean
   DragPreview: ComponentType<{ preview: DragPreview }>
   children: ReactNode
 }) {
-  const { grid, layout, focus, dndId, setDraggedRowId, status } = context
+  const { grid, layout, focus, dndId, setDraggedRowId, status, getElement } =
+    context
+  const parent = useContext(PropertyDefaultsContext)
+  const properties = usePropertiesInUse(grid)
+  const defaults = {
+    ...(parent?.grid === grid ? parent : undefined),
+    grid,
+    animate,
+    striped,
+    bordered,
+    getElement,
+  }
+  // a saved view takes its place at once
+  const waiting = grid.getIsWaitingForViews() || grid.getIsWaitingForState()
   return (
     <GridContext.Provider value={grid}>
       <LayoutContext.Provider value={layout}>
@@ -417,11 +460,13 @@ export function DataGridRootContext({
           <DataGridDndContext
             id={dndId}
             grid={grid}
-            animate={animate}
+            animate={waiting ? false : (properties.animate ?? animate)}
             onRowDragChange={setDraggedRowId}
             Preview={DragPreview}
           >
-            {children}
+            <PropertyDefaultsContext.Provider value={defaults}>
+              {children}
+            </PropertyDefaultsContext.Provider>
             <div
               aria-live="polite"
               aria-atomic
@@ -441,7 +486,7 @@ export function DataGridRootContext({
 
 /** Context for the header and body only: the menus, stripes and cell borders. */
 export function DataGridContentContext({
-  context: { columnMenu, cellMenu },
+  context: { grid, columnMenu, cellMenu },
   striped,
   bordered = false,
   children,
@@ -451,12 +496,25 @@ export function DataGridContentContext({
   bordered: boolean | undefined
   children: ReactNode
 }) {
+  const properties = usePropertiesInUse(grid)
+  const InheritedLook = getInheritedLookContext()
+  const passedOn = useMemo(() => inheritedLook(properties), [properties])
+  const stripes = properties.striped ?? striped
+  const { wrapText, editorIcons, highlightRow } = grid.options
+  const look = useMemo(
+    () => ({ wrapText, editorIcons, highlightRow }),
+    [wrapText, editorIcons, highlightRow]
+  )
   return (
     <ColumnMenuControllerContext.Provider value={columnMenu}>
       <CellMenuControllerContext.Provider value={cellMenu}>
-        <StripesContext.Provider value={striped}>
-          <BorderedContext.Provider value={bordered}>
-            {children}
+        <StripesContext.Provider value={stripes || undefined}>
+          <BorderedContext.Provider value={properties.bordered ?? bordered}>
+            <RowLookContext.Provider value={look}>
+              <InheritedLook.Provider value={passedOn}>
+                {children}
+              </InheritedLook.Provider>
+            </RowLookContext.Provider>
           </BorderedContext.Provider>
         </StripesContext.Provider>
       </CellMenuControllerContext.Provider>

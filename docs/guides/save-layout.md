@@ -32,7 +32,7 @@ export function Orders() {
 }
 ```
 
-The layout holds column order, widths, visibility and pinning, plus sort, filters and grouping. Columns that no longer exist are skipped.
+The layout holds column order, widths, visibility and pinning, plus sort, filters, grouping and what the user changed in the [Properties panel](appearance.md#let-users-change-it-themselves). Columns that no longer exist are skipped.
 
 - `initialLayout` is read once, when the Grid is created. To load a layout later, call `grid.setLayout(layout)`.
 - With server rendering there is no `localStorage` on the server. Render the Grid in the browser only, as the [saving layout example](../../apps/web/examples/saving-layout.tsx) does.

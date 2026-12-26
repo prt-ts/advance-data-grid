@@ -17,6 +17,7 @@ import type {
   DataGridInstance,
   DataGridOptions,
 } from "@/headless/features"
+import { PropertyDefaultsContext } from "@/shared/data-grid-context"
 import { useDataGrid } from "@/headless/use-data-grid"
 import {
   DataGridBody,
@@ -171,8 +172,8 @@ export function DataGrid<TData extends RowData>({
   gridRef,
   columnMenu,
   cellMenu,
-  groupPanel,
-  statusBar,
+  groupPanel: groupPanelProp,
+  statusBar: statusBarProp,
   sidePanel,
   pageSizeOptions,
   pagination,
@@ -223,10 +224,18 @@ export function DataGrid<TData extends RowData>({
   })
   useImperativeHandle(gridRef, () => grid, [grid])
   const titleId = useId()
+  const properties = grid.getProperties()
+  const groupPanel = toolbarTemplate
+    ? groupPanelProp
+    : (properties.groupPanel ?? groupPanelProp)
+  const statusBar =
+    properties.statusBar === undefined
+      ? statusBarProp
+      : properties.statusBar && (statusBarProp || true)
   const { waiting, frameProps, message } = useWaitingForViews(grid)
   const paging = grid.getIsServerPaging() || grid.getIsClientPaging()
   const draftActions = editActions && options.commitMode === "batch"
-  const rowEditActions = editActions && options.editMode === "row"
+  const rowEditActions = editActions && grid.options.editMode === "row"
   const titled = isShown(title) || isShown(description)
   const barShown =
     titled ||
@@ -360,8 +369,15 @@ export function DataGrid<TData extends RowData>({
       />
     </DataGridRoot>
   )
+  const defaults = {
+    grid,
+    // a toolbar template places the Group Panel itself
+    groupPanel: toolbarTemplate ? undefined : Boolean(groupPanelProp),
+    statusBar: Boolean(statusBarProp),
+    pageSizeOptions,
+  }
   return (
-    <>
+    <PropertyDefaultsContext.Provider value={defaults}>
       {message ? (
         <span role="status" style={visuallyHidden}>
           {message}
@@ -412,6 +428,6 @@ export function DataGrid<TData extends RowData>({
           </div>
         ) : null}
       </DataGridFrame>
-    </>
+    </PropertyDefaultsContext.Provider>
   )
 }

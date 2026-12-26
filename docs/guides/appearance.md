@@ -83,3 +83,66 @@ Words you leave out stay English. All of them are in `defaultDataGridText`.
 ## Right to left
 
 `direction="rtl"` mirrors the whole Grid, with pinned columns, arrow keys and scrolling.
+
+## Let users change it themselves
+
+The **Properties** panel lets each user set the Grid up their way. Add it to the side panel:
+
+```tsx
+const example = (
+  <DataGrid
+    aria-label="Orders"
+    data={orders}
+    columns={columns}
+    density="compact"
+    sidePanel={{ panels: ["columns", "filters", "properties"] }}
+  />
+)
+```
+
+| Section             | What users can change                                                                                                       |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Actions             | Expand or collapse all rows and column groups, fit columns, clear sorting, filters or grouping, reset columns or everything |
+| Appearance          | Density, text size, stripes, cell borders, current row highlight, text wrapping, filling the width, animations              |
+| Show                | Filter row, group panel, status bar, row numbers, grand total, pivot totals                                                 |
+| Rows and columns    | How many levels are open, pages, rows per page, frozen columns, what "select all" picks                                     |
+| Editing and copying | Cell or row editing, where Enter goes, what a header click does, editor icons, fill handle, copying with headers            |
+
+- **Your props are the start.** What the user changes wins over them until they press **Reset properties**.
+- **Only what applies is listed.** A Grid without editable columns has no editing settings, for example.
+- **It is saved with the layout.** `onLayoutChange`, Saved Views and `rememberState` all include it. See [Save the layout](save-layout.md).
+- **Grids in Detail Rows follow the look:** density, text size, stripes, borders, highlight, wrapping and animations.
+- **Fit columns to content** measures the columns on screen; the others keep their width.
+
+### Choose the settings
+
+`propertyItems` gets the built-in items and returns the ones to show. Remove some, reorder them, or add your own:
+
+```tsx
+const example = (
+  <DataGrid
+    aria-label="Orders"
+    data={orders}
+    columns={columns}
+    sidePanel={{ panels: ["properties"] }}
+    propertyItems={(items) => [
+      ...items.filter(({ id }) => id !== "editMode"),
+      {
+        kind: "action",
+        id: "refresh",
+        section: "Orders",
+        label: "Refresh prices",
+        onSelect: () => location.reload(),
+      },
+    ]}
+  />
+)
+```
+
+An item is an `action` (a button), a `switch` or a `choice` (a list). A `section` that isn't built in becomes its own heading.
+
+From code, `grid.setProperties({ density: "compact" })` makes the same change, and `initialState={{ properties: { … } }}` starts with it.
+
+## Number the rows, or mark the current one
+
+`rowNumbers` adds a column that counts the rows shown, over all pages. `highlightRow` tints the row that has the focus. `fontSize` is `"small"`, `"medium"` or `"large"`, and `wrapText` wraps every column's text.

@@ -161,6 +161,14 @@ See [Call the Grid from code](../guides/custom-layout.md#call-the-grid-from-code
 | `findNext` | `() => FindMatch<TFeatures, TData> \| undefined` | Makes the next match after the Focused Cell the Focused Cell, wrapping at the end. |
 | `findPrevious` | `() => FindMatch<TFeatures, TData> \| undefined` | Makes the match before the Focused Cell the Focused Cell, wrapping at the start. |
 
+## Grid properties
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `getProperties` | `() => DataGridProperties` | What the user changed in the Properties panel. |
+| `setProperties` | `(updater: Updater<DataGridProperties>) => void` | Sets the `properties` state: values that replace the props of the same names. |
+| `resetProperties` | `(defaultState?: boolean) => void` | Back to `initialState.properties`, or to the props alone with `true`. |
+
 ## Keyboard navigation
 
 | Method | Type | What it does |

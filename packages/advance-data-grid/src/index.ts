@@ -229,6 +229,10 @@ export {
 } from "@/components/data-grid/data-grid-pivot-panel"
 export * from "@/headless/index"
 export {
+  DataGridPropertiesPanel,
+  type DataGridPropertiesPanelProps,
+} from "@/components/data-grid/data-grid-properties-panel"
+export {
   DataGridViewsPanel,
   type DataGridViewsPanelProps,
 } from "@/components/data-grid/data-grid-views-panel"

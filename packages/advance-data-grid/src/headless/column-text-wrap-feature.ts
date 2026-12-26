@@ -11,6 +11,11 @@ export interface ColumnDef_ColumnTextWrap {
   wrapText?: boolean
 }
 
+export interface TableOptions_ColumnTextWrap {
+  /** Wraps long text in every column without its own `wrapText`; rows grow to fit unless `rowHeight` is set. */
+  wrapText?: boolean
+}
+
 export interface Column_ColumnTextWrap {
   getWrapsText: () => boolean
 }
@@ -19,6 +24,12 @@ export interface Column_ColumnTextWrap {
 declare module "@tanstack/table-core" {
   interface Plugins {
     columnTextWrapFeature: TableFeature
+  }
+  interface TableOptions_FeatureMap<
+    TFeatures extends TableFeatures,
+    TData extends RowData,
+  > {
+    columnTextWrapFeature: TableOptions_ColumnTextWrap
   }
   interface ColumnDef_FeatureMap<
     TFeatures extends TableFeatures,
@@ -41,7 +52,9 @@ export const columnTextWrapFeature: TableFeature = {
     assignPrototypeAPIs("columnTextWrapFeature", prototype, table, {
       column_getWrapsText: {
         fn: (column) =>
-          (column.columnDef as ColumnDef_ColumnTextWrap).wrapText ?? false,
+          (column.columnDef as ColumnDef_ColumnTextWrap).wrapText ??
+          (column.table.options as TableOptions_ColumnTextWrap).wrapText ??
+          false,
       },
     })
   },
