@@ -149,20 +149,25 @@ test("without headers only the chosen rows and columns are left", async () => {
 
 function writeWithAnotherLibrary(grid: DataGridInstance<Order>) {
   const { name, columns, rows, merges, frozen } = getExcelSheet(grid)
-  const data = rows.map(({ kind, cells }) =>
-    cells.map(({ value, format }, index) =>
-      value === null
-        ? null
-        : {
-            value,
-            format,
-            align: columns[index]?.align,
-            fontWeight: kind === "data" ? undefined : "bold",
-          }
-    )
-  ) as Row[]
+  const data = rows
+    .filter((row) => !row.hidden)
+    .map(({ kind, cells }) =>
+      cells.map(({ value, format }, index) =>
+        value === null
+          ? null
+          : {
+              value,
+              format,
+              align: columns[index]?.align,
+              fontWeight: kind === "data" ? undefined : "bold",
+            }
+      )
+    ) as Row[]
   for (const { row, column, rowSpan, columnSpan } of merges) {
-    Object.assign(data[row]![column]!, { rowSpan, columnSpan })
+    data[row]![column] = Object.assign(data[row]![column] ?? {}, {
+      rowSpan,
+      columnSpan,
+    })
   }
   return writeExcelFile(data, {
     sheet: name,
@@ -186,4 +191,19 @@ test("another library can write the sheet", async () => {
   expect(sheet.getCell("C1").master.address).toBe("B1")
   expect(sheet.getCell("A2").master.address).toBe("A1")
   expect(sheet.views[0]).toMatchObject({ state: "frozen", ySplit: 2 })
+})
+
+test("the other library leaves out collapsed rows and keeps a merge without a label", async () => {
+  const bytes = await writeWithAnotherLibrary(
+    await gridOf({
+      columns: [{ ...columns[0]!, header: "" }, ...columns.slice(1)],
+      state: { grouping: ["region"], expanded: {} },
+    })
+  )
+
+  const workbook = new ExcelJS.Workbook()
+  await workbook.xlsx.load(bytes)
+  const sheet = workbook.worksheets[0]!
+  expect(sheet.getCell("A2").master.address).toBe("A1")
+  expect(sheet.getColumn(1).values.slice(3)).toEqual(["North (1)", "South (1)"])
 })

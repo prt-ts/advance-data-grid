@@ -64,7 +64,10 @@ async function writeWithAnotherLibrary(
       )
     ) as Row[]
   for (const { row, column, rowSpan, columnSpan } of sheet.merges) {
-    Object.assign(data[row]?.[column] ?? {}, { rowSpan, columnSpan })
+    data[row]![column] = Object.assign(data[row]![column] ?? {}, {
+      rowSpan,
+      columnSpan,
+    })
   }
   const { default: writeExcelFile } = await import("write-excel-file/browser")
   await writeExcelFile(data, {

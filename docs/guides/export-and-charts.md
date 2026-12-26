@@ -46,20 +46,26 @@ import type { Row } from "write-excel-file/browser"
 
 const writeExcel: DataGridExcelExport<Order> = async (grid, { rows }) => {
   const sheet = getExcelSheet(grid, { rows })
-  const data = sheet.rows.map(({ kind, cells }) =>
-    cells.map(({ value, format }, index) =>
-      value === null
-        ? null
-        : {
-            value,
-            format,
-            align: sheet.columns[index]?.align,
-            fontWeight: kind === "data" ? undefined : "bold",
-          }
-    )
-  ) as Row[]
+  const data = sheet.rows
+    // this library can't write collapsible groups
+    .filter((row) => !row.hidden)
+    .map(({ kind, cells }) =>
+      cells.map(({ value, format }, index) =>
+        value === null
+          ? null
+          : {
+              value,
+              format,
+              align: sheet.columns[index]?.align,
+              fontWeight: kind === "data" ? undefined : "bold",
+            }
+      )
+    ) as Row[]
   for (const { row, column, rowSpan, columnSpan } of sheet.merges) {
-    Object.assign(data[row]?.[column] ?? {}, { rowSpan, columnSpan })
+    data[row]![column] = Object.assign(data[row]![column] ?? {}, {
+      rowSpan,
+      columnSpan,
+    })
   }
 
   const { default: writeExcelFile } = await import("write-excel-file/browser")
@@ -90,7 +96,7 @@ const example = (
 | `frozen`         | How many rows and columns stay in view                                                       |
 | `headerRowCount` | How many of the `rows` are headers                                                           |
 
-Not every library can write collapsible groups. If yours can't, leave out the rows that are `hidden`.
+If your library can write collapsible groups, keep the `hidden` rows and pass on each row's `level`.
 
 `npm audit` reports `unzipper` and `uuid`, which `exceljs` 4.4.0 depends on. The Grid doesn't use the code they are reported for. To clear the report, use another library, or keep `exceljs` and add this to your app's `package.json`:
 
