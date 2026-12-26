@@ -272,6 +272,15 @@ export {
   type CsvExportOptions,
 } from "@/headless/csv-export"
 export {
+  getExcelSheet,
+  type ExcelExportOptions,
+  type ExcelSheet,
+  type ExcelSheetCell,
+  type ExcelSheetColumn,
+  type ExcelSheetMerge,
+  type ExcelSheetRow,
+} from "@/headless/excel-sheet"
+export {
   conditionFilterFeature,
   isColumnFilterActive,
   type ColumnDef_ConditionFilter,
