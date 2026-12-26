@@ -1,5 +1,19 @@
 # @prt-ts/advance-data-grid
 
+## 1.4.0
+
+### Minor Changes
+
+- da36c72: `editorPlaceholder` on a column shows a hint in the empty input of its Cell Editor: text, long text, numbers, dates, times, tags and async pickers. It takes text, or a function that gets the cell. "Clear selection" now has an × in front.
+- bbdd8b7: New **Properties** panel: add `"properties"` to the side panel's `panels` and users can change the Grid themselves. It has density, text size, stripes, borders, text wrapping, filter row, status bar, totals, pages, frozen columns, edit mode and more, plus buttons to expand or collapse all, fit the columns and reset the Grid. Settings are saved in the layout and in Saved Views (not rows per page or open levels), and Grids in Detail Rows follow what the user changes in the look. `propertyItems` removes, reorders or adds settings.
+  
+  New props that go with it: `rowNumbers`, `highlightRow`, `fontSize`, and `wrapText` for every column.
+
+### Patch Changes
+
+- bbdd8b7: Rows with automatic heights no longer overlap after a pinned total row or the filter row is shown or hidden.
+- da36c72: Select and multi-select editors no longer draw a focus ring around the whole list, where "Clear selection" cut through it. The highlighted option shows where you are.
+
 ## 1.3.0
 
 ### Minor Changes
