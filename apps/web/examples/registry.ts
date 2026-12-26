@@ -214,7 +214,7 @@ export const examples: readonly Example[] = [
     group: "Export and charts",
     title: "Excel export",
     description:
-      "Export to .xlsx with typed, formatted values, column widths, Column Groups as merged headers and Group Rows as outline levels. exceljs loads only when you export.",
+      "Export to .xlsx with typed, formatted values, column widths, Column Groups as merged headers and Group Rows as outline levels. exceljs loads only when you export, or write the sheet with a library you choose.",
   },
   {
     slug: "charts",

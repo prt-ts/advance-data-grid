@@ -124,6 +124,7 @@
     "typescript": "^5",
     "typescript-5.8": "npm:typescript@~5.8.3",
     "vitest": "^5.1.2",
-    "vitest-browser-react": "^2.3.0"
+    "vitest-browser-react": "^2.3.0",
+    "write-excel-file": "^4.1.23"
   }
 }

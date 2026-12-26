@@ -33,6 +33,77 @@ const example = (
 
 Numbers and dates stay numbers and dates in Excel, with formats that match the Grid.
 
+### Use another library
+
+`exceljs` is optional. `getExcelSheet` returns the Grid as plain data, and any library that writes .xlsx files can take it from there. This example uses [`write-excel-file`](https://www.npmjs.com/package/write-excel-file):
+
+```tsx
+import {
+  getExcelSheet,
+  type DataGridExcelExport,
+} from "@prt-ts/advance-data-grid"
+import type { Row } from "write-excel-file/browser"
+
+const writeExcel: DataGridExcelExport<Order> = async (grid, { rows }) => {
+  const sheet = getExcelSheet(grid, { rows })
+  const data = sheet.rows.map(({ kind, cells }) =>
+    cells.map(({ value, format }, index) =>
+      value === null
+        ? null
+        : {
+            value,
+            format,
+            align: sheet.columns[index]?.align,
+            fontWeight: kind === "data" ? undefined : "bold",
+          }
+    )
+  ) as Row[]
+  for (const { row, column, rowSpan, columnSpan } of sheet.merges) {
+    Object.assign(data[row]?.[column] ?? {}, { rowSpan, columnSpan })
+  }
+
+  const { default: writeExcelFile } = await import("write-excel-file/browser")
+  await writeExcelFile(data, {
+    sheet: sheet.name,
+    columns: sheet.columns,
+    stickyRowsCount: sheet.frozen.rows,
+    stickyColumnsCount: sheet.frozen.columns,
+  }).toFile("orders.xlsx")
+}
+
+const example = (
+  <DataGrid
+    aria-label="Orders"
+    data={orders}
+    columns={columns}
+    excelExport={writeExcel}
+  />
+)
+```
+
+| Field            | What it holds                                                                                |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| `rows`           | Header rows, Group Rows and data rows, told apart by `kind`. Each has a `level` and `hidden` |
+| `cells`          | A `value` and the Excel number `format`. Dates hold the time the Grid shows, as UTC          |
+| `columns`        | `id`, `width` in characters, `align` and `wrap`                                              |
+| `merges`         | Header cells to show as one. The top left cell holds the label, and indexes start at 0       |
+| `frozen`         | How many rows and columns stay in view                                                       |
+| `headerRowCount` | How many of the `rows` are headers                                                           |
+
+Not every library can write collapsible groups. If yours can't, leave out the rows that are `hidden`.
+
+`npm audit` reports `unzipper` and `uuid`, which `exceljs` 4.4.0 depends on. The Grid doesn't use the code they are reported for. To clear the report, use another library, or keep `exceljs` and add this to your app's `package.json`:
+
+```json
+{
+  "overrides": {
+    "exceljs": { "unzipper": "^0.12.5", "uuid": "^11.1.1" }
+  }
+}
+```
+
+With npm, run `npm update unzipper uuid` afterwards. In Next.js, also add `serverExternalPackages: ["exceljs"]` to the config, because the newer `unzipper` has an optional import that Next.js can't bundle.
+
 ## Export from your own button
 
 Get the Grid with [`useDataGrid`](custom-layout.md), then:

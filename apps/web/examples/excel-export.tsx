@@ -1,13 +1,16 @@
 "use client"
 
-import { type DataGridColumnDef } from "@prt-ts/advance-data-grid/headless"
-import type { DataGridExcelExport } from "@prt-ts/advance-data-grid"
 import {
-  downloadExcel,
+  getExcelSheet,
+  type DataGridColumnDef,
+  type DataGridInstance,
   type ExcelExportOptions,
-} from "@prt-ts/advance-data-grid/excel"
+} from "@prt-ts/advance-data-grid/headless"
+import type { DataGridExcelExport } from "@prt-ts/advance-data-grid"
+import { downloadExcel } from "@prt-ts/advance-data-grid/excel"
 import { makeSampleRows, type SampleRow } from "@workspace/sample-data"
 import { useMemo, useState } from "react"
+import type { Row } from "write-excel-file/browser"
 
 import { Controls, DataGrid, Field, Note, Page, Select } from "@/examples/ui"
 
@@ -40,15 +43,50 @@ const columns: DataGridColumnDef<SampleRow>[] = [
   },
 ]
 
+async function writeWithAnotherLibrary(
+  grid: DataGridInstance<SampleRow, unknown>,
+  options: ExcelExportOptions
+) {
+  const sheet = getExcelSheet(grid, options)
+  const data = sheet.rows
+    // this library can't write collapsible groups
+    .filter((row) => !row.hidden)
+    .map(({ kind, cells }) =>
+      cells.map(({ value, format }, index) =>
+        value === null
+          ? null
+          : {
+              value,
+              format,
+              align: sheet.columns[index]?.align,
+              fontWeight: kind === "data" ? undefined : "bold",
+            }
+      )
+    ) as Row[]
+  for (const { row, column, rowSpan, columnSpan } of sheet.merges) {
+    Object.assign(data[row]?.[column] ?? {}, { rowSpan, columnSpan })
+  }
+  const { default: writeExcelFile } = await import("write-excel-file/browser")
+  await writeExcelFile(data, {
+    sheet: sheet.name,
+    columns: sheet.columns,
+    stickyRowsCount: sheet.frozen.rows,
+    stickyColumnsCount: sheet.frozen.columns,
+  }).toFile("orders.xlsx")
+}
+
 export function ExcelExportExample() {
   const rows = useMemo(() => makeSampleRows(5_000), [])
   const [values, setValues] = useState<ExcelExportOptions["values"]>("typed")
+  const [library, setLibrary] = useState("exceljs")
   const [exporting, setExporting] = useState(false)
 
   const excelExport: DataGridExcelExport<SampleRow> = async (grid, options) => {
     setExporting(true)
     try {
-      await downloadExcel(grid, { ...options, values, fileName: "orders.xlsx" })
+      await (library === "exceljs"
+        ? downloadExcel(grid, { ...options, values, fileName: "orders.xlsx" })
+        : writeWithAnotherLibrary(grid, { ...options, values }))
     } finally {
       setExporting(false)
     }
@@ -67,6 +105,16 @@ export function ExcelExportExample() {
           >
             <option value="typed">Typed, with number formats</option>
             <option value="formatted">Text as displayed</option>
+          </Select>
+        </Field>
+        <Field>
+          Library
+          <Select
+            value={library}
+            onChange={(event) => setLibrary(event.target.value)}
+          >
+            <option value="exceljs">exceljs, built in</option>
+            <option value="write-excel-file">write-excel-file, your own</option>
           </Select>
         </Field>
         <Note aria-live="polite">

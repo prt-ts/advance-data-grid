@@ -1,6 +1,7 @@
 import type { CellValue } from "exceljs"
 
-import { loadExcelJs, saveExcel, wallClock } from "@/excel/excel-export"
+import { loadExcelJs, saveExcel } from "@/excel/excel-export"
+import { wallClock } from "@/headless/excel-sheet"
 import { columnNames } from "@/shared/wrangler/csv"
 import {
   hasTime,
