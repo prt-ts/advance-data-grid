@@ -87,6 +87,7 @@ import { cellMenuFeature } from "@/headless/cell-menu-feature"
 import { rowDraggingFeature } from "@/headless/row-dragging-feature"
 import { savedViewsFeature } from "@/headless/saved-views-feature"
 import { rememberStateFeature } from "@/headless/remember-state-feature"
+import { gridPropertiesFeature } from "@/headless/grid-properties-feature"
 import { gridLayoutFeature } from "@/headless/grid-layout-feature"
 import {
   createServerCoreRowModel,
@@ -188,6 +189,7 @@ export const dataGridFeatures = tableFeatures({
   rowAggregationFeature,
   aggregationFns,
   rowDraggingFeature,
+  gridPropertiesFeature,
   gridLayoutFeature,
   savedViewsFeature,
   rememberStateFeature,

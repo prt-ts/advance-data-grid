@@ -91,6 +91,22 @@ const status: DataGridColumnDef<Order> = {
 
 Dropdowns, multi-selects and server searches end with **Clear selection**, below a line. It saves `null`, or an empty list for a multi-select. Set `editorClearable: false` on a column that must always have a value. The up and down arrows wrap around: down on the last option goes to the first.
 
+### Show a placeholder
+
+`editorPlaceholder` shows in the empty input of editors that take typing, such as text, numbers, dates, tags and server searches. A function gets the cell, so each row can have its own.
+
+```tsx
+const notes: DataGridColumnDef<Order> = {
+  accessorKey: "notes",
+  header: "Notes",
+  editable: true,
+  cellEditor: "longText",
+  editorPlaceholder: "Anything the warehouse should know?",
+}
+```
+
+The search box above the Grid takes its placeholder from `text={{ quickSearchPlaceholder: "Search orders…" }}`.
+
 ### Change the icons
 
 Cells with a popup editor show an icon while they are edited, such as an arrow or a calendar. Set a column's `editorIcon` to your own, or to `false` for none.

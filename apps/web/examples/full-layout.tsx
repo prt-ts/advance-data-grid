@@ -2,11 +2,8 @@
 
 import {
   applyRowMove,
-  functionalUpdate,
   type DataGridColumnDef,
   type DataGridInstance,
-  type DataGridState,
-  type EditMode,
   type EditTransaction,
   type GridCellEditor,
   type GridCellEditorProps,
@@ -17,16 +14,13 @@ import type { PieSectorShapeProps } from "recharts/types/polar/Pie"
 
 import {
   Badge,
-  Button,
   CellRow,
   CellSelect,
   ChartCard,
   ChartTip,
   createAsyncPickerCellEditor,
   DataGrid,
-  FieldGroup,
   Hidden,
-  HiddenLegend,
   Muted,
   Note,
   OptionPicker,
@@ -285,6 +279,7 @@ const columns: DataGridColumnDef<Seller>[] = [
         cellEditor: createAsyncPickerCellEditor<Seller>({
           loadOptions: (query, { signal }) => searchManagers(query, signal),
         }),
+        editorPlaceholder: "Search managers…",
       },
     ],
   },
@@ -318,6 +313,7 @@ const columns: DataGridColumnDef<Seller>[] = [
         size: 160,
         editable: true,
         cellEditor: "tags",
+        editorPlaceholder: "Add a tag",
         cell: ({ getValue }) => <Badges values={getValue<string[]>()} />,
       },
       {
@@ -360,6 +356,7 @@ const columns: DataGridColumnDef<Seller>[] = [
         size: 260,
         editable: true,
         cellEditor: "longText",
+        editorPlaceholder: "Write a note",
       },
       {
         accessorKey: "address",
@@ -541,7 +538,11 @@ interface SellerDetailProps {
   /** The Grid of sellers: edits here go through it, so it undoes them too. */
   sellers: Pick<
     DataGridInstance<Seller>,
-    "applyEditTransaction" | "getEditHistoryActionForKey" | "undo" | "redo"
+    | "getDensityMetrics"
+    | "applyEditTransaction"
+    | "getEditHistoryActionForKey"
+    | "undo"
+    | "redo"
   >
 }
 
@@ -551,6 +552,8 @@ function SellerDetail({
   onMonthChange,
   sellers,
 }: SellerDetailProps) {
+  // the Properties panel's density applies here too
+  const { headerHeight, rowHeight } = sellers.getDensityMetrics()
   const handleKeyDown = (event: KeyboardEvent) => {
     // an open Cell Editor undoes its own text
     if (event.target instanceof HTMLInputElement) return
@@ -588,6 +591,7 @@ function SellerDetail({
         getRowId={(row) => row.month}
         enableFillHandle
         enableColumnSelection
+        bordered
         editHistoryDepth={0}
         // a month's row here is a month's column of the seller
         onEditTransaction={(transaction) =>
@@ -604,7 +608,7 @@ function SellerDetail({
           flex: "1 1 0%",
           minWidth: 384,
           minHeight: 0,
-          height: 40 + rows.length * 36 + 2,
+          height: headerHeight + rows.length * rowHeight + 2,
         }}
       />
       <MonthChart
@@ -724,66 +728,30 @@ function MonthChart({
   )
 }
 
-const editModes: { mode: EditMode; label: string; hint: string }[] = [
-  {
-    mode: "cell",
-    label: "Cell",
-    hint: "Double-click a cell or press Enter to edit it.",
-  },
-  {
-    mode: "row",
-    label: "Row",
-    hint: "Double-click a cell or press Enter to edit its whole row, then save or cancel the row.",
-  },
-]
-
 const views = viewsStore("full-layout")
 
 export function FullLayoutExample() {
   const [rows, setRows] = useState(() => makeSellers(1_000))
-  const [editMode, setEditMode] = useState<EditMode>("cell")
-  const [editingRow, setEditingRow] =
-    useState<DataGridState["editingRow"]>(null)
   // the month each seller's chart shows, kept while its Detail Row is closed
   const [chartMonths, setChartMonths] = useState<Record<string, string>>({})
   return (
     <Page>
-      <FieldGroup>
-        <HiddenLegend>Edit by</HiddenLegend>
-        <Strong aria-hidden>Edit by</Strong>
-        {editModes.map(({ mode, label }) => (
-          <Button
-            key={mode}
-            aria-pressed={mode === editMode}
-            // the open row is saved or cancelled first
-            disabled={editingRow !== null}
-            onClick={() => setEditMode(mode)}
-          >
-            {label}
-          </Button>
-        ))}
-        <Note>
-          {editModes.find(({ mode }) => mode === editMode)?.hint} Drag the
-          square on a selected cell&apos;s corner to fill the next rows. Click a
-          column or group header to select its columns; the button in a header
-          sorts.
-        </Note>
-      </FieldGroup>
+      <Note>
+        Double-click a cell or press Enter to edit it. Drag the square on a
+        selected cell&apos;s corner to fill the next rows. Click a column or
+        group header to select its columns; the button in a header sorts. The
+        Properties tab changes all of this, and views remember it.
+      </Note>
       <DataGrid
         aria-label="Sellers"
         data={rows}
         columns={columns}
         getRowId={(seller) => seller.id}
-        editMode={editMode}
         cellEditors={{ plan: planEditor }}
         enableFillHandle
         enableColumnSelection
         onEditTransaction={(transaction) =>
           setRows((old) => applyEdit(old, transaction))
-        }
-        state={{ editingRow }}
-        onEditingRowChange={(updater) =>
-          setEditingRow((old) => functionalUpdate(updater, old))
         }
         enableRowSelection
         enableRowDragging
@@ -808,7 +776,7 @@ export function FullLayoutExample() {
         statusBar
         enablePagination
         initialState={{ pagination: { pageIndex: 0, pageSize: 50 } }}
-        sidePanel
+        sidePanel={{ panels: ["columns", "filters", "views", "properties"] }}
         getViews={views.read}
         setViews={views.write}
         rememberState="full-layout-example"

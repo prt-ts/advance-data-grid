@@ -19,6 +19,7 @@ import { renderColumnRanges } from "@/shared/column-window"
 import {
   CellSpanContext,
   ColumnIndexContext,
+  RowLookContext,
   stickyRowZIndex,
   useRowPosition,
   useRowStripe,
@@ -68,6 +69,14 @@ function pinnedPlace(column: GridColumn<RowData>) {
   return `${pinned}:${column.getStart(pinned)}:${column.getAfter(pinned)}`
 }
 
+// over the pinned cells, which cover the row's background
+const highlightStyle: CSSProperties = {
+  position: "absolute",
+  inset: 0,
+  zIndex: 3,
+  pointerEvents: "none",
+}
+
 /** A body row: its place, selection and drag state, and its cells. */
 export function useDataGridRow<TData extends RowData>({
   row,
@@ -87,6 +96,7 @@ export function useDataGridRow<TData extends RowData>({
   )
   const position = useRowPosition("DataGridRow")
   const striped = useRowStripe(position.index)
+  const highlighted = useContext(RowLookContext).highlightRow
   const leveled = row.table.getIsTreeData() || row.table.getIsRowGrouping()
   const columns = position.columns as unknown as GridColumn<TData>[]
   const spanIndex = position.spanIndex as unknown as GridCellSpanIndex<TData>
@@ -219,6 +229,7 @@ export function useDataGridRow<TData extends RowData>({
     cells,
     sticky,
     dragging,
+    highlightStyle: highlighted ? highlightStyle : undefined,
     dropIndicatorStyle: dropPosition
       ? ({
           position: "absolute",

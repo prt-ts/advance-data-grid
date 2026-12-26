@@ -114,6 +114,8 @@ export const DataGridRoot = forwardRef(function DataGridRoot<
     <DataGridRootContext
       context={context}
       animate={animate}
+      striped={striped}
+      bordered={bordered}
       DragPreview={DataGridDragPreview}
     >
       {toolbar}

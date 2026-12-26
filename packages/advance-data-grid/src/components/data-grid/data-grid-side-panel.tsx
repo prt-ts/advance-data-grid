@@ -5,6 +5,7 @@ import {
   BookmarkIcon,
   Columns3Icon,
   ListFilterIcon,
+  Settings2Icon,
   Table2Icon,
 } from "lucide-react"
 import type { KeyboardEvent, ReactNode } from "react"
@@ -12,6 +13,7 @@ import type { KeyboardEvent, ReactNode } from "react"
 import { DataGridColumnsPanel } from "@/components/data-grid/data-grid-columns-panel"
 import { DataGridFiltersPanel } from "@/components/data-grid/data-grid-filters-panel"
 import { DataGridPivotPanel } from "@/components/data-grid/data-grid-pivot-panel"
+import { DataGridPropertiesPanel } from "@/components/data-grid/data-grid-properties-panel"
 import { DataGridViewsPanel } from "@/components/data-grid/data-grid-views-panel"
 import {
   useResizablePanel,
@@ -48,6 +50,10 @@ const builtInPanels: BuiltInSidePanels = {
   views: {
     icon: <BookmarkIcon />,
     content: (grid) => <DataGridViewsPanel grid={grid} />,
+  },
+  properties: {
+    icon: <Settings2Icon />,
+    content: (grid) => <DataGridPropertiesPanel grid={grid} />,
   },
 }
 

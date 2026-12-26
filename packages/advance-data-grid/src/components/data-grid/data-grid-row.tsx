@@ -27,8 +27,14 @@ const renderCell = (cell: GridCell<RowData>) => <DataGridCell cell={cell} />
 export const DataGridRow = forwardRef(function DataGridRow<
   TData extends RowData = RowData,
 >({ row, children, className, style, ref, ...props }: DataGridRowProps<TData>) {
-  const { rowProps, cells, sticky, dragging, dropIndicatorStyle } =
-    useDataGridRow({ row, children, renderCell, style, ref })
+  const {
+    rowProps,
+    cells,
+    sticky,
+    dragging,
+    highlightStyle,
+    dropIndicatorStyle,
+  } = useDataGridRow({ row, children, renderCell, style, ref })
   return (
     <div
       {...rowProps}
@@ -43,6 +49,14 @@ export const DataGridRow = forwardRef(function DataGridRow<
       {...props}
     >
       {cells}
+      {highlightStyle ? (
+        <span
+          aria-hidden
+          data-slot="data-grid-row-highlight"
+          className="hidden bg-primary/10 group-focus-within/row:block"
+          style={highlightStyle}
+        />
+      ) : null}
       {dropIndicatorStyle ? (
         <span
           aria-hidden

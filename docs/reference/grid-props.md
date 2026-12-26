@@ -111,6 +111,12 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 | --- | --- | --- |
 | `enableColumnReordering` | `boolean` | `false` turns column reordering off for the whole grid. |
 
+## Column text wrap
+
+| Prop | Type | What it does |
+| --- | --- | --- |
+| `wrapText` | `boolean` | Wraps long text in every column without its own `wrapText`; rows grow to fit unless `rowHeight` is set. |
+
 ## Condition filter
 
 | Prop | Type | What it does |
@@ -172,6 +178,16 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 | --- | --- | --- |
 | `enableFind` | `boolean` | Ctrl/Cmd+F opens find; true when omitted. |
 | `onFindChange` | `OnChangeFn<FindState>` | Receives changes to the `find` state. |
+
+## Grid properties
+
+| Prop | Type | What it does |
+| --- | --- | --- |
+| `propertyItems` | `( items: DataGridPropertyItem[], context: DataGridPropertyItemsContext ) => DataGridPropertyItem[]` | Add, remove or reorder the items of the Properties panel: receives the built-in ones that apply and returns the panel's items. |
+| `onPropertiesChange` | `OnChangeFn<DataGridProperties>` | Receives changes to the `properties` state. |
+| `fontSize` | `DataGridFontSize` | Text size of the headers and cells; `"medium"` when omitted. |
+| `highlightRow` | `boolean` | Tints the row that has the focus. |
+| `rowNumbers` | `boolean` | Adds a column that numbers the rows shown. |
 
 ## Keyboard navigation
 

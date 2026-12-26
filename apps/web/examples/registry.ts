@@ -32,7 +32,7 @@ export const examples: readonly Example[] = [
     group: "Basics",
     title: "Full layout",
     description:
-      "Everything in one frame: a title and description, undo and redo, quick search and advanced filter on top, side tabs for columns, filters and saved views, cell and row editing with every kind of Cell Editor and a Fill Handle, columns selected by clicking their header, Detail Rows with a table and pie chart of monthly sales, and a status bar and page controls at the bottom. Columns widen to fill the space.",
+      "Everything in one frame: a title and description, undo and redo, quick search and advanced filter on top, side tabs for columns, filters, saved views and properties, cell and row editing with every kind of Cell Editor and a Fill Handle, columns selected by clicking their header, Detail Rows with a table and pie chart of monthly sales, and a status bar and page controls at the bottom. Columns widen to fill the space.",
   },
   {
     slug: "basic-grid",

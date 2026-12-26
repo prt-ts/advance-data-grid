@@ -5,6 +5,7 @@ import {
   Bookmark16Regular,
   Filter16Regular,
   LayoutColumnThree16Regular,
+  Settings16Regular,
   Table16Regular,
 } from "@fluentui/react-icons"
 import type { RowData } from "@tanstack/react-table"
@@ -13,6 +14,7 @@ import type { KeyboardEvent, ReactNode } from "react"
 import { DataGridColumnsPanel } from "@/fluent/data-grid-columns-panel"
 import { DataGridPivotPanel } from "@/fluent/data-grid-pivot-panel"
 import { DataGridFiltersPanel } from "@/fluent/data-grid-filters-panel"
+import { DataGridPropertiesPanel } from "@/fluent/data-grid-properties-panel"
 import { DataGridViewsPanel } from "@/fluent/data-grid-views-panel"
 import { ResizableHandle, ResizablePanel } from "@/fluent/resizable"
 import {
@@ -120,6 +122,10 @@ const builtInPanels: BuiltInSidePanels = {
   views: {
     icon: <Bookmark16Regular />,
     content: (grid) => <DataGridViewsPanel grid={grid} />,
+  },
+  properties: {
+    icon: <Settings16Regular />,
+    content: (grid) => <DataGridPropertiesPanel grid={grid} />,
   },
 }
 

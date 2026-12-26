@@ -60,6 +60,7 @@ const columns: DataGridColumnDef<Task>[] = [
     size: 220,
     editable: true,
     cellEditor: "longText",
+    editorPlaceholder: "What should others know?",
   },
   {
     accessorKey: "due",

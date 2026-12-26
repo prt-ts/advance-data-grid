@@ -14,6 +14,7 @@ import {
   ChevronRight16Regular,
   Clock16Regular,
   Dismiss12Regular,
+  Dismiss16Regular,
   Star16Filled,
   Star16Regular,
   TextDescription16Regular,
@@ -60,6 +61,11 @@ const plainButton = {
   ":hover": { backgroundColor: tokens.colorSubtleBackgroundHover },
 } as const
 
+const placeholder = {
+  color: tokens.colorNeutralForeground4,
+  opacity: 1,
+}
+
 const useClasses = makeStyles({
   inlineInput: {
     boxSizing: "border-box",
@@ -74,6 +80,7 @@ const useClasses = makeStyles({
     color: "inherit",
     font: "inherit",
     textAlign: "inherit",
+    "::placeholder": placeholder,
     '&[aria-invalid="true"]': { color: tokens.colorStatusDangerForeground1 },
   },
   inlineRow: {
@@ -120,6 +127,7 @@ const useClasses = makeStyles({
     paddingBlock: tokens.spacingVerticalXS,
     paddingInline: tokens.spacingHorizontalS,
     font: "inherit",
+    "::placeholder": placeholder,
     ":focus": editing,
   },
   field: {
@@ -131,6 +139,7 @@ const useClasses = makeStyles({
     paddingBlock: 0,
     paddingInline: tokens.spacingHorizontalS,
     font: "inherit",
+    "::placeholder": placeholder,
     ":focus": editing,
     '&[aria-invalid="true"]': {
       border: `${tokens.strokeWidthThin} solid ${tokens.colorStatusDangerBorder2}`,
@@ -206,9 +215,8 @@ const useClasses = makeStyles({
     minWidth: "160px",
     maxHeight: "224px",
     overflowY: "auto",
-    borderRadius: tokens.borderRadiusMedium,
+    // the active option shows where the focus is
     outlineStyle: "none",
-    ":focus-visible": focusRing,
   },
   option: {
     display: "flex",
@@ -278,6 +286,7 @@ const useClasses = makeStyles({
     backgroundColor: "transparent",
     color: "inherit",
     font: "inherit",
+    "::placeholder": placeholder,
   },
   // keeps the row's height: Fluent's indicators have a margin of 8px
   toggle: { flexShrink: 0, marginBlock: "-8px" },
@@ -319,6 +328,7 @@ export const cellEditorParts: CellEditorParts = {
     />
   ),
   RemoveTag: () => <Dismiss12Regular />,
+  Clear: () => <Dismiss16Regular />,
   icons: {
     options: <ChevronDown16Regular />,
     date: <CalendarLtr16Regular />,

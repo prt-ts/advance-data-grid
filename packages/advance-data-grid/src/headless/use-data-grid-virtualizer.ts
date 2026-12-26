@@ -332,7 +332,12 @@ export function useDataGridVirtualizer<TData extends RowData>(
   }, [columnVirtualizer, columns, columnOffsets])
   useLayoutEffect(() => {
     rowVirtualizer.measure()
-  }, [rowVirtualizer, rowHeight, fixedRowHeight, startPadding, endPadding])
+    if (!measureRows) return
+    // that also forgot the rows on screen, which only report again when they resize
+    for (const node of rowVirtualizer.elementsCache.values()) {
+      if (node.isConnected) rowVirtualizer.measureElement(node)
+    }
+  }, [rowVirtualizer, rowHeight, fixedRowHeight, measureRows])
 
   const virtualRows = rowVirtualizer.getVirtualItems()
   // the kept row can be far from the view; the rows between them aren't needed

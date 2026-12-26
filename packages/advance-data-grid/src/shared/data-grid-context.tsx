@@ -31,6 +31,31 @@ export function useRowStripe(rowIndex: number) {
   return striped || undefined
 }
 
+/** The options that change what every row draws; rows are memoized, so they read them here. */
+export interface RowLook {
+  wrapText?: boolean
+  editorIcons?: string
+  highlightRow?: boolean
+}
+export const RowLookContext = createContext<RowLook>({})
+
+/** The look the app's props ask for, for the Properties panel to show and replace. */
+export interface PropertyDefaults {
+  /** The Grid they belong to: a Grid in a Detail Row must not take its parent's. */
+  grid: unknown
+  striped?: DataGridStripes
+  bordered?: boolean
+  animate?: boolean
+  /** Left out where the app places the part itself. */
+  groupPanel?: boolean
+  statusBar?: boolean
+  pageSizeOptions?: number[]
+  getElement?: () => HTMLElement | null
+}
+export const PropertyDefaultsContext = createContext<PropertyDefaults | null>(
+  null
+)
+
 export const BorderedContext = createContext(false)
 /** Whether a column's cells have a line at their end; the first end-pinned column draws the one before it. */
 export function useCellBorder<TData extends RowData>(

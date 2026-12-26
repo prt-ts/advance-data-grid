@@ -21,6 +21,7 @@ import type {
 } from "@/headless/cell-editing-feature"
 import { sameValue } from "@/headless/same-value"
 import {
+  editorPlaceholder,
   focusAtEnd,
   type AnyEditorProps,
   type CellEditorParts,
@@ -175,8 +176,12 @@ export function createChoiceCellEditors({
   useClasses,
   Selected,
   RemoveTag,
+  Clear,
   icons,
-}: Pick<CellEditorParts, "useClasses" | "Selected" | "RemoveTag" | "icons">) {
+}: Pick<
+  CellEditorParts,
+  "useClasses" | "Selected" | "RemoveTag" | "Clear" | "icons"
+>) {
   function OptionList({
     id,
     label,
@@ -243,7 +248,7 @@ export function createChoiceCellEditors({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => onPick(index)}
             >
-              <Selected visible={selected} />
+              {choice.clear ? <Clear /> : <Selected visible={selected} />}
               {choice.label}
             </div>
           )
@@ -269,7 +274,7 @@ export function createChoiceCellEditors({
     const [selected, setSelected] = useState<unknown>(() =>
       start >= 0 ? choices[start]!.value : value
     )
-    const [active, setActive] = useState(() =>
+    const [activeIndex, setActive] = useState(() =>
       start >= 0
         ? start
         : Math.max(
@@ -277,6 +282,9 @@ export function createChoiceCellEditors({
             choices.findIndex((choice) => sameValue(choice.value, value))
           )
     )
+
+    // the options can get fewer while the list is open
+    const active = Math.min(activeIndex, Math.max(0, shown.length - 1))
 
     // clearing an empty cell changes nothing
     const valueOf = (choice: Choice) =>
@@ -345,7 +353,7 @@ export function createChoiceCellEditors({
     const shown = withClear(cell, choices)
     const find = useTypeahead(choices, locale)
     const [selected, setSelected] = useState(() => toArray(value))
-    const [active, setActive] = useState(() => {
+    const [activeIndex, setActive] = useState(() => {
       const start = findStartKey(choices, startKey, locale)
       if (start >= 0) return start
       return Math.max(
@@ -355,6 +363,8 @@ export function createChoiceCellEditors({
         )
       )
     })
+    // the options can get fewer while the list is open
+    const active = Math.min(activeIndex, Math.max(0, shown.length - 1))
     const isSelected = (option: unknown) =>
       selected.some((item) => sameValue(item, option))
 
@@ -521,7 +531,8 @@ export function createChoiceCellEditors({
             autoComplete="off"
             spellCheck={false}
             placeholder={
-              value === null || value === undefined ? undefined : String(value)
+              editorPlaceholder(cell) ??
+              (isBlank(value) ? undefined : String(value))
             }
             value={query}
             data-slot="data-grid-cell-editor-input"
@@ -690,6 +701,7 @@ export function createChoiceCellEditors({
             aria-label={label}
             aria-describedby={hint}
             autoComplete="off"
+            placeholder={tags.length ? undefined : editorPlaceholder(cell)}
             value={input}
             data-slot="data-grid-cell-editor-input"
             className={classes.tagInput}

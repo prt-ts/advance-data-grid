@@ -34,6 +34,15 @@ const useStyles = makeStyles({
       pointerEvents: "none",
     },
   },
+  highlight: {
+    display: "none",
+    backgroundColor: `color-mix(in srgb, ${tokens.colorCompoundBrandStroke} 10%, transparent)`,
+  },
+  highlighted: {
+    ':focus-within > [data-slot="data-grid-row-highlight"]': {
+      display: "block",
+    },
+  },
   sticky: { boxShadow: tokens.shadow4 },
   dragging: { opacity: 0.5 },
   dropIndicator: {
@@ -60,8 +69,14 @@ export const DataGridRow = forwardRef(function DataGridRow<
 >({ row, children, className, style, ref, ...props }: DataGridRowProps<TData>) {
   const styles = useStyles()
   const rowStyles = useRowStyles()
-  const { rowProps, cells, sticky, dragging, dropIndicatorStyle } =
-    useDataGridRow({ row, children, renderCell, style, ref })
+  const {
+    rowProps,
+    cells,
+    sticky,
+    dragging,
+    highlightStyle,
+    dropIndicatorStyle,
+  } = useDataGridRow({ row, children, renderCell, style, ref })
   return (
     <div
       {...rowProps}
@@ -71,6 +86,7 @@ export const DataGridRow = forwardRef(function DataGridRow<
         rowProps["data-striped"] && rowStyles.stripedRow,
         styles.row,
         rowProps["data-selected"] !== undefined && styles.selected,
+        highlightStyle && styles.highlighted,
         sticky && styles.sticky,
         dragging && styles.dragging,
         className
@@ -78,6 +94,14 @@ export const DataGridRow = forwardRef(function DataGridRow<
       {...props}
     >
       {cells}
+      {highlightStyle ? (
+        <span
+          aria-hidden
+          data-slot="data-grid-row-highlight"
+          className={styles.highlight}
+          style={highlightStyle}
+        />
+      ) : null}
       {dropIndicatorStyle ? (
         <span
           aria-hidden
