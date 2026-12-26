@@ -88,14 +88,14 @@ function Sections({ grid }: { grid: AnyDataGrid }) {
   const { sections, reset } = usePropertiesPanel(grid)
   return (
     <>
-      {sections.map(({ id: section, heading, actions, settings }) => (
+      {sections.map(({ id: section, heading, actions, settings }, index) => (
         <div
           key={section}
           role="group"
-          aria-labelledby={`${id}-${section}`}
+          aria-labelledby={`${id}-${index}`}
           className={styles.section}
         >
-          <h3 id={`${id}-${section}`} className={styles.heading}>
+          <h3 id={`${id}-${index}`} className={styles.heading}>
             {heading}
           </h3>
           {actions.length ? (

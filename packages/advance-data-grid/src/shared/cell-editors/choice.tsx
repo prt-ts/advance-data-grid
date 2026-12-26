@@ -274,7 +274,7 @@ export function createChoiceCellEditors({
     const [selected, setSelected] = useState<unknown>(() =>
       start >= 0 ? choices[start]!.value : value
     )
-    const [active, setActive] = useState(() =>
+    const [activeIndex, setActive] = useState(() =>
       start >= 0
         ? start
         : Math.max(
@@ -282,6 +282,9 @@ export function createChoiceCellEditors({
             choices.findIndex((choice) => sameValue(choice.value, value))
           )
     )
+
+    // the options can get fewer while the list is open
+    const active = Math.min(activeIndex, Math.max(0, shown.length - 1))
 
     // clearing an empty cell changes nothing
     const valueOf = (choice: Choice) =>
@@ -350,7 +353,7 @@ export function createChoiceCellEditors({
     const shown = withClear(cell, choices)
     const find = useTypeahead(choices, locale)
     const [selected, setSelected] = useState(() => toArray(value))
-    const [active, setActive] = useState(() => {
+    const [activeIndex, setActive] = useState(() => {
       const start = findStartKey(choices, startKey, locale)
       if (start >= 0) return start
       return Math.max(
@@ -360,6 +363,8 @@ export function createChoiceCellEditors({
         )
       )
     })
+    // the options can get fewer while the list is open
+    const active = Math.min(activeIndex, Math.max(0, shown.length - 1))
     const isSelected = (option: unknown) =>
       selected.some((item) => sameValue(item, option))
 

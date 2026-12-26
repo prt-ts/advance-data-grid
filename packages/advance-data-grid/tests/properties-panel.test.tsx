@@ -325,7 +325,7 @@ test("the app chooses the items and adds its own", async () => {
         {
           kind: "action",
           id: "refresh",
-          section: "Orders",
+          section: "Order actions",
           label: `Refresh ${properties.density}`,
           onSelect,
         },
@@ -333,7 +333,7 @@ test("the app chooses the items and adds its own", async () => {
     })
   )
   await expect
-    .element(panel().getByRole("group", { name: "Orders" }))
+    .element(panel().getByRole("group", { name: "Order actions" }))
     .toBeVisible()
   expect(panel().getByRole("switch").elements()).toHaveLength(0)
   expect(panel().getByRole("combobox").elements()).toHaveLength(1)
@@ -427,6 +427,9 @@ test("a Grid in a Detail Row follows the look, unless it has its own", async () 
   ).toBe(0)
 
   const inner = page.getByRole("region", { name: "Properties" }).first()
+  await expect
+    .element(inner.getByRole("switch", { name: "Cell borders" }))
+    .toBeChecked()
   await inner
     .getByRole("combobox", { name: "Density" })
     .selectOptions("comfortable")
@@ -483,4 +486,44 @@ test("rows and open Detail Rows are measured again after a change", async () => 
   await choice("Density").selectOptions("comfortable")
   await settled()
   expect(firstHeight()).toBe(48)
+})
+
+test("row numbers count the rows in open groups on every page", async () => {
+  await render(
+    ordersGrid({
+      rowNumbers: true,
+      enablePagination: true,
+      initialState: {
+        grouping: ["region"],
+        expanded: true,
+        pagination: { pageIndex: 0, pageSize: 1 },
+      },
+    })
+  )
+  await expect.poll(() => texts("row-number")).toEqual(["", "1", "2"])
+  await page.getByRole("button", { name: "Next page" }).click()
+  await expect.poll(() => texts("row-number")).toEqual(["", "3"])
+  await action("Collapse all").click()
+  await expect.poll(() => texts("row-number")).toEqual([""])
+})
+
+test("an app that only listens for changes doesn't stop them", async () => {
+  const onPropertiesChange = vi.fn()
+  await render(ordersGrid({ onPropertiesChange }))
+  await choice("Density").selectOptions("compact")
+  await expect.poll(rowHeight).toBe(28)
+  expect(onPropertiesChange).toHaveBeenCalledOnce()
+})
+
+test("a reset drops what a saved layout brought, not the app's start", async () => {
+  await render(
+    ordersGrid({
+      initialState: { properties: { striped: "rows" } },
+      initialLayout: { properties: { density: "compact" } },
+    })
+  )
+  await expect.element(choice("Density")).toHaveValue("compact")
+  await action("Reset properties").click()
+  await expect.element(choice("Density")).toHaveValue("normal")
+  await expect.element(choice("Stripes")).toHaveValue("rows")
 })

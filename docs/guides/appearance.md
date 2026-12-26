@@ -110,8 +110,8 @@ const example = (
 
 - **Your props are the start.** What the user changes wins over them until they press **Reset properties**.
 - **Only what applies is listed.** A Grid without editable columns has no editing settings, for example.
-- **It is saved with the layout.** `onLayoutChange`, Saved Views and `rememberState` all include it. See [Save the layout](save-layout.md).
-- **Grids in Detail Rows follow the look:** density, text size, stripes, borders, highlight, wrapping and animations.
+- **It is saved with the layout.** `onLayoutChange`, Saved Views and `rememberState` all include it. Rows per page and the open levels aren't part of a layout; only `rememberState` brings those back. See [Save the layout](save-layout.md).
+- **Grids in Detail Rows follow what the user changes** in density, text size, stripes, borders, highlight, wrapping and animations. They don't take the outer Grid's props.
 - **Fit columns to content** measures the columns on screen; the others keep their width.
 
 ### Choose the settings

@@ -10,9 +10,10 @@ import {
 import type { DataGridInstance } from "@/headless/features"
 import { fitColumnsToContent } from "@/headless/fit-column-to-content"
 import { isFixedColumn } from "@/headless/fixed-column-feature"
-import type {
-  DataGridProperties,
-  DataGridPropertyItem,
+import {
+  getInheritedLookContext,
+  type DataGridProperties,
+  type DataGridPropertyItem,
 } from "@/headless/grid-properties-feature"
 import {
   PropertyDefaultsContext,
@@ -75,11 +76,11 @@ const isFrozenByUser = (column: { getCanPin: () => boolean }) =>
 function builtInItems(
   grid: AnyDataGrid,
   defaults: PropertyDefaults | null,
+  chosen: DataGridProperties,
   levels: ReturnType<typeof readLevels> | undefined
 ): DataGridPropertyItem[] {
   const text = grid.getText()
   const { options, atoms } = grid
-  const chosen = grid.getProperties()
   const items: DataGridPropertyItem[] = []
   const set = (next: DataGridProperties) =>
     grid.setProperties((old) => ({ ...old, ...next }))
@@ -506,17 +507,19 @@ function builtInItems(
 export function usePropertiesPanel(grid: AnyDataGrid) {
   const context = useContext(PropertyDefaultsContext)
   const defaults = context?.grid === grid ? context : null
+  const inherited = useContext(getInheritedLookContext())
+  const properties = grid.getProperties()
+  const inUse = { ...inherited, ...properties }
   const text = grid.getText()
   const { rows } = grid.getIsServerRowModel()
     ? { rows: [] }
     : grid.getPreExpandedRowModel()
   const expanded = grid.atoms.expanded.get()
   const levels = useMemo(() => readLevels(rows, expanded), [rows, expanded])
-  const builtIn = builtInItems(grid, defaults, levels)
-  const properties = grid.getProperties()
+  const builtIn = builtInItems(grid, defaults, inUse, levels)
   const items =
     grid.options.propertyItems?.(builtIn, {
-      properties: { ...defaultsOf(defaults), ...grid.options, ...properties },
+      properties: { ...defaultsOf(defaults), ...grid.options, ...inUse },
     }) ?? builtIn
 
   const headings: Record<string, string> = {

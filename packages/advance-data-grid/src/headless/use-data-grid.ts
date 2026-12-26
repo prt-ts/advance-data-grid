@@ -1,4 +1,4 @@
-import { useTable, type RowData } from "@tanstack/react-table"
+import { useTable, type RowData, type Updater } from "@tanstack/react-table"
 import {
   useContext,
   useEffect,
@@ -123,8 +123,13 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
       // a page holds whole groups and tree branches
       ...(clientPaging && { paginateExpandedRows: false }),
       ...(!draftControlled && { onEditDraftChange: setOwnDraft }),
-      ...(!propertiesControlled && { onPropertiesChange: setOwnProperties }),
       ...options,
+      ...(!propertiesControlled && {
+        onPropertiesChange: (updater: Updater<DataGridProperties>) => {
+          setOwnProperties(updater)
+          options.onPropertiesChange?.(updater)
+        },
+      }),
       state: { ...options.state, editDraft: draft, properties },
       data,
       initialState: {
@@ -134,6 +139,8 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
         ...options.initialState,
         ...layoutState,
         ...saved,
+        // what a reset goes back to: not the choices a layout brought
+        properties: options.initialState?.properties ?? {},
       },
       features,
     },

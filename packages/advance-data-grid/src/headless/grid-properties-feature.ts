@@ -270,10 +270,14 @@ export function addRowNumberColumn<TColumn extends { id?: string }>(
 
 interface NumberedRow {
   id: string
+  subRows: NumberedRow[]
+  getIsExpanded?: () => boolean
   getIsGrouped?: () => boolean
   getDisplayIndex: () => number
 }
 interface NumberTable {
+  atoms: { expanded?: { get: () => unknown } }
+  getIsClientPaging?: () => boolean
   getText: () => { rowNumberColumn: string }
   getIsServerRowModel?: () => boolean
   getIsServerPaging?: () => boolean
@@ -281,7 +285,10 @@ interface NumberTable {
   getPrePaginatedRowModel: () => { rows: NumberedRow[] }
 }
 
-const rowNumbers = new WeakMap<object, Map<string, number>>()
+const rowNumbers = new WeakMap<
+  object,
+  { paging: boolean; expanded: unknown; numbers: Map<string, number> }
+>()
 
 function numberOf(table: NumberTable, row: NumberedRow) {
   if (row.getIsGrouped?.()) return undefined
@@ -293,15 +300,23 @@ function numberOf(table: NumberTable, row: NumberedRow) {
     )
   }
   const { rows } = table.getPrePaginatedRowModel()
-  let numbers = rowNumbers.get(rows)
-  if (!numbers) {
-    numbers = new Map()
-    for (const shown of rows) {
-      if (!shown.getIsGrouped?.()) numbers.set(shown.id, numbers.size + 1)
+  // pages hold whole branches, so the open ones aren't listed among the rows yet
+  const paging = table.getIsClientPaging?.() ?? false
+  const expanded = paging ? table.atoms.expanded?.get() : undefined
+  let last = rowNumbers.get(rows)
+  if (!last || last.paging !== paging || last.expanded !== expanded) {
+    const numbers = new Map<string, number>()
+    const walk = (shown: NumberedRow[]) => {
+      for (const next of shown) {
+        if (!next.getIsGrouped?.()) numbers.set(next.id, numbers.size + 1)
+        if (paging && next.getIsExpanded?.()) walk(next.subRows)
+      }
     }
-    rowNumbers.set(rows, numbers)
+    walk(rows)
+    last = { paging, expanded, numbers }
+    rowNumbers.set(rows, last)
   }
-  return numbers.get(row.id)
+  return last.numbers.get(row.id)
 }
 
 interface PropertiesTable {

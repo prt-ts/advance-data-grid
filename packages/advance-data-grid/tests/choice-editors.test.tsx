@@ -452,6 +452,12 @@ test("the arrow keys still work when the options shrink while a dropdown is open
   await cell(1, 0).dblClick()
   await userEvent.keyboard("{End}")
   await screen.rerender(gridWith(["1", "2", "3"]))
+  // an option stays marked, as the list has no ring of its own
+  await expect
+    .poll(
+      () => document.querySelectorAll('[role="option"][data-active]').length
+    )
+    .toBe(1)
   await userEvent.keyboard("{ArrowUp}")
   await expect
     .poll(() => popup().element().querySelector("[data-active]")?.textContent)
