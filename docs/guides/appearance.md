@@ -139,7 +139,7 @@ const example = (
 )
 ```
 
-An item is an `action` (a button), a `switch` or a `choice` (a list). A `section` that isn't built in becomes its own heading.
+An item is an `action` (a button, with an `icon` if you give it one), a `switch` or a `choice` (a list). A `section` that isn't built in becomes its own heading.
 
 From code, `grid.setProperties({ density: "compact" })` makes the same change, and `initialState={{ properties: { … } }}` starts with it.
 

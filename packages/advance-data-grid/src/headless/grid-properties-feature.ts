@@ -10,7 +10,7 @@ import {
   type Updater,
 } from "@tanstack/react-table"
 
-import { createContext, type Context } from "react"
+import { createContext, type Context, type ReactNode } from "react"
 
 import type { GrandTotalRowPosition } from "@/headless/aggregation-feature"
 import type { DataGridDensity } from "@/headless/density-feature"
@@ -62,7 +62,12 @@ export interface PropertyItemBase {
 /** One setting or button of the Properties panel. */
 export type DataGridPropertyItem = PropertyItemBase &
   (
-    | { kind: "action"; onSelect: () => void }
+    | {
+        kind: "action"
+        /** Shown before the label. */
+        icon?: ReactNode
+        onSelect: () => void
+      }
     | {
         kind: "switch"
         checked: boolean

@@ -1,7 +1,19 @@
 "use client"
 
 import { Subscribe, type RowData } from "@tanstack/react-table"
-import { useId } from "react"
+import {
+  ChevronsDownUp,
+  ChevronsUpDown,
+  Columns3,
+  FoldHorizontal,
+  FunnelX,
+  RotateCcw,
+  Ungroup,
+  UnfoldHorizontal,
+  MoveHorizontal,
+  X,
+} from "lucide-react"
+import { useId, type ReactNode } from "react"
 
 import type { DataGridPropertyItem } from "@/headless/grid-properties-feature"
 import { Button } from "@/components/ui/button"
@@ -38,6 +50,19 @@ export const DataGridPropertiesPanel = forwardRef(
   }
 )
 
+const actionIcons: Record<string, ReactNode> = {
+  expandAll: <ChevronsUpDown />,
+  collapseAll: <ChevronsDownUp />,
+  expandColumnGroups: <UnfoldHorizontal />,
+  collapseColumnGroups: <FoldHorizontal />,
+  fitColumns: <MoveHorizontal />,
+  clearSorting: <X />,
+  clearFilters: <FunnelX />,
+  clearGrouping: <Ungroup />,
+  resetColumns: <Columns3 />,
+  resetGrid: <RotateCcw />,
+}
+
 function Sections({ grid }: { grid: AnyDataGrid }) {
   const id = useId()
   const { sections, reset } = usePropertiesPanel(grid)
@@ -54,15 +79,22 @@ function Sections({ grid }: { grid: AnyDataGrid }) {
             {heading}
           </h3>
           {actions.length ? (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="-mx-2 flex flex-col">
               {actions.map((item) => (
                 <Button
                   key={item.id}
-                  variant="outline"
-                  size="xs"
+                  variant="ghost"
+                  size="sm"
+                  className="h-auto min-h-7 justify-start px-2 py-1 text-start font-normal whitespace-normal"
                   disabled={item.disabled}
                   onClick={item.onSelect}
                 >
+                  <span
+                    aria-hidden
+                    className="flex size-4 flex-none items-center justify-center text-muted-foreground [&_svg]:size-4"
+                  >
+                    {item.icon ?? actionIcons[item.id]}
+                  </span>
                   {item.label}
                 </Button>
               ))}
