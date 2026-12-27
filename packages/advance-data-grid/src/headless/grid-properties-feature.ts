@@ -15,6 +15,7 @@ import { createContext, type Context } from "react"
 import type { GrandTotalRowPosition } from "@/headless/aggregation-feature"
 import type { DataGridDensity } from "@/headless/density-feature"
 import type { LayoutStateProvider } from "@/headless/grid-layout-feature"
+import type { GroupLayout } from "@/headless/group-tree-feature"
 import type { EnterDirection } from "@/headless/keyboard-navigation-feature"
 import type { EditMode } from "@/headless/row-editing-feature"
 import type { RowSelectAllScope } from "@/headless/row-select-all-feature"
@@ -33,6 +34,8 @@ export interface DataGridProperties {
   animate?: boolean
   enableFilterRow?: boolean
   groupPanel?: boolean
+  /** Set by "Make tree by this column" in the column menu. */
+  groupLayout?: GroupLayout
   statusBar?: boolean
   rowNumbers?: boolean
   grandTotalRow?: GrandTotalRowPosition | false
@@ -153,6 +156,7 @@ const propertyValues: Record<keyof DataGridProperties, unknown[]> = {
   animate: onOff,
   enableFilterRow: onOff,
   groupPanel: onOff,
+  groupLayout: ["columns", "tree"],
   statusBar: onOff,
   rowNumbers: onOff,
   grandTotalRow: ["top", "bottom", false],

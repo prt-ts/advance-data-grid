@@ -20,7 +20,7 @@ import { getDefaultToggleColumn } from "@/headless/toggle-column"
 export interface TableOptions_TreeData<TData extends RowData> {
   /** Tree Data from a parent path: each row's path from the root, ending with its own key. */
   getDataPath?: (row: TData) => ReadonlyArray<string>
-  /** The column that shows the tree; the first visible data column that isn't grouped when omitted. */
+  /** The column that shows the tree, also of groups with `groupLayout="tree"`; the first visible data column that isn't grouped when omitted. */
   treeColumnId?: string
 }
 
@@ -30,7 +30,7 @@ export interface Table_TreeData {
 }
 
 export interface Cell_TreeData {
-  /** True when this cell shows its row's place in the tree. */
+  /** True when this cell shows its row's place in the tree, of Tree Data or of groups. */
   getIsTreeCell: () => boolean
 }
 
@@ -64,6 +64,7 @@ type TreeDataTable = AnyTable & {
     getSubRows?: (row: RowData, index: number) => unknown
   }
   getIsTreeData: () => boolean
+  getGroupTreeColumnId?: () => string | undefined
   getVisibleLeafColumns?: () => Column<TableFeatures, RowData>[]
 }
 
@@ -81,7 +82,9 @@ export const treeDataFeature: TableFeature = {
       cell_getIsTreeCell: {
         fn: (cell) => {
           const grid = cell.table as unknown as TreeDataTable
-          if (!grid.getIsTreeData()) return false
+          if (!grid.getIsTreeData()) {
+            return cell.column.id === grid.getGroupTreeColumnId?.()
+          }
           const treeColumnId =
             grid.options.treeColumnId ??
             getDefaultToggleColumn(

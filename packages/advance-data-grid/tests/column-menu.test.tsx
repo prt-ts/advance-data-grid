@@ -96,6 +96,7 @@ test("the ⋮ button opens the column menu without sorting, and its items sort",
     "Auto-size all columns",
     "Select column",
     "Group by this column",
+    "Make tree by this column",
     "Hide column",
   ])
 
@@ -360,6 +361,7 @@ test("consumers add, remove and reorder menu items", async () => {
     "Copy region",
     "Highlight",
     "Hide column",
+    "Make tree by this column",
     "Group by this column",
     "Select column",
     "Auto-size this column",
@@ -675,6 +677,7 @@ test("the menu's labels come from the text table", async () => {
     "Auto-size all columns",
     "Select column",
     "Group by this column",
+    "Make tree by this column",
     "Spalte ausblenden",
   ])
 })

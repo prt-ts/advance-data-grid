@@ -189,6 +189,12 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 | `highlightRow` | `boolean` | Tints the row that has the focus. |
 | `rowNumbers` | `boolean` | Adds a column that numbers the rows shown. |
 
+## Group tree
+
+| Prop | Type | What it does |
+| --- | --- | --- |
+| `groupLayout` | `GroupLayout` | `"tree"` shows the groups as a tree inside one column and hides the grouped columns; `"columns"` keeps a column for each. `"columns"` when omitted. Users switch in the column menu. |
+
 ## Keyboard navigation
 
 | Prop | Type | What it does |
@@ -278,7 +284,7 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 | Prop | Type | What it does |
 | --- | --- | --- |
 | `getDataPath` | `(row: TData) => ReadonlyArray<string>` | Tree Data from a parent path: each row's path from the root, ending with its own key. |
-| `treeColumnId` | `string` | The column that shows the tree; the first visible data column that isn't grouped when omitted. |
+| `treeColumnId` | `string` | The column that shows the tree, also of groups with `groupLayout="tree"`; the first visible data column that isn't grouped when omitted. |
 
 ## Undo and redo
 

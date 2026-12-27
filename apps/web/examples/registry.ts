@@ -308,6 +308,13 @@ export const examples: readonly Example[] = [
       "Drag headers into the Group Panel to group 50,000 orders. Drag chips to reorder groups, expand or collapse them all. The grouping is held outside the Grid.",
   },
   {
+    slug: "group-tree",
+    group: "Grouping and pivot",
+    title: "Groups as a tree",
+    description:
+      "Applications grouped by department as a tree inside the first column, so groups take no columns of their own. Users choose “Make tree by this column” in the column menu.",
+  },
+  {
     slug: "aggregations",
     group: "Grouping and pivot",
     title: "Aggregations",

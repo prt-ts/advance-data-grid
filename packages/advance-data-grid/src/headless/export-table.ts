@@ -2,6 +2,7 @@ import type { RowData } from "@tanstack/react-table"
 
 import { isClientPaging } from "@/headless/client-paging-feature"
 import type { DataGridInstance, GridColumn, GridRow } from "@/headless/features"
+import { getShownCell } from "@/headless/group-tree-feature"
 
 /** `"all"`: every row, including rows hidden by filters or collapsed parents, in data order; `"visible"`: the rows the user can scroll to, in display order (top pinned, centre, bottom pinned); `"selected"`: the selected rows. */
 export type ExportRowScope = "all" | "visible" | "selected"
@@ -180,7 +181,7 @@ export function getExportValue<TData extends RowData>(
   const cell = row.getAllCellsByColumnId()[column.id]
   if (!cell) return null
   if (values === "formatted") return cell.getFormattedValue()
-  const value: unknown = cell.getValue()
+  const value: unknown = getShownCell(cell).getValue()
   if (value === null || value === undefined) return null
   if (
     typeof value === "string" ||

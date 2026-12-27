@@ -158,7 +158,10 @@ export const defaultDataGridText = {
   columnMenuUnselect: "Unselect column",
   columnMenuHide: "Hide column",
   columnMenuGroupBy: "Group by this column",
+  columnMenuMakeTree: "Make tree by this column",
   columnMenuUngroup: "Ungroup",
+  columnMenuUngroupColumn: ({ column }: { column: string }) =>
+    `Ungroup ${column}`,
   cellMenu: "Cell menu",
   cellMenuCopy: "Copy",
   cellMenuCopyWithHeaders: "Copy with headers",

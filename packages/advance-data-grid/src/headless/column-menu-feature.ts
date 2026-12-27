@@ -12,6 +12,12 @@ import type { ReactNode } from "react"
 import { fitColumnsToContent } from "@/headless/fit-column-to-content"
 import type { DataGridText } from "@/headless/grid-text"
 import type { GridColumn } from "@/headless/features"
+import type { DataGridProperties } from "@/headless/grid-properties-feature"
+import {
+  getUngroupItems,
+  type GroupLayout,
+  type TableOptions_GroupTree,
+} from "@/headless/group-tree-feature"
 
 /** Where a header's column menu opens from. */
 export type ColumnMenuTrigger = "both" | "button" | "contextmenu" | "none"
@@ -104,7 +110,13 @@ type MenuColumn = GridColumn<RowData> & {
 }
 interface MenuTable {
   _features: Record<string, ColumnMenuItemProvider>
-  options: TableOptions_ColumnMenu<TableFeatures, RowData>
+  options: TableOptions_ColumnMenu<TableFeatures, RowData> &
+    TableOptions_GroupTree
+  setProperties?: (
+    updater: (old: DataGridProperties) => DataGridProperties
+  ) => void
+  getGroupTreeColumnId?: () => string | undefined
+  getIsTreeData?: () => boolean
   atoms: { sorting: { get: () => unknown[] } }
   getVisibleLeafColumns: () => MenuColumn[]
   getText: () => DataGridText
@@ -210,13 +222,37 @@ function builtInItems({ column: anyColumn, element }: ColumnMenuContext) {
   }
   if (column.getCanGroup?.()) {
     const grouped = column.getIsGrouped?.() ?? false
+    const inTree = table.options.groupLayout === "tree"
+    // the features for it may be left out
+    const canMakeTree =
+      table.setProperties !== undefined &&
+      table.getGroupTreeColumnId !== undefined &&
+      !table.getIsTreeData?.() &&
+      !(grouped && inTree)
+    const setGroupLayout = (groupLayout: GroupLayout) =>
+      table.setProperties?.((old) => ({ ...old, groupLayout }))
     items.push({
       id: "groupBy",
       label: grouped ? text.columnMenuUngroup : text.columnMenuGroupBy,
       group: "group",
-      onSelect: () => column.toggleGrouping?.(),
+      onSelect: () => {
+        column.toggleGrouping?.()
+        if (!grouped && inTree) setGroupLayout("columns")
+      },
     })
+    if (canMakeTree) {
+      items.push({
+        id: "makeTree",
+        label: text.columnMenuMakeTree,
+        group: "group",
+        onSelect: () => {
+          if (!grouped) column.toggleGrouping?.()
+          setGroupLayout("tree")
+        },
+      })
+    }
   }
+  items.push(...getUngroupItems(column))
   if (column.getCanHide()) {
     items.push({
       id: "hide",

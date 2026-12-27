@@ -11,6 +11,7 @@ import {
   type Updater,
 } from "@tanstack/react-table"
 
+import { getShownCell } from "@/headless/group-tree-feature"
 import type { EditTransaction } from "@/headless/cell-editing-feature"
 import type {
   CellMenuContext,
@@ -202,7 +203,7 @@ function copy(
     columnIndexes.forEach((c, index) => {
       const cell = grid.shownCellAt(r, c) as AnyCell | undefined
       rowTexts.push(cell ? cell.getFormattedValue() : "")
-      rowValues.push(cell ? cell.getValue() : null)
+      rowValues.push(cell ? getShownCell(cell).getValue() : null)
       cells.push({ rowId: row.id, columnId: columns[index]!.id })
     })
     texts.push(rowTexts)

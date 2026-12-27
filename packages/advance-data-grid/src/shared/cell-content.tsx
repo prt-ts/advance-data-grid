@@ -2,6 +2,7 @@ import { flexRender, type RowData } from "@tanstack/react-table"
 import type { ReactNode } from "react"
 
 import type { GridCell, GridRow } from "@/headless/features"
+import { getShownCell } from "@/headless/group-tree-feature"
 
 /** Draws the Grid's own parts of a cell's content. */
 export interface CellContentParts {
@@ -18,8 +19,10 @@ export interface CellContentParts {
 export function renderCellContent<TData extends RowData>(
   parts: CellContentParts,
   cell: GridCell<TData>,
-  content: ReactNode = flexRender(cell.column.columnDef.cell, cell.getContext())
+  content?: ReactNode
 ): ReactNode {
+  const shown = getShownCell(cell)
+  content ??= flexRender(shown.column.columnDef.cell, shown.getContext())
   const row = cell.row as unknown as GridRow<RowData>
   if (cell.getIsGrouped()) {
     const count = cell.row.getGroupChildCount()
@@ -36,7 +39,8 @@ export function renderCellContent<TData extends RowData>(
           </>
         ) : null}
       </>,
-      { indent: 0 }
+      // a tree indents by level; grouped columns already step to the side
+      cell.getIsTreeCell() ? undefined : { indent: 0 }
     )
   }
   if (cell.getIsAggregated()) {
