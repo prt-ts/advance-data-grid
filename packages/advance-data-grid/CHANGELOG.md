@@ -1,5 +1,13 @@
 # @prt-ts/advance-data-grid
 
+## 1.6.0
+
+### Minor Changes
+
+- fbb6211: The actions of the Properties panel are a list with an icon for each, like the column menu. Your own `action` items take an `icon`.
+- ab24dbb: **Make tree by this column** in the column menu groups the rows as a tree inside the first column, instead of giving each grouped column its own space at the start. Start that way with `groupLayout="tree"`, and choose the column with `treeColumnId`. It works with sorting, Pivot Mode, exports, Find, saved layouts and Saved Views.
+- 36d32d2: The row of an open group, and of a parent in Tree Data, now stays at the top of the Grid while the rows under it scroll. Turn it off with `stickyGroups={false}`, or with the switch in the Properties panel.
+
 ## 1.5.0
 
 ### Minor Changes
