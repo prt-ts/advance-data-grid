@@ -316,3 +316,64 @@ test("dragging a selection up goes past the groups at the top", async () => {
   expect(selected.length).toBeGreaterThan(2)
   expect(selected.every((text) => /^North A \d+$/.test(text))).toBe(true)
 })
+
+test("a selection passes over a group at the top, also when it ends there", async () => {
+  const screen = await render(
+    <DataGrid {...base} groupLayout="tree" enableCellSelection />
+  )
+  await scrollTo(screen, 20 * rowHeight)
+  const cellOf = (name: RegExp) =>
+    screen.getByRole("row", { name }).getByRole("gridcell").first().element()
+  const selected = () =>
+    [
+      ...gridOf(screen).querySelectorAll(
+        '[role="gridcell"][aria-selected="true"]'
+      ),
+    ].map((cell) => cell.textContent)
+  const send = (cell: Element, type: string) =>
+    cell.dispatchEvent(
+      new MouseEvent(type, { bubbles: true, button: 0, buttons: 1 })
+    )
+  send(cellOf(/North A 22/), "mousedown")
+  send(cellOf(/North A 21/), "mouseover")
+  send(cellOf(/North A \(30\)/), "mouseover")
+  document.dispatchEvent(new MouseEvent("mouseup"))
+  await expect.poll(selected).toEqual(["North A 21", "North A 22"])
+})
+
+test("next to a group being pushed away, a drag reads the rows under it", async () => {
+  const screen = await render(
+    <DataGrid
+      {...base}
+      enableCellSelection
+      data={[
+        ...nodes.slice(0, 1),
+        { id: "last", name: "last" },
+        ...nodes[1]!.children!,
+      ]}
+      columns={[{ accessorKey: "name", header: "Name", size: 600 }]}
+      getRowId={(node: Node) => node.id}
+      getSubRows={(node: Node) => node.children}
+      initialState={{ expanded: true }}
+    />
+  )
+  // half of "src" is still in view, then "last"
+  await scrollTo(screen, 30.5 * rowHeight)
+  const grid = gridOf(screen)
+  const box = grid.getBoundingClientRect()
+  const at = (y: number) => ({
+    bubbles: true,
+    button: 0,
+    buttons: 1,
+    clientX: box.left + 150,
+    clientY: box.top + grid.clientTop + headerHeight + y,
+  })
+  const under = (y: number) =>
+    document.elementFromPoint(at(y).clientX, at(y).clientY)!
+  under(100).dispatchEvent(new MouseEvent("mousedown", at(100)))
+  expect(under(30).textContent).toBe("last")
+  under(30).dispatchEvent(new MouseEvent("mousemove", at(30)))
+  await new Promise((resolve) => setTimeout(resolve, 150))
+  document.dispatchEvent(new MouseEvent("mouseup", at(30)))
+  expect(grid.scrollTop).toBe(30.5 * rowHeight)
+})

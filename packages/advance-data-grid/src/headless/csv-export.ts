@@ -3,6 +3,7 @@ import type { RowData } from "@tanstack/react-table"
 import {
   getExportTable,
   getExportValue,
+  getShownValue,
   type ExportOptions,
   type ExportValue,
 } from "@/headless/export-table"
@@ -82,7 +83,7 @@ export function exportToCsv<TData extends RowData, TSelected>(
       line(
         columns.map((column) => {
           const text = toText(getExportValue(row, column, values))
-          const isText = typeof row.getValue(column.id) === "string"
+          const isText = typeof getShownValue(row, column) === "string"
           return escapeFormulas && isText && formulaStart.test(text)
             ? `'${text}`
             : text

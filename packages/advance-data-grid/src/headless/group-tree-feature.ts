@@ -112,7 +112,9 @@ function keepsFirstGroup(
       .getAllLeafColumns()
       .some(
         ({ id, accessorFn }) =>
-          accessorFn && !grouping.includes(id) && visibility[id] !== false
+          (accessorFn || id === table.options.treeColumnId) &&
+          !grouping.includes(id) &&
+          visibility[id] !== false
       )
   )
 }
@@ -209,16 +211,17 @@ export const groupTreeFeature: TableFeature = {
           grouping,
           table.atoms.pivot?.get(),
           table.options.columns,
+          table.options.treeColumnId,
         ]
         if (!last || deps.some((dep, i) => dep !== last!.deps[i])) {
-          const hidden = keepsFirstGroup(table, grouping, visibility)
-            ? grouping.slice(1)
-            : grouping
+          const keepsFirst = keepsFirstGroup(table, grouping, visibility)
           last = {
             deps,
             visibility: {
               ...visibility,
-              ...Object.fromEntries(hidden.map((id) => [id, false])),
+              ...Object.fromEntries(
+                grouping.map((id, index) => [id, keepsFirst && index === 0])
+              ),
             },
           }
         }

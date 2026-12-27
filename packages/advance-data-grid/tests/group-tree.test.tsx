@@ -267,3 +267,97 @@ test("exports and find see the group names in the tree's column", async () => {
     result.current.getFindMatches().map(({ cell }) => cell.column.id)
   ).toEqual(["name"])
 })
+
+test("a group's text in a number column stays text when exported or pasted", async () => {
+  const onCellEdit = vi.fn()
+  const formula = apps.map((app) => ({ ...app, department: "=1+1" }))
+  const props = {
+    ...base,
+    data: formula,
+    columns: columns.map((column) => ({ ...column, editable: true })),
+    groupLayout: "tree" as const,
+    treeColumnId: "users",
+    initialState: { grouping: ["department"], expanded: true as const },
+  }
+  const { result } = await renderHook(() => useDataGrid<App>(props))
+  const options = { columnIds: ["users"], includeHeaders: false }
+  for (const values of ["raw", "formatted"] as const) {
+    expect(exportToCsv(result.current, { ...options, values })).toMatch(
+      /^'=1\+1/
+    )
+  }
+
+  const screen = await render(
+    <DataGrid {...props} onEditTransaction={onCellEdit} />
+  )
+  const cells = (row: number) =>
+    screen.getByRole("row").nth(row).getByRole("gridcell").last()
+  const send = (type: "copy" | "paste", data: DataTransfer) =>
+    document.activeElement!.dispatchEvent(
+      new ClipboardEvent(type, {
+        clipboardData: data,
+        bubbles: true,
+        cancelable: true,
+      })
+    )
+  const data = new DataTransfer()
+  await cells(1).click({ position: { x: 90, y: 10 } })
+  send("copy", data)
+  expect(data.getData("text/plain")).toContain("=1+1")
+  await cells(2).click()
+  send("paste", data)
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  expect(onCellEdit).not.toHaveBeenCalled()
+  await expect.element(cells(2)).toHaveTextContent("30")
+})
+
+test("Find follows the tree to another column", async () => {
+  const { result, rerender, act } = await renderHook(
+    (props?: { treeColumnId: string }) =>
+      useDataGrid<App>({
+        ...base,
+        groupLayout: "tree",
+        treeColumnId: props?.treeColumnId ?? "name",
+        initialState: { grouping: ["department"] },
+      })
+  )
+  const found = () =>
+    result.current.getFindMatches().map(({ cell }) => cell.column.id)
+  await act(() => result.current.setFind({ open: true, query: "finan" }))
+  expect(found()).toEqual(["name"])
+  await rerender({ treeColumnId: "users" })
+  expect(found()).toEqual(["users"])
+})
+
+test("the tree always has a visible column", async () => {
+  const visible = async (options: object) => {
+    const { result } = await renderHook(() =>
+      useDataGrid<App>({ ...base, groupLayout: "tree", ...options })
+    )
+    return [
+      result.current.getVisibleLeafColumns().map(({ id }) => id),
+      result.current.getGroupTreeColumnId(),
+    ]
+  }
+  const grouping = ["department", "status"]
+  // the grouped column was hidden before, like the others
+  expect(
+    await visible({
+      initialState: {
+        grouping,
+        columnVisibility: { department: false, name: false, users: false },
+      },
+    })
+  ).toEqual([["department"], "department"])
+  // a column without data can hold it when it is chosen
+  expect(
+    await visible({
+      columns: [...columns, { id: "tree", header: "Tree" }],
+      treeColumnId: "tree",
+      initialState: {
+        grouping,
+        columnVisibility: { name: false, users: false },
+      },
+    })
+  ).toEqual([["tree"], "tree"])
+})

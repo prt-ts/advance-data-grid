@@ -120,6 +120,7 @@ type FindTable = {
   getVisibleLeafColumns: () => AnyColumn[]
   getAllLeafColumns: () => AnyColumn[]
   getCellSelectionColumnIndexes: () => Record<string, number>
+  getGroupTreeColumnId?: () => string | undefined
   getFocusedCell: () => AnyCell | undefined
   getFocusPosition?: () => { cell: AnyCell } | undefined
   setFocusedCell: (rowId: string, columnId: string) => void
@@ -173,6 +174,7 @@ function createMatcher(table: FindTable) {
       table.getCenterRows?.() ?? table.getRowModel().rows,
       table.getBottomRows?.(),
       table.getVisibleLeafColumns(),
+      table.getGroupTreeColumnId?.(),
       table.getCellSelectionColumnIndexes(),
       locale,
       dataTypes,

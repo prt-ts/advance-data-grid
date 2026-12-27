@@ -127,7 +127,7 @@ interface Copied extends ClipboardData {
   withHeaders: boolean
   /** Raw values by clipboard position, with each source column's data type. */
   values: unknown[][]
-  dataTypes: string[]
+  dataTypes: string[][]
   cells: { rowId: string; columnId: string }[]
 }
 
@@ -194,20 +194,27 @@ function copy(
   const columns = columnIndexes.map((c) => grid.columns[c] as AnyColumn)
   const texts: string[][] = []
   const values: unknown[][] = []
+  const dataTypes: string[][] = []
   const cells: Copied["cells"] = []
   for (let r = bounds.minRowIndex; r <= bounds.maxRowIndex; r++) {
     const row = grid.rows[r]
     if (!row) continue
     const rowTexts: string[] = []
     const rowValues: unknown[] = []
+    const rowTypes: string[] = []
     columnIndexes.forEach((c, index) => {
       const cell = grid.shownCellAt(r, c) as AnyCell | undefined
       rowTexts.push(cell ? cell.getFormattedValue() : "")
-      rowValues.push(cell ? getShownCell(cell).getValue() : null)
+      const shown = cell && getShownCell(cell)
+      rowValues.push(shown ? shown.getValue() : null)
+      rowTypes.push(
+        ((shown?.column ?? columns[index]) as AnyColumn).getDataType()
+      )
       cells.push({ rowId: row.id, columnId: columns[index]!.id })
     })
     texts.push(rowTexts)
     values.push(rowValues)
+    dataTypes.push(rowTypes)
   }
   const headers =
     (options.includeHeaders ?? table.options.copyHeaders)
@@ -228,7 +235,7 @@ function copy(
     cut,
     withHeaders: !!headers,
     values,
-    dataTypes: columns.map((column) => column.getDataType()),
+    dataTypes,
     cells,
   }
 }
@@ -344,7 +351,7 @@ function paste(
       if (
         own &&
         !own.withHeaders &&
-        own.dataTypes[c % width] === column.getDataType()
+        own.dataTypes[r % height]?.[c % width] === column.getDataType()
       ) {
         value = own.values[r % height]?.[c % width]
       } else {

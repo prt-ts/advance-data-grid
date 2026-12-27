@@ -22,6 +22,7 @@ import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 import { forwardRef } from "@/lib/forward-ref"
 import type { AnyDataGrid } from "@/shared/data-grid-context"
+import { getItemIcon } from "@/shared/use-column-menu"
 import {
   usePropertiesPanel,
   type DataGridPropertiesPanelProps,
@@ -93,7 +94,7 @@ function Sections({ grid }: { grid: AnyDataGrid }) {
                     aria-hidden
                     className="flex size-4 flex-none items-center justify-center text-muted-foreground [&_svg]:size-4"
                   >
-                    {item.icon ?? actionIcons[item.id]}
+                    {item.icon ?? getItemIcon(actionIcons, item.id)}
                   </span>
                   {item.label}
                 </Button>

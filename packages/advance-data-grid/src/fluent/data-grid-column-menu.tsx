@@ -63,7 +63,7 @@ import {
   useColumnMenu,
   type DataGridColumnMenuProps,
 } from "@/shared/use-column-menu"
-import { iconKey } from "@/shared/use-column-menu"
+import { getItemIcon } from "@/shared/use-column-menu"
 import { forwardRef } from "@/lib/forward-ref"
 
 export type {
@@ -218,7 +218,7 @@ export function DataGridColumnMenuItems({
     const itemProps = {
       "data-item-id": item.id,
       disabled: item.disabled,
-      icon: <>{item.icon ?? builtInIcons[iconKey(item.id)]}</>,
+      icon: <>{item.icon ?? getItemIcon(builtInIcons, item.id)}</>,
     }
     let content: ReactNode
     if (item.items) {

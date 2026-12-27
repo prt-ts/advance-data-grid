@@ -26,6 +26,7 @@ import { useId, type ReactNode } from "react"
 import type { DataGridPropertyItem } from "@/headless/grid-properties-feature"
 import { forwardRef } from "@/lib/forward-ref"
 import type { AnyDataGrid } from "@/shared/data-grid-context"
+import { getItemIcon } from "@/shared/use-column-menu"
 import {
   usePropertiesPanel,
   type DataGridPropertiesPanelProps,
@@ -137,8 +138,8 @@ function Sections({ grid }: { grid: AnyDataGrid }) {
                   appearance="subtle"
                   size="small"
                   icon={
-                    <span className={styles.actionIcon}>
-                      {item.icon ?? actionIcons[item.id]}
+                    <span aria-hidden className={styles.actionIcon}>
+                      {item.icon ?? getItemIcon(actionIcons, item.id)}
                     </span>
                   }
                   className={styles.action}

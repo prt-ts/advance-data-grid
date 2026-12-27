@@ -456,10 +456,19 @@ export function useDataGridVirtualizer<TData extends RowData>(
     while (levels) {
       const item = rowVirtualizer.getVirtualItemForOffset(top + height)
       if (!item) break
-      const above = getCoveredTop(item.index) - startPadding
-      const isStuck =
-        levels.ends[item.index]! > item.index && item.start < top + above
-      const next = isStuck ? stackGroup(item.index, above) : above
+      let above = 0
+      let next = 0
+      for (const index of [...getRowParents(levels, item.index), item.index]) {
+        const end = levels.ends[index]!
+        const start = rowVirtualizer.measurementsCache[index]!.start
+        if (end === index || start >= top + above) continue
+        const stacked = stackGroup(index, above)
+        if (stacked === above) continue
+        above = stacked
+        // a group being pushed away covers no more than its own rows
+        const left = start + getRowsHeight(index, end - index + 1) - top
+        next = Math.max(next, Math.min(stacked, left))
+      }
       if (next <= height) break
       height = next
     }

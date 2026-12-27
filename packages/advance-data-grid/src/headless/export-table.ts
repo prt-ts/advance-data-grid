@@ -173,6 +173,12 @@ export function getExportTable<TData extends RowData, TSelected>(
   }
 }
 
+/** The value behind what the cell shows, such as the group a tree's column names. */
+export const getShownValue = <TData extends RowData>(
+  row: GridRow<TData>,
+  column: GridColumn<TData>
+): unknown => getShownCell(row.getAllCellsByColumnId()[column.id])?.getValue()
+
 export function getExportValue<TData extends RowData>(
   row: GridRow<TData>,
   column: GridColumn<TData>,
@@ -181,7 +187,7 @@ export function getExportValue<TData extends RowData>(
   const cell = row.getAllCellsByColumnId()[column.id]
   if (!cell) return null
   if (values === "formatted") return cell.getFormattedValue()
-  const value: unknown = getShownCell(cell).getValue()
+  const value = getShownValue(row, column)
   if (value === null || value === undefined) return null
   if (
     typeof value === "string" ||

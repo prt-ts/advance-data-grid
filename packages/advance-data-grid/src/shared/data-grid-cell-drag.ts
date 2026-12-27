@@ -31,11 +31,22 @@ const scrollStep = (at: number, from: number, to: number) =>
 const clampInside = (at: number, from: number, to: number) =>
   Math.min(Math.max(at, from + 1), to - 1)
 
+/** The group's row around `element` while it is held at the top, away from its own place. */
+export function getHeldGroup(element: Element | null) {
+  const row = element?.closest<HTMLElement>(
+    '[data-slot="data-grid-group-area"] > [data-slot="data-grid-row-group"]'
+  )
+  return row && row.offsetTop > 0 ? row : undefined
+}
+
 /** Follows a pressed pointer over the Grid's cells and scrolls while it is held past an edge; returns a cancel. */
 export function trackCellDrag(
   root: HTMLElement,
-  { getInsets, getStuckHeight, rtl, onCell, onEnd }: CellDragOptions
+  { getInsets, getStuckHeight: getStuck, rtl, onCell, onEnd }: CellDragOptions
 ) {
+  // a drag that starts on a held group goes along its cells
+  const startsHeld = getHeldGroup(document.activeElement) !== undefined
+  const getStuckHeight = () => (startsHeld ? 0 : getStuck())
   let pointer: { x: number; y: number } | undefined
   let frame = 0
   let stopped = false
