@@ -194,6 +194,7 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 | Prop | Type | What it does |
 | --- | --- | --- |
 | `groupLayout` | `GroupLayout` | `"tree"` shows the groups as a tree inside one column and hides the grouped columns; `"columns"` keeps a column for each. `"columns"` when omitted. Users switch in the column menu. |
+| `stickyGroups` | `boolean` | Keeps the row of an open group, or of a parent in Tree Data, at the top while the rows under it scroll. `true` when omitted. |
 
 ## Keyboard navigation
 

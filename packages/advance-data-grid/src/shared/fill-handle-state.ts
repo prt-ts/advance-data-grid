@@ -108,6 +108,7 @@ export function useFillHandle(grid: AnyDataGrid) {
     }
     const cancel = trackCellDrag(root, {
       getInsets: () => layout.insets,
+      getStuckHeight: () => layout.getStuckGroupsHeight(),
       rtl: grid.getDirection() === "rtl",
       onCell: (cell) => {
         target = cell

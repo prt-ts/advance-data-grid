@@ -88,8 +88,11 @@ export interface RowPosition extends RowPlacement, ColumnWindow {
   /** Width of the visible area, given to rows with an open Detail Row. */
   viewportWidth?: number
 }
-/** Above the body's cell scale (merged 1, pinned 2, pinned merged 3), under the pinned rows. */
-export const stickyRowZIndex = 4
+/** Above the groups held at the top, under the pinned rows. */
+export const stickyRowZIndex = 15
+/** Above the body's cell scale (merged 1, pinned 2, pinned merged 3); a group slides under the ones around it. */
+export const groupRowZIndex = (level: number) =>
+  stickyRowZIndex - 1 - Math.min(level, 10)
 export const RowPositionContext = createContext<RowPosition | null>(null)
 /** Context, not a prop: React's dev build deep-diffs props and this holds every row. */
 export const SpanIndexContext =

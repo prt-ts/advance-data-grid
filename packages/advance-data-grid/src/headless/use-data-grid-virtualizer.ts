@@ -19,6 +19,7 @@ import {
 
 import type { DataGridInstance, GridColumn, GridRow } from "@/headless/features"
 import { getGridRowModel } from "@/headless/grid-row-model"
+import { getRowLevels, getRowParents } from "@/headless/row-levels"
 
 /** A fixed height, a height per row, or `"auto"` to measure each row's content. */
 export type DataGridRowHeight<TData extends RowData = RowData> =
@@ -56,6 +57,15 @@ export interface GrandTotalRowLayout {
   size: number
 }
 
+/** Where a group's row can stay while its rows scroll. */
+export interface RowGroupPlace {
+  /** From the top of the group's row to the end of its last shown row. */
+  height: number
+  /** Distance from the top of the visible area where the row stops; undefined when it scrolls away. */
+  stickyTop: number | undefined
+  level: number
+}
+
 export interface DataGridVirtualizer<TData extends RowData> {
   /** The scrolling (centre) rows, in the row virtualizer's index order; a Server Row Model leaves holes for rows not loaded. */
   rows: GridRow<TData>[]
@@ -71,6 +81,14 @@ export interface DataGridVirtualizer<TData extends RowData> {
   virtualRows: VirtualItem[]
   /** The centre row that stays in view while the Grid scrolls: the row being edited, or holding the cell being edited. */
   stickyRowId: string | undefined
+  /** For a row that has rows under it, with `stickyGroups` on: the height it can stay in view for, and where it stops. */
+  getGroupPlace: (index: number) => RowGroupPlace | undefined
+  /** What the header, the pinned rows and the open groups cover above the row at `index` once it is scrolled to the top. */
+  getCoveredTop: (index: number) => number
+  /** Height of the groups held at the top at the current scroll position. */
+  getStuckGroupsHeight: () => number
+  /** Scrolls a centre row into view, clear of the groups held at the top. */
+  scrollToRow: (index: number) => void
   virtualColumns: VirtualItem[]
   /** Column header rows plus the Filter Row when it is on. */
   headerRowCount: number
@@ -104,6 +122,8 @@ export interface DataGridVirtualizer<TData extends RowData> {
 }
 
 const noPinnedRows: never[] = []
+// groups held at the top leave most of the view to the rows
+const maxStuckShare = 0.4
 const zeroWidth = () => 0
 
 const noUpdates = () => () => {}
@@ -231,16 +251,43 @@ export function useDataGridVirtualizer<TData extends RowData>(
   const isDetailRowOpen = (index: number) =>
     getDetailRowsBefore(index + 1) > getDetailRowsBefore(index)
 
+  const hasMergedRows = Object.keys(grid.getCellSpanIndex().rowSpans).length > 0
+  // a row can't leave its place while cells merge across rows
+  const hasStickyGroups =
+    grid.options.stickyGroups !== false &&
+    !loading &&
+    !hasMergedRows &&
+    (grid.getIsTreeData() || grid.getIsRowGrouping())
+  const levels = useMemo(
+    () => (hasStickyGroups ? getRowLevels(rows) : undefined),
+    [hasStickyGroups, rows]
+  )
+
+  const editingRowId =
+    grid.getEditingRowId() ?? grid.atoms.editingCell.get()?.rowId
+  const openGroups = useRef<{ rows: unknown; groups: OpenGroup[] }>(undefined)
   const keepRowIndex = keepRowId
     ? rows.findIndex((row) => row?.id === keepRowId)
     : -1
   const rowRange = useCallback(
     (range: Range) => {
       const indexes = defaultRangeExtractor(range)
+      if (levels && indexes.length > 0) {
+        indexes.unshift(...getRowParents(levels, indexes[0]!))
+        // a group just closed is scrolled back to; it keeps its elements and the focus in them
+        const before = openGroups.current
+        if (before && before.rows !== rows) {
+          for (const { id } of before.groups) {
+            const index = rows.findIndex((row) => row?.id === id)
+            if (index >= 0 && !indexes.includes(index)) indexes.push(index)
+          }
+          indexes.sort((a, b) => a - b)
+        }
+      }
       if (keepRowIndex < 0 || indexes.includes(keepRowIndex)) return indexes
       return [...indexes, keepRowIndex].sort((a, b) => a - b)
     },
-    [keepRowIndex]
+    [keepRowIndex, levels, rows]
   )
 
   // stable while scrolling: a new function makes the virtualizer lay out every row again
@@ -262,6 +309,8 @@ export function useDataGridVirtualizer<TData extends RowData>(
     [columns]
   )
 
+  // what groups cover above the row scrolled to last
+  const [groupsPadding, setGroupsPadding] = useState(0)
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual returns mutable instances
   const rowVirtualizer = useVirtualizer<HTMLElement, Element>({
     count: rowCount,
@@ -275,7 +324,7 @@ export function useDataGridVirtualizer<TData extends RowData>(
     rangeExtractor: rowRange,
     paddingStart: startPadding,
     paddingEnd: endPadding,
-    scrollPaddingStart: startPadding,
+    scrollPaddingStart: startPadding + groupsPadding,
     scrollPaddingEnd: endPadding,
   })
 
@@ -340,18 +389,15 @@ export function useDataGridVirtualizer<TData extends RowData>(
   }, [rowVirtualizer, rowHeight, fixedRowHeight, measureRows])
 
   const virtualRows = rowVirtualizer.getVirtualItems()
-  // the kept row can be far from the view; the rows between them aren't needed
-  const viewRows = virtualRows.filter(({ index }) => index !== keepRowIndex)
-  const firstRow = viewRows[0]?.index
-  const lastRow = viewRows.at(-1)?.index
-  const editingRowId =
-    grid.getEditingRowId() ?? grid.atoms.editingCell.get()?.rowId
+  const { firstRow, lastRow } = getViewRows(
+    virtualRows,
+    rowVirtualizer.range?.startIndex
+  )
   const stickyRowId =
     editingRowId !== undefined &&
     !loading &&
     virtualRows.some(({ index }) => rows[index]?.id === editingRowId) &&
-    // a row can't leave its place while cells merge across rows
-    Object.keys(grid.getCellSpanIndex().rowSpans).length === 0
+    !hasMergedRows
       ? editingRowId
       : undefined
   useEffect(() => {
@@ -369,6 +415,103 @@ export function useDataGridVirtualizer<TData extends RowData>(
     },
     [rowVirtualizer]
   )
+
+  // where rows can be dropped is measured in their own places
+  const dragging = keepRowIndex >= 0 && keepRowId !== editingRowId
+  const maxStuckHeight =
+    ((rowVirtualizer.scrollRect?.height ?? 0) - startPadding - endPadding) *
+    maxStuckShare
+  // the height with this group stuck below others of `above` px in total
+  const stackGroup = (index: number, above: number) => {
+    const height = above + (rowVirtualizer.measurementsCache[index]?.size ?? 0)
+    const sticks =
+      !dragging && !isDetailRowOpen(index) && height <= maxStuckHeight
+    return sticks ? height : above
+  }
+  const getCoveredTop = (index: number) =>
+    levels
+      ? getRowParents(levels, index).reduce(
+          (above, parent) => stackGroup(parent, above),
+          0
+        ) + startPadding
+      : startPadding
+  const getGroupPlace = (index: number): RowGroupPlace | undefined => {
+    const row = rows[index]
+    if (!levels || !row) return undefined
+    const end = levels.ends[index]!
+    // closed ones too, so opening one keeps its elements and the focus in them
+    if (end === index && !row.getCanExpand()) return undefined
+    const top = getCoveredTop(index)
+    const sticks =
+      end > index && stackGroup(index, top - startPadding) > top - startPadding
+    return {
+      height: getRowsHeight(index, end - index + 1),
+      stickyTop: sticks ? top : undefined,
+      level: row.depth,
+    }
+  }
+  const getStuckGroupsHeight = () => {
+    const top = (rowVirtualizer.scrollOffset ?? 0) + startPadding
+    let height = 0
+    while (levels) {
+      const item = rowVirtualizer.getVirtualItemForOffset(top + height)
+      if (!item) break
+      const above = getCoveredTop(item.index) - startPadding
+      const isStuck =
+        levels.ends[item.index]! > item.index && item.start < top + above
+      const next = isStuck ? stackGroup(item.index, above) : above
+      if (next <= height) break
+      height = next
+    }
+    return height
+  }
+  const scrollToRow = (index: number) => {
+    const covered = getCoveredTop(index)
+    const item = rowVirtualizer.measurementsCache[index]
+    const group = getGroupPlace(index)
+    if (item && group?.stickyTop !== undefined) {
+      const top = (getScrollElement()?.scrollTop ?? 0) + group.stickyTop
+      // held at the top already
+      if (item.start < top && item.start + group.height - item.size >= top) {
+        return
+      }
+    }
+    if (covered - startPadding !== groupsPadding) {
+      setGroupsPadding(covered - startPadding)
+      rowVirtualizer.setOptions({
+        ...rowVirtualizer.options,
+        scrollPaddingStart: covered,
+      })
+    }
+    rowVirtualizer.scrollToIndex(index)
+  }
+
+  // A group closed while it is held at the top stays where the user clicked it.
+  useLayoutEffect(() => {
+    const before = openGroups.current
+    const groups: OpenGroup[] = []
+    for (const { index, start, size } of levels ? virtualRows : []) {
+      const place = getGroupPlace(index)
+      if (place?.stickyTop === undefined) continue
+      const { height, stickyTop } = place
+      groups.push({ id: rows[index]!.id, start, size, height, stickyTop })
+    }
+    openGroups.current = { rows, groups }
+    if (!levels || !before || before.rows === rows) return
+    const scrolled = rowVirtualizer.scrollOffset ?? 0
+    for (const { id, start, size, height, stickyTop } of before.groups) {
+      const pushedTo = start + height - size - scrolled
+      if (start >= scrolled + stickyTop || pushedTo + size <= startPadding) {
+        continue
+      }
+      const index = rows.findIndex((row) => row?.id === id)
+      if (index < 0 || levels.ends[index] !== index) continue
+      const element = getScrollElement()
+      const now = rowVirtualizer.measurementsCache[index]?.start ?? 0
+      if (element) element.scrollTop = now - Math.min(stickyTop, pushedTo)
+      return
+    }
+  })
 
   const scrollToColumn = useCallback(
     (index: number, options?: ScrollToOptions) => {
@@ -389,6 +532,10 @@ export function useDataGridVirtualizer<TData extends RowData>(
     loading,
     virtualRows,
     stickyRowId,
+    getGroupPlace,
+    getCoveredTop,
+    getStuckGroupsHeight,
+    scrollToRow,
     virtualColumns: columnVirtualizer.getVirtualItems(),
     headerRowCount,
     columnHeaderRowCount,
@@ -417,6 +564,30 @@ export function useDataGridVirtualizer<TData extends RowData>(
     scrollToColumn,
     rowVirtualizer,
     columnVirtualizer,
+  }
+}
+
+interface OpenGroup {
+  id: string
+  start: number
+  size: number
+  height: number
+  stickyTop: number
+}
+
+// The rows around the view, without ones kept far from it: the rows between them aren't needed.
+function getViewRows(virtualRows: VirtualItem[], shown: number | undefined) {
+  const at = virtualRows.findIndex(({ index }) => index === shown)
+  if (at < 0) return {}
+  let first = at
+  let last = at
+  while (virtualRows[first - 1]?.index === virtualRows[first]!.index - 1) {
+    first--
+  }
+  while (virtualRows[last + 1]?.index === virtualRows[last]!.index + 1) last++
+  return {
+    firstRow: virtualRows[first]!.index,
+    lastRow: virtualRows[last]!.index,
   }
 }
 

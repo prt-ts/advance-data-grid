@@ -365,6 +365,7 @@ export function useDataGridRoot<TData extends RowData>({
       if (anyGrid.getIsSelectingCellRange()) {
         trackCellDrag(event.currentTarget, {
           getInsets: () => layoutRef.current.insets,
+          getStuckHeight: () => layoutRef.current.getStuckGroupsHeight(),
           rtl: anyGrid.getDirection() === "rtl",
           onCell: ({ rowId, columnId }, scrolled) => {
             // the cells extend the range themselves as the pointer enters them

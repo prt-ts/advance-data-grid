@@ -41,6 +41,8 @@ function layout(overrides: object = {}) {
     getDetailRowsBefore: (index: number) => (index > 1 ? 1 : 0),
     getRowHeight: () => 30,
     getRowsHeight: () => 0,
+    getGroupPlace: () => undefined,
+    getCoveredTop: () => 70,
     rowVirtualizer: { measureElement: () => {} },
     ...overrides,
   } as unknown as DataGridVirtualizer<RowData>

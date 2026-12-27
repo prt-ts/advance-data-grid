@@ -36,6 +36,7 @@ export interface DataGridProperties {
   groupPanel?: boolean
   /** Set by "Make tree by this column" in the column menu. */
   groupLayout?: GroupLayout
+  stickyGroups?: boolean
   statusBar?: boolean
   rowNumbers?: boolean
   grandTotalRow?: GrandTotalRowPosition | false
@@ -162,6 +163,7 @@ const propertyValues: Record<keyof DataGridProperties, unknown[]> = {
   enableFilterRow: onOff,
   groupPanel: onOff,
   groupLayout: ["columns", "tree"],
+  stickyGroups: onOff,
   statusBar: onOff,
   rowNumbers: onOff,
   grandTotalRow: ["top", "bottom", false],

@@ -28,6 +28,11 @@ export interface RowPlacement {
   stickyTop: number
   /** Set for the editing row that stays in view: its distance from the bottom of the visible area. */
   stickyBottom?: number
+  /** Set for a row that can have rows under it: the height it can stay in view for. */
+  groupHeight?: number
+  /** Where that row stops at the top while its rows scroll; undefined when it scrolls away. */
+  groupTop?: number
+  groupLevel?: number
 }
 
 export interface PlacedRow<TData extends RowData = RowData> {
@@ -93,6 +98,7 @@ export function placeRows<TData extends RowData>(
     const { index, start, size } = item
     const row = layout.loading ? undefined : rows[index]
     const isSticky = row !== undefined && row.id === layout.stickyRowId
+    const group = layout.getGroupPlace(index)
     const placement: RowPlacement = {
       index,
       ariaRowIndex: getAriaRowIndex(index),
@@ -106,8 +112,11 @@ export function placeRows<TData extends RowData>(
       isFirstRendered: index === firstIndex,
       spanRowIndex: topRows.length + index,
       getRowsHeight: layout.getRowsHeight,
-      stickyTop: layout.insets.top,
+      stickyTop: isSticky ? layout.getCoveredTop(index) : layout.insets.top,
       stickyBottom: isSticky ? layout.insets.bottom : undefined,
+      groupHeight: group?.height,
+      groupTop: group?.stickyTop,
+      groupLevel: group?.level,
     }
     if (isSticky) sticky = placement
     return { key: row?.id ?? item.key, row, placement }

@@ -329,6 +329,7 @@ export const defaultDataGridText = {
   propertyGroupPanel: "Group panel",
   propertyStatusBar: "Status bar",
   propertyRowNumbers: "Row numbers",
+  propertyStickyGroups: "Keep open groups in view",
   propertyGrandTotal: "Grand total",
   propertyGrandTotalTop: "Top",
   propertyGrandTotalBottom: "Bottom",

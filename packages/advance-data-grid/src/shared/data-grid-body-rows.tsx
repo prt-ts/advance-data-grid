@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
   type ComponentProps,
+  type CSSProperties,
   type ReactNode,
   type Ref,
 } from "react"
@@ -30,6 +31,7 @@ import {
   RowPositionContext,
   RowLookContext,
   SpanIndexContext,
+  groupRowZIndex,
   stickyRowZIndex,
   useGridContext,
   useLayoutContext,
@@ -423,7 +425,8 @@ const RowSlot = memo(function RowSlot({
     spanIndex,
     cellsVersion,
   }
-  if (!row || !renderDetail) {
+  const hasGroup = placement.groupHeight !== undefined
+  if (!row || !(renderDetail || hasGroup)) {
     return (
       <RowPositionContext.Provider value={position}>
         {row ? render(row) : parts.skeletonRow}
@@ -435,7 +438,9 @@ const RowSlot = memo(function RowSlot({
       stickyClassName={parts.stickyRowClassName}
       row={row}
       placement={placement}
-      measureElement={groupMeasureElement}
+      measureElement={
+        renderDetail ? groupMeasureElement : placement.measureElement
+      }
     >
       <RowPositionContext.Provider
         value={{
@@ -449,11 +454,13 @@ const RowSlot = memo(function RowSlot({
         }}
       >
         {render(row)}
-        {detailOpen ? renderDetail(row) : null}
+        {detailOpen ? renderDetail?.(row) : null}
       </RowPositionContext.Provider>
     </RowGroup>
   )
 }, sameSlot)
+
+const isStuckInGroup = (element: HTMLElement) => element.offsetTop > 0
 
 function RowGroup({
   row,
@@ -469,6 +476,8 @@ function RowGroup({
   children: ReactNode
 }) {
   const { index, start, size, rowHeight, stickyTop, stickyBottom } = placement
+  const { groupHeight, groupTop, groupLevel = 0 } = placement
+  const hasGroup = groupHeight !== undefined
   const rowDrag = useContext(RowDragContext)
   const element = useRef<HTMLDivElement | null>(null)
   const sticky = stickyBottom !== undefined
@@ -482,7 +491,8 @@ function RowGroup({
   const [setGlideRef, glideTransform] = useRowGlide(
     start,
     getRowDragShift(rowDrag, row, index, placement.getRowsHeight),
-    true
+    true,
+    hasGroup && !sticky ? isStuckInGroup : undefined
   )
   const ref = useCallback(
     (node: HTMLDivElement | null) => {
@@ -492,24 +502,56 @@ function RowGroup({
     },
     [setGlideRef, measureElement]
   )
-  return (
+  const place: CSSProperties = sticky
+    ? {
+        position: "sticky",
+        top: stickyTop - detailHeight,
+        bottom: stickyBottom - detailHeight,
+        zIndex: stickyRowZIndex,
+      }
+    : hasGroup
+      ? {
+          position: groupTop === undefined ? "relative" : "sticky",
+          top: groupTop,
+          zIndex:
+            groupTop === undefined ? undefined : groupRowZIndex(groupLevel),
+        }
+      : // top, not transform: keeps pinned and merged cells in one stacking context
+        { position: "absolute", top: start }
+  const content = (
     <div
       ref={ref}
       data-index={index}
       data-slot="data-grid-row-group"
-      className={sticky ? stickyClassName : undefined}
+      className={sticky || groupTop !== undefined ? stickyClassName : undefined}
       style={{
-        position: sticky ? "sticky" : "absolute",
-        // top, not transform: keeps pinned and merged cells in one stacking context
-        top: sticky ? stickyTop - detailHeight : start,
-        bottom: sticky ? stickyBottom - detailHeight : undefined,
-        zIndex: sticky ? stickyRowZIndex : undefined,
+        ...place,
         insetInlineStart: 0,
         minWidth: "100%",
         transform: glideTransform,
       }}
     >
       {children}
+    </div>
+  )
+  if (!hasGroup) return content
+  // As tall as the group, so the browser holds its row at the top only while the group is in view.
+  return (
+    <div
+      data-slot="data-grid-group-area"
+      style={
+        sticky
+          ? { display: "contents" }
+          : {
+              position: "absolute",
+              top: start,
+              height: groupHeight,
+              insetInlineStart: 0,
+              minWidth: "100%",
+            }
+      }
+    >
+      {content}
     </div>
   )
 }

@@ -21,6 +21,8 @@ export type GroupLayout = "columns" | "tree"
 export interface TableOptions_GroupTree {
   /** `"tree"` shows the groups as a tree inside one column and hides the grouped columns; `"columns"` keeps a column for each. `"columns"` when omitted. Users switch in the column menu. */
   groupLayout?: GroupLayout
+  /** Keeps the row of an open group, or of a parent in Tree Data, at the top while the rows under it scroll. `true` when omitted. */
+  stickyGroups?: boolean
 }
 
 export interface Table_GroupTree {

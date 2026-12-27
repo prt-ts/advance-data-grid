@@ -323,6 +323,14 @@ function builtInItems(
     text.propertyRowNumbers,
     options.rowNumbers ?? false
   )
+  if (grid.getIsTreeData() || grid.getIsRowGrouping()) {
+    toggle(
+      "show",
+      "stickyGroups",
+      text.propertyStickyGroups,
+      options.stickyGroups ?? true
+    )
+  }
   if (leaves.some((column) => column.getAggregationName())) {
     choice(
       "show",
