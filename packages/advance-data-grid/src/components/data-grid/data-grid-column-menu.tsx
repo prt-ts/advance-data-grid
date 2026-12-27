@@ -17,6 +17,7 @@ import {
   Scissors,
   EyeOff,
   ListPlus,
+  FolderTree,
   ListTree,
   MoveHorizontal,
   Pin,
@@ -48,6 +49,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu"
+import { getItemIcon } from "@/shared/use-column-menu"
 import { cn } from "@/lib/utils"
 import { forwardRef } from "@/lib/forward-ref"
 
@@ -63,6 +65,8 @@ const builtInIcons: Record<string, ReactNode> = {
   autoSizeAll: <UnfoldHorizontal />,
   selectColumn: <Columns3 />,
   groupBy: <ListTree />,
+  makeTree: <FolderTree />,
+  ungroup: <X />,
   hide: <EyeOff />,
   copy: <Copy />,
   copyWithHeaders: <ClipboardCopy />,
@@ -148,7 +152,7 @@ export function DataGridColumnMenuItems({
 }: DataGridColumnMenuItemsProps) {
   return items.map((item, index) => {
     const separated = index > 0 && items[index - 1]?.group !== item.group
-    const icon = item.icon ?? builtInIcons[item.id]
+    const icon = item.icon ?? getItemIcon(builtInIcons, item.id)
     let content: ReactNode
     if (item.items) {
       content = (

@@ -217,6 +217,13 @@ export {
   type Table_RowGrouping,
 } from "@/headless/row-grouping-feature"
 export {
+  groupTreeFeature,
+  type Cell_GroupTree,
+  type GroupLayout,
+  type TableOptions_GroupTree,
+  type Table_GroupTree,
+} from "@/headless/group-tree-feature"
+export {
   applyRowMove,
   rowDraggingFeature,
   type DataGridRowMove,

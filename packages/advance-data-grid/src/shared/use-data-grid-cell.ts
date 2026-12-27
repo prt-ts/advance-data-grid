@@ -23,6 +23,7 @@ import {
 } from "@/shared/cell-range"
 import { getCellToggle } from "@/shared/cell-toggle"
 import { pinnedColumnEdge, pinnedColumnStyle } from "@/shared/column-window"
+import { getHeldGroup } from "@/shared/data-grid-cell-drag"
 import {
   cellPaddingInline,
   CellSpanContext,
@@ -194,6 +195,9 @@ export function useDataGridCell<TData extends RowData>({
 
   const handleMouseEnter = (event: MouseEvent<HTMLDivElement>) => {
     onMouseEnter?.(event)
+    // a drag from the rows below passes over a group held at the top
+    const held = getHeldGroup(event.currentTarget)
+    if (held && !held.contains(document.activeElement)) return
     cell.getSelectionExtendHandler()(event)
   }
 

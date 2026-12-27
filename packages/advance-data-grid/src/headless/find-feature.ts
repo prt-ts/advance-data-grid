@@ -12,6 +12,7 @@ import {
   type Updater,
 } from "@tanstack/react-table"
 
+import { getShownCell } from "@/headless/group-tree-feature"
 import { searchText } from "@/headless/quick-search-feature"
 import { isClientPaging } from "@/headless/client-paging-feature"
 import { getColumns } from "@/headless/keyboard-navigation-feature"
@@ -119,6 +120,7 @@ type FindTable = {
   getVisibleLeafColumns: () => AnyColumn[]
   getAllLeafColumns: () => AnyColumn[]
   getCellSelectionColumnIndexes: () => Record<string, number>
+  getGroupTreeColumnId?: () => string | undefined
   getFocusedCell: () => AnyCell | undefined
   getFocusPosition?: () => { cell: AnyCell } | undefined
   setFocusedCell: (rowId: string, columnId: string) => void
@@ -172,6 +174,7 @@ function createMatcher(table: FindTable) {
       table.getCenterRows?.() ?? table.getRowModel().rows,
       table.getBottomRows?.(),
       table.getVisibleLeafColumns(),
+      table.getGroupTreeColumnId?.(),
       table.getCellSelectionColumnIndexes(),
       locale,
       dataTypes,
@@ -195,8 +198,9 @@ function createMatcher(table: FindTable) {
     const columns = getColumns(table)
     rows.forEach((row, rowIndex) => {
       columns.forEach((column, columnIndex) => {
-        if (!searchText(table, row, column.id).includes(needle)) return
         const cell = row.getAllCellsByColumnId()[column.id]
+        const shownId = getShownCell(cell)?.column.id ?? column.id
+        if (!searchText(table, row, shownId).includes(needle)) return
         if (cell && isShown(cell)) matches.push({ rowIndex, columnIndex, cell })
       })
     })

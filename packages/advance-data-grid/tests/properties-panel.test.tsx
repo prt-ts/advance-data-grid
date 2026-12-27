@@ -327,6 +327,7 @@ test("the app chooses the items and adds its own", async () => {
           id: "refresh",
           section: "Order actions",
           label: `Refresh ${properties.density}`,
+          icon: <svg data-testid="refresh-icon" />,
           onSelect,
         },
       ],
@@ -337,8 +338,20 @@ test("the app chooses the items and adds its own", async () => {
     .toBeVisible()
   expect(panel().getByRole("switch").elements()).toHaveLength(0)
   expect(panel().getByRole("combobox").elements()).toHaveLength(1)
+  expect(
+    action("Refresh compact").getByTestId("refresh-icon").elements()
+  ).toHaveLength(1)
   await action("Refresh compact").click()
   expect(onSelect).toHaveBeenCalledOnce()
+})
+
+test("every built-in action has an icon", async () => {
+  await render(ordersGrid({ initialState: { grouping: ["region"] } }))
+  await expect.element(action("Expand all")).toBeVisible()
+  const actions = panel().getByRole("group", { name: "Actions" })
+  for (const button of actions.getByRole("button").elements()) {
+    expect(button.querySelector("svg"), button.textContent).not.toBeNull()
+  }
 })
 
 test("items that don't apply are left out", async () => {

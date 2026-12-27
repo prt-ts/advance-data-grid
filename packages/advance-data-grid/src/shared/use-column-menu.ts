@@ -28,6 +28,15 @@ export interface DataGridColumnMenuProps<TData extends RowData = RowData> {
   children?: (context: DataGridColumnMenuContext<TData>) => ReactNode
 }
 
+/** Items made for a column, such as `ungroup:status`, share one icon. */
+export const getItemIcon = <TIcon>(
+  icons: Record<string, TIcon>,
+  itemId: string
+) => {
+  const key = itemId.split(":")[0]!
+  return Object.hasOwn(icons, key) ? icons[key] : undefined
+}
+
 /** The Grid's one column menu: which column it is for and what it offers; undefined until it first opens. */
 export function useColumnMenu<TData extends RowData>() {
   const grid = useGridContext("DataGridColumnMenu")

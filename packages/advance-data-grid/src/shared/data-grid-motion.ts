@@ -147,7 +147,13 @@ export function getRowDragShift(
 }
 
 /** Glides a positioned row when its top or drag shift changes; fades it in when it appears. */
-export function useRowGlide(start: number, shift: number, enabled: boolean) {
+export function useRowGlide(
+  start: number,
+  shift: number,
+  enabled: boolean,
+  /** Whether the row is held somewhere else than at `start`. */
+  isHeld?: (element: HTMLElement) => boolean
+) {
   const motion = useContext(MotionContext)
   const ref = useRef<HTMLElement | null>(null)
   const state = useRef<{ visual?: number; shift: number; glide: GlideState }>({
@@ -169,13 +175,17 @@ export function useRowGlide(start: number, shift: number, enabled: boolean) {
       return
     }
     if (previous === visual) return
-    if (!motion.isActive() || !(dragMoved || motion.rowsJustChanged())) {
+    if (
+      !motion.isActive() ||
+      !(dragMoved || motion.rowsJustChanged()) ||
+      isHeld?.(element)
+    ) {
       current.glide.animation?.cancel()
       current.glide.target = shift
       return
     }
     glide(element, current.glide, "Y", previous - start, shift)
-  }, [start, shift, enabled, motion])
+  }, [start, shift, enabled, motion, isHeld])
   const setRef = useCallback((node: HTMLElement | null) => {
     ref.current = node
   }, [])

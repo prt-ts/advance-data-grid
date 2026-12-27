@@ -35,6 +35,7 @@ import {
   Pin16Regular,
   PinOff16Regular,
   TextBulletListAdd20Regular,
+  Organization16Regular,
   TextBulletListTree16Regular,
 } from "@fluentui/react-icons"
 import type { RowData } from "@tanstack/react-table"
@@ -62,6 +63,7 @@ import {
   useColumnMenu,
   type DataGridColumnMenuProps,
 } from "@/shared/use-column-menu"
+import { getItemIcon } from "@/shared/use-column-menu"
 import { forwardRef } from "@/lib/forward-ref"
 
 export type {
@@ -101,6 +103,8 @@ const builtInIcons: Record<string, ReactElement> = {
   autoSizeAll: <ArrowBidirectionalLeftRight16Regular />,
   selectColumn: <LayoutColumnThree16Regular />,
   groupBy: <TextBulletListTree16Regular />,
+  makeTree: <Organization16Regular />,
+  ungroup: <Dismiss16Regular />,
   hide: <EyeOff16Regular />,
   copy: <Copy16Regular />,
   copyWithHeaders: <ClipboardTextLtr16Regular />,
@@ -214,7 +218,7 @@ export function DataGridColumnMenuItems({
     const itemProps = {
       "data-item-id": item.id,
       disabled: item.disabled,
-      icon: <>{item.icon ?? builtInIcons[item.id]}</>,
+      icon: <>{item.icon ?? getItemIcon(builtInIcons, item.id)}</>,
     }
     let content: ReactNode
     if (item.items) {

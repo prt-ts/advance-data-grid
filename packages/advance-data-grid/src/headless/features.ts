@@ -19,7 +19,6 @@ import {
   createFacetedRowModel,
   createFacetedUniqueValues,
   rowAggregationFeature,
-  createSortedRowModel,
   globalFilteringFeature,
   rowExpandingFeature,
   rowSortingFeature,
@@ -66,6 +65,10 @@ import { findFeature } from "@/headless/find-feature"
 import { setFilterFeature } from "@/headless/set-filter-feature"
 import { filterRowFeature } from "@/headless/filter-row-feature"
 import { columnFilterUIFeature } from "@/headless/column-filter-ui-feature"
+import {
+  createGroupTreeSortedRowModel,
+  groupTreeFeature,
+} from "@/headless/group-tree-feature"
 import { rowGroupingFeature } from "@/headless/row-grouping-feature"
 import {
   createPivotGroupedRowModel,
@@ -129,7 +132,7 @@ export const dataGridFeatures = tableFeatures({
   gridDirectionFeature,
   rowSortingFeature,
   multiSortModifierFeature,
-  sortedRowModel: createSortedRowModel(),
+  sortedRowModel: createGroupTreeSortedRowModel(),
   sortFns: {
     alphanumeric: sortFn_alphanumeric,
     basic: sortFn_basic,
@@ -193,6 +196,8 @@ export const dataGridFeatures = tableFeatures({
   gridLayoutFeature,
   savedViewsFeature,
   rememberStateFeature,
+  // after the grouping, aggregation, pivot and formula features: it extends their cells
+  groupTreeFeature,
   // after the sizing, pinning and visibility features: it replaces their size calculations
   columnFillFeature,
   // last: it patches columns that earlier features built while the table was constructed

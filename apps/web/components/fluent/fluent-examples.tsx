@@ -161,6 +161,9 @@ export const fluentExamples: Record<string, ComponentType> = {
       (module) => module.RowGroupingExample
     )
   ),
+  "group-tree": dynamic(() =>
+    import("@/examples/group-tree").then((module) => module.GroupTreeExample)
+  ),
   aggregations: dynamic(() =>
     import("@/examples/aggregations").then(
       (module) => module.AggregationsExample

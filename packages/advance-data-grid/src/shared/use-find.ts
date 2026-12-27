@@ -109,7 +109,7 @@ export function useFind(debounceMs: number) {
     const columnIndex = layout.columns.findIndex(
       (item) => item.id === column.id
     )
-    if (rowIndex >= 0) layout.rowVirtualizer.scrollToIndex(rowIndex)
+    if (rowIndex >= 0) layout.scrollToRow(rowIndex)
     if (columnIndex >= 0) layout.scrollToColumn(columnIndex)
   }
 

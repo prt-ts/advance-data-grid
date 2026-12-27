@@ -169,6 +169,12 @@ See [Call the Grid from code](../guides/custom-layout.md#call-the-grid-from-code
 | `setProperties` | `(updater: Updater<DataGridProperties>) => void` | Sets the `properties` state: values that replace the props of the same names. |
 | `resetProperties` | `(defaultState?: boolean) => void` | Back to `initialState.properties`, or to the props alone with `true`. |
 
+## Group tree
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `getGroupTreeColumnId` | `() => string \| undefined` | The column that shows the groups as a tree; `undefined` when they aren't. |
+
 ## Keyboard navigation
 
 | Method | Type | What it does |

@@ -8,12 +8,25 @@ import {
   Switch,
   tokens,
 } from "@fluentui/react-components"
+import {
+  ArrowBidirectionalLeftRight16Regular,
+  ArrowCollapseAll16Regular,
+  ArrowCounterclockwise16Regular,
+  ArrowExpandAll16Regular,
+  ArrowFit16Regular,
+  Dismiss16Regular,
+  FilterDismiss16Regular,
+  LayoutColumnThree16Regular,
+  TableCellsMerge16Regular,
+  TextBulletListTree16Regular,
+} from "@fluentui/react-icons"
 import { Subscribe, type RowData } from "@tanstack/react-table"
-import { useId } from "react"
+import { useId, type ReactNode } from "react"
 
 import type { DataGridPropertyItem } from "@/headless/grid-properties-feature"
 import { forwardRef } from "@/lib/forward-ref"
 import type { AnyDataGrid } from "@/shared/data-grid-context"
+import { getItemIcon } from "@/shared/use-column-menu"
 import {
   usePropertiesPanel,
   type DataGridPropertiesPanelProps,
@@ -37,10 +50,16 @@ const useStyles = makeStyles({
   },
   actions: {
     display: "flex",
-    flexWrap: "wrap",
-    gap: tokens.spacingVerticalSNudge,
+    flexDirection: "column",
+    marginInline: `calc(${tokens.spacingHorizontalS} * -1)`,
   },
-  action: { fontWeight: tokens.fontWeightRegular },
+  action: {
+    justifyContent: "flex-start",
+    minHeight: "28px",
+    textAlign: "start",
+    fontWeight: tokens.fontWeightRegular,
+  },
+  actionIcon: { display: "inline-flex", fontSize: "16px" },
   setting: {
     display: "flex",
     alignItems: "center",
@@ -82,6 +101,19 @@ export const DataGridPropertiesPanel = forwardRef(
   }
 )
 
+const actionIcons: Record<string, ReactNode> = {
+  expandAll: <ArrowExpandAll16Regular />,
+  collapseAll: <ArrowCollapseAll16Regular />,
+  expandColumnGroups: <ArrowBidirectionalLeftRight16Regular />,
+  collapseColumnGroups: <TableCellsMerge16Regular />,
+  fitColumns: <ArrowFit16Regular />,
+  clearSorting: <Dismiss16Regular />,
+  clearFilters: <FilterDismiss16Regular />,
+  clearGrouping: <TextBulletListTree16Regular />,
+  resetColumns: <LayoutColumnThree16Regular />,
+  resetGrid: <ArrowCounterclockwise16Regular />,
+}
+
 function Sections({ grid }: { grid: AnyDataGrid }) {
   const styles = useStyles()
   const id = useId()
@@ -103,7 +135,13 @@ function Sections({ grid }: { grid: AnyDataGrid }) {
               {actions.map((item) => (
                 <Button
                   key={item.id}
+                  appearance="subtle"
                   size="small"
+                  icon={
+                    <span aria-hidden className={styles.actionIcon}>
+                      {item.icon ?? getItemIcon(actionIcons, item.id)}
+                    </span>
+                  }
                   className={styles.action}
                   disabled={item.disabled}
                   onClick={item.onSelect}

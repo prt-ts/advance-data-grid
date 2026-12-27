@@ -60,9 +60,9 @@ export function useGridFocus(
     if (!element || !item || !layout.rows[index]?.getIsDetailRowOpen()) {
       return false
     }
-    const { top, bottom } = layout.insets
+    const { bottom } = layout.insets
     return (
-      item.start >= element.scrollTop + top &&
+      item.start >= element.scrollTop + layout.getCoveredTop(index) &&
       item.start + height <= element.scrollTop + element.clientHeight - bottom
     )
   }
@@ -80,7 +80,7 @@ export function useGridFocus(
       !isEditingRow(target.cell.row.id) &&
       !isAboveDetailInView(rowIndex)
     ) {
-      layout.rowVirtualizer.scrollToIndex(rowIndex)
+      layout.scrollToRow(rowIndex)
     }
     const columnIndex = columnIndexOf(target.cell.column.id)
     if (columnIndex >= 0) layout.scrollToColumn(columnIndex)
@@ -157,7 +157,7 @@ export function useGridFocus(
     for (let i = start; i !== end;) {
       i += Math.sign(step)
       if (layout.rows[i] === undefined) {
-        layout.rowVirtualizer.scrollToIndex(i)
+        layout.scrollToRow(i)
         return true
       }
     }
@@ -217,7 +217,7 @@ export function useGridFocus(
     if (position?.cell.id !== row.getAllCellsByColumnId()[column.id]?.id) {
       grid.setFocusedCell(row.id, column.id)
     }
-    if (!layout.topRows[0]) layout.rowVirtualizer.scrollToIndex(0)
+    if (!layout.topRows[0]) layout.scrollToRow(0)
     layout.scrollToColumn(columnIndex)
     getCellElement()?.focus({ preventScroll: true })
   }

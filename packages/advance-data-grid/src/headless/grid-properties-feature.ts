@@ -10,11 +10,12 @@ import {
   type Updater,
 } from "@tanstack/react-table"
 
-import { createContext, type Context } from "react"
+import { createContext, type Context, type ReactNode } from "react"
 
 import type { GrandTotalRowPosition } from "@/headless/aggregation-feature"
 import type { DataGridDensity } from "@/headless/density-feature"
 import type { LayoutStateProvider } from "@/headless/grid-layout-feature"
+import type { GroupLayout } from "@/headless/group-tree-feature"
 import type { EnterDirection } from "@/headless/keyboard-navigation-feature"
 import type { EditMode } from "@/headless/row-editing-feature"
 import type { RowSelectAllScope } from "@/headless/row-select-all-feature"
@@ -33,6 +34,9 @@ export interface DataGridProperties {
   animate?: boolean
   enableFilterRow?: boolean
   groupPanel?: boolean
+  /** Set by "Make tree by this column" in the column menu. */
+  groupLayout?: GroupLayout
+  stickyGroups?: boolean
   statusBar?: boolean
   rowNumbers?: boolean
   grandTotalRow?: GrandTotalRowPosition | false
@@ -59,7 +63,12 @@ export interface PropertyItemBase {
 /** One setting or button of the Properties panel. */
 export type DataGridPropertyItem = PropertyItemBase &
   (
-    | { kind: "action"; onSelect: () => void }
+    | {
+        kind: "action"
+        /** Shown before the label. */
+        icon?: ReactNode
+        onSelect: () => void
+      }
     | {
         kind: "switch"
         checked: boolean
@@ -153,6 +162,8 @@ const propertyValues: Record<keyof DataGridProperties, unknown[]> = {
   animate: onOff,
   enableFilterRow: onOff,
   groupPanel: onOff,
+  groupLayout: ["columns", "tree"],
+  stickyGroups: onOff,
   statusBar: onOff,
   rowNumbers: onOff,
   grandTotalRow: ["top", "bottom", false],
