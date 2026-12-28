@@ -339,9 +339,9 @@ export function useSheetTabs() {
           }))
         : [],
     // beside the tabs, as a tab list holds only tabs
-    removal: active?.added
+    removal: active?.removable
       ? {
-          label: text.removeSheet({ sheet: active.name }),
+          label: text.removeSheet({ sheet: active.name || text.mainSheet }),
           remove: () => removeSheet(active.id),
         }
       : undefined,

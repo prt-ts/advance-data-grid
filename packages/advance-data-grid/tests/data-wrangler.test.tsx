@@ -1199,6 +1199,156 @@ test("several selected columns stay selected after a look at the JSON", async ()
   await expect.element(remove).toMatchTextContent("2 columns")
 })
 
+const twoSheets = [
+  { name: "Orders", data: orders },
+  { name: "Cities", data: [{ city: "Oslo" }] },
+]
+
+test("original sheets can be removed only when the app allows it", async () => {
+  const locked = await renderWrangler({
+    data: undefined,
+    sheets: twoSheets,
+  })
+  await expect
+    .element(locked.screen.getByRole("tab", { name: "Orders" }))
+    .toBeVisible()
+  expect(
+    locked.screen.getByRole("button", { name: /^Remove sheet/ }).elements()
+  ).toHaveLength(0)
+  await locked.screen.unmount()
+
+  const onSheetsChange = vi.fn()
+  const { screen, start, status } = await renderWrangler({
+    data: undefined,
+    sheets: twoSheets,
+    removableSheets: true,
+    onSheetsChange,
+  })
+  await start("Remove sheet: Orders")
+  await expect.element(status).toMatchTextContent("1 row × 1 column")
+  expect(onSheetsChange).toHaveBeenCalledExactlyOnceWith([
+    { id: "Cities", name: "Cities", data: [{ city: "Oslo" }], steps: [] },
+  ])
+  // the last sheet stays
+  expect(screen.getByRole("tab", { name: "Cities" }).elements()).toHaveLength(0)
+  expect(
+    screen.getByRole("button", { name: /^Remove sheet/ }).elements()
+  ).toHaveLength(0)
+})
+
+test("the app can remove any sheet from code, but never the last one", async () => {
+  const onSheetsChange = vi.fn()
+  let wrangler!: DataWranglerInstance
+  const { status } = await renderWrangler({
+    data: undefined,
+    sheets: twoSheets,
+    onSheetsChange,
+    actions: (instance) => {
+      wrangler = instance
+      return null
+    },
+  })
+  expect(wrangler.sheets.map((sheet) => sheet.removable)).toEqual([
+    false,
+    false,
+  ])
+  wrangler.removeSheet("Orders")
+  // a second call in the same handler sees the first
+  wrangler.removeSheet("Cities")
+  expect(wrangler.getSheetTables().map(({ name }) => name)).toEqual(["Cities"])
+  await expect.element(status).toMatchTextContent("1 row × 1 column")
+  expect(onSheetsChange).toHaveBeenCalledExactlyOnceWith([
+    expect.objectContaining({ id: "Cities" }),
+  ])
+  expect(wrangler.sheets).toEqual([
+    { id: "Cities", name: "Cities", added: false, removable: false },
+  ])
+})
+
+test("a new sheet doesn't take the name of a removed original", async () => {
+  let wrangler!: DataWranglerInstance
+  await renderWrangler({
+    data: undefined,
+    sheets: twoSheets,
+    actions: (instance) => {
+      wrangler = instance
+      return null
+    },
+  })
+  wrangler.removeSheet("Cities")
+  wrangler.addSheet({ name: "Cities", data: orders })
+  await expect
+    .poll(() => wrangler.sheets.map(({ name }) => name))
+    .toEqual(["Orders", "Cities 2"])
+})
+
+test("the single table of `data` can be removed once there is another sheet", async () => {
+  const onSheetsChange = vi.fn()
+  const { grid, start, status, screen } = await renderWrangler({
+    removableSheets: true,
+    onSheetsChange,
+  })
+  await grid.getByRole("columnheader", { name: "city" }).click()
+  await start("Extract to new sheet")
+  await screen.getByRole("tab", { name: "Data", exact: true }).click()
+  await start("Remove sheet: Data")
+  await expect.element(status).toMatchTextContent("4 rows × 1 column")
+  expect(onSheetsChange).toHaveBeenLastCalledWith([
+    expect.objectContaining({ id: "Data extract" }),
+  ])
+})
+
+test("an app that holds the sheets can bring a removed one back", async () => {
+  function App() {
+    const [sheets, setSheets] = useState<readonly WranglerSheet[]>(twoSheets)
+    return (
+      <>
+        <button type="button" onClick={() => setSheets(twoSheets)}>
+          Restore
+        </button>
+        <DataWrangler
+          aria-label="Orders"
+          sheets={sheets}
+          removableSheets
+          onSheetsChange={setSheets}
+          style={{ height: 800, width: 1150 }}
+        />
+      </>
+    )
+  }
+  const screen = await render(<App />)
+  await screen.getByRole("button", { name: "Remove sheet: Orders" }).click()
+  await expect
+    .element(screen.getByRole("tab", { name: "Orders" }))
+    .not.toBeInTheDocument()
+  await screen.getByRole("button", { name: "Restore" }).click()
+  await expect
+    .element(screen.getByRole("tab", { name: "Orders" }))
+    .toBeVisible()
+})
+
+test("a removal that runs late leaves the user on the sheet they moved to", async () => {
+  let wrangler!: DataWranglerInstance
+  const { screen } = await renderWrangler({
+    data: undefined,
+    sheets: [...twoSheets, { name: "Stock", data: orders }],
+    actions: (instance) => {
+      wrangler = instance
+      return null
+    },
+  })
+  // held by the app while it saves the shown sheet
+  const before = wrangler
+  await screen.getByRole("tab", { name: "Stock" }).click()
+  before.removeSheet("Orders")
+  await expect
+    .element(screen.getByRole("tab", { name: "Orders" }))
+    .not.toBeInTheDocument()
+  await expect
+    .element(screen.getByRole("tab", { name: "Stock" }))
+    .toHaveAttribute("aria-selected", "true")
+})
+
 test("using a row as headers is previewed, edited and undone", async () => {
   const { screen, grid, start, status } = await renderWrangler({
     data: [
