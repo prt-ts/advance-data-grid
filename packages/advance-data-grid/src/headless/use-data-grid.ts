@@ -24,6 +24,7 @@ import {
   withPropertyOptions,
   type DataGridProperties,
 } from "@/headless/grid-properties-feature"
+import { withRowNavigation } from "@/headless/row-navigation-feature"
 import {
   getInitialLayoutState,
   subscribeToLayoutChanges,
@@ -68,7 +69,9 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
     [rowNumbers, hostOptions.columns]
   )
   const options = {
-    ...withPropertyOptions(hostOptions, { ...inherited, ...properties }),
+    ...withRowNavigation(
+      withPropertyOptions(hostOptions, { ...inherited, ...properties })
+    ),
     columns,
   }
   const treeData = Boolean(options.getSubRows ?? options.getDataPath)

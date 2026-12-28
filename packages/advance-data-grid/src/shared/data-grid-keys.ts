@@ -7,6 +7,7 @@ import type {
   FocusMove,
   FocusPosition,
 } from "@/headless/keyboard-navigation-feature"
+import { isRowNavigation } from "@/headless/row-navigation-feature"
 import { getCellToggle } from "@/shared/cell-toggle"
 import type { AnyDataGrid } from "@/shared/data-grid-context"
 import { rowDragColumnId, rowSelectionColumnId } from "@/shared/control-columns"
@@ -35,6 +36,7 @@ export interface GridKeyContext {
 /** What a key does on the Grid's cells. */
 export type GridKeyAction =
   | { kind: "pickUpRow" }
+  | { kind: "activateRow" }
   | { kind: "toggleRowSelected" }
   | { kind: "toggleExpanded" }
   | { kind: "enterDetail" }
@@ -135,6 +137,18 @@ function spaceAction(
   return undefined
 }
 
+// the row takes the key, whichever of its cells has the focus
+function rowSpaceAction(
+  { column, row }: GridFocusPosition["cell"],
+  event: GridKey
+): GridKeyAction | undefined {
+  if (event.ctrlKey || event.metaKey || event.altKey) return undefined
+  if (column.id === rowDragColumnId) return { kind: "pickUpRow" }
+  if (row.getCanSelect()) return { kind: "toggleRowSelected" }
+  if (!event.shiftKey && row.getCanExpand()) return { kind: "toggleExpanded" }
+  return undefined
+}
+
 /** Which action a key on a cell means; the order here is the order of precedence. */
 export function getGridKeyAction(
   grid: AnyDataGrid,
@@ -142,6 +156,12 @@ export function getGridKeyAction(
   { position, onCell, canOpenCellMenu, popupClosed }: GridKeyContext
 ): GridKeyAction | undefined {
   const cell = onCell ? position?.cell : undefined
+  const byRow = isRowNavigation(grid)
+  if (cell && byRow && !event.isComposing) {
+    // Ctrl and Cmd too: the host can open a new tab
+    if (event.key === "Enter" && !event.altKey) return { kind: "activateRow" }
+    if (event.key === " ") return rowSpaceAction(cell, event)
+  }
   if (isSelectColumnKey(event) && position?.cell.column.getCanSelect()) {
     return { kind: "selectColumns" }
   }
@@ -189,7 +209,7 @@ export function getGridKeyAction(
   }
   const move = grid.getFocusMoveForKey(event)
   if (!move) return undefined
-  if (position && isExpanderCell(position.cell)) {
+  if (position && (byRow || isExpanderCell(position.cell))) {
     const { row } = position.cell
     if (move === "right" && row.getCanExpand() && !row.getIsExpanded()) {
       return { kind: "toggleExpanded" }

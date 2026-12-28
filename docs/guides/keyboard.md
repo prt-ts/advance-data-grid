@@ -104,6 +104,21 @@ Hold Alt+Shift and press an arrow key once for each cell to fill. The cells are 
 
 Ctrl+D copies the first selected row down over the rest, and Ctrl+R the first selected column to the right. With one cell selected, they copy the cell above it, or to its left.
 
+## When rows open something
+
+With `navigationMode="row"` the keys work on the whole row, whichever of its cells you are on. See [Open a row on click](rows.md#open-a-row-on-click).
+
+| Keys                                     | Action                                                          |
+| ---------------------------------------- | --------------------------------------------------------------- |
+| Arrow Up, Arrow Down, Page Up, Page Down | Go to another row                                               |
+| Enter                                    | Open the row's item, or open and close a Group Row              |
+| Ctrl+Enter                               | The same, and your app can open a new tab                       |
+| Space                                    | Tick the row, or open and close it when rows can't be ticked    |
+| Right, Left                              | Open or close a row that expands, else move one column sideways |
+| Ctrl+C                                   | Copy the row                                                    |
+
+The keys that edit, fill and select cells do nothing here.
+
 ## Rows, menus and find
 
 | Keys                                            | Action                                                  |

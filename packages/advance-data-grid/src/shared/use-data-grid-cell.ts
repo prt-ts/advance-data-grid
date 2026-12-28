@@ -28,11 +28,13 @@ import {
   cellPaddingInline,
   CellSpanContext,
   ColumnDragContext,
+  RowLookContext,
   useColumnIndex,
   useColumnStripe,
   useGridContext,
   useCellBorder,
 } from "@/shared/data-grid-context"
+import { isControlColumn, rowDragColumnId } from "@/shared/control-columns"
 import { useIsTabStop } from "@/shared/data-grid-focus"
 import { useColumnGlide } from "@/shared/data-grid-motion"
 import { useFillHandleState } from "@/shared/fill-handle-state"
@@ -113,6 +115,7 @@ export function useDataGridCell<TData extends RowData>({
   const fill = useFillHandleState(grid, cell)
   const fillHandle = fill.handle && !editing
   const { column } = cell
+  const byRow = useContext(RowLookContext).navigationMode === "row"
   const align = column.getDataTypeDefinition().align
   const pinned = column.getIsPinned()
   const toggles = !editing && getCellToggle(cell) !== undefined
@@ -258,6 +261,8 @@ export function useDataGridCell<TData extends RowData>({
       ...pinnedColumnStyle(column),
       ...(spansRows && pinned && { zIndex: 3 }),
       transform: glideTransform,
+      // a click here is not for the row
+      cursor: byRow && isControlColumn(column.id) ? "default" : undefined,
       ...((range || dirty || fillHandle || fill.preview) &&
         !pinned &&
         !spansRows && { position: "relative" }),
@@ -285,6 +290,8 @@ export function useDataGridCell<TData extends RowData>({
     saveFailed: saveError !== undefined,
     formulaFailed: formulaError !== undefined,
     dragged,
+    /** In row navigation the row has the outline, except on a drag handle, which has keys of its own. */
+    focusInRow: byRow && column.id !== rowDragColumnId,
     range,
     fillPreview: fill.preview,
     fillHandle,

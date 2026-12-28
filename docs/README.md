@@ -14,7 +14,7 @@ Try it in the [live examples](https://prt-ts.github.io/advance-data-grid/), whic
 | Guide                                                        | What you can do with it                                            |
 | ------------------------------------------------------------ | ------------------------------------------------------------------ |
 | [Columns](guides/columns.md)                                 | Format, size, pin, reorder, hide, group and merge columns          |
-| [Rows](guides/rows.md)                                       | Page, pin, drag and expand rows, set row heights, show Tree Data   |
+| [Rows](guides/rows.md)                                       | Open, page, pin, drag and expand rows, set heights, show Tree Data |
 | [Sorting and filtering](guides/sorting-and-filtering.md)     | Sort, filter by condition or value, search, find                   |
 | [Grouping and pivoting](guides/grouping-and-pivoting.md)     | Group rows, add totals, build a pivot                              |
 | [Selection and clipboard](guides/selection-and-clipboard.md) | Select rows, cells and columns, copy, paste and fill               |

@@ -1,5 +1,32 @@
 # Rows
 
+## Open a row on click
+
+Use this for a list where each row stands for one thing, such as an order with its own page. The user moves over whole rows, and a click or Enter opens one.
+
+```tsx
+<DataGrid
+  aria-label="Orders"
+  data={orders}
+  columns={columns}
+  getRowId={(order) => order.id}
+  navigationMode="row"
+  onRowActivate={(row, event) => {
+    const url = `/orders/${row.original.id}`
+    if (event.ctrlKey || event.metaKey) window.open(url)
+    else location.assign(url)
+  }}
+/>
+```
+
+- Buttons, links and checkboxes in a row keep their own clicks. Selecting text doesn't open the row.
+- With `enableRowSelection`, Space or the checkbox ticks a row without opening it.
+- A click or Enter on a Group Row opens or closes the group. `onRowActivate` isn't called.
+- Cell Ranges, the Fill Handle and editing are off. Copy takes the whole row. If your users edit cells, keep the default and put a link in a column instead.
+- If each item has its own address, also make its name a link. Then the browser's own menu and middle click work on it, and screen readers announce it.
+
+[Keyboard shortcuts](keyboard.md#when-rows-open-something) lists the keys.
+
 ## Show rows in pages
 
 ```tsx

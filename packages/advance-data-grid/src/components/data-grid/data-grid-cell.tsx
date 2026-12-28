@@ -83,6 +83,7 @@ export const DataGridCell = forwardRef(function DataGridCell<
     saveFailed,
     formulaFailed,
     dragged,
+    focusInRow,
     range,
     fillPreview,
     fillHandle,
@@ -126,7 +127,10 @@ export const DataGridCell = forwardRef(function DataGridCell<
     <div
       {...cellProps}
       className={cn(
-        "flex items-center overflow-hidden focus:outline-2 focus:-outline-offset-2 focus:outline-primary",
+        "flex items-center overflow-hidden",
+        focusInRow
+          ? "focus:outline-none"
+          : "focus:outline-2 focus:-outline-offset-2 focus:outline-primary",
         invalid &&
           "outline-2 -outline-offset-2 outline-destructive focus:outline-destructive",
         editing &&

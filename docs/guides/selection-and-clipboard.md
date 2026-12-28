@@ -45,6 +45,8 @@ This works without any setup. Drag, Shift+click or press Shift with the arrow ke
 
 The drag handle and checkbox columns are never part of a range.
 
+If your users work with whole rows, use [Row Navigation](rows.md#open-a-row-on-click) instead.
+
 ## Select whole columns
 
 Ctrl+Space selects the Focused Cell's column, Shift+Space its row, and Ctrl+A every cell. The column menu has the same action.

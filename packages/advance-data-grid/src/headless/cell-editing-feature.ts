@@ -15,6 +15,7 @@ import type { ComponentType, ReactNode } from "react"
 import type { DataGridFeatures } from "@/headless/features"
 import { applyEdits, editCell } from "@/headless/grid-edits"
 import { isSameKind } from "@/headless/cell-values"
+import { isRowNavigation } from "@/headless/row-navigation-feature"
 import {
   canWriteCell,
   getSelectedCells,
@@ -239,6 +240,7 @@ function findCell(table: EditingTable, rowId: string, columnId: string) {
 
 function canEdit(cell: AnyCell) {
   const { column, row } = cell
+  if (isRowNavigation(cell.table)) return false
   if (!column.accessorFn || !column.getCellEditor()) return false
   if (row.getIsGrouped?.() || cell.getIsPlaceholder?.()) return false
   const editable = (column.columnDef as AnyColumnDef).editable

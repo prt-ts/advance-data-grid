@@ -14,6 +14,7 @@ import {
 import type { FillMove } from "@/headless/fill-handle-feature"
 import { rowSelectionColumnId } from "@/shared/control-columns"
 import { getHeaderControls, moveInHeader } from "@/shared/header-controls"
+import { activateRow } from "@/shared/row-activation"
 import { wrapTab } from "@/shared/tabbable"
 import { inDetailRow, type GridFocusMoves } from "@/shared/use-grid-focus"
 
@@ -87,7 +88,7 @@ export function handleGridKeyDown(
       popupClosed: focus.getPopupClosed(),
     }
   )
-  if (action && runAction(action, position, target, event.shiftKey, keyboard)) {
+  if (action && runAction(action, position, target, event, keyboard)) {
     // for a fill, also keeps Ctrl+R from reloading the page
     event.preventDefault()
   }
@@ -98,7 +99,7 @@ function runAction(
   action: GridKeyAction,
   position: GridFocusPosition | undefined,
   target: HTMLElement,
-  shiftKey: boolean,
+  event: KeyboardEvent<HTMLElement>,
   { grid, focus, cellMenu, moveFill }: GridKeyboard
 ) {
   switch (action.kind) {
@@ -135,11 +136,13 @@ function runAction(
     case "pickUpRow":
       pickUpRow(target)
       return true
+    case "activateRow":
+      return activateRow(row, event)
     case "toggleRowSelected":
       if (row.getCanSelect()) {
         row.getToggleSelectedHandler()({
           target: { checked: !row.getIsSelected() },
-          shiftKey,
+          shiftKey: event.shiftKey,
         })
       }
       return true

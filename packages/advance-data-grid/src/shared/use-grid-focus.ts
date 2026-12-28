@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, type RefObject } from "react"
 
 import { getGridRowModel } from "@/headless/grid-row-model"
 import type { FocusMove } from "@/headless/keyboard-navigation-feature"
+import { isRowNavigation } from "@/headless/row-navigation-feature"
 import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import type { AnyDataGrid } from "@/shared/data-grid-context"
 import type { GridFocus } from "@/shared/data-grid-focus"
@@ -428,7 +429,9 @@ export function useGridFocus(
       }
       if (target !== root) {
         focus.setActive(true)
-        if (position && target.hasAttribute("data-tab-stop")) {
+        // scrolling under the pointer would take the row away from its click
+        const clicking = byPointer && isRowNavigation(grid)
+        if (position && target.hasAttribute("data-tab-stop") && !clicking) {
           scrollTo(position)
         }
         return

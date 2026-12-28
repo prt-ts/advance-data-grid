@@ -26,6 +26,7 @@ import {
   inheritedLook,
 } from "@/headless/grid-properties-feature"
 import { getGridRowModel } from "@/headless/grid-row-model"
+import { isRowNavigation } from "@/headless/row-navigation-feature"
 import {
   useDataGridVirtualizer,
   type DataGridRowHeight,
@@ -243,6 +244,11 @@ export function useDataGridRoot<TData extends RowData>({
       return
     if (!root.contains(active) || inDetailRow(root, active)) return
     if (active !== root && !isCellKeyTarget(active)) return
+    if (isRowNavigation(anyGrid)) {
+      // rows aren't edited, and text the user selected is what they want to copy
+      const selection = document.getSelection()
+      if (event.type !== "copy" || (selection && !selection.isCollapsed)) return
+    }
     if (event.type === "paste") {
       event.preventDefault()
       const result = anyGrid.pasteText(
@@ -524,10 +530,11 @@ export function DataGridContentContext({
   const InheritedLook = getInheritedLookContext()
   const passedOn = useMemo(() => inheritedLook(properties), [properties])
   const stripes = properties.striped ?? striped
-  const { wrapText, editorIcons, highlightRow } = grid.options
+  const { wrapText, editorIcons, highlightRow, navigationMode } = grid.options
+  const opensRows = grid.options.onRowActivate !== undefined
   const look = useMemo(
-    () => ({ wrapText, editorIcons, highlightRow }),
-    [wrapText, editorIcons, highlightRow]
+    () => ({ wrapText, editorIcons, highlightRow, navigationMode, opensRows }),
+    [wrapText, editorIcons, highlightRow, navigationMode, opensRows]
   )
   return (
     <ColumnMenuControllerContext.Provider value={columnMenu}>

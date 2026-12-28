@@ -43,6 +43,14 @@ const useStyles = makeStyles({
       display: "block",
     },
   },
+  focus: {
+    display: "none",
+    outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
+    outlineOffset: `calc(${tokens.strokeWidthThick} * -1)`,
+  },
+  focusable: {
+    ':focus-within > [data-slot="data-grid-row-focus"]': { display: "block" },
+  },
   sticky: { boxShadow: tokens.shadow4 },
   dragging: { opacity: 0.5 },
   dropIndicator: {
@@ -66,7 +74,15 @@ const renderCell = (cell: GridCell<RowData>) => <DataGridCell cell={cell} />
 
 export const DataGridRow = forwardRef(function DataGridRow<
   TData extends RowData = RowData,
->({ row, children, className, style, ref, ...props }: DataGridRowProps<TData>) {
+>({
+  row,
+  children,
+  className,
+  style,
+  ref,
+  onClick,
+  ...props
+}: DataGridRowProps<TData>) {
   const styles = useStyles()
   const rowStyles = useRowStyles()
   const {
@@ -75,8 +91,9 @@ export const DataGridRow = forwardRef(function DataGridRow<
     sticky,
     dragging,
     highlightStyle,
+    focusStyle,
     dropIndicatorStyle,
-  } = useDataGridRow({ row, children, renderCell, style, ref })
+  } = useDataGridRow({ row, children, renderCell, style, ref, onClick })
   return (
     <div
       {...rowProps}
@@ -87,6 +104,7 @@ export const DataGridRow = forwardRef(function DataGridRow<
         styles.row,
         rowProps["data-selected"] !== undefined && styles.selected,
         highlightStyle && styles.highlighted,
+        focusStyle && styles.focusable,
         sticky && styles.sticky,
         dragging && styles.dragging,
         className
@@ -100,6 +118,14 @@ export const DataGridRow = forwardRef(function DataGridRow<
           data-slot="data-grid-row-highlight"
           className={styles.highlight}
           style={highlightStyle}
+        />
+      ) : null}
+      {focusStyle ? (
+        <span
+          aria-hidden
+          data-slot="data-grid-row-focus"
+          className={styles.focus}
+          style={focusStyle}
         />
       ) : null}
       {dropIndicatorStyle ? (
