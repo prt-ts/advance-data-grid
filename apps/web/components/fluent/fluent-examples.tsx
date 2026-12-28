@@ -61,6 +61,11 @@ export const fluentExamples: Record<string, ComponentType> = {
       (module) => module.RowSelectionExample
     )
   ),
+  "row-navigation": dynamic(() =>
+    import("@/examples/row-navigation").then(
+      (module) => module.RowNavigationExample
+    )
+  ),
   "server-select-all": dynamic(() =>
     import("@/examples/server-select-all").then(
       (module) => module.ServerSelectAllExample

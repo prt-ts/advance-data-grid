@@ -417,6 +417,12 @@ export {
   type Table_KeyboardNavigation,
 } from "@/headless/keyboard-navigation-feature"
 export {
+  rowNavigationFeature,
+  type NavigationMode,
+  type RowActivateEvent,
+  type TableOptions_RowNavigation,
+} from "@/headless/row-navigation-feature"
+export {
   columnGroupFeature,
   type ColumnDef_ColumnGroup,
   type ColumnGroupShow,

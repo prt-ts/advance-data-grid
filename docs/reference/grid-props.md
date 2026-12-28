@@ -252,6 +252,13 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 | `validateRow` | `RowValidator<TData>` | Row Editing Mode: checked on save after every cell is valid. |
 | `onEditingRowChange` | `OnChangeFn<EditingRowState \| null>` | Receives changes to the `editingRow` state. |
 
+## Row navigation
+
+| Prop | Type | What it does |
+| --- | --- | --- |
+| `navigationMode` | `NavigationMode` | `"row"` makes the row the thing to focus and click, for lists whose rows open something. It turns off Cell Ranges, the Fill Handle and editing. Default `"cell"`. |
+| `onRowActivate` | `(row: Row<TFeatures, TData>, event: RowActivateEvent) => void` | Called when the user clicks a row or presses Enter on it, with `navigationMode="row"`. Controls in the row keep their own clicks, and Group Rows open or close instead. |
+
 ## Row selection
 
 | Prop | Type | What it does |

@@ -105,7 +105,7 @@ const example = (
 | Actions             | Expand or collapse all rows and column groups, fit columns, clear sorting, filters or grouping, reset columns or everything |
 | Appearance          | Density, text size, stripes, cell borders, current row highlight, text wrapping, filling the width, animations              |
 | Show                | Filter row, group panel, status bar, row numbers, grand total, pivot totals, keeping open groups in view                    |
-| Rows and columns    | How many levels are open, pages, rows per page, frozen columns, what "select all" picks                                     |
+| Rows and columns    | How many levels are open, pages, rows per page, frozen columns, what "select all" picks, moving by cell or by row           |
 | Editing and copying | Cell or row editing, where Enter goes, what a header click does, editor icons, fill handle, copying with headers            |
 
 - **Your props are the start.** What the user changes wins over them until they press **Reset properties**.

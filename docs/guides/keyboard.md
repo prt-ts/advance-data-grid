@@ -104,6 +104,31 @@ Hold Alt+Shift and press an arrow key once for each cell to fill. The cells are 
 
 Ctrl+D copies the first selected row down over the rest, and Ctrl+R the first selected column to the right. With one cell selected, they copy the cell above it, or to its left.
 
+## When rows open something
+
+With `navigationMode="row"` the keys work on the whole row. See [Open a row on click](rows.md#open-a-row-on-click).
+
+| Keys                                     | Action                                                                                    |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Arrow Up, Arrow Down, Page Up, Page Down | Go to another row                                                                         |
+| Enter                                    | Open the row's item, or open and close a Group Row. With nothing to open, go into the row |
+| Ctrl+Enter                               | The same, and your app can open a new tab                                                 |
+| Space                                    | Tick the row, or open and close it when rows can't be ticked                              |
+| Right                                    | Open a row that expands, else go into the row, to its cells                               |
+| Left                                     | Close an open row                                                                         |
+| Alt+Right                                | Go into the row, also when it expands                                                     |
+| Ctrl+C                                   | Copy the row                                                                              |
+
+Inside a row, one of its cells has the outline, and the keys stay in the row:
+
+| Keys                   | Action                                                    |
+| ---------------------- | --------------------------------------------------------- |
+| Left, Right, Home, End | Move between the cells of the row                         |
+| Enter                  | Press the cell's button or link, else open the row's item |
+| Escape                 | Go back to the whole row                                  |
+
+Tab still leaves the Grid, and a click goes back to whole rows. The keys that edit, fill and select cells do nothing here.
+
 ## Rows, menus and find
 
 | Keys                                            | Action                                                  |

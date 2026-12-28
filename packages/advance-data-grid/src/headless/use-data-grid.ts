@@ -25,6 +25,10 @@ import {
   type DataGridProperties,
 } from "@/headless/grid-properties-feature"
 import {
+  isRowNavigation,
+  withRowNavigation,
+} from "@/headless/row-navigation-feature"
+import {
   getInitialLayoutState,
   subscribeToLayoutChanges,
 } from "@/headless/grid-layout-feature"
@@ -68,7 +72,9 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
     [rowNumbers, hostOptions.columns]
   )
   const options = {
-    ...withPropertyOptions(hostOptions, { ...inherited, ...properties }),
+    ...withRowNavigation(
+      withPropertyOptions(hostOptions, { ...inherited, ...properties })
+    ),
     columns,
   }
   const treeData = Boolean(options.getSubRows ?? options.getDataPath)
@@ -162,6 +168,15 @@ export function useDataGrid<TData extends RowData, TSelected = DataGridState>(
     grid.getRememberedStateVersion ?? noVersion,
     grid.getRememberedStateVersion ?? noVersion
   )
+  // rows aren't edited: drop what was open when the host turned row navigation on
+  const byRow = isRowNavigation({ options })
+  const [stopEditing] = useState(() => () => {
+    if (grid.atoms.editingRow?.get()) grid.cancelRowEdit?.()
+    if (grid.atoms.editingCell?.get()) grid.cancelEdit?.()
+  })
+  useLayoutEffect(() => {
+    if (byRow) stopEditing()
+  }, [byRow, stopEditing])
   // before the first paint, so coming back shows no other state first
   const [openRememberedState] = useState(() => grid.openRememberedState)
   useLayoutEffect(() => openRememberedState?.(), [openRememberedState])

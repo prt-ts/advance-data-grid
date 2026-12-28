@@ -161,6 +161,13 @@ export const examples: readonly Example[] = [
       "Tick rows, Shift-click a range, or select all rows or all rows matching the filter. Click a header to re-sort: the selection is kept.",
   },
   {
+    slug: "row-navigation",
+    group: "Selection and ranges",
+    title: "Rows that open",
+    description:
+      "For lists where each row opens something: click a row, or move with the arrow keys and press Enter. Right goes into the row's cells and Escape comes back. Space or the checkbox ticks a row without opening it.",
+  },
+  {
     slug: "loading-and-empty-states",
     group: "Basics",
     title: "Loading and empty states",

@@ -7,9 +7,11 @@ import type {
   FocusMove,
   FocusPosition,
 } from "@/headless/keyboard-navigation-feature"
+import { isRowNavigation } from "@/headless/row-navigation-feature"
 import { getCellToggle } from "@/shared/cell-toggle"
 import type { AnyDataGrid } from "@/shared/data-grid-context"
 import { rowDragColumnId, rowSelectionColumnId } from "@/shared/control-columns"
+import { getOpensRow } from "@/shared/row-activation"
 
 export type GridFocusPosition = FocusPosition<DataGridFeatures, RowData>
 
@@ -20,6 +22,7 @@ export interface GridKey {
   shiftKey: boolean
   altKey: boolean
   isComposing?: boolean
+  repeat?: boolean
 }
 
 export interface GridKeyContext {
@@ -30,11 +33,18 @@ export interface GridKeyContext {
   canOpenCellMenu: boolean
   /** Whether a popup editor just closed on this cell: Enter then goes on instead of opening it again. */
   popupClosed?: boolean
+  /** Row navigation: whether the user went into the row, to its cells. */
+  inRow?: boolean
 }
 
 /** What a key does on the Grid's cells. */
 export type GridKeyAction =
   | { kind: "pickUpRow" }
+  | { kind: "activateRow" }
+  | { kind: "enterRow"; move?: FocusMove }
+  | { kind: "leaveRow" }
+  | { kind: "pressCell" }
+  | { kind: "stay" }
   | { kind: "toggleRowSelected" }
   | { kind: "toggleExpanded" }
   | { kind: "enterDetail" }
@@ -135,13 +145,77 @@ function spaceAction(
   return undefined
 }
 
+// the row takes the key, whichever of its cells has the focus
+function rowSpaceAction(
+  { column, row }: GridFocusPosition["cell"],
+  event: GridKey
+): GridKeyAction | undefined {
+  if (event.ctrlKey || event.metaKey || event.altKey) return undefined
+  if (column.id === rowDragColumnId) return { kind: "pickUpRow" }
+  if (row.getCanSelect()) return { kind: "toggleRowSelected" }
+  if (!event.shiftKey && row.getCanExpand()) return { kind: "toggleExpanded" }
+  return undefined
+}
+
+const sidewaysMoves = new Set<FocusMove>([
+  "left",
+  "right",
+  "rowStart",
+  "rowEnd",
+  "dataLeft",
+  "dataRight",
+])
+
+// Up and Down move between rows; sideways goes into the row, and stays there until Escape
+function rowMoveAction(
+  { row }: GridFocusPosition["cell"],
+  move: FocusMove,
+  inRow: boolean,
+  plain: boolean
+): GridKeyAction | undefined {
+  const sideways = sidewaysMoves.has(move)
+  if (inRow) return sideways ? { kind: "move", move } : { kind: "stay" }
+  if (!sideways) return { kind: "move", move }
+  if (move === "right") {
+    if (!plain && row.getCanExpand() && !row.getIsExpanded()) {
+      return { kind: "toggleExpanded" }
+    }
+    if (!plain && row.getIsDetailRowOpen()) return { kind: "enterDetail" }
+    return { kind: "enterRow" }
+  }
+  if (move === "left") {
+    return !plain && row.getIsExpanded()
+      ? { kind: "toggleExpanded" }
+      : undefined
+  }
+  return { kind: "enterRow", move }
+}
+
 /** Which action a key on a cell means; the order here is the order of precedence. */
 export function getGridKeyAction(
   grid: AnyDataGrid,
   event: GridKey,
-  { position, onCell, canOpenCellMenu, popupClosed }: GridKeyContext
+  {
+    position,
+    onCell,
+    canOpenCellMenu,
+    popupClosed,
+    inRow = false,
+  }: GridKeyContext
 ): GridKeyAction | undefined {
   const cell = onCell ? position?.cell : undefined
+  const byRow = isRowNavigation(grid)
+  if (cell && byRow && !event.isComposing) {
+    // Ctrl and Cmd too: the host can open a new tab
+    if (event.key === "Enter" && !event.altKey) {
+      // a key held down opens the row once
+      if (event.repeat) return { kind: "stay" }
+      if (inRow) return { kind: "pressCell" }
+      return { kind: getOpensRow(cell.row) ? "activateRow" : "enterRow" }
+    }
+    if (event.key === " ") return rowSpaceAction(cell, event)
+  }
+  if (byRow && inRow && event.key === "Escape") return { kind: "leaveRow" }
   if (isSelectColumnKey(event) && position?.cell.column.getCanSelect()) {
     return { kind: "selectColumns" }
   }
@@ -162,7 +236,7 @@ export function getGridKeyAction(
   if (fillMove) return { kind: "moveFill", move: fillMove }
   const direction = grid.getFillDirectionForKey(event)
   if (direction) return { kind: "fill", direction }
-  const action = grid.getEditHistoryActionForKey(event)
+  const action = byRow ? undefined : grid.getEditHistoryActionForKey(event)
   if (action) return { kind: "history", action }
   const extend = grid.getCellRangeMoveForKey(event)
   if (extend) return { kind: "extendRange", move: extend }
@@ -185,10 +259,16 @@ export function getGridKeyAction(
   if (event.key === "Tab") return undefined
   if (isPlainMoveKey(event)) {
     const move = grid.getFocusMoveForKey({ ...event, altKey: false })
+    if (move && byRow && position) {
+      return rowMoveAction(position.cell, move, inRow, true)
+    }
     return move && { kind: "move", move }
   }
   const move = grid.getFocusMoveForKey(event)
   if (!move) return undefined
+  if (byRow && position) {
+    return rowMoveAction(position.cell, move, inRow, false)
+  }
   if (position && isExpanderCell(position.cell)) {
     const { row } = position.cell
     if (move === "right" && row.getCanExpand() && !row.getIsExpanded()) {

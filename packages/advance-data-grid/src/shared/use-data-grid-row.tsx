@@ -7,6 +7,7 @@ import {
   useSyncExternalStore,
   type ComponentProps,
   type CSSProperties,
+  type MouseEvent,
   type ReactNode,
 } from "react"
 
@@ -19,13 +20,16 @@ import { renderColumnRanges } from "@/shared/column-window"
 import {
   CellSpanContext,
   ColumnIndexContext,
+  InRowContext,
   RowLookContext,
   stickyRowZIndex,
   useRowPosition,
   useRowStripe,
 } from "@/shared/data-grid-context"
 import { RowDragContext } from "@/shared/data-grid-dnd"
+import { useIsInRow } from "@/shared/data-grid-focus"
 import { getRowDragShift, useRowGlide } from "@/shared/data-grid-motion"
+import { handleRowClick } from "@/shared/row-activation"
 import { useEditingHeight } from "@/shared/use-editing-height"
 import { sharedSubscribe } from "@/lib/shared-subscribe"
 import { useMergedRef } from "@/lib/use-merged-ref"
@@ -34,7 +38,7 @@ type RenderCell = (cell: GridCell<RowData>) => ReactNode
 
 export interface DataGridRowOptions<TData extends RowData> extends Pick<
   ComponentProps<"div">,
-  "ref" | "style"
+  "ref" | "style" | "onClick"
 > {
   row: GridRow<TData>
   children?: (cell: GridCell<TData>) => ReactNode
@@ -69,7 +73,7 @@ function pinnedPlace(column: GridColumn<RowData>) {
   return `${pinned}:${column.getStart(pinned)}:${column.getAfter(pinned)}`
 }
 
-// over the pinned cells, which cover the row's background
+// over the pinned cells, which cover the row's background and outline
 const highlightStyle: CSSProperties = {
   position: "absolute",
   inset: 0,
@@ -84,6 +88,7 @@ export function useDataGridRow<TData extends RowData>({
   renderCell,
   style,
   ref,
+  onClick,
 }: DataGridRowOptions<TData>) {
   const render = (children ?? renderCell) as (
     cell: GridCell<TData>
@@ -96,7 +101,12 @@ export function useDataGridRow<TData extends RowData>({
   )
   const position = useRowPosition("DataGridRow")
   const striped = useRowStripe(position.index)
-  const highlighted = useContext(RowLookContext).highlightRow
+  const look = useContext(RowLookContext)
+  const highlighted = look.highlightRow
+  const byRow = look.navigationMode === "row"
+  const inRow = useIsInRow(row.id) && byRow
+  const clickable =
+    byRow && (row.getIsGrouped() ? row.getCanExpand() : look.opensRows)
   const leveled = row.table.getIsTreeData() || row.table.getIsRowGrouping()
   const columns = position.columns as unknown as GridColumn<TData>[]
   const spanIndex = position.spanIndex as unknown as GridCellSpanIndex<TData>
@@ -155,8 +165,13 @@ export function useDataGridRow<TData extends RowData>({
       height: autoHeight ? undefined : position.size,
       minHeight: autoHeight ? (editingHeight ?? position.minHeight) : undefined,
       transform: glideTransform,
+      cursor: clickable ? "pointer" : undefined,
       ...style,
     } as CSSProperties,
+    onClick: (event: MouseEvent<HTMLDivElement>) => {
+      onClick?.(event)
+      handleRowClick(row, event)
+    },
   }
   const cells = renderColumnRanges(position, columns.length, (first, last) =>
     getRowCellSlots({
@@ -226,10 +241,12 @@ export function useDataGridRow<TData extends RowData>({
 
   return {
     rowProps,
-    cells,
+    cells: <InRowContext.Provider value={inRow}>{cells}</InRowContext.Provider>,
     sticky,
     dragging,
     highlightStyle: highlighted ? highlightStyle : undefined,
+    /** Set in row navigation: the outline of the row that has the focus, unless one of its cells has it. */
+    focusStyle: byRow && !inRow ? highlightStyle : undefined,
     dropIndicatorStyle: dropPosition
       ? ({
           position: "absolute",

@@ -5,6 +5,7 @@ import type {
 } from "@/headless/help-feature"
 import type { AnyDataGrid } from "@/shared/data-grid-context"
 import { canWriteCell } from "@/headless/range-cells"
+import { isRowNavigation } from "@/headless/row-navigation-feature"
 
 type Maybe<T> = T | false | undefined
 
@@ -47,10 +48,14 @@ export function getHelpAbilities(grid: AnyDataGrid) {
   const columns = grid.getVisibleLeafColumns()
   const some = (can: (column: (typeof columns)[number]) => boolean) =>
     columns.some(can)
-  const edit = hasEditableCells(grid, columns)
+  const byRow = isRowNavigation(grid)
+  const edit = !byRow && hasEditableCells(grid, columns)
   const multiSort = options.multiSortModifier ?? "either"
   const select = options.enableCellSelection !== false
   return {
+    byRow,
+    openRows: byRow && options.onRowActivate !== undefined,
+    groups: grid.getIsRowGrouping(),
     sort: some((column) => column.getCanSort()),
     multiSort:
       multiSort !== "none" &&
@@ -114,13 +119,24 @@ const section = (
 function shortcuts(can: Abilities) {
   return {
     move: [
-      press("Move one cell", "Arrows"),
+      ...(can.byRow
+        ? [
+            press("Go to the row above or below", "ArrowUp", "ArrowDown"),
+            press(
+              "Go into the row, and move between its cells",
+              can.expand ? "Alt+ArrowRight" : "ArrowRight"
+            ),
+            press("Go back from the cells to the row", "Escape"),
+          ]
+        : [press("Move one cell", "Arrows")]),
       press("Jump to the edge of the data", "Mod+Arrows"),
       press("First or last cell of the row", "Home", "End"),
       press("First or last cell of the grid", "Mod+Home", "Mod+End"),
       press("Move one screen", "PageUp", "PageDown"),
       press(
-        "Leave the grid, or come back to the same cell",
+        can.byRow
+          ? "Leave the grid, or come back to the same row"
+          : "Leave the grid, or come back to the same cell",
         "Tab",
         "Shift+Tab"
       ),
@@ -158,10 +174,14 @@ function shortcuts(can: Abilities) {
       can.selectColumns && press("Select the column", "Ctrl+Space"),
       can.selectColumns && press("Select the row", "Shift+Space"),
       can.selectColumns && press("Select all cells", "Mod+A"),
-      can.tickRows && press("Tick the row, on its checkbox", "Space"),
+      can.tickRows &&
+        press(
+          can.byRow ? "Tick the row" : "Tick the row, on its checkbox",
+          "Space"
+        ),
     ],
     copy: [
-      press("Copy", "Mod+C"),
+      press(can.byRow ? "Copy the row" : "Copy", "Mod+C"),
       can.edit && press("Cut", "Mod+X"),
       can.edit && press("Paste", "Mod+V"),
       can.edit && press("Cancel a cut", "Escape"),
@@ -196,12 +216,17 @@ function shortcuts(can: Abilities) {
         ]
       : [],
     rows: [
-      can.expand && press("Open or close the row", "Space"),
+      can.openRows && press("Open the item in the row", "Enter"),
+      can.byRow && can.groups && press("Open or close a group", "Enter"),
+      can.expand &&
+        !(can.byRow && can.tickRows) &&
+        press("Open or close the row", "Space"),
       can.expand &&
         press("Open the row, or close it", "ArrowRight", "ArrowLeft"),
       can.details &&
         press("Leave the details of an open row, back to the row", "Escape"),
       can.expand &&
+        !can.byRow &&
         press(
           "Go to the next cell without opening or closing the row",
           "Alt+ArrowRight",
@@ -232,7 +257,11 @@ export function getBuiltInHelpTopics(grid: AnyDataGrid): DataGridHelpTopic[] {
   return [
     topic("basics", "Basic guide", [
       section("cells", "Find your way around", [
-        "Click a cell, or press the arrow keys, to move. The cell with the outline is the one your keys act on.",
+        can.openRows &&
+          "Click a row to open its item. Or go to the row with the arrow keys and press Enter.",
+        can.byRow
+          ? "The row with the outline is the one your keys act on."
+          : "Click a cell, or press the arrow keys, to move. The cell with the outline is the one your keys act on.",
         "Scroll sideways to see more columns.",
         can.pages && "Use the page buttons below the grid to see more rows.",
       ]),
@@ -258,7 +287,8 @@ export function getBuiltInHelpTopics(grid: AnyDataGrid): DataGridHelpTopic[] {
         "Good keys to start with",
         [],
         [
-          press("Move one cell", "Arrows"),
+          keys.move[0],
+          can.openRows && press("Open the item in the row", "Enter"),
           can.edit && press("Edit the cell", "Enter"),
           can.undo && press("Undo", "Mod+Z"),
           can.find && press("Find", "Mod+F"),
@@ -398,8 +428,12 @@ export function getBuiltInHelpTopics(grid: AnyDataGrid): DataGridHelpTopic[] {
         "keyboard-only",
         "Without a mouse",
         [
-          "Press Tab to reach the grid. It takes you to the cell you were on last, or to the first header. One cell or header at a time has the focus, with an outline around it.",
-          "The arrow keys move between cells. Tab goes on past the grid, however many cells it has.",
+          can.byRow
+            ? "Press Tab to reach the grid. It takes you to the row you were on last, or to the first header. One row or header at a time has the focus, with an outline around it."
+            : "Press Tab to reach the grid. It takes you to the cell you were on last, or to the first header. One cell or header at a time has the focus, with an outline around it.",
+          can.byRow
+            ? "Arrow Up and Arrow Down move between rows. Arrow Right goes into a row, where the arrow keys move between its cells and Enter presses a button or link. Escape goes back to the row. Tab goes on past the grid, however many rows it has."
+            : "The arrow keys move between cells. Tab goes on past the grid, however many cells it has.",
           "The buttons beside the grid work the same way: Tab reaches them, and the arrow keys move between them. Enter opens a panel and goes into it, and Escape closes it.",
           "Press Arrow Up from the first row to reach the headers, and Enter to use the buttons inside one.",
           can.reorder &&
@@ -409,7 +443,7 @@ export function getBuiltInHelpTopics(grid: AnyDataGrid): DataGridHelpTopic[] {
           "Escape closes a menu or popup and takes you back to where you were.",
         ],
         [
-          press("Move one cell", "Arrows"),
+          keys.move[0],
           press("Go into the header to use its buttons", "Enter"),
           can.columnMenu && press("Open the column menu", "Shift+F10"),
           can.cellMenu && press("Open the cell menu", "Shift+F10"),
