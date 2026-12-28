@@ -162,13 +162,28 @@ export function useSidePanel<TData extends RowData>(
   const keepsTab = useRef(false)
   const activeId = active?.id
   useEffect(() => {
+    keepsTab.current = false
     if (!activeId || panelToEnter.current !== activeId) return
-    panelToEnter.current = null
     const section = document.getElementById(`${id}-panel`)
-    const first = section && getTabbables(section)[0]
-    if (!first) return
-    first.focus()
-    keepsTab.current = true
+    if (!section) return
+    // true when done: entered, or the user went elsewhere meanwhile
+    const enter = () => {
+      if (document.activeElement?.id === `${id}-${activeId}-button`) {
+        const first = getTabbables(section)[0]
+        if (!first) return false
+        first.focus()
+        keepsTab.current = true
+      }
+      panelToEnter.current = null
+      return true
+    }
+    if (enter()) return
+    // the panel's controls may load later
+    const observer = new MutationObserver(() => {
+      if (enter()) observer.disconnect()
+    })
+    observer.observe(section, { childList: true, subtree: true })
+    return () => observer.disconnect()
   }, [activeId, id])
 
   const handleSectionKeyDown = (event: KeyboardEvent<HTMLElement>) => {
