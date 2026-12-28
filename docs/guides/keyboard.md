@@ -89,7 +89,7 @@ These apply with `editMode="row"`.
 
 Hold Alt+Shift and press an arrow key once for each cell to fill. The cells are marked first and filled when you let go; Escape cancels. The values are copied or continued as a series, just as with the Fill Handle.
 
-Ctrl+D and Ctrl+R copy the first cell of the selection over the rest. With one cell selected, they copy the cell above it, or to its left.
+Ctrl+D copies the first selected row down over the rest, and Ctrl+R the first selected column to the right. With one cell selected, they copy the cell above it, or to its left.
 
 ## Rows, menus and find
 

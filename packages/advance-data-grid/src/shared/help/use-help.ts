@@ -34,8 +34,10 @@ function searchSection(
   return { ...section, tips, shortcuts, content: undefined }
 }
 
+// A topic whose title matches is shown whole.
 const searchTopics = (topics: DataGridHelpTopic[], query: string) =>
   topics.flatMap((topic) => {
+    if (includes(topic.title, query)) return [topic]
     const sections = topic.sections.flatMap(
       (section) => searchSection(section, query) ?? []
     )

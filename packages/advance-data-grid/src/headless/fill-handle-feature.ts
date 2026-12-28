@@ -390,11 +390,11 @@ function fillCellRange(table: FillTable, direction: FillDirection) {
     : [range.minColumnIndex, range.maxColumnIndex]
   const outside = from === to
   const sourceIndex = outside ? from - 1 : from
+  // a value hidden under a merged cell is not the neighbour the user sees
+  const sourceAt = outside ? cells.shownCellAt : cells.cellAt
   for (let r = range.minRowIndex; r <= range.maxRowIndex; r++) {
     for (let c = range.minColumnIndex; c <= range.maxColumnIndex; c++) {
-      const source = down
-        ? cells.cellAt(sourceIndex, c)
-        : cells.cellAt(r, sourceIndex)
+      const source = down ? sourceAt(sourceIndex, c) : sourceAt(r, sourceIndex)
       const cell = cells.shownCellAt(r, c)
       if (outside && cell && source && !canTakeNeighbour(cell, source)) continue
       if (cell && source && cell !== source && canWriteCell(cell)) {

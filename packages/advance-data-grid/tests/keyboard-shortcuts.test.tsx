@@ -232,3 +232,44 @@ test("Alt+ArrowDown opens the cell menu", async () => {
   await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}")
   await expect.element(page.getByRole("menu").first()).toBeVisible()
 })
+
+test("columns that can't be selected keep their values when the Cell Range around them changes", async () => {
+  const transactions: EditTransaction[] = []
+  await render(
+    <Tasks
+      transactions={transactions}
+      columns={[
+        { accessorKey: "id", header: "Id" },
+        { accessorKey: "name", header: "Name", enableCellSelection: false },
+        { accessorKey: "owner", header: "Owner" },
+      ]}
+    />
+  )
+  await cell(1, 0).click()
+  await userEvent.keyboard("{Shift>} {/Shift}")
+  await userEvent.keyboard("{Delete}")
+  await expect.poll(() => transactions.length).toBe(1)
+  expect(transactions[0]?.changes.map(({ columnId }) => columnId)).toEqual([
+    "id",
+    "owner",
+  ])
+})
+
+test("a keyboard fill goes on until Alt or Shift is really up", async () => {
+  const transactions: EditTransaction[] = []
+  await render(<Tasks transactions={transactions} />)
+  await cell(1, 0).click()
+  await userEvent.keyboard("{Alt>}{Shift>}{ArrowDown}")
+  // one of two Shift keys goes up
+  document.activeElement?.dispatchEvent(
+    new KeyboardEvent("keyup", {
+      key: "Shift",
+      altKey: true,
+      shiftKey: true,
+      bubbles: true,
+    })
+  )
+  await userEvent.keyboard("{ArrowDown}{/Shift}{/Alt}")
+  await expect.poll(() => column(0)).toEqual(["Plan", "Plan", "Plan", "Ship"])
+  expect(transactions).toHaveLength(1)
+})

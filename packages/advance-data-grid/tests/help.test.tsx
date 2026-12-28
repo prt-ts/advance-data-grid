@@ -115,6 +115,8 @@ test("search looks through every topic", async () => {
   await search.fill("undo")
   await expect.element(topic("Edit and undo")).toBeVisible()
   await expect.element(topic("Columns")).not.toBeInTheDocument()
+  await search.fill("keyboard shortcuts")
+  await expect.element(topic("Keyboard shortcuts")).toBeVisible()
   await search.fill("zzz")
   await expect
     .element(help().getByText("Nothing in Help matches your search"))
@@ -130,6 +132,7 @@ test("helpTopics changes the topics", async () => {
           title: "About these items",
           sections: [
             { id: "x", title: "Source", content: <p>From the warehouse</p> },
+            { id: "y", title: "Late", content: 0 },
           ],
         },
         ...topics.filter(({ id }) => id !== "columns"),
@@ -138,5 +141,6 @@ test("helpTopics changes the topics", async () => {
   )
   await helpButton().click()
   await expect.element(help().getByText("From the warehouse")).toBeVisible()
+  expect(help().element().textContent).toContain("Late0")
   await expect.element(topic("Columns")).not.toBeInTheDocument()
 })

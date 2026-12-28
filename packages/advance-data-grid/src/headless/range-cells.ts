@@ -185,7 +185,7 @@ export function writeCells(
     : undefined
 }
 
-/** The shown, loaded cells of every Cell Range; the Focused Cell counts as one. */
+/** The shown, loaded, selectable cells of every Cell Range; the Focused Cell counts as one. */
 export function getSelectedCells(anyTable: unknown): AnyCell[] {
   const table = anyTable as {
     getCellSelectionBounds: () => CellSelectionBounds[]
@@ -196,7 +196,7 @@ export function getSelectedCells(anyTable: unknown): AnyCell[] {
     for (let r = bound.minRowIndex; r <= bound.maxRowIndex; r++) {
       for (let c = bound.minColumnIndex; c <= bound.maxColumnIndex; c++) {
         const cell = cells.shownCellAt(r, c)
-        if (cell) selected.push(cell)
+        if (cell?.getCanSelect()) selected.push(cell)
       }
     }
   }

@@ -4,6 +4,7 @@ import type {
   DataGridHelpTopic,
 } from "@/headless/help-feature"
 import type { AnyDataGrid } from "@/shared/data-grid-context"
+import { canWriteCell } from "@/headless/range-cells"
 
 type Maybe<T> = T | false | undefined
 
@@ -15,18 +16,46 @@ const press = (label: string, ...keys: string[]): DataGridHelpShortcut => ({
   label,
 })
 
+type WritableCell = Parameters<typeof canWriteCell>[0]
+type AnyLeafColumn = ReturnType<AnyDataGrid["getVisibleLeafColumns"]>[number]
+
+// a function decides for each cell, so ask the loaded rows; without any, it may allow some later
+function hasEditableCells(grid: AnyDataGrid, columns: AnyLeafColumn[]) {
+  const editableOf = ({ columnDef }: AnyLeafColumn) =>
+    (columnDef as { editable?: unknown }).editable
+  if (columns.some((column) => editableOf(column) === true)) return true
+  const asked = columns.filter(
+    (column) => typeof editableOf(column) === "function"
+  )
+  if (!asked.length) return false
+  const rows = grid.getRowsInDisplayOrder().filter(Boolean)
+  return (
+    !rows.length ||
+    rows.some((row) => {
+      const cells = row.getAllCellsByColumnId()
+      return asked.some(({ id }) => {
+        const cell = cells[id]
+        return !!cell && canWriteCell(cell as unknown as WritableCell)
+      })
+    })
+  )
+}
+
 /** What the Grid's user can do, so Help leaves out the rest. */
 export function getHelpAbilities(grid: AnyDataGrid) {
   const { options } = grid
   const columns = grid.getVisibleLeafColumns()
   const some = (can: (column: (typeof columns)[number]) => boolean) =>
     columns.some(can)
-  const edit = some(
-    ({ columnDef }) => !!(columnDef as { editable?: unknown }).editable
-  )
+  const edit = hasEditableCells(grid, columns)
+  const multiSort = options.multiSortModifier ?? "either"
   const select = options.enableCellSelection !== false
   return {
     sort: some((column) => column.getCanSort()),
+    multiSort:
+      multiSort !== "none" &&
+      some((column) => column.getCanSort() && column.getCanMultiSort()) &&
+      (multiSort === "ctrl" ? ("ctrl" as const) : ("shift" as const)),
     filter: some((column) => column.getHasFilterUI()),
     filterRow: options.enableFilterRow === true,
     find: grid.getCanFind(),
@@ -52,6 +81,7 @@ export function getHelpAbilities(grid: AnyDataGrid) {
       options.enableColumnSelection === true &&
       some((column) => column.getCanSelect()),
     edit,
+    undo: edit && (options.editHistoryDepth ?? 100) > 0,
     rowEdit: edit && options.editMode === "row",
     draft: edit && options.commitMode === "batch",
     fill: edit && select && options.enableFillHandle === true,
@@ -100,7 +130,11 @@ function shortcuts(can: Abilities) {
       ),
       press("Next or previous button in the header", "Tab", "Shift+Tab"),
       press("Come back out of the header", "Escape"),
-      can.sort && press("Add the column to the sort", "Shift+Enter"),
+      can.multiSort &&
+        press(
+          "Add the column to the sort",
+          can.multiSort === "ctrl" ? "Mod+Enter" : "Shift+Enter"
+        ),
       can.filter && press("Open the filter", "Alt+ArrowDown"),
       can.columnMenu && press("Open the column menu", "Shift+F10"),
       can.reorder &&
@@ -152,8 +186,8 @@ function shortcuts(can: Abilities) {
             can.ranges &&
             press("Save to all the selected cells", "Mod+Enter"),
           press("Cancel the edit", "Escape"),
-          press("Undo", "Mod+Z"),
-          press("Redo", "Mod+Shift+Z", "Mod+Y"),
+          can.undo && press("Undo", "Mod+Z"),
+          can.undo && press("Redo", "Mod+Shift+Z", "Mod+Y"),
         ]
       : [],
     rows: [
@@ -210,7 +244,7 @@ export function getBuiltInHelpTopics(grid: AnyDataGrid): DataGridHelpTopic[] {
         [
           press("Move one cell", "Arrows"),
           can.edit && press("Edit the cell", "Enter"),
-          can.edit && press("Undo", "Mod+Z"),
+          can.undo && press("Undo", "Mod+Z"),
           can.find && press("Find", "Mod+F"),
           press("Open this help", "Mod+/"),
         ]
@@ -230,8 +264,10 @@ export function getBuiltInHelpTopics(grid: AnyDataGrid): DataGridHelpTopic[] {
       section("sort", "Sort", [
         can.sort &&
           "Sort by a column from its header. Again reverses the order, and a third time removes the sort.",
-        can.sort &&
-          "Hold Shift while you click to sort by more than one column.",
+        can.multiSort &&
+          (can.multiSort === "ctrl"
+            ? "Hold Ctrl, or Cmd on a Mac, while you click to sort by more than one column."
+            : "Hold Shift while you click to sort by more than one column."),
       ]),
       section("filter", "Filter", [
         can.filter &&
@@ -298,8 +334,8 @@ export function getBuiltInHelpTopics(grid: AnyDataGrid): DataGridHelpTopic[] {
         ]),
         section("copy-paste", "Copy and paste", [
           "Copied cells can be pasted in Excel and Google Sheets.",
-          can.edit &&
-            "Pasting changes only cells you can edit, and one undo takes it all back.",
+          can.edit && "Pasting changes only cells you can edit.",
+          can.undo && "One undo takes back everything you pasted.",
         ]),
         section(
           "fill-cells",
@@ -316,7 +352,7 @@ export function getBuiltInHelpTopics(grid: AnyDataGrid): DataGridHelpTopic[] {
         ),
       ]
     ),
-    topic("editing", "Edit and undo", [
+    topic("editing", can.undo ? "Edit and undo" : "Edit", [
       section("edit-cell", "Change a value", [
         can.edit &&
           "Double-click a cell, or start typing to replace its value.",
@@ -329,10 +365,11 @@ export function getBuiltInHelpTopics(grid: AnyDataGrid): DataGridHelpTopic[] {
       ]),
       section("clear", "Empty cells", [
         can.edit &&
-          "Press Delete to empty all the selected cells you can edit. Undo brings them back.",
+          "Press Delete to empty all the selected cells you can edit.",
+        can.undo && "Undo brings the values back.",
       ]),
       section("undo", "Undo", [
-        can.edit &&
+        can.undo &&
           "Undo takes back your last action, however many cells it changed.",
       ]),
       section("formulas", "Formulas", [

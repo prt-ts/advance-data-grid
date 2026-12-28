@@ -17,6 +17,8 @@ class KeyboardFill {
   ) {}
 
   update(grid: AnyDataGrid, reveal: Reveal) {
+    // `grid` is a new object on each render; its atoms stay
+    if (grid.atoms !== this.grid.atoms) this.cancel()
     this.grid = grid
     this.reveal = reveal
   }
@@ -51,6 +53,8 @@ class KeyboardFill {
     if (event.key !== "Alt" && event.key !== "Shift") return
     // keeps Alt from opening the browser's menu
     event.preventDefault()
+    // the other Alt or Shift key is still down
+    if (event.altKey && event.shiftKey) return
     if (this.stop()) this.grid.commitFillPreview()
   }
 

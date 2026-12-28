@@ -169,7 +169,7 @@ function HelpSection({
           ))}
         </dl>
       ) : null}
-      {content ? <div className="mt-1.5">{content}</div> : null}
+      {content == null ? null : <div className="mt-1.5">{content}</div>}
     </section>
   )
 }
