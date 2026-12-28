@@ -1,5 +1,34 @@
 # @prt-ts/advance-data-grid
 
+## 1.8.0
+
+### Minor Changes
+
+- 8b07cda: A header's filter button now shows only when you point at the header or focus it, like its sort and menu buttons. It stays in view while the column is filtered or its filter is open, and always shows on touch screens.
+- 3a091d5: Tab now goes into the Grid and out of it again in one step, and the arrow keys do the moving inside.
+  
+  **These keys change when you upgrade:**
+  
+  - **Tab into the Grid** goes to the cell you were on last, or to the first column's header. It used to go to the first cell.
+  - **Tab and Shift+Tab on a cell** leave the Grid. They used to move along the row. While you edit a cell, Tab still saves and moves on.
+  - **The side panel's buttons** are one stop for Tab. The arrow keys, Home and End move between them.
+  - Cells no longer have `tabindex="0"`. If your tests look for it, use the focused cell instead.
+- 8b07cda: Help has an **Accessibility** topic: using the Grid without a mouse and with a screen reader, and what it does for reduced motion and touch screens. Its id for `helpTopics` is `accessibility`.
+- 07caf43: Detail Rows can be used from the keyboard. Opening a row with Right or Space goes into its Detail Row, Tab stays inside, and Escape comes back to the row. Right on a row that is already open goes in too; it used to move to the next cell, which Alt+Right now does.
+- 3a091d5: Alt+Right and Alt+Left (Option on a Mac) move past an expandable cell without opening or closing its row.
+
+### Patch Changes
+
+- 8b07cda: Delete, cut, paste and fill now suit every kind of cell. Delete no longer breaks the page on multi-select and tags cells.
+  
+  - Delete and cut empty multi-select and tags cells to `[]`, as **Clear selection** does, and untick checkboxes and switches to `false`. Other cells still get `null`.
+  - Delete and cut leave columns with `editorClearable: false` alone, since those must always have a value.
+  - Text pasted into multi-select and tags cells is read as a list ("Online, Retail"). Text naming an option the column doesn't have is rejected.
+  - Fill turns a value into the other column's type, such as the text "42" into the number 42, and skips cells it doesn't fit. It used to write the value as it was.
+  - Copying between number, currency and percent columns keeps every decimal.
+  - A Cell Editor of your own whose value is a list can say so with `multiple: true`.
+- 8b07cda: Clicking a selected column's header again now leaves nothing selected. It used to leave one cell selected, somewhere down the column. Focus stays on the header.
+
 ## 1.7.0
 
 ### Minor Changes
