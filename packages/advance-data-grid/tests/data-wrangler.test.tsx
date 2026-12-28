@@ -1571,3 +1571,61 @@ test("a fill over several cells is one step", async () => {
   await expect.poll(() => describedSteps().length).toBe(1)
   expect(describedSteps()).toEqual(['Change 2 cells in "city" to "Oslo"'])
 })
+
+test("a mixed column's cell keeps its type when the new text is a value of it", async () => {
+  const data = [42, true, new Date(2024, 0, 2), "007", null, 5].map((code) => ({
+    code,
+  }))
+  const values = ["43", "no", "2024-03-04", "008", "9", "five"]
+  const edit = step("editCells", {
+    cells: values.map((value, row) => ({ row, column: "code", value })),
+  })
+  expect(applyWranglerSteps(data, [edit]).map((row) => row.code)).toEqual([
+    43,
+    false,
+    new Date(2024, 2, 4),
+    "008",
+    "9",
+    "five",
+  ])
+  expect(
+    wranglerPandasCode(runWranglerSteps(createWranglerTable(data), [edit]))
+  ).toContain(
+    'set_cells(df, "code", {0: 43, 1: False, 2: pd.Timestamp("2024-03-04"), 3: "008", 4: "9", 5: "five"})'
+  )
+})
+
+test("typing, filling and pasting in a mixed column keep a cell's type", async () => {
+  let wrangler!: DataWranglerInstance
+  const screen = await render(
+    <DataWrangler
+      aria-label="Mixed"
+      data={[{ code: 42 }, { code: "007" }, { code: 5 }]}
+      style={{ height: 800, width: 1150 }}
+      actions={(instance) => {
+        wrangler = instance
+        return null
+      }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Mixed" })
+  const codes = () => wrangler.table.columns[0]!.values
+  const cell = (name: string) =>
+    grid.getByRole("gridcell", { name, exact: true })
+  await typeInCell(grid, "42", "43")
+  await expect.poll(codes).toEqual([43, "007", 5])
+  // text filled from "007" reads as a number where a number was
+  await cell("007").click()
+  await userEvent.keyboard("{Shift>}{ArrowDown}{/Shift}")
+  await userEvent.keyboard("{Control>}d{/Control}")
+  await expect.poll(codes).toEqual([43, "007", 7])
+  await cell("43").click()
+  const clipboardData = new DataTransfer()
+  clipboardData.setData("text/plain", "009\n010")
+  cell("43")
+    .element()
+    .dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData, bubbles: true })
+    )
+  await expect.poll(codes).toEqual([9, "010", 7])
+})
