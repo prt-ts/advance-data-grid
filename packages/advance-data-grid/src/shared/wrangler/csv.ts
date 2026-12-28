@@ -2,6 +2,7 @@ import { csvField } from "@/headless/csv-export"
 import {
   dateText,
   parseNumber,
+  toJson,
   valueText,
   type WranglerColumnInput,
   type WranglerRecord,
@@ -145,5 +146,5 @@ export function wranglerJson(
       })
     )
   )
-  return JSON.stringify(rows, null, 2)
+  return toJson(rows, 2)
 }

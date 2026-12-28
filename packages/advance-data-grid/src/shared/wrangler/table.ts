@@ -34,13 +34,41 @@ export class WranglerError extends Error {
 
 export const isMissing = (value: unknown): value is null => value === null
 
+/** An object or a list, as in JSON: what a cell can be opened to show. */
+export function isNested(value: unknown): value is object {
+  if (Array.isArray(value)) return true
+  if (typeof value !== "object" || value === null) return false
+  const prototype = Object.getPrototypeOf(value)
+  return prototype === Object.prototype || prototype === null
+}
+
+// values are never changed, so each is written once
+const jsonTexts = new WeakMap<object, string>()
+
+/** `JSON.stringify`, which can't write a `bigint` by itself. */
+export const toJson = (value: unknown, space?: number) =>
+  JSON.stringify(
+    value,
+    (_, item: unknown) => (typeof item === "bigint" ? Number(item) : item),
+    space
+  )
+
+function jsonText(value: object): string {
+  let text = jsonTexts.get(value)
+  if (text === undefined) jsonTexts.set(value, (text = toJson(value)))
+  return text
+}
+
 /** A value as the table holds it: as loaded, but every kind of missing is `null`. */
 function loadValue(value: unknown): unknown {
   if (value === undefined || value === null) return null
   if (typeof value === "number") return Number.isNaN(value) ? null : value
   if (typeof value === "bigint") return Number(value)
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value
-  if (typeof value === "object") return JSON.stringify(value)
+  // other objects, such as a Map, can't be opened
+  if (typeof value === "object" && !(value instanceof Date)) {
+    return isNested(value) ? value : toJson(value)
+  }
   return value
 }
 
@@ -220,6 +248,7 @@ const dateTimeText = (date: Date, day: string) =>
 
 export function valueText(value: unknown, exact = false): string {
   if (value === null) return ""
+  if (isNested(value)) return jsonText(value)
   return value instanceof Date ? dateText(value, exact) : String(value)
 }
 
@@ -232,6 +261,7 @@ export function convertValue(
   type: WranglerColumnType
 ): unknown {
   if (value === null) return null
+  if (isNested(value) && type !== "text") return null
   switch (type) {
     case "text":
       return typeof value === "string" ? value : valueText(value)
@@ -283,15 +313,21 @@ const typeRank = (value: unknown) =>
 /** Orders two values of one column. Missing values go last in both directions. */
 export function compareValues(a: unknown, b: unknown, descending = false) {
   if (a === null || b === null) return Number(a === null) - Number(b === null)
+  // objects and lists sort among the texts
+  if (isNested(a)) a = jsonText(a)
+  if (isNested(b)) b = jsonText(b)
   const order =
     typeRank(a) - typeRank(b) ||
     ((a as number) < (b as number) ? -1 : (a as number) > (b as number) ? 1 : 0)
   return descending ? -order : order
 }
 
-/** Equal for equal values, so it can key a `Map`; dates compare by time. */
-export const valueKey = (value: unknown): unknown =>
-  value instanceof Date ? value.getTime() : value
+/** Equal for equal values, so it can key a `Map`; dates compare by time, objects and lists by content. */
+export const valueKey = (value: unknown): unknown => {
+  if (value instanceof Date) return value.getTime()
+  // the mark keeps a list apart from a text that reads the same
+  return isNested(value) ? `\0${jsonText(value)}` : value
+}
 
 /** One key per row over these columns. */
 export function rowKeys(columns: readonly WranglerColumn[], count: number) {

@@ -73,6 +73,20 @@ export const defaultWranglerText = {
     changed: "Changed",
   } as Record<WranglerChange, string>,
   missingValue: "missing",
+  nestedItems: (items: WranglerCount) =>
+    `${items.label} ${items.count === 1 ? "item" : "items"}`,
+  nestedFields: (fields: WranglerCount) =>
+    `${fields.label} ${fields.count === 1 ? "field" : "fields"}`,
+  openNested: ({ name, content }: { name: string; content: string }) =>
+    `Open ${name}: ${content}`,
+  nestedPath: "Path",
+  nestedRow: ({ column, row }: { column: string; row: string }) =>
+    `${column}, row ${row}`,
+  nestedItem: ({ item }: { item: string }) => `item ${item}`,
+  nestedItemField: ({ column, item }: { column: string; item: string }) =>
+    `${column}, item ${item}`,
+  nestedField: "field",
+  nestedValue: "value",
   types: {
     text: "Text",
     number: "Number",
