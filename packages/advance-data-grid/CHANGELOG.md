@@ -1,5 +1,42 @@
 # @prt-ts/advance-data-grid
 
+## 1.10.0
+
+### Minor Changes
+
+- 996b918: Data Wrangler: open objects and lists inside the same workspace. They are no longer turned into JSON text: they come back as they were loaded, and a click or Enter on a cell opens one with its own search, filters, analysis and Raw JSON. A breadcrumb or Escape goes back, Previous and Next open the same column of other rows, and Open as new sheet makes it a Sheet to clean. New Operations expand an object into columns and turn a list into rows. Operations read objects and lists as their JSON text.
+- ee9b1d1: Grids whose rows open something can now work by row instead of by cell. Set `navigationMode="row"`, and handle `onRowActivate` to open the item:
+  
+  ```tsx
+  <DataGrid
+    navigationMode="row"
+    onRowActivate={(row) => router.push(`/orders/${row.original.id}`)}
+  />
+  ```
+  
+  - A click anywhere on the row, or Enter, calls `onRowActivate`. It gets the event too, so you can open a new tab on Ctrl or Cmd.
+  - The arrow keys move between rows, and the outline is around the row. Space ticks it when `enableRowSelection` is on.
+  - Right goes into the row: the arrow keys then move between its cells, and Enter presses a cell's button or link. Escape comes back to the whole row.
+  - Buttons, links, checkboxes and drag handles in a row keep their own clicks. Selecting text doesn't open the row. Group Rows open and close.
+  - Cell Ranges, the Fill Handle and editing are off, and copy takes the whole row.
+  
+  Users can switch between cells and rows with **Navigate by** in the Properties panel. It is saved with the layout. To leave it out, remove the `navigationMode` item with `propertyItems`.
+  
+  Grids that don't set `navigationMode` go by cell, as before.
+- 996b918: The Data Wrangler can remove original Sheets: set `removableSheets` to let users do it, or call `removeSheet` from your code. The last Sheet can't be removed.
+- 996b918: The Data Wrangler can use a row as the column names, for files with title rows above their header. Blank cells keep the old name and repeated names get a number.
+- 996b918: Data Wrangler: the new `defaultSheet` prop names the Sheet to start on.
+- 996b918: Users can edit, paste and fill cells in the Data Wrangler. Each change is a Cleaning Step. Turn it off with `enableCellEditing={false}`.
+- 1cb189b: Data Wrangler: a right-click menu on cells, a compact bar for the selection, Delete removes selected columns and checked rows, Remove all clears every Cleaning Step, and a new Operation combines columns into one.
+- 1cb189b: Data Wrangler: show Raw JSON in the Monaco editor. Install the optional `@monaco-editor/react` package and pass `MonacoJsonView` from the new `/monaco` entry as `jsonView`.
+- 1cb189b: Data Wrangler: tabs show each Sheet's row count and a dot for unsaved steps, `markSaved` clears the dot, `failed` says when a step can't run, and `sheetMenuItems` adds your own actions to a Sheet. An item of a Grid's cell menu can now remove the row it was opened on.
+- b38cc5c: Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y undo and redo Cleaning Steps in the Data Wrangler. The pandas code for dropping duplicates, grouping, filling with the most frequent value and using a row as headers now gives the same result as the grid for columns that mix types or hold objects and lists.
+- 1cb189b: Data Wrangler: `readOnly` for looking without changing, `loading` and `emptyState`, `frozenColumns`, `cellStyle` for colors by value, and `groupBy` for group rows.
+
+### Patch Changes
+
+- 996b918: Data Wrangler: values keep their own type. A column that mixes numbers and text no longer turns `1` into `"1"`, a `text` column type converts nothing, and Operations, statistics, pandas code and CSV, JSON and Excel exports handle mixed columns. **Change type** can turn a mixed column into text.
+
 ## 1.9.0
 
 ### Minor Changes
