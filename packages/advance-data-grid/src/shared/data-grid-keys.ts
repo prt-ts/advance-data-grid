@@ -37,6 +37,7 @@ export type GridKeyAction =
   | { kind: "pickUpRow" }
   | { kind: "toggleRowSelected" }
   | { kind: "toggleExpanded" }
+  | { kind: "enterDetail" }
   | { kind: "toggleValue" }
   | { kind: "openCellMenu" }
   | { kind: "cancelCut" }
@@ -192,6 +193,9 @@ export function getGridKeyAction(
     const { row } = position.cell
     if (move === "right" && row.getCanExpand() && !row.getIsExpanded()) {
       return { kind: "toggleExpanded" }
+    }
+    if (move === "right" && row.getIsDetailRowOpen()) {
+      return { kind: "enterDetail" }
     }
     if (move === "left" && row.getIsExpanded()) {
       return { kind: "toggleExpanded" }

@@ -58,7 +58,11 @@ import { DataGridValidationAnnouncer } from "@/shared/data-grid-validation-annou
 import { emptyMessage } from "@/shared/empty-state"
 import { useKeyboardFill } from "@/shared/use-keyboard-fill"
 import { useRememberedScroll } from "@/shared/use-remembered-scroll"
-import { inDetailRow, useGridFocus } from "@/shared/use-grid-focus"
+import {
+  focusGuardSlot,
+  inDetailRow,
+  useGridFocus,
+} from "@/shared/use-grid-focus"
 import { useMergedRef } from "@/lib/use-merged-ref"
 
 // "medium" is the UI's own size
@@ -491,7 +495,7 @@ export function DataGridRootContext({
 
 /** Context for the header and body only: the menus, stripes and cell borders. */
 export function DataGridContentContext({
-  context: { grid, columnMenu, cellMenu },
+  context: { grid, layout, columnMenu, cellMenu },
   striped,
   bordered = false,
   children,
@@ -518,6 +522,15 @@ export function DataGridContentContext({
             <RowLookContext.Provider value={look}>
               <InheritedLook.Provider value={passedOn}>
                 {children}
+                {layout.detailRowCount > 0 && (
+                  // Tab from a cell goes on from here, and Shift+Tab comes in here, past the Detail Rows
+                  <span
+                    aria-hidden
+                    tabIndex={0}
+                    data-slot={focusGuardSlot}
+                    style={{ ...visuallyHidden, position: "fixed" }}
+                  />
+                )}
               </InheritedLook.Provider>
             </RowLookContext.Provider>
           </BorderedContext.Provider>

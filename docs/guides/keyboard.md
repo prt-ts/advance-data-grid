@@ -12,7 +12,7 @@ The Grid is one stop for Tab, however many cells it has. The arrow keys move ins
 | Tab            | A cell or a header | Go on to what comes after the Grid                               |
 | Shift+Tab      | A cell or a header | Go back to what comes before the Grid                            |
 
-Links and buttons you draw in your own cells or Detail Rows are stops of their own, after the cell. Give them `tabIndex={-1}` to leave them out.
+Links and buttons you draw in your own cells are stops of their own, after the cell. Give them `tabIndex={-1}` to leave them out.
 
 The side panel's buttons are one stop too: the arrow keys, Home and End move between them, and Tab goes on.
 
@@ -109,6 +109,9 @@ Ctrl+D copies the first selected row down over the rest, and Ctrl+R the first se
 | Keys                                            | Action                                                  |
 | ----------------------------------------------- | ------------------------------------------------------- |
 | Space, or Right and Left, on an expandable cell | Open or close the row                                   |
+| Right on an open row with details               | Go into its Detail Row                                  |
+| Tab, Shift+Tab in a Detail Row                  | Next or previous control, round and round               |
+| Escape in a Detail Row                          | Back to its row                                         |
 | Alt+Right, Alt+Left on an expandable cell       | Go to the next or previous cell; the row stays as it is |
 | Space on a drag handle cell                     | Pick the row up, or drop it                             |
 | Shift+F10 or the Menu key                       | Open the cell or column menu                            |

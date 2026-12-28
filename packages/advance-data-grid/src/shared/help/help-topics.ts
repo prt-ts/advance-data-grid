@@ -68,6 +68,7 @@ export function getHelpAbilities(grid: AnyDataGrid) {
     columnGroups: some((column) => column.parent !== undefined),
     cellMenu: options.enableCellMenu !== false,
     dragRows: grid.getCanDragRows(),
+    details: grid.getHasDetailRows(),
     tickRows: !!options.enableRowSelection,
     expand:
       grid.getIsTreeData() ||
@@ -198,6 +199,8 @@ function shortcuts(can: Abilities) {
       can.expand && press("Open or close the row", "Space"),
       can.expand &&
         press("Open the row, or close it", "ArrowRight", "ArrowLeft"),
+      can.details &&
+        press("Leave the details of an open row, back to the row", "Escape"),
       can.expand &&
         press(
           "Go to the next cell without opening or closing the row",

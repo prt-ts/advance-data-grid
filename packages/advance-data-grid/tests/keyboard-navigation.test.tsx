@@ -766,6 +766,78 @@ const orderColumns: DataGridColumnDef<Order>[] = [
   },
 ]
 
+test("opening a Detail Row goes into it, Tab stays there, and Escape comes back to the row", async () => {
+  const screen = await render(
+    <>
+      <button>Before</button>
+      <DataGrid
+        aria-label="Orders"
+        data={orders}
+        columns={orderColumns}
+        getRowId={(order) => order.id}
+        renderDetailRow={({ row }) =>
+          row.original.id === orders[0]!.id ? (
+            <>
+              <button>First</button>
+              <DataGrid
+                aria-label="Lines"
+                data={row.original.lines}
+                columns={productColumns}
+                getRowId={(product) => product.id}
+                style={{ height: 150, width: 500 }}
+              />
+            </>
+          ) : (
+            "Nothing to use here"
+          )
+        }
+        style={{ height: 500, width: 600 }}
+      />
+      <button>After</button>
+    </>
+  )
+  const grid = screen.getByRole("grid", { name: "Orders" })
+  const cell = (name: RegExp) => grid.getByRole("gridcell", { name }).first()
+  const button = (name: string) => screen.getByRole("button", { name })
+  const lines = screen.getByRole("grid", { name: "Lines" })
+  const linesHeader = lines.getByRole("columnheader", { name: "Name" })
+
+  await cell(/Ada/).click()
+  await userEvent.keyboard("{ArrowRight}")
+  await expect.element(button("First")).toHaveFocus()
+  await userEvent.tab()
+  await expect.element(linesHeader).toHaveFocus()
+  await userEvent.tab()
+  await expect.element(button("First")).toHaveFocus()
+  await userEvent.tab({ shift: true })
+  await expect.element(linesHeader).toHaveFocus()
+  await userEvent.keyboard("{Escape}")
+  await expect.element(cell(/Ada/)).toHaveFocus()
+
+  // Right goes in again, and Tab from a cell goes past the open Detail Row
+  await userEvent.keyboard("{ArrowRight}")
+  await expect.element(button("First")).toHaveFocus()
+  await userEvent.keyboard("{Escape}")
+  await userEvent.tab()
+  await expect.element(button("After")).toHaveFocus()
+  await userEvent.tab({ shift: true })
+  await expect.element(cell(/Ada/)).toHaveFocus()
+  await userEvent.tab({ shift: true })
+  await expect.element(button("Before")).toHaveFocus()
+
+  await userEvent.tab()
+  await userEvent.keyboard("{ArrowLeft}")
+  await expect.element(lines).not.toBeInTheDocument()
+  await expect.element(cell(/Ada/)).toHaveFocus()
+
+  // a Detail Row with nothing to use leaves focus on the cell
+  await userEvent.keyboard("{ArrowDown}{ArrowRight}")
+  await expect.element(screen.getByText("Nothing to use here")).toBeVisible()
+  await expect.element(cell(/Grace/)).toHaveFocus()
+  await userEvent.keyboard("{ArrowRight}")
+  await expect.element(cell(/Grace/)).not.toHaveFocus()
+})
+
 test("navigation skips Detail Rows and leaves keys in a nested Grid to it", async () => {
   const screen = await render(
     <DataGrid
@@ -795,6 +867,10 @@ test("navigation skips Detail Rows and leaves keys in a nested Grid to it", asyn
   // Space on the expander cell opens its Detail Row.
   await userEvent.keyboard(" ")
   await expect.element(nested).toBeVisible()
+  await expect
+    .element(nested.getByRole("columnheader", { name: "Name" }))
+    .toHaveFocus()
+  await userEvent.keyboard("{Escape}")
   await expect.element(outerCell(/Ada/)).toHaveFocus()
 
   // Down goes straight to the next order, over the Detail Row.

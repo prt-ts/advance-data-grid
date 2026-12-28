@@ -6,6 +6,7 @@ import type { FocusMove } from "@/headless/keyboard-navigation-feature"
 import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import type { AnyDataGrid } from "@/shared/data-grid-context"
 import type { GridFocus } from "@/shared/data-grid-focus"
+import { getTabbables, isAfter } from "@/shared/tabbable"
 import type { GridFocusPosition } from "@/shared/data-grid-keys"
 
 /** Where a header sits: over leaf column `index`, in header row `level` (its aria-rowindex). */
@@ -20,6 +21,8 @@ export const inDetailRow = (root: Element | null, target: Element) => {
   const detail = target.closest('[data-slot="data-grid-detail-row"]')
   return !!detail && !!root?.contains(detail)
 }
+
+export const focusGuardSlot = "data-grid-focus-guard"
 
 /** Moves focus over the Grid's cells and headers: each move scrolls its target into view and keeps DOM focus on it. */
 export function useGridFocus(
@@ -241,7 +244,8 @@ export function useGridFocus(
   // The cell the user was on last, else the first column's header.
   const enter = () => {
     const hasHeaders = scrollRef.current?.querySelector('[role="columnheader"]')
-    if (!grid.getFocusedCell() && hasHeaders) {
+    // before anything is drawn, the header takes focus when it is
+    if (!grid.getFocusedCell() && (hasHeaders || !getCellElement())) {
       moveToHeader(0)
       return
     }
@@ -251,11 +255,92 @@ export function useGridFocus(
     getCellElement()?.focus({ preventScroll: true })
   }
 
+  const getDetails = () => {
+    const root = scrollRef.current
+    const details = root?.querySelectorAll<HTMLElement>("[data-detail-of]")
+    // not those of a nested Grid
+    return [...(details ?? [])].filter(
+      (detail) => !inDetailRow(root, detail.parentElement!)
+    )
+  }
+
+  const getDetailOf = (rowId: string) =>
+    getDetails().find((detail) => detail.dataset.detailOf === rowId)
+
+  // false when nothing in the Detail Row takes focus
+  const enterDetail = (rowId: string) => {
+    const detail = getDetailOf(rowId)
+    const first = detail && getTabbables(detail)[0]
+    first?.focus()
+    return !!first
+  }
+
+  useLayoutEffect(() => {
+    const rowId = focus.getDetailRequest()
+    if (rowId === undefined || !getDetailOf(rowId)) return
+    focus.requestDetail(undefined)
+    enterDetail(rowId)
+  })
+
   return {
     position,
-    /** Lets the browser's own Tab go past the Grid: back from the Root, on from the cell or header. */
-    leaveByTab: (back: boolean) => {
+    enterDetail,
+    /** Focuses the row's Detail Row once it is drawn. */
+    enterDetailWhenDrawn: (rowId: string) => {
+      focus.requestDetail(rowId)
+    },
+    cancelEnterDetail: () => {
+      focus.requestDetail(undefined)
+    },
+    getDetailAround: (target: Element) =>
+      getDetails().find((detail) => detail.contains(target)),
+    /** Goes back to the cell that opens and closes the Detail Row. */
+    leaveDetail: (detail: HTMLElement) => {
+      const row = grid.getRow(detail.dataset.detailOf ?? "", true)
+      const focused = grid.getFocusedCell()
+      const cell =
+        focused?.row.id === row.id
+          ? focused
+          : row
+              .getAllCells()
+              .find(
+                (item) => item.getIsTreeCell() || item.getIsDetailToggleCell()
+              )
+      if (cell && cell !== focused) grid.setFocusedCell(row.id, cell.column.id)
+      focus.setActive(true)
+      const target = grid.getFocusPosition() as GridFocusPosition | undefined
+      if (target) scrollTo(target)
+      const node = [
+        ...(scrollRef.current?.querySelectorAll<HTMLElement>(
+          '[data-slot="data-grid-cell"]'
+        ) ?? []),
+      ].find(
+        (item) =>
+          item.dataset.rowId === row.id &&
+          item.dataset.columnId === cell?.column.id &&
+          !inDetailRow(scrollRef.current, item)
+      )
+      // a cell not drawn yet takes focus when it is
+      if (node) node.focus({ preventScroll: true })
+      else focus.holdFocus()
+    },
+    /** Lets the browser's own Tab go past the Grid and its Detail Rows; true when it stopped at a control in a cell. */
+    leaveByTab: (from: Element, back: boolean) => {
+      const root = scrollRef.current
+      const guard = root?.querySelector<HTMLElement>(
+        `:scope > * > [data-slot="${focusGuardSlot}"]`
+      )
       if (back) focus.holdFocus()
+      if (back || !root || !guard) return false
+      const next = getTabbables(root).find(
+        (stop) => isAfter(stop, from) && !inDetailRow(root, stop)
+      )
+      if (next && next !== guard) {
+        next.focus()
+        return true
+      }
+      focus.holdFocus(guard)
+      return false
     },
     getCellElement,
     /** Whether a popup editor just closed on the Focused Cell. */
@@ -345,7 +430,7 @@ export function useGridFocus(
         focus.setActive(false)
         return
       }
-      if (target !== root) {
+      if (target !== root && target.dataset.slot !== focusGuardSlot) {
         focus.setActive(true)
         if (position && target.hasAttribute("data-tab-stop")) {
           scrollTo(position)
