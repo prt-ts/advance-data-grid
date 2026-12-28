@@ -2,8 +2,11 @@ import {
   createContext,
   useContext,
   useEffect,
+  type ComponentType,
+  type CSSProperties,
   type FocusEvent,
   type MutableRefObject,
+  type ReactNode,
 } from "react"
 
 import type { WranglerColumnType } from "@/shared/wrangler/table"
@@ -16,12 +19,34 @@ export type WranglerPart = "panel" | "analysis" | "charts" | "code"
 export interface WranglerLayout {
   /** Which parts the user wants to see. */
   parts: Readonly<Record<WranglerPart, boolean>>
+  set: (part: WranglerPart, shown: boolean) => void
   toggle: (part: WranglerPart) => void
   /** The tools panel is open, or a form needs it. */
   showPanel: boolean
   /** The analysis is on and a column is chosen. */
   showAnalysis: boolean
   toggleAnalysis: () => void
+}
+
+/** What the app chooses about how the data looks. */
+export interface WranglerLook {
+  /** While true, the grid shows placeholder rows and the tools are hidden. Default false. */
+  loading?: boolean
+  /** Replaces the message shown when there are no columns. */
+  emptyState?: ReactNode
+  /** How many of the first columns stay in view when the grid scrolls sideways. Default 0. */
+  frozenColumns?: number
+  /** A style for a cell by its value, e.g. a background per status. Keep the function stable. */
+  cellStyle?: (value: unknown, column: string) => CSSProperties | undefined
+  /** The name of a column whose equal values share a group row. Only the grid shows groups; the data stays as it is. */
+  groupBy?: string
+}
+
+export interface WranglerJsonViewProps {
+  /** The JSON text to show. */
+  value: string
+  /** Names the view for assistive technology. */
+  label: string
 }
 
 export interface WranglerContextValue {
@@ -31,8 +56,18 @@ export interface WranglerContextValue {
   locale: string | undefined
   layout: WranglerLayout
   enableCellEditing: boolean
-  /** The shown sheet's name, for new sheets and files. */
+  /** Only for viewing: no operations, steps or edits. */
+  readOnly: boolean
+  look: WranglerLook
+  jsonView: ComponentType<WranglerJsonViewProps> | undefined
+  /** The opened object or list this shows; `undefined` for the data itself. */
+  nestedValue: object | undefined
+  /** What the breadcrumb calls the object or list in a cell. */
+  nameCell: (column: string, row: number) => string
+  /** The shown sheet or opened level, for new sheets and files. */
   sheetName: string
+  /** The shown sheet's name, also inside an opened level. */
+  rootName: string
   /** Start of the ids that tie the sheets' tabs to their content. */
   sheetTabsId: string
   /** The part of the wrangler that had focus last. */
@@ -63,8 +98,11 @@ export function useKeptFocus(getHome: () => HTMLElement | null | undefined) {
   useEffect(() => {
     if (lastFocusedRef.current === null || lastFocusedRef.current.isConnected)
       return
+    const home = getHome()
+    // the level on top takes it
+    if (home?.closest("[inert]")) return
     lastFocusedRef.current = null
-    if (document.activeElement === document.body) getHome()?.focus()
+    if (document.activeElement === document.body) home?.focus()
   })
 }
 

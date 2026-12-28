@@ -435,7 +435,7 @@ function Operations() {
 function Steps() {
   const styles = useStyles()
   const { text } = useWrangler()
-  const { original, steps } = useStepList()
+  const { original, steps, clear } = useStepList()
   return (
     <Section
       title={text.steps}
@@ -443,13 +443,20 @@ function Steps() {
       className={styles.stepsSection}
     >
       <div className={styles.steps}>
-        <button
-          type="button"
-          {...original}
-          className={mergeClasses(styles.item, styles.fullWidth)}
-        >
-          {text.originalData}
-        </button>
+        <div className={styles.step}>
+          <button
+            type="button"
+            {...original}
+            className={mergeClasses(styles.item, styles.stepButton)}
+          >
+            {text.originalData}
+          </button>
+          {clear ? (
+            <Button appearance="subtle" size="small" onClick={clear}>
+              {text.clearSteps}
+            </Button>
+          ) : null}
+        </div>
         {steps.length ? (
           <ol aria-label={text.steps} className={styles.list}>
             {steps.map((step) => (
@@ -520,21 +527,21 @@ function Steps() {
 
 export function WranglerPanel() {
   const styles = useStyles()
-  const { wrangler, text } = useWrangler()
+  const { wrangler, text, readOnly } = useWrangler()
   return (
     <section
-      aria-label={text.panel}
+      aria-label={readOnly ? text.summary : text.panel}
       data-slot="data-wrangler-panel"
       className={styles.panel}
     >
       <div className={styles.scroll}>
         <div hidden={wrangler.draft !== undefined}>
           <Summary />
-          <Suggestions />
+          {readOnly ? null : <Suggestions />}
         </div>
-        <Operations />
+        {readOnly ? null : <Operations />}
       </div>
-      <Steps />
+      {readOnly ? null : <Steps />}
     </section>
   )
 }

@@ -4,32 +4,36 @@ import {
   Button,
   makeStyles,
   mergeClasses,
-  Tab,
-  TabList,
   tokens,
 } from "@fluentui/react-components"
-import { Delete16Regular } from "@fluentui/react-icons"
+import type { ComponentProps, ReactNode } from "react"
 
 import { WranglerAnalysis } from "@/fluent/wrangler/wrangler-analysis"
 import { WranglerMain } from "@/fluent/wrangler/wrangler-main"
-import { WranglerNested } from "@/fluent/wrangler/wrangler-nested"
 import { WranglerPanel } from "@/fluent/wrangler/wrangler-panel"
+import { WranglerPath } from "@/fluent/wrangler/wrangler-path"
+import { WranglerSheetTabs } from "@/fluent/wrangler/wrangler-sheet-tabs"
 import { useCodeStyles } from "@/fluent/wrangler/wrangler-styles"
 import { inert } from "@/lib/inert"
 import {
   NestedContext,
   openNestedOnEnter,
+  useNestedWorkspace,
   useWranglerNested,
+  type NestedCell,
 } from "@/shared/wrangler/use-wrangler-nested"
 import {
   getSheetPanelProps,
   undoStepOnKey,
-  useSheetTabs,
   useWranglerCode,
   useWranglerWorkspace,
   type DataWranglerProps,
 } from "@/shared/wrangler/use-wrangler-workspace"
-import { trackFocus, WranglerContext } from "@/shared/wrangler/wrangler-context"
+import {
+  trackFocus,
+  useWrangler,
+  WranglerContext,
+} from "@/shared/wrangler/wrangler-context"
 
 export type { DataWranglerProps } from "@/shared/wrangler/use-wrangler-workspace"
 
@@ -64,7 +68,6 @@ const useStyles = makeStyles({
       overflowY: "visible",
     },
   },
-  covered: { visibility: "hidden" },
   main: {
     display: "flex",
     flexDirection: "column",
@@ -86,22 +89,26 @@ const useStyles = makeStyles({
     fontSize: "inherit",
     fontWeight: tokens.fontWeightSemibold,
   },
-  sheet: {
+  levels: {
+    position: "relative",
     display: "flex",
     flexDirection: "column",
     flexGrow: 1,
     flexBasis: 0,
     minHeight: 0,
   },
-  sheets: {
+  level: {
     display: "flex",
-    alignItems: "center",
-    gap: tokens.spacingHorizontalXS,
-    flexShrink: 0,
-    overflowX: "auto",
-    borderTop: line,
-    paddingInline: tokens.spacingHorizontalS,
-    backgroundColor: tokens.colorNeutralBackground2,
+    flexDirection: "column",
+    flexGrow: 1,
+    flexBasis: 0,
+    minHeight: 0,
+  },
+  nested: {
+    position: "absolute",
+    inset: 0,
+    outlineStyle: "none",
+    backgroundColor: tokens.colorNeutralBackground1,
   },
 })
 
@@ -133,35 +140,42 @@ function CodePanel() {
   )
 }
 
-function SheetTabs() {
+const hidden = { visibility: "hidden" } as const
+
+/** The tools, the grid and the analysis of the data itself or of one opened level. */
+function Workspace({ label, ...main }: ComponentProps<typeof WranglerMain>) {
   const styles = useStyles()
-  const { label, active, select, tabs, removal } = useSheetTabs()
-  if (!tabs.length) return null
+  const { wrangler, layout, readOnly } = useWrangler()
   return (
-    <div className={styles.sheets}>
-      <TabList
-        size="small"
-        aria-label={label}
-        selectedValue={active}
-        onTabSelect={(_, { value }) => select(String(value))}
-      >
-        {tabs.map(({ name, props }) => (
-          <Tab key={props.id} {...props}>
-            {name}
-          </Tab>
-        ))}
-      </TabList>
-      {removal ? (
-        <Button
-          appearance="subtle"
-          size="small"
-          icon={<Delete16Regular />}
-          title={removal.label}
-          aria-label={removal.label}
-          onClick={removal.remove}
+    <div className={styles.workspace}>
+      {layout.showPanel ? <WranglerPanel /> : null}
+      <div className={styles.main}>
+        <WranglerMain
+          // each sheet has its own search, filters and selection
+          key={wrangler.activeSheetId}
+          label={label}
+          {...main}
         />
-      ) : null}
+        {layout.parts.code && !readOnly ? <CodePanel /> : null}
+      </div>
+      {layout.showAnalysis ? <WranglerAnalysis /> : null}
     </div>
+  )
+}
+
+/** An opened object or list, over the level it came from. */
+function NestedLevel({
+  cell,
+  children,
+}: {
+  cell: NestedCell
+  children: ReactNode
+}) {
+  const context = useNestedWorkspace(cell, useWrangler())
+  return (
+    <WranglerContext.Provider value={context}>
+      {children}
+    </WranglerContext.Provider>
   )
 }
 
@@ -176,13 +190,21 @@ export function DataWrangler({
   actions,
   fileName,
   excel,
+  sheetMenuItems,
   ...options
 }: DataWranglerProps) {
   const styles = useStyles()
   const context = useWranglerWorkspace(options)
-  const { wrangler, layout } = context
-  const nested = useWranglerNested(wrangler.viewedTable)
-  const covered = nested.levels.length > 0
+  const { wrangler } = context
+  const nested = useWranglerNested(context)
+  const { levels, containerRef, openFrom, goBackOnEscape } = nested
+  const depth = levels.length
+  const files = { fileName, excel }
+  // the level on top has the app's actions, which are about the data itself
+  const top = {
+    actions: actions?.(wrangler),
+    path: depth ? <WranglerPath nested={nested} /> : undefined,
+  }
   return (
     <WranglerContext.Provider value={context}>
       <div
@@ -192,35 +214,56 @@ export function DataWrangler({
         className={mergeClasses(styles.frame, className)}
         style={style}
       >
-        <NestedContext.Provider value={nested.open}>
-          <div
-            // stays as it is under an opened value
-            inert={covered ? inert : undefined}
-            onKeyDown={undoStepOnKey(context)}
-            className={mergeClasses(
-              styles.workspace,
-              covered && styles.covered
-            )}
-          >
-            {layout.showPanel ? <WranglerPanel /> : null}
-            <div className={styles.main}>
-              <div {...getSheetPanelProps(context)} className={styles.sheet}>
-                <WranglerMain
-                  // each sheet has its own search, filters and selection
-                  key={wrangler.activeSheetId}
-                  label={ariaLabel}
-                  actions={actions?.(wrangler)}
-                  fileName={fileName}
-                  excel={excel}
-                />
-                {layout.parts.code ? <CodePanel /> : null}
-              </div>
-              <SheetTabs />
+        <div
+          ref={containerRef}
+          {...getSheetPanelProps(context)}
+          className={styles.levels}
+        >
+          <NestedContext.Provider value={openFrom(0)}>
+            <div
+              data-level={0}
+              // stays as it is under an opened value
+              inert={depth ? inert : undefined}
+              onKeyDown={undoStepOnKey(context)}
+              style={depth ? hidden : undefined}
+              className={styles.level}
+            >
+              <Workspace
+                label={ariaLabel}
+                {...files}
+                {...(depth ? undefined : top)}
+              />
             </div>
-            {layout.showAnalysis ? <WranglerAnalysis /> : null}
-          </div>
-          {covered ? <WranglerNested nested={nested} /> : null}
-        </NestedContext.Provider>
+          </NestedContext.Provider>
+          {levels.map((cell, index) => {
+            const covered = index < depth - 1
+            return (
+              <NestedContext.Provider
+                // kept while a deeper one is open, so it comes back as it was
+                key={index}
+                value={openFrom(index + 1)}
+              >
+                <div
+                  data-level={index + 1}
+                  tabIndex={-1}
+                  inert={covered ? inert : undefined}
+                  onKeyDown={goBackOnEscape}
+                  style={covered ? hidden : undefined}
+                  className={mergeClasses(styles.level, styles.nested)}
+                >
+                  <NestedLevel cell={cell}>
+                    <Workspace
+                      label={cell.name}
+                      {...files}
+                      {...(covered ? undefined : top)}
+                    />
+                  </NestedLevel>
+                </div>
+              </NestedContext.Provider>
+            )
+          })}
+        </div>
+        <WranglerSheetTabs getMenuItems={sheetMenuItems} />
       </div>
     </WranglerContext.Provider>
   )

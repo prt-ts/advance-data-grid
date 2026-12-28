@@ -42,10 +42,16 @@ export interface WranglerSheetInfo {
   added: boolean
   /** Whether the user may remove it: an added sheet, or any with `removableSheets`; never the last one. */
   removable: boolean
+  /** Its rows after every step. */
+  readonly rowCount: number
+  /** Whether its steps differ from the ones it started with, or had at the last `markSaved`. */
+  readonly changed: boolean
 }
 
 /** A sheet's name and its data after every step. */
 export interface WranglerSheetTable {
+  /** Set by `getSheetTables`. */
+  id?: string
   name: string
   table: WranglerTable
 }
@@ -108,6 +114,8 @@ export interface DataWranglerInstance {
   applyDraft: () => void
   discardDraft: () => void
   removeStep: (stepId: string) => void
+  /** Removes every step; undo brings them back. */
+  clearSteps: () => void
   /** A step to look at, `"original"`, or `null` for the latest data. */
   viewStep: (stepId: string | null) => void
   viewedStepId: string | null
@@ -124,6 +132,8 @@ export interface DataWranglerInstance {
   addSheet: (sheet: Omit<WranglerSheet, "id">) => void
   /** Removes any sheet but the last one, whatever `removableSheets` says. */
   removeSheet: (id: string) => void
+  /** Call it after saving a sheet, the shown one when omitted: it no longer counts as `changed`. */
+  markSaved: (sheetId?: string) => void
   /** Every sheet after its steps. */
   getSheetTables: () => WranglerSheetTable[]
 }
@@ -141,6 +151,8 @@ const noSteps: Steps = []
 /** What the user did with one sheet; kept while another is shown. */
 interface Session {
   steps: Steps
+  /** The steps that count as unchanged. */
+  savedSteps: Steps
   past: readonly Steps[]
   future: readonly Steps[]
   draft?: DraftState
@@ -150,11 +162,22 @@ interface Session {
 
 const startSession = (steps: Steps = noSteps): Session => ({
   steps,
+  savedSteps: steps,
   past: [],
   future: [],
   viewedStepId: null,
   selectedColumn: null,
 })
+
+function readSession(
+  sessions: ReadonlyMap<string, Session>,
+  id: string,
+  startSteps: Steps | undefined,
+  controlledSteps: Steps | undefined
+): Session {
+  const session = sessions.get(id) ?? startSession(startSteps)
+  return controlledSteps ? { ...session, steps: controlledSteps } : session
+}
 
 interface KnownSheet extends WranglerSheet {
   id: string
@@ -197,6 +220,24 @@ const unchangedView = (table: WranglerTable): WranglerDiff => ({
   replaced: false,
 })
 
+const sameSteps = (a: Steps, b: Steps) =>
+  a === b || (a.length === b.length && JSON.stringify(a) === JSON.stringify(b))
+
+/** Counts rows only when asked: a sheet that isn't shown has its steps to run. */
+const sheetInfo = (
+  sheet: Omit<WranglerSheetInfo, "rowCount" | "changed">,
+  countRows: () => number,
+  isChanged: () => boolean
+): WranglerSheetInfo => ({
+  ...sheet,
+  get rowCount() {
+    return countRows()
+  },
+  get changed() {
+    return isChanged()
+  },
+})
+
 function nextStepId(steps: Steps) {
   const numbers = steps.map((step) =>
     Number(/^step-(\d+)$/.exec(step.id)?.[1] ?? 0)
@@ -218,6 +259,7 @@ export function useDataWrangler({
   operations = builtInWranglerOperations,
 }: DataWranglerOptions): DataWranglerInstance {
   const [readTable] = useState(createTableReader)
+  const [firstSteps] = useState(controlledSteps ?? defaultSteps)
   const [addedSheets, setAddedSheets] = useState<readonly KnownSheet[]>([])
   const [sessions, setSessions] = useState<ReadonlyMap<string, Session>>(
     new Map()
@@ -261,14 +303,42 @@ export function useDataWrangler({
     ({ id: mainSheetId, name: "", data: noRows } satisfies KnownSheet)
   const isControlled = (id: string) =>
     controlledSteps !== undefined && !givenSheets && id === mainSheetId
-  const sessionOf = ({ id, steps: firstSteps }: KnownSheet): Session => {
-    const session =
-      sessions.get(id) ??
-      startSession(
-        !givenSheets && id === mainSheetId ? defaultSteps : firstSteps
-      )
-    return isControlled(id) ? { ...session, steps: controlledSteps! } : session
+  const startOf = ({ id, steps: sheetSteps }: KnownSheet) =>
+    !givenSheets && id === mainSheetId ? firstSteps : sheetSteps
+  const sessionOf = (item: KnownSheet) =>
+    readSession(
+      sessions,
+      item.id,
+      startOf(item),
+      isControlled(item.id) ? controlledSteps : undefined
+    )
+  const tableAfter = (item: KnownSheet, itemSteps: Steps) => {
+    const before = readTable(item)
+    return (
+      runWranglerSteps(before, itemSteps, operations).at(-1)?.after ?? before
+    )
   }
+  const sheetInfos = allSheets.map((item): WranglerSheetInfo => {
+    const added = addedSheets.some(({ id }) => id === item.id)
+    return sheetInfo(
+      {
+        id: item.id,
+        name: item.name,
+        added,
+        removable: allSheets.length > 1 && (removableSheets || added),
+      },
+      () => {
+        const { steps: itemSteps } = sessionOf(item)
+        return itemSteps.length
+          ? tableAfter(item, itemSteps).rowIds.length
+          : item.data.length
+      },
+      () => {
+        const { steps: itemSteps, savedSteps } = sessionOf(item)
+        return !sameSteps(itemSteps, savedSteps)
+      }
+    )
+  })
   const session = sessionOf(sheet)
   const { steps, past, future, draft: draftState } = session
   const { viewedStepId, selectedColumn } = session
@@ -469,6 +539,9 @@ export function useDataWrangler({
     discardDraft: () => update({ draft: undefined }),
     removeStep: (stepId) =>
       changeSteps(now().steps.filter((step) => step.id !== stepId)),
+    clearSteps: () => {
+      if (now().steps.length) changeSteps(noSteps)
+    },
     viewStep: (stepId) => update({ viewedStepId: stepId }),
     viewedStepId,
     undo: () => {
@@ -488,14 +561,7 @@ export function useDataWrangler({
     canRedo: future.length > 0,
     selectedColumn,
     selectColumn,
-    sheets: allSheets.map(({ id, name }) => ({
-      id,
-      name,
-      added: addedSheets.some((item) => item.id === id),
-      removable:
-        allSheets.length > 1 &&
-        (removableSheets || addedSheets.some((item) => item.id === id)),
-    })),
+    sheets: sheetInfos,
     activeSheetId: sheet.id,
     selectSheet: setWantedSheetId,
     addSheet: (added) => {
@@ -530,15 +596,21 @@ export function useDataWrangler({
         (wanted ?? all[0]?.id) === id ? all[index - 1]?.id : wanted
       )
     },
+    markSaved: (sheetId = sheet.id) => {
+      const item = latestSheets().find(({ id }) => id === sheetId)
+      if (!item) return
+      const saved = latest.current.sessions.get(sheetId) ?? sessionOf(item)
+      latest.current.sessions = new Map(latest.current.sessions).set(sheetId, {
+        ...saved,
+        savedSteps: latestSteps(item),
+      })
+      setSessions(latest.current.sessions)
+    },
     getSheetTables: () =>
-      latestSheets().map((item) => {
-        const before = readTable(item)
-        return {
-          name: item.name,
-          table:
-            runWranglerSteps(before, latestSteps(item), operations).at(-1)
-              ?.after ?? before,
-        }
-      }),
+      latestSheets().map((item) => ({
+        id: item.id,
+        name: item.name,
+        table: tableAfter(item, latestSteps(item)),
+      })),
   }
 }

@@ -25,6 +25,15 @@ export interface DataGridCellMenuProps<TData extends RowData = RowData> {
   children?: (context: DataGridCellMenuContext<TData>) => ReactNode
 }
 
+// an item may have removed the row, while the menu still closes
+function findRow(grid: ReturnType<typeof useGridContext>, rowId: string) {
+  try {
+    return grid.getRow(rowId, true)
+  } catch {
+    return undefined
+  }
+}
+
 /** The Grid's one cell menu: which cell it is for and what it offers; undefined until it first opens. */
 export function useCellMenu<TData extends RowData>() {
   const grid = useGridContext("DataGridCellMenu")
@@ -47,7 +56,7 @@ export function useCellMenu<TData extends RowData>() {
     }
   }, [controller, state, layout])
 
-  const row = state ? grid.getRow(state.rowId, true) : undefined
+  const row = state ? findRow(grid, state.rowId) : undefined
   const cell = row
     ?.getAllCells()
     .find((candidate) => candidate.column.id === state?.columnId)

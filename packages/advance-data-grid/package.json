@@ -33,6 +33,9 @@
       "wrangler": [
         "./dist/wrangler/index.d.ts"
       ],
+      "monaco": [
+        "./dist/monaco/index.d.ts"
+      ],
       "fluent": [
         "./dist/fluent/index.d.ts"
       ],
@@ -48,6 +51,7 @@
     "./charts": "./dist/charts/index.js",
     "./formulas": "./dist/formulas/index.js",
     "./wrangler": "./dist/wrangler/index.js",
+    "./monaco": "./dist/monaco/index.js",
     "./fluent": "./dist/fluent/index.js",
     "./fluent/wrangler": "./dist/fluent/wrangler/index.js",
     "./theme.css": "./dist/theme.css",
@@ -71,6 +75,7 @@
   "peerDependencies": {
     "@fluentui/react-components": ">=9.70.0 <10",
     "@fluentui/react-icons": ">=2.0.314",
+    "@monaco-editor/react": "^4.7.0",
     "@tanstack/react-table": "^9.3.6",
     "exceljs": "^4.4.0",
     "react": ">=18",
@@ -82,6 +87,9 @@
       "optional": true
     },
     "@fluentui/react-icons": {
+      "optional": true
+    },
+    "@monaco-editor/react": {
       "optional": true
     },
     "exceljs": {
@@ -105,6 +113,7 @@
   "devDependencies": {
     "@fluentui/react-components": "^9.75.3",
     "@fluentui/react-icons": "^2.0.348",
+    "@monaco-editor/react": "^4.7.0",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-table": "^9.3.6",
     "@types/react": "^19.3.4",

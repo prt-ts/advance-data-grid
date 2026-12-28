@@ -1,7 +1,7 @@
 "use client"
 
 import { makeStyles, mergeClasses, tokens } from "@fluentui/react-components"
-import { useCallback, useId } from "react"
+import { useCallback, useId, type KeyboardEventHandler } from "react"
 
 import { DataGridBody } from "@/fluent/data-grid-body"
 import { DataGridCell } from "@/fluent/data-grid-cell"
@@ -182,7 +182,7 @@ function NestedCell({
   content: Extract<WranglerCellContent, { kind: "nested" }>
 }) {
   const styles = useStyles()
-  const { summary, buttonProps } = useNestedButton(content)
+  const { summary, buttonProps } = useNestedButton(content.cell)
   return (
     <button
       {...buttonProps}
@@ -245,9 +245,11 @@ function HeaderContent({ column }: { column: WranglerDiffColumn }) {
 export function WranglerGrid({
   label,
   model: { grid, getColumn, getCell, syncedColumnRef },
+  onKeyDown,
 }: {
   label: string
   model: WranglerGridModel
+  onKeyDown: KeyboardEventHandler<HTMLElement>
 }) {
   const styles = useStyles()
   const id = useId()
@@ -272,11 +274,13 @@ export function WranglerGrid({
   }
   const renderCell = useCallback(
     (cell: GridCell<WranglerDiffRow>) => {
-      const { isNumber, change } = getCell(cell)
+      const { isNumber, change, style } = getCell(cell)
       return (
         <DataGridCell
           cell={cell}
           data-change={change}
+          // what a preview changes shows in the change's own color
+          style={change ? undefined : style}
           className={mergeClasses(
             (isNumber || cell.column.id === rowNumberColumnId) && styles.number,
             cell.column.id === rowNumberColumnId && styles.rowNumber,
@@ -301,10 +305,11 @@ export function WranglerGrid({
       className={styles.root}
       headerHeight={charts ? 104 : undefined}
       animate={false}
+      onKeyDown={onKeyDown}
     >
       <WranglerColumnSync syncedColumnRef={syncedColumnRef} />
       <DataGridHeader<WranglerDiffRow>>{renderHeader}</DataGridHeader>
-      <DataGridBody<WranglerDiffRow> cellMenu={null}>{renderRow}</DataGridBody>
+      <DataGridBody<WranglerDiffRow>>{renderRow}</DataGridBody>
     </DataGridRoot>
   )
 }

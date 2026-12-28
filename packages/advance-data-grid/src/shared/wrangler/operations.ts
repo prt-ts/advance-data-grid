@@ -5,6 +5,7 @@ import {
   addColumns,
   compareValues,
   convertValue,
+  createWranglerTable,
   dateText,
   falseWords,
   getColumn,
@@ -20,6 +21,7 @@ import {
   WranglerError,
   type WranglerColumn,
   type WranglerColumnType,
+  type WranglerRecord,
   type WranglerTable,
 } from "@/shared/wrangler/table"
 
@@ -51,6 +53,8 @@ export type WranglerParam = ParamBase &
         kind: "column" | "columns"
         /** Only columns of these types can be chosen. */
         types?: readonly WranglerColumnType[]
+        /** Only columns with an object or a list in them can be chosen. */
+        holds?: "object" | "list"
       }
     | { kind: "text"; default?: string; placeholder?: string }
     /** Text the user types to match a column's values; the input suits that column's type. */
@@ -393,6 +397,126 @@ const filter: WranglerOperation = {
   toPandas(params, table) {
     const column = getColumn(table, text(params, "column"))
     return [`df = df[${filterMask(column, params)}].copy()`]
+  },
+}
+
+// Objects and lists
+
+const isRecord = (value: unknown): value is WranglerRecord =>
+  isNested(value) && !Array.isArray(value)
+
+const expandLimit = 500
+
+const expandObject: WranglerOperation = {
+  id: "expandObject",
+  label: "Expand object into columns",
+  category: "Objects and lists",
+  description: "Replace a column of objects with one column for each field.",
+  params: [
+    { kind: "column", name: "column", label: "Column", holds: "object" },
+  ],
+  apply(table, params) {
+    const column = getColumn(table, text(params, "column"))
+    const added = objectColumns(column)
+    const others = new Set(
+      table.columns
+        .map(({ name }) => name)
+        .filter((name) => name !== column.name)
+    )
+    const taken = added.find(({ name }) => others.has(name))
+    if (taken) {
+      throw new WranglerError(`There is already a column "${taken.name}".`)
+    }
+    return {
+      ...table,
+      columns: table.columns.flatMap((item) =>
+        item === column ? added : [item]
+      ),
+    }
+  },
+  describe: (params) => `Expand "${text(params, "column")}" into columns`,
+  toPandas(params, table) {
+    const column = getColumn(table, text(params, "column"))
+    const target = pyColumn(column.name)
+    const names = objectColumns(column).map(({ name }) => name)
+    return [
+      `fields = pd.DataFrame([value if isinstance(value, dict) else {} for value in ${target}], index=df.index)`,
+      `fields = fields.add_prefix(${py(`${column.name}.`)})[${py(names)}]`,
+      `at = df.columns.get_loc(${py(column.name)})`,
+      "df = pd.concat([df.iloc[:, :at], fields, df.iloc[:, at + 1:]], axis=1)",
+    ]
+  },
+}
+
+/** One column per field, in the order they are first seen. */
+function objectColumns({ name, values }: WranglerColumn): WranglerColumn[] {
+  // anything else would be lost
+  if (values.some((value) => value !== null && !isRecord(value))) {
+    throw new WranglerError(`"${name}" also holds values that aren't objects.`)
+  }
+  const { columns } = createWranglerTable(
+    values.map((value) => (value ?? {}) as WranglerRecord)
+  )
+  if (!columns.length) throw new WranglerError(`"${name}" holds no fields.`)
+  if (columns.length > expandLimit) {
+    throw new WranglerError(
+      `"${name}" has ${columns.length} different fields; the limit is ${expandLimit}.`
+    )
+  }
+  return columns.map((column) => ({
+    ...column,
+    name: `${name}.${column.name}`,
+  }))
+}
+
+const listToRows: WranglerOperation = {
+  id: "listToRows",
+  label: "Turn list into rows",
+  category: "Objects and lists",
+  description:
+    "Give every item of a list a row of its own, and repeat the other columns.",
+  params: [{ kind: "column", name: "column", label: "Column", holds: "list" }],
+  apply(table, params) {
+    const column = getColumn(table, text(params, "column"))
+    if (!column.values.some(Array.isArray)) {
+      throw new WranglerError(`"${column.name}" holds no lists.`)
+    }
+    const indexes: number[] = []
+    const items: unknown[] = []
+    column.values.forEach((value, index) => {
+      // a row with an empty list stays, without a value
+      const list = Array.isArray(value)
+        ? value.length
+          ? value
+          : [null]
+        : [value]
+      for (const item of list) {
+        indexes.push(index)
+        items.push(item)
+      }
+    })
+    const [exploded] = createWranglerTable(
+      items.map((item) => ({ item })),
+      [{ name: "item" }]
+    ).columns
+    return replaceColumn(
+      {
+        ...takeRows(table, indexes),
+        rowIds: indexes.map((_, id) => id),
+        rowSet: {},
+      },
+      column.name,
+      { type: exploded!.type, values: exploded!.values }
+    )
+  },
+  describe: (params) =>
+    `Turn the lists in "${text(params, "column")}" into rows`,
+  toPandas(params) {
+    const name = text(params, "column")
+    return [
+      `df = df.explode(${py(name)}, ignore_index=True)`,
+      `${pyColumn(name)} = ${pyColumn(name)}.infer_objects()`,
+    ]
   },
 }
 
@@ -1499,6 +1623,53 @@ const calculate: WranglerOperation = {
   ],
 }
 
+const combineColumns: WranglerOperation = {
+  id: "combineColumns",
+  label: "Combine columns",
+  category: "Formulas",
+  description:
+    "Join the values of several columns as text, in the order you choose them. Missing values are left out.",
+  params: [
+    { kind: "columns", name: "columns", label: "Columns" },
+    {
+      kind: "text",
+      name: "separator",
+      label: "Text between values",
+      default: " ",
+      optional: true,
+    },
+    newName,
+  ],
+  apply(table, params) {
+    const columns = list(params, "columns").map((name) =>
+      getColumn(table, name)
+    )
+    const separator = text(params, "separator")
+    return addColumns(table, [
+      {
+        name: text(params, "newName"),
+        type: "text",
+        values: table.rowIds.map((_, index) => {
+          const parts = columns
+            .map(({ values }) => values[index])
+            .filter((value) => value !== null)
+          return parts.length ? parts.map(asText).join(separator) : null
+        }),
+      },
+    ])
+  },
+  describe: (params) =>
+    `Combine ${quoted(list(params, "columns"))} as "${text(params, "newName")}"`,
+  toPandas: (params) => [
+    `${pyColumn(text(params, "newName"))} = [join_text(values, ${py(text(params, "separator"))}) for values in zip(${list(
+      params,
+      "columns"
+    )
+      .map((name) => `${pyColumn(name)}.astype(object)`)
+      .join(", ")})]`,
+  ],
+}
+
 const textLength: WranglerOperation = {
   id: "textLength",
   label: "Calculate text length",
@@ -1786,6 +1957,8 @@ export const builtInWranglerOperations: readonly WranglerOperation[] = [
   renameColumn,
   useRowAsHeaders,
   cloneColumn,
+  expandObject,
+  listToRows,
   changeType,
   dropDuplicates,
   dropMissing,
@@ -1802,6 +1975,7 @@ export const builtInWranglerOperations: readonly WranglerOperation[] = [
   roundUp,
   scale,
   calculate,
+  combineColumns,
   textLength,
   oneHotEncode,
   groupBy,
@@ -1858,14 +2032,30 @@ export function areParamsComplete(
   })
 }
 
+/** Whether a column field offers this column. */
+export function takesColumn(
+  {
+    types,
+    holds,
+  }: { types?: readonly WranglerColumnType[]; holds?: "object" | "list" },
+  { type, values }: WranglerColumn
+) {
+  if (types && !types.includes(type)) return false
+  if (!holds) return true
+  // only a text column can hold them
+  return (
+    type === "text" && values.some(holds === "list" ? Array.isArray : isRecord)
+  )
+}
+
 /** Parameters with the operation's first column field set to this column; `undefined` when it doesn't take one. */
 export function paramsForColumn(
   operation: WranglerOperation,
-  column: Pick<WranglerColumn, "name" | "type">
+  column: WranglerColumn
 ): WranglerParams | undefined {
   const [first] = operation.params
   if (first?.kind !== "column" && first?.kind !== "columns") return undefined
-  if (first.types && !first.types.includes(column.type)) return undefined
+  if (!takesColumn(first, column)) return undefined
   return {
     [first.name]: first.kind === "column" ? column.name : [column.name],
   }

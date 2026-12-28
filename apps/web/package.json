@@ -17,6 +17,7 @@
     "@base-ui/react": "^1.10.0",
     "@fluentui/react-components": "^9.75.3",
     "@fluentui/react-icons": "^2.0.348",
+    "@monaco-editor/react": "^4.7.0",
     "@prt-ts/advance-data-grid": "*",
     "@tanstack/react-table": "^9.3.6",
     "@workspace/sample-data": "*",

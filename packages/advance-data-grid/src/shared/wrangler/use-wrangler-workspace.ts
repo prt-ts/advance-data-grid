@@ -1,10 +1,13 @@
 import {
+  useCallback,
   useId,
   useMemo,
   useRef,
   useState,
+  type ComponentType,
   type CSSProperties,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
 } from "react"
 
@@ -16,13 +19,17 @@ import {
   useDataWrangler,
   type DataWranglerInstance,
   type DataWranglerOptions,
+  type WranglerSheetInfo,
   type WranglerSheetTable,
 } from "@/shared/wrangler/use-data-wrangler"
+import { toJson } from "@/shared/wrangler/table"
 import {
   formatNumber,
   useWrangler,
   type WranglerContextValue,
+  type WranglerJsonViewProps,
   type WranglerLayout,
+  type WranglerLook,
   type WranglerPart,
 } from "@/shared/wrangler/wrangler-context"
 import {
@@ -30,7 +37,15 @@ import {
   type WranglerText,
 } from "@/shared/wrangler/wrangler-text"
 
-export interface DataWranglerProps extends DataWranglerOptions {
+/** An entry of the menu beside the sheets' tabs. */
+export interface WranglerSheetMenuItem {
+  id: string
+  label: string
+  disabled?: boolean
+  onSelect: () => void
+}
+
+export interface DataWranglerProps extends DataWranglerOptions, WranglerLook {
   /** Names the grid for assistive technology. */
   "aria-label": string
   className?: string
@@ -56,14 +71,58 @@ export interface DataWranglerProps extends DataWranglerOptions {
   defaultCodeOpen?: boolean
   /** Lets the user change values by editing, pasting and filling cells; each is a step. Default true. */
   enableCellEditing?: boolean
+  /** Only for viewing: search, filters, the summary, the analysis, Raw JSON and exports, but no operations, steps or edits. Default false. */
+  readOnly?: boolean
+  /** Draws Raw JSON, e.g. `MonacoJsonView` from the `/monaco` entry; plain text when omitted. */
+  jsonView?: ComponentType<WranglerJsonViewProps>
+  /** Your own actions for a sheet, in a menu beside the tabs and on right-click. */
+  sheetMenuItems?: (
+    sheet: WranglerSheetInfo,
+    wrangler: DataWranglerInstance
+  ) => WranglerSheetMenuItem[]
   /** Extra controls in the toolbar, e.g. a save button that reads `wranglerRecords(wrangler.table)`. */
   actions?: (wrangler: DataWranglerInstance) => ReactNode
 }
 
 export type WranglerWorkspaceOptions = Omit<
   DataWranglerProps,
-  "aria-label" | "className" | "style" | "actions" | "fileName" | "excel"
+  | "aria-label"
+  | "className"
+  | "style"
+  | "actions"
+  | "fileName"
+  | "excel"
+  | "sheetMenuItems"
 >
+
+/** Which parts are shown around the grid of `wrangler`. */
+export function useWranglerLayout(
+  wrangler: DataWranglerInstance,
+  parts: WranglerLayout["parts"],
+  set: WranglerLayout["set"],
+  loading = false
+): WranglerLayout {
+  const { columns } = wrangler.view
+  const showAnalysis =
+    !loading &&
+    parts.analysis &&
+    columns.some((column) => column.name === wrangler.selectedColumn)
+  return {
+    parts,
+    set,
+    toggle: (part) => set(part, !parts[part]),
+    // a form needs the panel, e.g. when it was opened from a column's menu
+    showPanel: !loading && (parts.panel || wrangler.draft !== undefined),
+    showAnalysis,
+    toggleAnalysis: () => {
+      set("analysis", !showAnalysis)
+      const known = columns.some(({ name }) => name === wrangler.selectedColumn)
+      if (!showAnalysis && !known && columns[0]) {
+        wrangler.selectColumn(columns[0].name)
+      }
+    },
+  }
+}
 
 /** The state of `<DataWrangler>`: its context, and which parts are shown. */
 export function useWranglerWorkspace({
@@ -74,6 +133,13 @@ export function useWranglerWorkspace({
   defaultChartsOpen = false,
   defaultCodeOpen = false,
   enableCellEditing = true,
+  readOnly = false,
+  jsonView,
+  loading = false,
+  emptyState,
+  frozenColumns,
+  cellStyle,
+  groupBy,
   ...options
 }: WranglerWorkspaceOptions): WranglerContextValue {
   const wrangler = useDataWrangler(options)
@@ -87,12 +153,14 @@ export function useWranglerWorkspace({
     () => ({ ...defaultWranglerText, ...textProp }),
     [textProp]
   )
-  const { columns } = wrangler.view
-  const showAnalysis =
-    parts.analysis &&
-    columns.some((column) => column.name === wrangler.selectedColumn)
   const set = (part: WranglerPart, shown: boolean) =>
     setParts((old) => ({ ...old, [part]: shown }))
+  const layout = useWranglerLayout(wrangler, parts, set, loading)
+  const nameCell = useCallback(
+    (column: string, row: number) =>
+      text.nestedRow({ column, row: formatNumber(row + 1, locale) }),
+    [text, locale]
+  )
   const active = wrangler.sheets.find(
     (sheet) => sheet.id === wrangler.activeSheetId
   )
@@ -102,37 +170,29 @@ export function useWranglerWorkspace({
     wrangler,
     text,
     locale,
-    enableCellEditing,
+    enableCellEditing: enableCellEditing && !readOnly,
+    readOnly,
+    look: { loading, emptyState, frozenColumns, cellStyle, groupBy },
+    jsonView,
+    nestedValue: undefined,
+    nameCell,
     lastFocusedRef,
     sheetTabsId,
     sheetName: active?.name || text.mainSheet,
-    layout: {
-      parts,
-      toggle: (part) => set(part, !parts[part]),
-      // a form needs the panel, e.g. when it was opened from a column's menu
-      showPanel: parts.panel || wrangler.draft !== undefined,
-      showAnalysis,
-      toggleAnalysis: () => {
-        set("analysis", !showAnalysis)
-        const known = columns.some(
-          ({ name }) => name === wrangler.selectedColumn
-        )
-        if (!showAnalysis && !known && columns[0]) {
-          wrangler.selectColumn(columns[0].name)
-        }
-      },
-    },
+    rootName: active?.name || text.mainSheet,
+    layout,
   }
 }
 
 // these undo their own typing
-const textFields =
+export const textFields =
   "input:not([type=checkbox], [type=radio]), textarea, [contenteditable=true]"
 
 /** The grid's undo and redo keys, for Cleaning Steps; goes on the element around every part that changes them. */
 export const undoStepOnKey =
-  ({ wrangler }: WranglerContextValue) =>
+  ({ wrangler, readOnly }: WranglerContextValue) =>
   (event: KeyboardEvent<HTMLElement>) => {
+    if (readOnly) return
     const target = event.target as HTMLElement
     // popups outside the element have keys of their own
     if (!event.currentTarget.contains(target) || target.closest(textFields)) {
@@ -146,16 +206,16 @@ export const undoStepOnKey =
 
 /** The switches of the View menu. */
 export function useViewSwitches() {
-  const { text, layout } = useWrangler()
-  const labels: Record<WranglerPart, string> = {
-    panel: text.panel,
+  const { text, layout, readOnly } = useWrangler()
+  const labels: Partial<Record<WranglerPart, string>> = {
+    panel: readOnly ? text.summary : text.panel,
     analysis: text.analysisOnClick,
     charts: text.columnCharts,
-    code: text.code,
+    ...(readOnly ? undefined : { code: text.code }),
   }
   return (Object.keys(labels) as WranglerPart[]).map((part) => ({
     part,
-    label: labels[part],
+    label: labels[part]!,
     checked: layout.parts[part],
     toggle: () => layout.toggle(part),
   }))
@@ -166,14 +226,14 @@ export function useWranglerExports({
   fileName = "cleaned.csv",
   excel,
 }: Pick<DataWranglerProps, "fileName" | "excel">) {
-  const { wrangler, text, sheetName } = useWrangler()
+  const { wrangler, text, sheetName, nestedValue } = useWrangler()
   const baseName = fileName.replace(/\.[^.]+$/, "")
-  const several = wrangler.sheets.length > 1
+  const named = wrangler.sheets.length > 1 || nestedValue !== undefined
   const save = (ending: string, type: string, content: string) =>
     downloadFile(
       new Blob([content], { type: `${type};charset=utf-8` }),
       // characters a file name can't have
-      `${baseName}${several ? ` - ${sheetName.replace(/[\\/:*?"<>|]/g, "_")}` : ""}.${ending}`
+      `${baseName}${named ? ` - ${sheetName.replace(/[\\/:*?"<>|]/g, "_")}` : ""}.${ending}`
     )
   return [
     {
@@ -183,9 +243,15 @@ export function useWranglerExports({
     },
     {
       label: text.exportJson,
-      run: () => save("json", "application/json", wranglerJson(wrangler.table)),
+      run: () =>
+        save(
+          "json",
+          "application/json",
+          nestedValue ? toJson(nestedValue, 2) : wranglerJson(wrangler.table)
+        ),
     },
-    ...(excel
+    // the workbook holds the sheets, not what is opened inside one
+    ...(excel && !nestedValue
       ? [
           {
             label: text.exportExcel,
@@ -202,16 +268,38 @@ export function useWranglerExports({
   ]
 }
 
-const jsonRows = 500
+const plainJsonRows = 500
+// an editor draws only the lines in view
+const editorJsonRows = 10_000
 
 /** The first rows of the shown data as JSON. */
 export function useWranglerJson() {
-  const { wrangler, text, locale } = useWrangler()
+  const { wrangler, text, locale, nestedValue, jsonView } = useWrangler()
   const { viewedTable: table } = wrangler
-  const json = useMemo(() => wranglerJson(table, { limit: jsonRows }), [table])
-  const total = table.rowIds.length
+  const jsonRows = jsonView ? editorJsonRows : plainJsonRows
+  // an opened value as it is, not as the table made from it
+  const write = (limit?: number) =>
+    !nestedValue
+      ? wranglerJson(table, { limit })
+      : toJson(
+          Array.isArray(nestedValue)
+            ? nestedValue.slice(0, limit)
+            : nestedValue,
+          2
+        )
+  const json = useMemo(
+    () => write(jsonRows),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- what `write` reads
+    [table, nestedValue, jsonRows]
+  )
+  const total = Array.isArray(nestedValue)
+    ? nestedValue.length
+    : nestedValue
+      ? 0
+      : table.rowIds.length
   return {
     json,
+    View: jsonView,
     label: text.json,
     note:
       total > jsonRows
@@ -220,13 +308,13 @@ export function useWranglerJson() {
             total: formatNumber(total, locale),
           })
         : undefined,
-    ...useCopy(() => wranglerJson(table), table, text.copyJson),
+    ...useCopy(() => write(), nestedValue ?? table, text.copyJson),
   }
 }
 
 /** What the grid shows now, and what the shown step or preview changes. */
 export function useViewStatus() {
-  const { wrangler, text, locale } = useWrangler()
+  const { wrangler, text, locale, look } = useWrangler()
   const { view, viewing, draft, table } = wrangler
   const show = (count: number) => ({
     count,
@@ -259,6 +347,7 @@ export function useViewStatus() {
         count("changed") && text.columnsChanged(show(count("changed"))),
       ].filter(Boolean)
   const compares = viewing === "step" || (viewing === "preview" && draft!.ready)
+  if (look.loading) return { title: text.loadingData }
   return {
     title,
     backToLatest:
@@ -344,31 +433,63 @@ export function getSheetPanelProps({
   )
 }
 
-/** The tabs of the sheets, once there are several, and the button that removes the shown one. */
-export function useSheetTabs() {
-  const { wrangler, text, sheetTabsId } = useWrangler()
+/** The tabs of the sheets, once there are several, and what can be done with the shown one. */
+export function useSheetTabs(
+  getMenuItems: DataWranglerProps["sheetMenuItems"]
+) {
+  const { wrangler, text, locale, sheetTabsId, readOnly } = useWrangler()
   const { sheets, activeSheetId, selectSheet, removeSheet } = wrangler
   const active = sheets.find((sheet) => sheet.id === activeSheetId)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const items = active ? (getMenuItems?.(active, wrangler) ?? []) : []
   return {
+    menu: items.length
+      ? {
+          label: text.sheetActions({ sheet: active!.name || text.mainSheet }),
+          items,
+          open: menuOpen,
+          setOpen: setMenuOpen,
+        }
+      : undefined,
     label: text.sheets,
     active: activeSheetId,
     select: selectSheet,
     tabs:
       sheets.length > 1
-        ? sheets.map(({ id, name }, index) => ({
-            name: name || text.mainSheet,
-            props: {
-              value: id,
-              ...tabIds(sheetTabsId, index, id === activeSheetId),
-            },
-          }))
+        ? sheets.map((sheet, index) => {
+            const { id, name, rowCount, changed } = sheet
+            const label = name || text.mainSheet
+            const count = formatNumber(rowCount, locale)
+            return {
+              name: label,
+              count,
+              changed,
+              props: {
+                value: id,
+                "aria-label": label,
+                // with the label above, this describes the tab
+                title: text.sheetDetails({
+                  rows: { count: rowCount, label: count },
+                  changed,
+                }),
+                ...tabIds(sheetTabsId, index, id === activeSheetId),
+                onContextMenu: (event: MouseEvent<HTMLElement>) => {
+                  if (!getMenuItems?.(sheet, wrangler).length) return
+                  event.preventDefault()
+                  selectSheet(id)
+                  setMenuOpen(true)
+                },
+              },
+            }
+          })
         : [],
     // beside the tabs, as a tab list holds only tabs
-    removal: active?.removable
-      ? {
-          label: text.removeSheet({ sheet: active.name || text.mainSheet }),
-          remove: () => removeSheet(active.id),
-        }
-      : undefined,
+    removal:
+      active?.removable && !readOnly
+        ? {
+            label: text.removeSheet({ sheet: active.name || text.mainSheet }),
+            remove: () => removeSheet(active.id),
+          }
+        : undefined,
   }
 }

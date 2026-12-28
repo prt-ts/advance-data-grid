@@ -267,4 +267,19 @@ export const fluentExamples: Record<string, ComponentType> = {
       (module) => module.DataWranglerExample
     )
   ),
+  "data-wrangler-nested": dynamic(() =>
+    import("@/examples/data-wrangler-nested").then(
+      (module) => module.DataWranglerNestedExample
+    )
+  ),
+  "data-wrangler-review": dynamic(() =>
+    import("@/examples/data-wrangler-review").then(
+      (module) => module.DataWranglerReviewExample
+    )
+  ),
+  "data-wrangler-workbook": dynamic(() =>
+    import("@/examples/data-wrangler-workbook").then(
+      (module) => module.DataWranglerWorkbookExample
+    )
+  ),
 }

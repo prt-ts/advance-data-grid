@@ -129,8 +129,18 @@ export function wranglerPandasCode(
           ...operation.toPandas(step.params, before),
         ]
   )
+  // a helper may call another one
+  const needed = new Set<string>()
+  const find = (code: string) => {
+    for (const [name, lines] of Object.entries(pyHelpers)) {
+      if (needed.has(name) || !new RegExp(`\\b${name}\\b`).test(code)) continue
+      needed.add(name)
+      find(lines.join("\n"))
+    }
+  }
+  find(body.join("\n"))
   const helpers = Object.entries(pyHelpers).flatMap(([name, lines]) =>
-    new RegExp(`\\b${name}\\b`).test(body.join("\n")) ? [...lines, "", ""] : []
+    needed.has(name) ? [...lines, "", ""] : []
   )
   const code = [...helpers, ...body].join("\n")
   const imports = [

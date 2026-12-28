@@ -162,6 +162,10 @@ _Avoid_: Data cleaner, data prep, ETL
 One of several tables open in the same **Data Wrangler**, with its own **Cleaning Steps** and undo history. Users make more by extracting or transposing a selection.
 _Avoid_: Dataset, tab, worksheet
 
+**Opened Level**:
+An object or a list from a cell, shown as a table inside the same **Data Wrangler**. It is for viewing only.
+_Avoid_: Nested grid, drill-down, sub-sheet
+
 **Operation**:
 A kind of change the **Data Wrangler** offers, such as filling missing values or splitting text, together with the parameters it asks for.
 _Avoid_: Transform, action, command

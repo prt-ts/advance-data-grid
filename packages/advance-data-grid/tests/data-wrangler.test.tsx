@@ -1256,7 +1256,14 @@ test("the app can remove any sheet from code, but never the last one", async () 
     expect.objectContaining({ id: "Cities" }),
   ])
   expect(wrangler.sheets).toEqual([
-    { id: "Cities", name: "Cities", added: false, removable: false },
+    {
+      id: "Cities",
+      name: "Cities",
+      added: false,
+      removable: false,
+      rowCount: 1,
+      changed: false,
+    },
   ])
 })
 

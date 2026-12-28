@@ -126,29 +126,64 @@ const useStyles = makeStyles({
     flexBasis: 0,
     minHeight: 0,
   },
-  selection: {
+  empty: {
+    display: "flex",
+    flexGrow: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: tokens.spacingHorizontalXXL,
+  },
+  selectionPlace: {
+    containerType: "inline-size",
+    containerName: "selection",
     position: "absolute",
     insetInline: tokens.spacingHorizontalS,
     bottom: tokens.spacingVerticalL,
     zIndex: 20,
     display: "flex",
-    flexWrap: "wrap",
+    justifyContent: "center",
+    pointerEvents: "none",
+  },
+  selection: {
+    display: "flex",
     alignItems: "center",
-    gap: tokens.spacingHorizontalXS,
+    gap: tokens.spacingHorizontalXXS,
     boxSizing: "border-box",
-    width: "fit-content",
-    maxWidth: `calc(100% - 2 * ${tokens.spacingHorizontalS})`,
-    marginInline: "auto",
+    maxWidth: "100%",
     padding: tokens.spacingHorizontalXS,
     border: line,
-    borderRadius: tokens.borderRadiusMedium,
+    borderRadius: tokens.borderRadiusXLarge,
     backgroundColor: tokens.colorNeutralBackground1,
     boxShadow: tokens.shadow16,
+    whiteSpace: "nowrap",
+    pointerEvents: "auto",
   },
   selectionTitle: {
-    paddingInline: tokens.spacingHorizontalS,
+    paddingBlock: tokens.spacingVerticalXS,
+    paddingInline: tokens.spacingHorizontalMNudge,
+    borderRadius: tokens.borderRadiusLarge,
+    backgroundColor: tokens.colorBrandBackground2,
+    color: tokens.colorBrandForeground2,
+    fontSize: tokens.fontSizeBase200,
     fontWeight: tokens.fontWeightSemibold,
-    whiteSpace: "nowrap",
+    fontVariantNumeric: "tabular-nums",
+  },
+  divider: {
+    flexShrink: 0,
+    width: tokens.strokeWidthThin,
+    height: "20px",
+    marginInline: tokens.spacingHorizontalXS,
+    backgroundColor: tokens.colorNeutralStroke2,
+  },
+  action: { minWidth: 0 },
+  remove: { color: tokens.colorPaletteRedForeground1 },
+  actionText: {
+    display: "none",
+    "@container selection (min-width: 512px)": { display: "inline" },
+  },
+  manyActions: {
+    "@container selection (min-width: 512px)": { display: "none" },
+    "@container selection (min-width: 768px)": { display: "inline" },
   },
 })
 
@@ -233,7 +268,7 @@ function ExportMenu(props: Pick<DataWranglerProps, "fileName" | "excel">) {
 function JsonView() {
   const styles = useStyles()
   const codeStyles = useCodeStyles()
-  const { json, label, note, copy, copyLabel } = useWranglerJson()
+  const { json, View, label, note, copy, copyLabel } = useWranglerJson()
   return (
     <section aria-label={label} className={styles.json}>
       <div className={mergeClasses(codeStyles.header, styles.muted)}>
@@ -242,14 +277,20 @@ function JsonView() {
           <span aria-live="polite">{copyLabel}</span>
         </Button>
       </div>
-      <pre
-        // scrolls, so the keyboard must reach it
-        tabIndex={0}
-        dir="ltr"
-        className={codeStyles.text}
-      >
-        {json}
-      </pre>
+      {View ? (
+        <div dir="ltr" className={styles.json}>
+          <View value={json} label={label} />
+        </div>
+      ) : (
+        <pre
+          // scrolls, so the keyboard must reach it
+          tabIndex={0}
+          dir="ltr"
+          className={codeStyles.text}
+        >
+          {json}
+        </pre>
+      )}
     </section>
   )
 }
@@ -268,53 +309,76 @@ function SelectionBar({
 }) {
   const styles = useStyles()
   const { label, title, actions, clear, clearLabel } = selection
+  const divider = <span aria-hidden className={styles.divider} />
   return (
-    <section
-      aria-label={label}
-      data-slot="data-wrangler-selection"
-      className={styles.selection}
-    >
-      <span className={styles.selectionTitle}>{title}</span>
-      {actions.map(({ id, label: name, disabled, run, ...action }) => (
+    <div className={styles.selectionPlace}>
+      <section
+        aria-label={label}
+        data-slot="data-wrangler-selection"
+        className={styles.selection}
+      >
+        <span className={styles.selectionTitle}>{title}</span>
+        {divider}
+        {actions.map(
+          ({ id, label: name, shortLabel, title: tip, disabled, run }) => (
+            <Button
+              key={id}
+              appearance="subtle"
+              size="small"
+              icon={actionIcons[id]}
+              aria-label={name}
+              title={tip}
+              disabled={disabled}
+              onClick={run}
+              className={mergeClasses(
+                styles.action,
+                (id === "removeRows" || id === "removeColumns") && styles.remove
+              )}
+            >
+              <span
+                className={mergeClasses(
+                  styles.actionText,
+                  actions.length > 3 && styles.manyActions
+                )}
+              >
+                {shortLabel}
+              </span>
+            </Button>
+          )
+        )}
+        {divider}
         <Button
-          key={id}
           appearance="subtle"
           size="small"
-          icon={actionIcons[id]}
-          disabled={disabled}
-          title={"title" in action ? action.title : undefined}
-          onClick={run}
-        >
-          {name}
-        </Button>
-      ))}
-      <Button
-        appearance="subtle"
-        size="small"
-        icon={<Dismiss16Regular />}
-        aria-label={clearLabel}
-        onClick={clear}
-      />
-    </section>
+          icon={<Dismiss16Regular />}
+          aria-label={clearLabel}
+          title={clearLabel}
+          onClick={clear}
+        />
+      </section>
+    </div>
   )
 }
 
-/** The toolbars and the grid of one sheet. */
+/** The toolbars and the grid of one sheet or opened level. */
 export function WranglerMain({
   label,
   actions,
+  path,
   ...files
 }: {
   label: string
-  actions: ReactNode
+  actions?: ReactNode
+  /** The breadcrumb of an opened level. */
+  path?: ReactNode
 } & Pick<DataWranglerProps, "fileName" | "excel">) {
   const styles = useStyles()
   const rtl = useFluent().dir === "rtl"
-  const { wrangler, text, layout } = useWrangler()
+  const { wrangler, text, layout, readOnly, look } = useWrangler()
   const { tab, select, showsGrid, getTabProps, panelProps } = useViewTabs()
   const model = useWranglerGrid(renderContent, checkboxColumn)
   const { grid, filters } = model
-  const { filter, selection } = useWranglerSelection(grid)
+  const { filter, selection, removeOnKey } = useWranglerSelection(grid)
   const homeRef = useRef<HTMLDivElement>(null)
   useKeptFocus(() =>
     homeRef.current?.parentElement?.querySelector<HTMLElement>(
@@ -332,9 +396,9 @@ export function WranglerMain({
           appearance="subtle"
           size="small"
           icon={rtl ? <PanelRight16Regular /> : <PanelLeft16Regular />}
-          aria-label={text.panel}
+          aria-label={readOnly ? text.summary : text.panel}
           aria-expanded={layout.showPanel}
-          disabled={wrangler.draft !== undefined}
+          disabled={wrangler.draft !== undefined || look.loading}
           onClick={() => layout.toggle("panel")}
         />
         {showsGrid ? (
@@ -403,32 +467,41 @@ export function WranglerMain({
         </TabList>
         <ViewStatus />
         <div className={styles.end}>
-          <Button
-            appearance="subtle"
-            size="small"
-            icon={<ArrowUndo16Regular />}
-            aria-label={text.undo}
-            aria-keyshortcuts="Control+Z Meta+Z"
-            disabled={!wrangler.canUndo}
-            onClick={wrangler.undo}
-          />
-          <Button
-            appearance="subtle"
-            size="small"
-            icon={<ArrowRedo16Regular />}
-            aria-label={text.redo}
-            aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y Meta+Y"
-            disabled={!wrangler.canRedo}
-            onClick={wrangler.redo}
-          />
+          {readOnly ? null : (
+            <>
+              <Button
+                appearance="subtle"
+                size="small"
+                icon={<ArrowUndo16Regular />}
+                aria-label={text.undo}
+                aria-keyshortcuts="Control+Z Meta+Z"
+                disabled={!wrangler.canUndo}
+                onClick={wrangler.undo}
+              />
+              <Button
+                appearance="subtle"
+                size="small"
+                icon={<ArrowRedo16Regular />}
+                aria-label={text.redo}
+                aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y Meta+Y"
+                disabled={!wrangler.canRedo}
+                onClick={wrangler.redo}
+              />
+            </>
+          )}
           <ViewMenu />
           <ExportMenu {...files} />
         </div>
       </div>
+      {path}
       <div {...panelProps} className={styles.grid}>
-        {showsGrid ? (
+        {!wrangler.view.columns.length ? (
+          <div className={mergeClasses(styles.empty, styles.muted)}>
+            {look.loading ? text.loadingData : (look.emptyState ?? text.noData)}
+          </div>
+        ) : showsGrid ? (
           <>
-            <WranglerGrid label={label} model={model} />
+            <WranglerGrid label={label} model={model} onKeyDown={removeOnKey} />
             {selection ? <SelectionBar selection={selection} /> : null}
           </>
         ) : (

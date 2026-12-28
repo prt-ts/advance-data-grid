@@ -6,19 +6,22 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
-  type ReactNode,
 } from "react"
 
-import type { DataGridColumnDef } from "@/headless/features"
+import { isNested, type WranglerTable } from "@/shared/wrangler/table"
 import {
-  createWranglerTable,
-  isNested,
-  valueText,
-  type WranglerColumn,
-  type WranglerTable,
-} from "@/shared/wrangler/table"
-import type { WranglerCellContent } from "@/shared/wrangler/use-wrangler-grid"
-import { formatNumber, useWrangler } from "@/shared/wrangler/wrangler-context"
+  useDataWrangler,
+  type WranglerSheet,
+} from "@/shared/wrangler/use-data-wrangler"
+import {
+  textFields,
+  useWranglerLayout,
+} from "@/shared/wrangler/use-wrangler-workspace"
+import {
+  formatNumber,
+  useWrangler,
+  type WranglerContextValue,
+} from "@/shared/wrangler/wrangler-context"
 import type { WranglerText } from "@/shared/wrangler/wrangler-text"
 
 /** How much an object or a list holds, e.g. `2 items`. */
@@ -43,25 +46,27 @@ export const nestedSummary = (
   return Array.isArray(value) ? `[${size}]` : `{${size}}`
 }
 
-/** Opens an object or a list; `name` is what the breadcrumb calls it. */
-export type OpenNested = (
-  value: object,
-  name: string,
-  trigger: HTMLElement
-) => void
+/** A cell that holds an object or a list. */
+export interface NestedCell {
+  value: object
+  /** What the breadcrumb calls it. */
+  name: string
+  /** The nearest such cell above (-1) or below (1) it in the column, among the shown rows. */
+  getNeighbour: (step: 1 | -1) => NestedCell | undefined
+  /** Makes it the cell that takes focus when the grid does. */
+  select: () => void
+}
 
-export const NestedContext = createContext<OpenNested | null>(null)
+/** Opens a cell's object or list from the level it is on. */
+export const NestedContext = createContext<((cell: NestedCell) => void) | null>(
+  null
+)
 
 /** A nested cell's button. It is opened from its cell with Enter, so it is no Tab stop. */
-export function useNestedButton({
-  value,
-  name,
-}: {
-  value: object
-  name: string
-}) {
+export function useNestedButton(cell: NestedCell) {
   const { text, locale } = useWrangler()
   const open = useContext(NestedContext)
+  const { value, name } = cell
   return {
     summary: nestedSummary(value, text, locale),
     buttonProps: {
@@ -72,8 +77,7 @@ export function useNestedButton({
         name,
         content: nestedSize(value, text, locale),
       }),
-      onClick: ({ currentTarget }: { currentTarget: HTMLElement }) =>
-        open?.(value, name, currentTarget),
+      onClick: () => open?.(cell),
     },
   }
 }
@@ -101,139 +105,152 @@ export function openNestedOnEnter(event: KeyboardEvent<HTMLElement>) {
   button.click()
 }
 
-/** An object or a list as a table: a row per item of a list, or per field of an object. */
-export function nestedTable(value: object, text: WranglerText): WranglerTable {
-  const { nestedField: field, nestedValue } = text
-  if (!Array.isArray(value)) {
-    return createWranglerTable(
-      Object.entries(value).map(([name, item]) => ({
-        [field]: name,
-        [nestedValue]: item,
-      })),
-      [{ name: field, type: "text" }, { name: nestedValue }]
-    )
+const holdsRecords = (value: object): value is object[] =>
+  Array.isArray(value) &&
+  value.length > 0 &&
+  value.every((item) => isNested(item) && !Array.isArray(item))
+
+/** An object or a list as rows: one per item of a list, or per field of an object. */
+export function nestedRows(
+  value: object,
+  { nestedField: field, nestedValue }: WranglerText
+): Pick<WranglerSheet, "data" | "columns"> {
+  if (holdsRecords(value)) return { data: value }
+  if (Array.isArray(value)) {
+    return {
+      data: value.map((item) => ({ [nestedValue]: item })),
+      columns: [{ name: nestedValue }],
+    }
   }
-  const records =
-    value.length > 0 &&
-    value.every((item) => isNested(item) && !Array.isArray(item))
-  return records
-    ? createWranglerTable(value as object[])
-    : createWranglerTable(
-        value.map((item) => ({ [nestedValue]: item })),
-        [{ name: nestedValue }]
-      )
+  return {
+    data: Object.entries(value).map(([name, item]) => ({
+      [field]: name,
+      [nestedValue]: item,
+    })),
+    columns: [{ name: field, type: "text" }, { name: nestedValue }],
+  }
 }
 
-interface NestedLevel {
-  value: object
-  name: string
-  /** The button that opened it, so focus can come back to its cell. */
-  trigger: HTMLElement
+/** The state of one opened level: the same workspace, only for viewing, in the layout of the one it came from. */
+export function useNestedWorkspace(
+  { value, name }: NestedCell,
+  root: WranglerContextValue
+): WranglerContextValue {
+  const { text, locale } = root
+  const rows = useMemo(() => nestedRows(value, text), [value, text])
+  const wrangler = useDataWrangler(rows)
+  const layout = useWranglerLayout(wrangler, root.layout.parts, root.layout.set)
+  const nameCell = useMemo(() => {
+    if (!Array.isArray(value)) {
+      const fields = Object.keys(value)
+      return (_: string, row: number) => fields[row]!
+    }
+    const records = holdsRecords(value)
+    return (column: string, row: number) => {
+      const item = formatNumber(row + 1, locale)
+      return records
+        ? text.nestedItemField({ column, item })
+        : text.nestedItem({ item })
+    }
+  }, [value, text, locale])
+  return {
+    ...root,
+    wrangler,
+    layout,
+    nameCell,
+    nestedValue: value,
+    sheetName: name,
+    readOnly: true,
+    enableCellEditing: false,
+    look: {},
+  }
 }
 
-const noLevels: readonly NestedLevel[] = []
+const noLevels: readonly NestedCell[] = []
 
-/** Which nested values are open over the viewed table. */
-export function useWranglerNested(table: WranglerTable) {
+/** Which nested values are open, each inside the one before; the first is a cell of the viewed table. */
+export function useWranglerNested({
+  wrangler,
+  text,
+  readOnly,
+}: WranglerContextValue) {
+  const table = wrangler.viewedTable
   const [state, setState] = useState<{
     table: WranglerTable
-    levels: readonly NestedLevel[]
+    levels: readonly NestedCell[]
   }>()
   // another table has other cells
   const levels = state?.table === table ? state.levels : noLevels
+  const setLevels = (next: readonly NestedCell[]) =>
+    setState({ table, levels: next })
   const containerRef = useRef<HTMLDivElement>(null)
-  const returnTo = useRef<HTMLElement | undefined>(undefined)
+  const returnTo = useRef<NestedCell | undefined>(undefined)
   const depth = levels.length
   const shown = useRef(depth)
   useEffect(() => {
     if (depth === shown.current) return
-    if (depth > shown.current) {
-      containerRef.current
-        ?.querySelector<HTMLElement>(
-          `[data-level="${depth}"] [data-slot="data-grid"]`
-        )
-        ?.focus()
-    } else {
-      returnTo.current?.closest<HTMLElement>('[role="gridcell"]')?.focus()
-    }
-    returnTo.current = undefined
+    const deeper = depth > shown.current
     shown.current = depth
+    const cell = returnTo.current
+    returnTo.current = undefined
+    if (!deeper && !cell) return
+    cell?.select()
+    // once the grid knows its focused cell
+    const timer = setTimeout(() => {
+      const level = containerRef.current?.querySelector<HTMLElement>(
+        `[data-level="${depth}"]`
+      )
+      const home = level?.querySelector<HTMLElement>('[role="grid"]') ?? level
+      home?.focus()
+    })
+    return () => clearTimeout(timer)
   }, [depth])
-  const open: OpenNested = (value, name, trigger) =>
-    setState({ table, levels: [...levels, { value, name, trigger }] })
+
+  const goTo = (wanted: number) => {
+    returnTo.current = levels[wanted]
+    setLevels(levels.slice(0, wanted))
+  }
+  const last = levels.at(-1)
+  const step = (by: 1 | -1) => {
+    const cell = last?.getNeighbour(by)
+    return cell && (() => setLevels([...levels.slice(0, -1), cell]))
+  }
   return {
     levels,
     containerRef,
-    open,
+    /** Opens a cell of the level `from`; 0 is the data itself. */
+    openFrom: (from: number) => (cell: NestedCell) =>
+      setLevels([...levels.slice(0, from), cell]),
     /** Goes back until this many levels are open. */
-    goTo: (wanted: number) => {
-      returnTo.current = levels[wanted]?.trigger
-      setState({ table, levels: levels.slice(0, wanted) })
+    goTo,
+    previous: step(-1),
+    next: step(1),
+    openAsSheet:
+      last && !readOnly
+        ? () =>
+            wrangler.addSheet({
+              name: last.name,
+              ...nestedRows(last.value, text),
+            })
+        : undefined,
+    /** Escape goes back one level; goes on each opened level. */
+    goBackOnEscape: (event: KeyboardEvent<HTMLElement>) => {
+      const target = event.target as HTMLElement
+      if (
+        event.key !== "Escape" ||
+        event.defaultPrevented ||
+        event.nativeEvent.isComposing ||
+        // a popup closes, and a text field keeps its keys
+        !event.currentTarget.contains(target) ||
+        target.closest(textFields) ||
+        target.matches('[aria-haspopup][aria-expanded="true"]')
+      ) {
+        return
+      }
+      event.preventDefault()
+      goTo(depth - 1)
     },
   }
 }
 
 export type WranglerNestedModel = ReturnType<typeof useWranglerNested>
-
-interface NestedRow {
-  index: number
-}
-
-/** The columns and rows of one open level, for a `<DataGrid>`. */
-export function useNestedGrid(
-  value: object,
-  renderCell: (content: WranglerCellContent) => ReactNode
-) {
-  const { text, locale } = useWrangler()
-  return useMemo(() => {
-    const table = nestedTable(value, text)
-    const rows = table.rowIds.map((index) => ({ index }))
-    const childName = (column: WranglerColumn, row: number) => {
-      const item = formatNumber(row + 1, locale)
-      if (!Array.isArray(value)) {
-        return String(table.columns[0]!.values[row])
-      }
-      return value.every((entry) => isNested(entry) && !Array.isArray(entry))
-        ? text.nestedItemField({ column: column.name, item })
-        : text.nestedItem({ item })
-    }
-    const columns = table.columns.map(
-      (column): DataGridColumnDef<NestedRow> => {
-        const show = (cell: unknown) =>
-          cell === null || cell === undefined ? "" : valueText(cell)
-        return {
-          id: `column:${column.name}`,
-          header: column.name,
-          // a text column is filtered and copied as text, whatever each value is
-          accessorFn: ({ index }) => {
-            const cell = column.values[index]
-            return column.type === "text" && cell !== null
-              ? valueText(cell, true)
-              : cell
-          },
-          dataType: column.type,
-          format: show,
-          size: 200,
-          cell: ({ row }) => {
-            const cell = column.values[row.original.index]
-            return renderCell(
-              isNested(cell)
-                ? {
-                    kind: "nested",
-                    value: cell,
-                    name: childName(column, row.original.index),
-                    removed: false,
-                  }
-                : {
-                    kind: "value",
-                    value: cell === null ? null : valueText(cell),
-                    removed: false,
-                  }
-            )
-          },
-        }
-      }
-    )
-    return { data: rows, columns }
-  }, [value, text, locale, renderCell])
-}

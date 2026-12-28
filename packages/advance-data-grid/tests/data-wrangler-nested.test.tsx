@@ -113,7 +113,10 @@ test("files write nested values", async () => {
   ])
 })
 
-async function renderOrders(props: Partial<DataWranglerProps> = {}) {
+async function renderOrders(
+  props: Partial<DataWranglerProps> = {},
+  column = "customer"
+) {
   const screen = await render(
     <DataWrangler
       aria-label="Orders"
@@ -125,7 +128,7 @@ async function renderOrders(props: Partial<DataWranglerProps> = {}) {
   )
   const grid = screen.getByRole("grid", { name: "Orders" })
   await expect
-    .element(grid.getByRole("columnheader", { name: "customer" }))
+    .element(grid.getByRole("columnheader", { name: column }))
     .toBeVisible()
   const button = (name: string | RegExp) => screen.getByRole("button", { name })
   const path = screen.getByRole("navigation", { name: "Path" })
@@ -183,12 +186,21 @@ test("Enter opens a nested cell and focus comes back to it", async () => {
   await expect
     .poll(() => customer.element().contains(document.activeElement))
     .toBe(true)
-  // the field names, then their values
-  await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowRight}{Enter}")
+  // the row numbers, the field names, then their values
+  await userEvent.keyboard(
+    "{ArrowDown}{ArrowDown}{ArrowRight}{ArrowRight}{Enter}"
+  )
   await expect
     .element(screen.getByRole("grid", { name: "address" }))
     .toBeVisible()
-  await path.getByRole("button", { name: "Data" }).click()
+  // back to the field it came from, then to the cell in the data
+  await expect
+    .poll(() => document.activeElement?.closest('[role="grid"]')?.ariaLabel)
+    .toBe("address")
+  await userEvent.keyboard("{Escape}")
+  await expect.poll(() => document.activeElement?.textContent).toBe("{1 field}")
+  await userEvent.keyboard("{Escape}")
+  await expect.element(path).not.toBeInTheDocument()
   await expect
     .poll(() => document.activeElement?.textContent)
     .toBe("{2 fields}")
@@ -231,7 +243,7 @@ function paste(target: Element, value: string) {
   )
 }
 
-test("nested content has no tools, and going back keeps the level above", async () => {
+test("an opened value keeps the tools for looking, and the level above stays as it was", async () => {
   const { screen, grid, button, path } = await renderOrders()
   await screen
     .getByRole("searchbox", { name: "Search", exact: true })
@@ -243,13 +255,138 @@ test("nested content has no tools, and going back keeps the level above", async 
       .first()
       .element() as HTMLElement
   ).click()
-  await button("Open customer, row 1: 2 fields").click()
-  expect(
-    screen.getByLabelText("Search operations…").element().closest("[inert]")
-  ).not.toBeNull()
+  await button("Open lines, row 1: 2 items").click()
+  const lines = screen.getByRole("grid", { name: "lines, row 1" })
+  await expect.element(lines).toBeVisible()
+  // nothing that changes the data
+  await expect.element(button("Undo")).not.toBeInTheDocument()
+  await expect
+    .element(screen.getByRole("searchbox", { name: "Search operations…" }))
+    .not.toBeInTheDocument()
+  await expect.element(lines.getByRole("checkbox")).not.toBeInTheDocument()
+  // it has a search and an analysis of its own
+  await screen
+    .getByRole("searchbox", { name: "Search", exact: true })
+    .fill("lamp")
+  await expect.element(screen.getByText("1 of 2 rows shown")).toBeVisible()
+  await lines.getByRole("columnheader", { name: "price" }).click()
+  await expect
+    .element(screen.getByRole("region", { name: "Analysis of price" }))
+    .toBeVisible()
+  await expect.element(button("Sort ascending")).not.toBeInTheDocument()
   await path.getByRole("button", { name: "Data" }).click()
   await expect.element(screen.getByText("2 of 3 rows shown")).toBeVisible()
   await expect
     .element(screen.getByRole("region", { name: "Selection" }))
     .toMatchTextContent("1 row")
+})
+
+test("Raw JSON shows the opened value as it is", async () => {
+  const { screen, button } = await renderOrders()
+  await button("Open customer, row 1: 2 fields").click()
+  await screen.getByRole("tab", { name: "Raw JSON" }).click()
+  const json = screen.getByRole("region", { name: "Raw JSON" })
+  await expect.element(json).toMatchTextContent('"address": {')
+  expect(JSON.parse(json.element().querySelector("pre")!.textContent)).toEqual(
+    orders[0]!.customer
+  )
+})
+
+test("previous and next go to the nearest rows with something to open", async () => {
+  const { screen, button } = await renderOrders(
+    {
+      data: [
+        { id: 1, tags: ["a"] },
+        { id: 2, tags: "none" },
+        { id: 3, tags: ["b", "c"] },
+        { id: 4, tags: ["d"] },
+      ],
+      columns: [{ name: "id" }, { name: "tags" }],
+    },
+    "tags"
+  )
+  await button("Open tags, row 1: 1 item").click()
+  await expect.element(button("Previous row")).toHaveAttribute("aria-disabled")
+  // row 2 has nothing to open
+  await button("Next row").click()
+  await expect
+    .element(screen.getByRole("grid", { name: "tags, row 3" }))
+    .toBeVisible()
+  await expect.element(button("Next row")).toHaveFocus()
+  await button("Next row").click()
+  await expect
+    .element(screen.getByRole("grid", { name: "tags, row 4" }))
+    .toBeVisible()
+  await expect.element(button("Next row")).toHaveAttribute("aria-disabled")
+  // focus comes back to the row it ended on
+  await screen
+    .getByRole("navigation", { name: "Path" })
+    .getByRole("button", { name: "Data" })
+    .click()
+  await expect
+    .poll(
+      () =>
+        document.activeElement?.closest<HTMLElement>("[data-row-id]")?.dataset
+          .rowId
+    )
+    .toBe("3")
+})
+
+test("an opened value becomes a sheet, but not when the data is read-only", async () => {
+  const { screen, button } = await renderOrders()
+  await button("Open lines, row 1: 2 items").click()
+  await button("Open as new sheet").click()
+  await expect
+    .element(screen.getByRole("tab", { name: "lines, row 1" }))
+    .toHaveAttribute("aria-selected", "true")
+  // now it can be cleaned
+  await expect
+    .element(screen.getByRole("searchbox", { name: "Search operations…" }))
+    .toBeVisible()
+  await expect
+    .element(screen.getByRole("navigation", { name: "Path" }))
+    .not.toBeInTheDocument()
+  await screen.unmount()
+
+  const readOnly = await renderOrders({ readOnly: true })
+  await readOnly.button("Open lines, row 1: 2 items").click()
+  await expect.element(readOnly.path).toBeVisible()
+  await expect
+    .element(readOnly.button("Open as new sheet"))
+    .not.toBeInTheDocument()
+})
+
+test("the right-click menu opens a nested cell", async () => {
+  const { screen, grid } = await renderOrders()
+  await grid
+    .getByRole("gridcell", { name: "Open customer, row 2: 2 fields" })
+    .click({ button: "right" })
+  await screen
+    .getByRole("menuitem", { name: "Open customer, row 2: 2 fields" })
+    .click()
+  await expect
+    .element(screen.getByRole("grid", { name: "customer, row 2" }))
+    .toBeVisible()
+})
+
+test("objects become columns and lists become rows", () => {
+  expect(
+    apply("expandObject", { column: "customer" }).map((row) => [
+      row["customer.name"],
+      row["customer.address"],
+    ])
+  ).toEqual([
+    ["Ana", { city: "Oslo" }],
+    ["Bo", null],
+    ["Ana", { city: "Oslo" }],
+  ])
+  expect(
+    apply("listToRows", { column: "lines" }).map(({ id, lines }) => [id, lines])
+  ).toEqual([
+    [1, { item: "Desk", price: 320 }],
+    [1, { item: "Lamp", price: 40 }],
+    [2, null],
+    [3, "gift"],
+    [3, ["a", "b"]],
+  ])
 })

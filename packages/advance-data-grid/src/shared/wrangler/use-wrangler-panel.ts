@@ -123,7 +123,7 @@ const shownValues = 8
 
 /** Everything the analysis shows about the chosen column; `undefined` without one. */
 export function useColumnAnalysis() {
-  const { wrangler, text, locale, layout } = useWrangler()
+  const { wrangler, text, locale, layout, readOnly } = useWrangler()
   const { view, table, selectedColumn, viewing, draft } = wrangler
   const at = view.columns.findIndex(({ name }) => name === selectedColumn)
   const shown = view.columns[at]
@@ -170,6 +170,7 @@ export function useColumnAnalysis() {
   }
 
   const canChange =
+    !readOnly &&
     viewing === "latest" &&
     !draft &&
     !hasFailedStep(wrangler.results) &&
@@ -324,6 +325,7 @@ export function useStepList() {
   const { results, viewedStepId, viewStep, draft } = wrangler
   const toggle = (id: string) => viewStep(viewedStepId === id ? null : id)
   return {
+    clear: results.length > 1 && !draft ? wrangler.clearSteps : undefined,
     original: {
       "aria-pressed": viewedStepId === "original",
       disabled: !!draft,

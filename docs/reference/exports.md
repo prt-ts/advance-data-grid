@@ -308,9 +308,24 @@ Every public export of `@prt-ts/advance-data-grid`, by entry.
 | `wranglerRecords(table)` | The table as plain row objects. |
 
 <details>
-<summary>Types (30)</summary>
+<summary>Types (33)</summary>
 
-`DataWranglerInstance`, `DataWranglerOptions`, `DataWranglerProps`, `WranglerAggregation`, `WranglerChange`, `WranglerColumn`, `WranglerColumnInput`, `WranglerColumnProfile`, `WranglerColumnType`, `WranglerDiff`, `WranglerDiffColumn`, `WranglerDiffRow`, `WranglerDraft`, `WranglerHistogramBin`, `WranglerOperation`, `WranglerOption`, `WranglerParam`, `WranglerParams`, `WranglerRecord`, `WranglerSheet`, `WranglerSheetInfo`, `WranglerSheetTable`, `WranglerStep`, `WranglerStepResult`, `WranglerSuggestion`, `WranglerSuggestionKind`, `WranglerTable`, `WranglerTableProfile`, `WranglerText`, `WranglerValueCount`
+`DataWranglerInstance`, `DataWranglerOptions`, `DataWranglerProps`, `WranglerAggregation`, `WranglerChange`, `WranglerColumn`, `WranglerColumnInput`, `WranglerColumnProfile`, `WranglerColumnType`, `WranglerDiff`, `WranglerDiffColumn`, `WranglerDiffRow`, `WranglerDraft`, `WranglerHistogramBin`, `WranglerJsonViewProps`, `WranglerLook`, `WranglerOperation`, `WranglerOption`, `WranglerParam`, `WranglerParams`, `WranglerRecord`, `WranglerSheet`, `WranglerSheetInfo`, `WranglerSheetMenuItem`, `WranglerSheetTable`, `WranglerStep`, `WranglerStepResult`, `WranglerSuggestion`, `WranglerSuggestionKind`, `WranglerTable`, `WranglerTableProfile`, `WranglerText`, `WranglerValueCount`
+
+</details>
+
+## @prt-ts/advance-data-grid/monaco
+
+### Components
+
+| Name | What it is |
+| --- | --- |
+| `<MonacoJsonView>` | Raw JSON in the Monaco editor, with folding and find; the `jsonView` of `<DataWrangler>`. Needs `@monaco-editor/react`. |
+
+<details>
+<summary>Types (1)</summary>
+
+`WranglerJsonViewProps`
 
 </details>
 

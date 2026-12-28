@@ -9,6 +9,7 @@ import {
 import {
   isVisible,
   optionsOf,
+  takesColumn,
   wranglerAggregations,
   type WranglerAggregation,
   type WranglerOption,
@@ -64,10 +65,10 @@ export type WranglerField = { name: string; label: string } & FieldKind
 
 const columnOptions = (
   table: WranglerTable,
-  types?: readonly string[]
+  accepts: Parameters<typeof takesColumn>[0]
 ): WranglerOption[] =>
   table.columns
-    .filter((column) => !types || types.includes(column.type))
+    .filter((column) => takesColumn(accepts, column))
     .map((column) => ({ value: column.name, label: column.name }))
 
 /** An operation's form: its fields as they apply now, and what submitting and Escape do. */
@@ -100,7 +101,7 @@ export function useWranglerForm(draft: WranglerDraft) {
       const chosen = (value as string[] | undefined) ?? []
       return {
         kind: "columns",
-        columns: columnOptions(table, param.types).map(({ value: name }) => ({
+        columns: columnOptions(table, param).map(({ value: name }) => ({
           name,
           checked: chosen.includes(name),
           onChange: (checked) =>
@@ -120,7 +121,7 @@ export function useWranglerForm(draft: WranglerDraft) {
       }
     }
     if (param.kind === "column") {
-      const options = columnOptions(table, param.types)
+      const options = columnOptions(table, param)
       return choice(
         options,
         options.length ? text.chooseColumn : text.noColumns
@@ -219,8 +220,8 @@ export function useAggregationRows(
           table,
           wranglerAggregations.find((option) => option.value === item.function)
             ?.numbersOnly
-            ? ["number"]
-            : undefined
+            ? { types: ["number"] }
+            : {}
         ),
         value: item.column,
         onChange: (next) => update(index, { column: next }),

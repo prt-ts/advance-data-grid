@@ -37,6 +37,11 @@ export const pyHelpers = {
     '        return value.strftime("%Y-%m-%d" if midnight else "%Y-%m-%dT%H:%M:%S")',
     "    return str(value)",
   ],
+  join_text: [
+    "def join_text(values, separator):",
+    "    kept = [value for value in values if isinstance(value, (dict, list)) or not pd.isna(value)]",
+    "    return separator.join(as_text(value) for value in kept) if kept else None",
+  ],
   // the mark keeps a list apart from a text that reads the same
   nested_key: [
     "def nested_key(value):",
