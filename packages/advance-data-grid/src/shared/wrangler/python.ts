@@ -15,3 +15,31 @@ export function py(value: unknown): string {
 }
 
 export const pyColumn = (name: string) => `df[${py(name)}]`
+
+/** A column with each value as the text the grid shows. */
+export const pyAsText = (name: string) =>
+  `${pyColumn(name)}.map(as_text, na_action="ignore")`
+
+/** Functions the generated code may call; `wranglerPandasCode` adds the ones it does. */
+export const pyHelpers = {
+  as_text: [
+    "def as_text(value):",
+    "    if isinstance(value, bool):",
+    '        return "true" if value else "false"',
+    "    if isinstance(value, float) and value.is_integer():",
+    "        return str(int(value))",
+    '    if hasattr(value, "isoformat"):',
+    "        if value.microsecond:",
+    '            return value.isoformat(timespec="milliseconds")',
+    "        midnight = not (value.hour or value.minute or value.second)",
+    '        return value.strftime("%Y-%m-%d" if midnight else "%Y-%m-%dT%H:%M:%S")',
+    "    return str(value)",
+  ],
+  // numbers, then dates, then text
+  sort_key: [
+    "def sort_key(value):",
+    "    if isinstance(value, (int, float)):",
+    "        return (0, value)",
+    '    return (1, value) if hasattr(value, "isoformat") else (2, value)',
+  ],
+}

@@ -6,6 +6,7 @@ import {
 import {
   parseDate,
   parseNumber,
+  valueText,
   type WranglerColumn,
   type WranglerTable,
 } from "@/shared/wrangler/table"
@@ -36,9 +37,12 @@ const mostlyShare = 0.8
 
 function textProblems(column: WranglerColumn): WranglerSuggestion[] {
   const { name } = column
+  // a mixed column's numbers count too, as text
   const values: string[] = []
+  const strings: string[] = []
   for (const value of column.values) {
-    if (typeof value === "string") values.push(value)
+    if (value !== null) values.push(valueText(value, true))
+    if (typeof value === "string") strings.push(value)
     if (values.length === sampleSize) break
   }
   if (!values.length) return []
@@ -80,7 +84,7 @@ function textProblems(column: WranglerColumn): WranglerSuggestion[] {
     })
   }
   const spellings = new Map<string, Set<string>>()
-  for (const value of values) {
+  for (const value of strings) {
     // capitalizing does nothing after a leading space, so that one counts
     const word = value.trimEnd()
     const same = spellings.get(word.toLowerCase()) ?? new Set()
