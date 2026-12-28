@@ -823,6 +823,53 @@ test("sheets can be held by the app", async () => {
   await expect.element(tabs.first()).not.toBeInTheDocument()
 })
 
+const book: WranglerSheet[] = [
+  { name: "Orders", data: orders },
+  { id: "c1", name: "Cities", data: [{ city: "Oslo" }] },
+]
+
+const sheetTab = (screen: Awaited<ReturnType<typeof render>>, name: string) =>
+  screen.getByRole("tablist", { name: "Sheets" }).getByRole("tab", { name })
+
+test("opens on the named sheet, and others can still be chosen", async () => {
+  const screen = await render(
+    <DataWrangler
+      aria-label="Orders"
+      sheets={book}
+      defaultSheet="Cities"
+      style={{ height: 800, width: 1150 }}
+    />
+  )
+  await expect
+    .element(sheetTab(screen, "Cities"))
+    .toHaveAttribute("aria-selected", "true")
+  await expect
+    .element(screen.getByRole("columnheader", { name: "price" }))
+    .not.toBeInTheDocument()
+
+  await sheetTab(screen, "Orders").click()
+  await expect
+    .element(sheetTab(screen, "Orders"))
+    .toHaveAttribute("aria-selected", "true")
+  await expect
+    .element(screen.getByRole("columnheader", { name: "price" }))
+    .toBeVisible()
+})
+
+test("an unknown sheet name opens the first sheet", async () => {
+  const screen = await render(
+    <DataWrangler
+      aria-label="Orders"
+      sheets={book}
+      defaultSheet="Invoices"
+      style={{ height: 800, width: 1150 }}
+    />
+  )
+  await expect
+    .element(sheetTab(screen, "Orders"))
+    .toHaveAttribute("aria-selected", "true")
+})
+
 test("a column of one row can be selected", async () => {
   const { screen, grid } = await renderWrangler({ data: orders.slice(0, 1) })
   await grid.getByRole("columnheader", { name: "city" }).click()
