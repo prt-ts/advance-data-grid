@@ -12,8 +12,15 @@ import { Delete16Regular } from "@fluentui/react-icons"
 
 import { WranglerAnalysis } from "@/fluent/wrangler/wrangler-analysis"
 import { WranglerMain } from "@/fluent/wrangler/wrangler-main"
+import { WranglerNested } from "@/fluent/wrangler/wrangler-nested"
 import { WranglerPanel } from "@/fluent/wrangler/wrangler-panel"
 import { useCodeStyles } from "@/fluent/wrangler/wrangler-styles"
+import { inert } from "@/lib/inert"
+import {
+  NestedContext,
+  openNestedOnEnter,
+  useWranglerNested,
+} from "@/shared/wrangler/use-wrangler-nested"
 import {
   getSheetPanelProps,
   useSheetTabs,
@@ -56,6 +63,7 @@ const useStyles = makeStyles({
       overflowY: "visible",
     },
   },
+  covered: { visibility: "hidden" },
   main: {
     display: "flex",
     flexDirection: "column",
@@ -172,32 +180,45 @@ export function DataWrangler({
   const styles = useStyles()
   const context = useWranglerWorkspace(options)
   const { wrangler, layout } = context
+  const nested = useWranglerNested(wrangler.viewedTable)
+  const covered = nested.levels.length > 0
   return (
     <WranglerContext.Provider value={context}>
       <div
         data-slot="data-wrangler"
         onFocusCapture={trackFocus(context)}
+        onKeyDownCapture={openNestedOnEnter}
         className={mergeClasses(styles.frame, className)}
         style={style}
       >
-        <div className={styles.workspace}>
-          {layout.showPanel ? <WranglerPanel /> : null}
-          <div className={styles.main}>
-            <div {...getSheetPanelProps(context)} className={styles.sheet}>
-              <WranglerMain
-                // each sheet has its own search, filters and selection
-                key={wrangler.activeSheetId}
-                label={ariaLabel}
-                actions={actions?.(wrangler)}
-                fileName={fileName}
-                excel={excel}
-              />
-              {layout.parts.code ? <CodePanel /> : null}
+        <NestedContext.Provider value={nested.open}>
+          <div
+            // stays as it is under an opened value
+            inert={covered ? inert : undefined}
+            className={mergeClasses(
+              styles.workspace,
+              covered && styles.covered
+            )}
+          >
+            {layout.showPanel ? <WranglerPanel /> : null}
+            <div className={styles.main}>
+              <div {...getSheetPanelProps(context)} className={styles.sheet}>
+                <WranglerMain
+                  // each sheet has its own search, filters and selection
+                  key={wrangler.activeSheetId}
+                  label={ariaLabel}
+                  actions={actions?.(wrangler)}
+                  fileName={fileName}
+                  excel={excel}
+                />
+                {layout.parts.code ? <CodePanel /> : null}
+              </div>
+              <SheetTabs />
             </div>
-            <SheetTabs />
+            {layout.showAnalysis ? <WranglerAnalysis /> : null}
           </div>
-          {layout.showAnalysis ? <WranglerAnalysis /> : null}
-        </div>
+          {covered ? <WranglerNested nested={nested} /> : null}
+        </NestedContext.Provider>
       </div>
     </WranglerContext.Provider>
   )

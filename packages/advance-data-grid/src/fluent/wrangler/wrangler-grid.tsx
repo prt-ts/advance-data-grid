@@ -21,6 +21,7 @@ import {
   type WranglerCellContent,
   type WranglerGridModel,
 } from "@/shared/wrangler/use-wrangler-grid"
+import { useNestedButton } from "@/shared/wrangler/use-wrangler-nested"
 import { useWrangler } from "@/shared/wrangler/wrangler-context"
 
 const useStyles = makeStyles({
@@ -56,6 +57,18 @@ const useStyles = makeStyles({
     color: tokens.colorNeutralForeground3,
     fontSize: tokens.fontSizeBase200,
   },
+  nested: {
+    maxWidth: "100%",
+    border: "none",
+    padding: 0,
+    backgroundColor: "transparent",
+    color: tokens.colorBrandForegroundLink,
+    fontFamily: tokens.fontFamilyMonospace,
+    fontSize: tokens.fontSizeBase200,
+    cursor: "pointer",
+    ":hover": { textDecorationLine: "underline" },
+  },
+  struck: { textDecorationLine: "line-through" },
   missing: { fontStyle: "italic" },
   missingColor: { color: tokens.colorNeutralForeground3 },
   inserted: { textDecorationLine: "none" },
@@ -137,7 +150,11 @@ function Value({
   )
 }
 
-function CellContent({ content }: { content: WranglerCellContent }) {
+function CellContent({
+  content,
+}: {
+  content: Exclude<WranglerCellContent, { kind: "nested" }>
+}) {
   const styles = useStyles()
   if (content.kind === "change") {
     return (
@@ -159,9 +176,33 @@ function CellContent({ content }: { content: WranglerCellContent }) {
   )
 }
 
-export const renderContent = (content: WranglerCellContent) => (
-  <CellContent content={content} />
-)
+function NestedCell({
+  content,
+}: {
+  content: Extract<WranglerCellContent, { kind: "nested" }>
+}) {
+  const styles = useStyles()
+  const { summary, buttonProps } = useNestedButton(content)
+  return (
+    <button
+      {...buttonProps}
+      className={mergeClasses(
+        styles.truncate,
+        styles.nested,
+        content.removed && styles.struck
+      )}
+    >
+      {summary}
+    </button>
+  )
+}
+
+export const renderContent = (content: WranglerCellContent) =>
+  content.kind === "nested" ? (
+    <NestedCell content={content} />
+  ) : (
+    <CellContent content={content} />
+  )
 
 function HeaderContent({ column }: { column: WranglerDiffColumn }) {
   const styles = useStyles()

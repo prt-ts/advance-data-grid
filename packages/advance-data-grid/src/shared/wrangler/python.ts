@@ -15,3 +15,43 @@ export function py(value: unknown): string {
 }
 
 export const pyColumn = (name: string) => `df[${py(name)}]`
+
+/** A column with each value as the text the grid shows. */
+export const pyAsText = (name: string) =>
+  `${pyColumn(name)}.map(as_text, na_action="ignore")`
+
+/** Functions the generated code may call; `wranglerPandasCode` adds the ones it does. */
+export const pyHelpers = {
+  as_text: [
+    "def as_text(value):",
+    "    if isinstance(value, (dict, list)):",
+    '        return json.dumps(value, ensure_ascii=False, separators=(",", ":"), default=str)',
+    "    if isinstance(value, bool):",
+    '        return "true" if value else "false"',
+    "    if isinstance(value, float) and value.is_integer():",
+    "        return str(int(value))",
+    '    if hasattr(value, "isoformat"):',
+    "        if value.microsecond:",
+    '            return value.isoformat(timespec="milliseconds")',
+    "        midnight = not (value.hour or value.minute or value.second)",
+    '        return value.strftime("%Y-%m-%d" if midnight else "%Y-%m-%dT%H:%M:%S")',
+    "    return str(value)",
+  ],
+  set_cells: [
+    "def set_cells(df, column, values):",
+    "    cells = df[column].astype(object)",
+    "    for row, value in values.items():",
+    "        if row in cells.index:",
+    "            cells.loc[row] = value",
+    "    df[column] = cells.infer_objects()",
+  ],
+  // numbers, then dates, then text
+  sort_key: [
+    "def sort_key(value):",
+    "    if isinstance(value, (dict, list)):",
+    '        return (2, json.dumps(value, ensure_ascii=False, separators=(",", ":"), default=str))',
+    "    if isinstance(value, (int, float)):",
+    "        return (0, value)",
+    '    return (1, value) if hasattr(value, "isoformat") else (2, value)',
+  ],
+}
