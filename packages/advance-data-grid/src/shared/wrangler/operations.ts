@@ -444,11 +444,21 @@ function editsByColumn(params: WranglerParams) {
   return columns
 }
 
-// a text column keeps the value it is given
-const editedValue = (column: WranglerColumn, value: unknown) =>
-  value === null || column.type === "text"
-    ? value
-    : parseOperand(value, column.type)
+/** The value an edit puts in place of `old`. */
+function editedValue(column: WranglerColumn, old: unknown, value: unknown) {
+  if (value === null) return null
+  if (column.type !== "text") return parseOperand(value, column.type)
+  // a mixed column's cell keeps its type when the new text reads as it
+  const type =
+    typeof old === "number"
+      ? "number"
+      : typeof old === "boolean"
+        ? "boolean"
+        : old instanceof Date
+          ? "date"
+          : undefined
+  return (type && convertValue(value, type)) ?? value
+}
 
 const shownValue = (value: unknown) =>
   value === null || value === undefined ? "missing" : `"${String(value)}"`
@@ -467,7 +477,7 @@ const editCells: WranglerOperation = {
       return replaceColumn(result, name, {
         values: column.values.map((old, index) => {
           const id = table.rowIds[index]!
-          return edits.has(id) ? editedValue(column, edits.get(id)) : old
+          return edits.has(id) ? editedValue(column, old, edits.get(id)) : old
         }),
       })
     }, table)
@@ -487,8 +497,12 @@ const editCells: WranglerOperation = {
   toPandas(params, table) {
     return [...editsByColumn(params)].map(([name, edits]) => {
       const column = getColumn(table, name)
+      const old = new Map(
+        table.rowIds.map((id, index) => [id, column.values[index]])
+      )
       const values = [...edits].map(
-        ([row, value]) => `${row}: ${py(editedValue(column, value))}`
+        ([row, value]) =>
+          `${row}: ${py(editedValue(column, old.get(row), value))}`
       )
       return `set_cells(df, ${py(name)}, {${values.join(", ")}})`
     })

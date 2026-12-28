@@ -63,7 +63,7 @@ Search and filters only hide rows. To remove rows, use the filter Operation.
 
 Users double-click a cell, or type in it, to change its value. They can also paste, fill and press Delete to clear cells. Each change is a Cleaning Step, so it can be undone, viewed and removed, and the original rows stay as they are. One paste or fill is one step. The step finds its cells by row, so it still works when an earlier step sorts or removes rows.
 
-Cells can only be changed in the latest data, not in a Preview or an earlier step, and not after a step has failed. A text column keeps the type of every value that isn't changed; a typed value is text.
+Cells can only be changed in the latest data, not in a Preview or an earlier step, and not after a step has failed. A text column can mix types. A cell that held a number, true or false, or a date keeps that type when the new value reads as one, and becomes text otherwise. A cell that held text, or nothing, takes text, so "007" stays "007".
 
 Pass `enableCellEditing={false}` to turn editing off. If you replace `operations`, keep the `editCells` Operation, or cells can't be edited.
 
