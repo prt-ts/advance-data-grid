@@ -236,6 +236,80 @@ test("CSV is read with quotes, repeated names and missing fields, and written ba
   )
 })
 
+// a file with a title row above its real header
+const report = parseCsv(
+  "Sales 2024,,,\nwritten by Ana,,,\nitem,price,,price\nDesk,320,oak,300\nLamp,45,,40\n"
+)
+const promote = (params: WranglerParams) =>
+  applyWranglerSteps(report.data, [step("useRowAsHeaders", params)], {
+    columns: report.columns,
+  })
+
+test("a row becomes the column names, and goes with the rows above it", () => {
+  expect(promote({ row: 2 })).toEqual([
+    { item: "Desk", price: "320", "Unnamed: 2": "oak", "price.1": "300" },
+    { item: "Lamp", price: "45", "Unnamed: 2": null, "price.1": "40" },
+  ])
+  expect(
+    applyWranglerSteps(
+      [
+        { a: "name", b: "age" },
+        { a: "Ana", b: "41" },
+      ],
+      [step("useRowAsHeaders", {})]
+    )
+  ).toEqual([{ name: "Ana", age: "41" }])
+})
+
+test("a kept old name is not taken by a header cell, and no column is lost", () => {
+  expect(
+    applyWranglerSteps(
+      [
+        { a: "b", b: "  ", c: "b" },
+        { a: 1, b: 2, c: 3 },
+      ],
+      [step("useRowAsHeaders", { row: 1 })]
+    )
+  ).toEqual([{ "b.1": "1", b: "2", "b.2": "3" }])
+})
+
+test.each([
+  [{ row: 9 }, /from 1 to 4/],
+  [{ row: 0 }, /row number/],
+  [{ row: 1.5 }, /row number/],
+])("using %o as headers explains why it can't run", (params, message) => {
+  expect(() => apply("useRowAsHeaders", params)).toThrow(message)
+})
+
+test("the pandas code takes a row as the headers", () => {
+  expect(pandas(step("useRowAsHeaders", { row: 2 }))).toBe(`import pandas as pd
+
+def clean_data(df):
+    # Use row 2 as headers
+    def header_text(value):
+        if pd.isna(value):
+            return ""
+        if isinstance(value, float) and value.is_integer():
+            return str(int(value))
+        return str(value)
+    header = [header_text(value) for value in df.iloc[1]]
+    kept = {old for old, name in zip(df.columns, header) if not name.strip()}
+    names = []
+    for old, name in zip(df.columns, header):
+        new = name if name.strip() else old
+        copy = 0
+        while name.strip() and (new in kept or new in names):
+            copy += 1
+            new = f"{name}.{copy}"
+        names.append(new)
+    df = df.iloc[2:].copy()
+    df.columns = names
+    return df
+
+df_clean = clean_data(df.copy())
+`)
+})
+
 // These tests load no stylesheet, so a checkbox has no size to click on.
 const toggle = (name: string) =>
   (page.getByRole("checkbox", { name }).element() as HTMLElement).click()
@@ -1123,4 +1197,37 @@ test("several selected columns stay selected after a look at the JSON", async ()
     .element(grid.getByRole("columnheader", { name: "city" }))
     .toBeVisible()
   await expect.element(remove).toMatchTextContent("2 columns")
+})
+
+test("using a row as headers is previewed, edited and undone", async () => {
+  const { screen, grid, start, status } = await renderWrangler({
+    data: [
+      { customer: "Orders export", "Unnamed: 1": null },
+      { customer: "name", "Unnamed: 1": "town" },
+      { customer: "Ana", "Unnamed: 1": "Oslo" },
+    ],
+  })
+  const header = (name: string) =>
+    grid.getByRole("columnheader", { name, exact: true })
+
+  await start("Use a row as headers")
+  // the first row, until another is chosen
+  await expect.element(status).toMatchTextContent("1 row removed")
+  await expect.element(header("Orders export")).toBeVisible()
+
+  await screen.getByRole("spinbutton", { name: "Row", exact: true }).fill("2")
+  await expect.element(status).toMatchTextContent("2 rows removed")
+  await expect.element(header("town")).toBeVisible()
+  await start("Apply")
+  await expect.element(status).toMatchTextContent("1 row × 2 columns")
+
+  await start("Edit: Use row 2 as headers")
+  await screen.getByRole("spinbutton", { name: "Row", exact: true }).fill("1")
+  await start("Update step")
+  await expect.element(status).toMatchTextContent("2 rows × 2 columns")
+
+  await start("Undo")
+  await expect.element(status).toMatchTextContent("1 row × 2 columns")
+  await start("Undo")
+  await expect.element(status).toMatchTextContent("3 rows × 2 columns")
 })
