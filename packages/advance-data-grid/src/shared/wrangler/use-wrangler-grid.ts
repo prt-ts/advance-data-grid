@@ -47,6 +47,14 @@ import {
   useWrangler,
 } from "@/shared/wrangler/wrangler-context"
 
+// the grid filters and copies a text column as text, whatever each value is
+const gridValue = (column: WranglerDiffColumn, row: WranglerDiffRow) => {
+  const value = valueIn(column, row)
+  return column.type === "text" && value !== null
+    ? valueText(value, true)
+    : value
+}
+
 const columnPrefix = "column:"
 const columnId = (name: string) => `${columnPrefix}${name}`
 export const rowNumberColumnId = "row-number"
@@ -151,7 +159,7 @@ export function useWranglerGrid(
       ...view.columns.map((column): DataGridColumnDef<WranglerDiffRow> => ({
         id: columnId(column.name),
         header: column.name,
-        accessorFn: (row) => valueIn(column, row),
+        accessorFn: (row) => gridValue(column, row),
         dataType: column.type,
         format: (value) => show(value) ?? "",
         size: 180,

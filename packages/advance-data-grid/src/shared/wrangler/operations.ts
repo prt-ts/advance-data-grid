@@ -1,17 +1,19 @@
 import { profileWranglerColumn } from "@/shared/wrangler/profile"
-import { py, pyColumn } from "@/shared/wrangler/python"
+import { py, pyAsText, pyColumn } from "@/shared/wrangler/python"
 import {
   addColumns,
   compareValues,
   convertValue,
   falseWords,
   getColumn,
+  isMixed,
   parseOperand,
   replaceColumn,
   rowKeys,
   takeRows,
   trueWords,
   valueKey,
+  valueText,
   WranglerError,
   type WranglerColumn,
   type WranglerColumnType,
@@ -128,6 +130,9 @@ function mapColumns(
   )
 }
 
+/** A value of a text column as text, since it may be of another type. */
+const asText = (value: unknown) => valueText(value, true)
+
 function requireType(
   column: WranglerColumn,
   ...types: WranglerColumnType[]
@@ -146,6 +151,14 @@ const directions: WranglerOption[] = [
   { value: "ascending", label: "Ascending" },
   { value: "descending", label: "Descending" },
 ]
+
+/** `sort_values`' `key` for the mixed columns among these; empty without one. */
+function pySortKey(table: WranglerTable, names: readonly string[]) {
+  const mixed = names.filter((name) => isMixed(getColumn(table, name)))
+  return mixed.length
+    ? `, key=lambda column: column.map(sort_key, na_action="ignore") if column.name in ${py(mixed)} else column`
+    : ""
+}
 
 const sort: WranglerOperation = {
   id: "sort",
@@ -186,10 +199,14 @@ const sort: WranglerOperation = {
           `"${key.column}" ${key.descending ? "descending" : "ascending"}`
       )
       .join(", then ")}`,
-  toPandas(params) {
+  toPandas(params, table) {
     const keys = sortKeys(params)
+    const key = pySortKey(
+      table,
+      keys.map((key) => key.column)
+    )
     return [
-      `df = df.sort_values(by=${py(keys.map((key) => key.column))}, ascending=${py(keys.map((key) => !key.descending))}, kind="stable")`,
+      `df = df.sort_values(by=${py(keys.map((key) => key.column))}, ascending=${py(keys.map((key) => !key.descending))}, kind="stable"${key})`,
     ]
   },
 }
@@ -243,6 +260,7 @@ const textConditions = ["contains", "notContains", "startsWith", "endsWith"]
 const needsValue = (params: WranglerParams) =>
   params.condition !== "missing" && params.condition !== "notMissing"
 
+/** A condition on one value; a text column is compared by each value's text. */
 function filterTest(
   column: WranglerColumn,
   params: WranglerParams
@@ -253,6 +271,17 @@ function filterTest(
   }
   if (condition === "missing") return (value) => value === null
   if (condition === "notMissing") return (value) => value !== null
+  const test = valueTest(column, params)
+  return column.type === "text"
+    ? (value) => test(value === null ? null : asText(value))
+    : test
+}
+
+function valueTest(
+  column: WranglerColumn,
+  params: WranglerParams
+): (value: unknown) => boolean {
+  const condition = params.condition as Condition
   const operand = parseOperand(params.value, column.type)
   if (textConditions.includes(condition)) {
     const fold = (value: unknown) =>
@@ -282,10 +311,10 @@ function filterTest(
 }
 
 function filterMask(column: WranglerColumn, params: WranglerParams): string {
-  const target = pyColumn(column.name)
   const condition = params.condition as Condition
-  if (condition === "missing") return `${target}.isna()`
-  if (condition === "notMissing") return `${target}.notna()`
+  if (condition === "missing") return `${pyColumn(column.name)}.isna()`
+  if (condition === "notMissing") return `${pyColumn(column.name)}.notna()`
+  const target = isMixed(column) ? pyAsText(column.name) : pyColumn(column.name)
   const operand = parseOperand(params.value, column.type)
   if (textConditions.includes(condition)) {
     const folded = params.matchCase ? target : `${target}.str.lower()`
@@ -471,16 +500,41 @@ const typeLabels: Record<WranglerColumnType, string> = {
 }
 
 // dates only turn into text, and only text turns into dates
-const typesFrom = (
-  from: WranglerColumnType | undefined
-): WranglerColumnType[] =>
-  from === "date"
-    ? ["text"]
-    : from === "text"
-      ? ["number", "boolean", "date"]
-      : from === "number"
-        ? ["text", "boolean"]
-        : ["text", "number"]
+function typesFrom(column: WranglerColumn | undefined): WranglerColumnType[] {
+  switch (column?.type) {
+    case "date":
+      return ["text"]
+    case "number":
+      return ["text", "boolean"]
+    case "text":
+      return isMixed(column)
+        ? ["text", "number", "boolean", "date"]
+        : ["number", "boolean", "date"]
+    default:
+      return ["text", "number"]
+  }
+}
+
+const pyWords = () =>
+  `{${[
+    ...trueWords.map((word) => `${py(word)}: True`),
+    ...falseWords.map((word) => `${py(word)}: False`),
+  ].join(", ")}}`
+
+function convertMixed(name: string, type: WranglerColumnType): string[] {
+  const target = pyColumn(name)
+  const map = (body: string) =>
+    `${target}.map(lambda value: ${body}, na_action="ignore")`
+  const code: Record<WranglerColumnType, string> = {
+    text: pyAsText(name),
+    number: `pd.to_numeric(${map('None if hasattr(value, "isoformat") else value')}, errors="coerce")`,
+    boolean: map(
+      `value != 0 if isinstance(value, (int, float)) else ${pyWords()}.get(str(value).strip().lower())`
+    ),
+    date: `pd.to_datetime(${map('value if isinstance(value, str) or hasattr(value, "isoformat") else None')}, format="mixed", errors="coerce")`,
+  }
+  return [`${target} = ${code[type]}`]
+}
 
 const changeType: WranglerOperation = {
   id: "changeType",
@@ -496,15 +550,15 @@ const changeType: WranglerOperation = {
       label: "New type",
       options: (params, table) =>
         typesFrom(
-          table.columns.find((column) => column.name === params.column)?.type
+          table.columns.find((column) => column.name === params.column)
         ).map((value) => ({ value, label: typeLabels[value] })),
     },
   ],
   apply(table, params) {
     const column = getColumn(table, text(params, "column"))
     const type = params.type as WranglerColumnType
-    if (column.type === type) return table
-    if (!typesFrom(column.type).includes(type)) {
+    if (column.type === type && !isMixed(column)) return table
+    if (!typesFrom(column).includes(type)) {
       throw new WranglerError(
         `A ${column.type} column can't become a ${type} column.`
       )
@@ -523,7 +577,9 @@ const changeType: WranglerOperation = {
     const map = (body: string) => [
       `${target} = ${target}.map(${body}, na_action="ignore")`,
     ]
-    switch (params.type as WranglerColumnType) {
+    const type = params.type as WranglerColumnType
+    if (isMixed(column)) return convertMixed(column.name, type)
+    switch (type) {
       case from:
         return []
       case "text":
@@ -543,12 +599,8 @@ const changeType: WranglerOperation = {
           : [`${target} = pd.to_numeric(${target}, errors="coerce")`]
       case "boolean": {
         if (from === "number") return map("lambda value: value != 0")
-        const words = [
-          ...trueWords.map((word) => `${py(word)}: True`),
-          ...falseWords.map((word) => `${py(word)}: False`),
-        ]
         return [
-          `${target} = ${target}.str.strip().str.lower().map({${words.join(", ")}})`,
+          `${target} = ${target}.str.strip().str.lower().map(${pyWords()})`,
         ]
       }
       case "date":
@@ -795,10 +847,10 @@ const findReplace: WranglerOperation = {
     const replacement = parseOperand(params.replacement, column.type)
     if (find === "") throw new WranglerError("Enter the text to find.")
     if (wholeCell(params, column)) {
-      const fold = (value: unknown) =>
-        typeof value === "string" && !params.matchCase
-          ? value.toLowerCase()
-          : valueKey(value)
+      const fold = (value: unknown) => {
+        if (column.type !== "text") return valueKey(value)
+        return params.matchCase ? asText(value) : asText(value).toLowerCase()
+      }
       const key = fold(find)
       return mapColumns(table, [column.name], (value: unknown) =>
         fold(value) === key ? replacement : value
@@ -808,9 +860,11 @@ const findReplace: WranglerOperation = {
       escapeRegExp(String(find)),
       params.matchCase ? "gu" : "giu"
     )
-    return mapColumns(table, [column.name], (value: string) =>
-      value.replace(pattern, () => String(replacement))
-    )
+    return mapColumns(table, [column.name], (value: unknown) => {
+      const old = asText(value)
+      const next = old.replace(pattern, () => String(replacement))
+      return next === old ? value : next
+    })
   },
   describe: (params) =>
     `Replace "${text(params, "find")}" with "${text(params, "replacement")}" in "${text(params, "column")}"`,
@@ -819,18 +873,25 @@ const findReplace: WranglerOperation = {
     const target = pyColumn(column.name)
     const find = parseOperand(params.find, column.type)
     const replacement = py(parseOperand(params.replacement, column.type))
+    const mixed = isMixed(column)
     if (wholeCell(params, column)) {
+      const read = mixed ? pyAsText(column.name) : target
       const folds = column.type === "text" && !params.matchCase
       const mask = folds
-        ? `${target}.str.lower() == ${py(String(find).toLowerCase())}`
-        : `${target} == ${py(find)}`
+        ? `${read}.str.lower() == ${py(String(find).toLowerCase())}`
+        : `${read} == ${py(find)}`
       return [`df.loc[${mask}, ${py(column.name)}] = ${replacement}`]
     }
-    return [
-      params.matchCase
-        ? `${target} = ${target}.str.replace(${py(find)}, ${replacement}, regex=False)`
-        : `${target} = ${target}.str.replace(re.escape(${py(find)}), lambda match: ${replacement}, case=False, regex=True)`,
-    ]
+    const replace = params.matchCase
+      ? `str.replace(${py(find)}, ${replacement}, regex=False)`
+      : `str.replace(re.escape(${py(find)}), lambda match: ${replacement}, case=False, regex=True)`
+    return mixed
+      ? [
+          `text = ${pyAsText(column.name)}`,
+          `replaced = text.${replace}`,
+          `${target} = ${target}.mask(text.notna() & (replaced != text), replaced)`,
+        ]
+      : [`${target} = ${target}.${replace}`]
   },
 }
 
@@ -854,13 +915,18 @@ function formatText(
     apply(table, params) {
       const names = list(params, "columns")
       names.forEach((name) => requireType(getColumn(table, name), "text"))
-      return mapColumns(table, names, change)
+      return mapColumns(table, names, (value: unknown) =>
+        typeof value === "string" ? change(value) : value
+      )
     },
     describe: (params) => `${label}: ${quoted(list(params, "columns"))}`,
-    toPandas: (params) =>
-      list(params, "columns").map(
-        (name) => `${pyColumn(name)} = ${pyColumn(name)}.str.${method}()`
-      ),
+    toPandas: (params, table) =>
+      list(params, "columns").map((name) => {
+        const target = pyColumn(name)
+        return isMixed(getColumn(table, name))
+          ? `${target} = ${target}.map(lambda value: value.${method}() if isinstance(value, str) else value, na_action="ignore")`
+          : `${target} = ${target}.str.${method}()`
+      }),
   }
 }
 
@@ -924,9 +990,9 @@ const splitText: WranglerOperation = {
     const delimiter = text(params, "delimiter")
     if (!delimiter) throw new WranglerError("Enter the text to split at.")
     const parts = splitCount(params)
-    const split = (column.values as (string | null)[]).map((value) => {
+    const split = column.values.map((value) => {
       if (value === null) return []
-      const pieces = value.split(delimiter)
+      const pieces = asText(value).split(delimiter)
       return pieces.length <= parts
         ? pieces
         : [
@@ -945,12 +1011,15 @@ const splitText: WranglerOperation = {
   },
   describe: (params) =>
     `Split "${text(params, "column")}" at "${text(params, "delimiter")}"`,
-  toPandas(params) {
+  toPandas(params, table) {
     const name = text(params, "column")
+    const source = isMixed(getColumn(table, name))
+      ? pyAsText(name)
+      : pyColumn(name)
     const parts = splitCount(params)
     const names = Array.from({ length: parts }, (_, i) => `${name}_${i + 1}`)
     return [
-      `df[${py(names)}] = ${pyColumn(name)}.str.split(${py(params.delimiter)}, n=${parts - 1}, expand=True, regex=False).reindex(columns=range(${parts}))`,
+      `df[${py(names)}] = ${source}.str.split(${py(params.delimiter)}, n=${parts - 1}, expand=True, regex=False).reindex(columns=range(${parts}))`,
     ]
   },
 }
@@ -1253,17 +1322,21 @@ const textLength: WranglerOperation = {
       {
         name: text(params, "newName"),
         type: "number",
-        values: (column.values as (string | null)[]).map((value) =>
-          value === null ? null : [...value].length
+        values: column.values.map((value) =>
+          value === null ? null : [...asText(value)].length
         ),
       },
     ])
   },
   describe: (params) =>
     `Text length of "${text(params, "column")}" as "${text(params, "newName")}"`,
-  toPandas: (params) => [
-    `${pyColumn(text(params, "newName"))} = ${pyColumn(text(params, "column"))}.str.len()`,
-  ],
+  toPandas(params, table) {
+    const name = text(params, "column")
+    const source = isMixed(getColumn(table, name))
+      ? pyAsText(name)
+      : pyColumn(name)
+    return [`${pyColumn(text(params, "newName"))} = ${source}.str.len()`]
+  },
 }
 
 const oneHotLimit = 100
@@ -1287,7 +1360,12 @@ const oneHotEncode: WranglerOperation = {
       "text",
       "boolean"
     )
-    const distinct = [...new Set(column.values)]
+    // values that read the same share a column
+    const values =
+      column.type === "text"
+        ? column.values.map((value) => (value === null ? null : asText(value)))
+        : column.values
+    const distinct = [...new Set(values)]
       .filter((value) => value !== null)
       .sort((a, b) => compareValues(a, b))
     if (distinct.length > oneHotLimit) {
@@ -1304,14 +1382,20 @@ const oneHotEncode: WranglerOperation = {
         // Python's spelling of booleans, as pandas names them
         name: `${column.name}_${typeof value === "boolean" ? py(value) : String(value)}`,
         type: "boolean",
-        values: column.values.map((item) => item === value),
+        values: values.map((item) => item === value),
       }))
     )
   },
   describe: (params) => `One-hot encode "${text(params, "column")}"`,
-  toPandas: (params) => [
-    `df = pd.get_dummies(df, columns=[${py(params.column)}], dtype=bool)`,
-  ],
+  toPandas(params, table) {
+    const name = text(params, "column")
+    return [
+      ...(isMixed(getColumn(table, name))
+        ? [`${pyColumn(name)} = ${pyAsText(name)}`]
+        : []),
+      `df = pd.get_dummies(df, columns=[${py(name)}], dtype=bool)`,
+    ]
+  },
 }
 
 // Group by and aggregate
@@ -1445,11 +1529,19 @@ const groupBy: WranglerOperation = {
     `Group by ${quoted(list(params, "columns"))}: ${
       aggregationsOf(params).map(aggregationName).join(", ") || "count"
     }`,
-  toPandas(params) {
-    const grouped = `df = df.groupby(${py(list(params, "columns"))}, dropna=False)`
+  toPandas(params, table) {
+    const names = list(params, "columns")
+    // pandas can't order every mix of types while grouping, so that waits
+    const key = pySortKey(table, names)
+    const grouped = `df = df.groupby(${py(names)}, dropna=False${key && ", sort=False"})`
+    const sorted = key
+      ? [
+          `df = df.sort_values(by=${py(names)}, kind="stable", ignore_index=True${key})`,
+        ]
+      : []
     const aggregations = aggregationsOf(params)
     if (!aggregations.length) {
-      return [`${grouped}.size().reset_index(name="count")`]
+      return [`${grouped}.size().reset_index(name="count")`, ...sorted]
     }
     const entries = aggregations.map((item) => {
       const { pandas } = wranglerAggregations.find(
@@ -1457,7 +1549,7 @@ const groupBy: WranglerOperation = {
       )!
       return `    ${py(aggregationName(item))}: (${py(item.column)}, ${py(pandas)}),`
     })
-    return [`${grouped}.agg(**{`, ...entries, `}).reset_index()`]
+    return [`${grouped}.agg(**{`, ...entries, `}).reset_index()`, ...sorted]
   },
 }
 

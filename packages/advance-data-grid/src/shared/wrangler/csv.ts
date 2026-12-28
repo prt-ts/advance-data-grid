@@ -119,11 +119,11 @@ export function wranglerCsv(
   const lines = [
     table.columns.map((column) => csvField(column.name, ",", escapeFormulas)),
     ...table.rowIds.map((_, index) =>
-      table.columns.map(({ type, values }) =>
+      table.columns.map(({ values }) =>
         csvField(
           valueText(values[index], true),
           ",",
-          escapeFormulas && type === "text"
+          escapeFormulas && typeof values[index] === "string"
         )
       )
     ),

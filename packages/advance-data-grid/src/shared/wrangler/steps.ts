@@ -3,6 +3,7 @@ import {
   type WranglerOperation,
   type WranglerParams,
 } from "@/shared/wrangler/operations"
+import { pyHelpers } from "@/shared/wrangler/python"
 import {
   createWranglerTable,
   WranglerError,
@@ -134,8 +135,12 @@ export function wranglerPandasCode(
     ...(/\bnp\./.test(code) ? ["import numpy as np"] : []),
     ...(/\bpd\./.test(code) ? ["import pandas as pd"] : []),
   ]
+  const helpers = Object.entries(pyHelpers).flatMap(([name, lines]) =>
+    new RegExp(`\\b${name}\\b`).test(code) ? [...lines, "", ""] : []
+  )
   return [
     ...(imports.length ? [...imports, ""] : []),
+    ...helpers,
     "def clean_data(df):",
     ...[...body, "return df"].map((line) => `    ${line}`),
     "",

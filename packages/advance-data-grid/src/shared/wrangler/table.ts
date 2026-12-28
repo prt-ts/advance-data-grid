@@ -1,6 +1,9 @@
 export type WranglerColumnType = "text" | "number" | "boolean" | "date"
 
-/** One column of a Wrangler Table. Missing values are always `null`. */
+/**
+ * One column of a Wrangler Table. Missing values are always `null`. A number, boolean or date column
+ * holds only that type; a text column keeps each value's own type, so it can mix them.
+ */
 export interface WranglerColumn {
   name: string
   type: WranglerColumnType
@@ -18,7 +21,7 @@ export interface WranglerTable {
 
 export interface WranglerColumnInput {
   name: string
-  /** Worked out from the values when omitted. */
+  /** Worked out from the values when omitted. Number, boolean or date reads the values as that type. */
   type?: WranglerColumnType
 }
 
@@ -31,7 +34,8 @@ export class WranglerError extends Error {
 
 export const isMissing = (value: unknown): value is null => value === null
 
-function normalize(value: unknown): unknown {
+/** A value as the table holds it: as loaded, but every kind of missing is `null`. */
+function loadValue(value: unknown): unknown {
   if (value === undefined || value === null) return null
   if (typeof value === "number") return Number.isNaN(value) ? null : value
   if (typeof value === "bigint") return Number(value)
@@ -74,13 +78,16 @@ export function createWranglerTable(
   }
   return {
     columns: [...names].map(([name, wanted]) => {
-      const values = data.map((row) => normalize((row as WranglerRecord)[name]))
-      const found = inferType(values)
-      const type = wanted ?? found
+      const values = data.map((row) => loadValue((row as WranglerRecord)[name]))
+      const type = wanted ?? inferType(values)
       return {
         name,
         type,
-        values: values.map((value) => convertValue(value, type)),
+        // text is the type of mixed values, so it converts nothing
+        values:
+          type === "text"
+            ? values
+            : values.map((value) => convertValue(value, type)),
       }
     }),
     rowIds: data.map((_, index) => index),
@@ -264,11 +271,21 @@ export function parseOperand(
   return value
 }
 
+/** Whether a text column holds values of other types too. */
+export const isMixed = ({ type, values }: WranglerColumn) =>
+  type === "text" &&
+  values.some((value) => value !== null && typeof value !== "string")
+
+// numbers, then dates, then text, as pandas sorts a mixed column's numbers first
+const typeRank = (value: unknown) =>
+  typeof value === "string" ? 2 : value instanceof Date ? 1 : 0
+
 /** Orders two values of one column. Missing values go last in both directions. */
 export function compareValues(a: unknown, b: unknown, descending = false) {
   if (a === null || b === null) return Number(a === null) - Number(b === null)
   const order =
-    (a as number) < (b as number) ? -1 : (a as number) > (b as number) ? 1 : 0
+    typeRank(a) - typeRank(b) ||
+    ((a as number) < (b as number) ? -1 : (a as number) > (b as number) ? 1 : 0)
   return descending ? -order : order
 }
 

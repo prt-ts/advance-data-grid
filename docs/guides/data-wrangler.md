@@ -26,6 +26,20 @@ For the Fluent UI version, import the same names from `@prt-ts/advance-data-grid
 
 Keep `data`, `columns`, `sheets` and `operations` stable between renders.
 
+## Column types
+
+Every column has one type: text, number, boolean or date. It sets the header, the filters, the statistics and the Operations on offer. Without any Cleaning Step, `wranglerRecords` gives back each value with the type it was loaded with. Every kind of Missing Value (`undefined`, `null`, `NaN`, an invalid date) comes back as `null`.
+
+A column that mixes types, such as `1` and `"1"`, is a text column, and its values keep their own types:
+
+- A Cleaning Step changes only the columns it names.
+- Filtering, finding and text Operations read each value as its text. A value they don't change keeps its type.
+- Sorting puts numbers first, then dates, then text.
+- **Change type** converts the whole column, to text as well.
+- CSV, JSON and Excel exports write numbers as numbers.
+
+When you pass `columns`, a `number`, `boolean` or `date` type reads the values as that type, and those that don't fit become missing. A `text` type converts nothing.
+
 ## Choose what is shown
 
 Users show and hide the parts in the **View** menu. You choose how they start:
