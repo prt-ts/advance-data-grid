@@ -1,3 +1,4 @@
+import { columnNames } from "@/shared/wrangler/csv"
 import { profileWranglerColumn } from "@/shared/wrangler/profile"
 import { py, pyColumn } from "@/shared/wrangler/python"
 import {
@@ -12,6 +13,7 @@ import {
   takeRows,
   trueWords,
   valueKey,
+  valueText,
   WranglerError,
   type WranglerColumn,
   type WranglerColumnType,
@@ -444,6 +446,81 @@ const renameColumn: WranglerOperation = {
   toPandas: (params) => [
     `df = df.rename(columns={${py(params.column)}: ${py(params.newName)}})`,
   ],
+}
+
+/** The names a header row gives: blank cells keep the column's old name, the rest step around those. */
+function headerNames(columns: readonly WranglerColumn[], index: number) {
+  const cells = columns.map(({ values }) => valueText(values[index]))
+  const blank = cells.map((cell) => !cell.trim())
+  const order = columns
+    .map((_, at) => at)
+    .sort((a, b) => Number(blank[b]) - Number(blank[a]))
+  const names = columnNames(
+    order.map((at) => (blank[at] ? columns[at]!.name : cells[at]!))
+  )
+  return columns.map((_, at) => names[order.indexOf(at)]!)
+}
+
+const useRowAsHeaders: WranglerOperation = {
+  id: "useRowAsHeaders",
+  label: "Use a row as headers",
+  category: "Schema",
+  description:
+    "Name the columns after a row, and remove it and the rows above it.",
+  params: [{ kind: "number", name: "row", label: "Row", default: 1, min: 1 }],
+  apply(table, params) {
+    const row = headerRow(params)
+    const count = table.rowIds.length
+    if (row > count) {
+      throw new WranglerError(
+        count ? `Choose a row from 1 to ${count}.` : "There are no rows."
+      )
+    }
+    const names = headerNames(table.columns, row - 1)
+    const rest = takeRows(
+      table,
+      rowIndexes(table, (index) => index >= row)
+    )
+    return {
+      ...rest,
+      columns: rest.columns.map((column, at) => ({
+        ...column,
+        name: names[at]!,
+      })),
+    }
+  },
+  describe: (params) => `Use row ${text(params, "row") || 1} as headers`,
+  toPandas(params) {
+    const row = headerRow(params)
+    return [
+      "def header_text(value):",
+      "    if pd.isna(value):",
+      '        return ""',
+      "    if isinstance(value, float) and value.is_integer():",
+      "        return str(int(value))",
+      "    return str(value)",
+      `header = [header_text(value) for value in df.iloc[${row - 1}]]`,
+      "kept = {old for old, name in zip(df.columns, header) if not name.strip()}",
+      "names = []",
+      "for old, name in zip(df.columns, header):",
+      "    new = name if name.strip() else old",
+      "    copy = 0",
+      "    while name.strip() and (new in kept or new in names):",
+      "        copy += 1",
+      '        new = f"{name}.{copy}"',
+      "    names.append(new)",
+      `df = df.iloc[${row}:].copy()`,
+      "df.columns = names",
+    ]
+  },
+}
+
+const headerRow = (params: WranglerParams) => {
+  const row = params.row === undefined ? 1 : number(params, "row")
+  if (!Number.isInteger(row) || row < 1) {
+    throw new WranglerError("Enter a row number, from 1.")
+  }
+  return row
 }
 
 const cloneColumn: WranglerOperation = {
@@ -1469,6 +1546,7 @@ export const builtInWranglerOperations: readonly WranglerOperation[] = [
   dropColumns,
   keepColumns,
   renameColumn,
+  useRowAsHeaders,
   cloneColumn,
   changeType,
   dropDuplicates,

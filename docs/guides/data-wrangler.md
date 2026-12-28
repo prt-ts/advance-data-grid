@@ -92,10 +92,18 @@ export function OpenWorkbook() {
 ## Operations
 
 - **Rows**: sort, filter, remove selected rows, drop duplicates, drop rows with missing values
-- **Columns**: drop, keep, rename, clone, change type
+- **Columns**: drop, keep, rename, clone, change type, use a row as headers
 - **Values**: fill missing values, find and replace, round, scale
 - **Text and dates**: split text, text length, extract part of a date
 - **New data**: calculate a column, one-hot encode, group by and aggregate
+
+## Use a row as headers
+
+Files often have title rows above the real header, so their columns get placeholder names. **Use a row as headers** takes a row, the first by default, as the column names, and removes it and the rows above it. Rows are counted from 1, as the row numbers in the Grid show them at that step.
+
+- A blank cell keeps the column's old name.
+- A repeated name gets a number, such as `price.1`, so no column is lost.
+- Column types stay as they are. Use **Change column type**, or the suggestions, to read the remaining text as numbers or dates.
 
 ## Run saved steps without the UI
 
