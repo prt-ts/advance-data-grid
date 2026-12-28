@@ -105,7 +105,51 @@ const example = (
 )
 ```
 
-`onSheetsChange` runs when a user adds or removes a Sheet, and gives every Sheet with its Cleaning Steps by then. You can keep them in state and pass them back as `sheets`. `onStepsChange` reports later steps. `wrangler.getSheetTables()` gives every Sheet's cleaned data.
+`onSheetsChange` runs when a Sheet is added or removed, and gives the Sheets that are left, each with its Cleaning Steps by then. You can keep them in state and pass them back as `sheets`. `onStepsChange` reports later steps. `wrangler.getSheetTables()` gives every Sheet's cleaned data.
+
+## Remove sheets
+
+Users can remove the Sheets they added. Set `removableSheets` to let them remove the original ones too. The last Sheet can't be removed.
+
+Your code can remove any Sheet but the last, with or without `removableSheets`, for example after saving it:
+
+```tsx
+import {
+  DataWrangler,
+  wranglerCsv,
+  type WranglerSheet,
+} from "@prt-ts/advance-data-grid/wrangler"
+
+export function SaveEachSheet({
+  sheets,
+  save,
+}: {
+  sheets: WranglerSheet[]
+  save: (name: string, csv: string) => Promise<void>
+}) {
+  return (
+    <DataWrangler
+      aria-label="Workbook"
+      sheets={sheets}
+      actions={(wrangler) => (
+        <button
+          type="button"
+          onClick={async () => {
+            const id = wrangler.activeSheetId
+            const { name } = wrangler.sheets.find((sheet) => sheet.id === id)!
+            await save(name, wranglerCsv(wrangler.table))
+            wrangler.removeSheet(id)
+          }}
+        >
+          Save as file
+        </button>
+      )}
+    />
+  )
+}
+```
+
+A Sheet's `id` is its name unless you give one. With `data` instead of `sheets`, the id is `"data"`. A removed Sheet stays hidden even if `sheets` still holds it. To bring it back, take it out of `sheets` and add it again.
 
 ## Operations
 
