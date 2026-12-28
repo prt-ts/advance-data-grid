@@ -76,22 +76,51 @@ async function expectInView(cell: Locator, grid: Locator) {
     .toBe(true)
 }
 
-test("exactly one cell is in the tab order, and Tab enters the grid there", async () => {
+test("Tab goes straight to the first header, then past the grid, and comes back to the cell used last", async () => {
   const screen = await renderProducts()
   const grid = screen.getByRole("grid", { name: "Products" })
-  await expect
-    .element(grid.getByRole("gridcell", { name: "Lamp" }))
-    .toBeVisible()
+  const cell = (name: string) => grid.getByRole("gridcell", { name })
+  const header = grid.getByRole("columnheader", { name: "Name" })
+  const before = screen.getByRole("button", { name: "Before" })
+  const after = screen.getByRole("button", { name: "After" })
+  await expect.element(cell("Lamp")).toBeVisible()
+  expect(tabStops(grid.element())).toEqual([grid.element()])
 
-  expect(tabStops(grid.element())).toEqual([
-    grid.getByRole("gridcell", { name: "Lamp" }).element(),
-  ])
-  expect((grid.element() as HTMLElement).tabIndex).toBe(-1)
+  before.element().focus()
+  await userEvent.tab()
+  await expect.element(header).toHaveFocus()
+  await userEvent.tab()
+  await expect.element(after).toHaveFocus()
+  await userEvent.tab({ shift: true })
+  await expect.element(header).toHaveFocus()
+  await userEvent.tab({ shift: true })
+  await expect.element(before).toHaveFocus()
 
-  screen.getByRole("button", { name: "Before" }).element().focus()
+  await cell("Blue").click()
+  await userEvent.tab()
+  await expect.element(after).toHaveFocus()
+  await userEvent.tab({ shift: true })
+  await expect.element(cell("Blue")).toHaveFocus()
+  await userEvent.tab({ shift: true })
+  await expect.element(before).toHaveFocus()
+  await userEvent.tab()
+  await expect.element(cell("Blue")).toHaveFocus()
+  await userEvent.keyboard("{ArrowRight}")
+  await expect.element(cell("12")).toHaveFocus()
+})
+
+test("Tab reaches the headers of a grid without rows", async () => {
+  const screen = await render(
+    <DataGrid
+      aria-label="Empty"
+      data={[] as Product[]}
+      columns={productColumns}
+      style={{ height: 300, width: 600 }}
+    />
+  )
   await userEvent.tab()
   await expect
-    .element(grid.getByRole("gridcell", { name: "Lamp" }))
+    .element(screen.getByRole("columnheader", { name: "Name" }))
     .toHaveFocus()
 })
 
@@ -111,32 +140,7 @@ test("arrow keys move focus one cell and stop at the grid's edges", async () => 
   await userEvent.keyboard("{ArrowUp}")
   await expect.element(cell("Chair")).toHaveFocus()
 
-  expect(tabStops(grid.element())).toEqual([cell("Chair").element()])
-})
-
-test("Tab and Shift+Tab move along the row and leave the grid at its ends", async () => {
-  const screen = await renderProducts()
-  const grid = screen.getByRole("grid", { name: "Products" })
-  const cell = (name: string) => grid.getByRole("gridcell", { name })
-  await cell("Chair").click()
-
-  await userEvent.tab()
-  await expect.element(cell("Blue")).toHaveFocus()
-  await userEvent.tab()
-  await expect.element(cell("12")).toHaveFocus()
-  await userEvent.tab()
-  await expect
-    .element(screen.getByRole("button", { name: "After" }))
-    .toHaveFocus()
-
-  await userEvent.tab({ shift: true })
-  await expect.element(cell("12")).toHaveFocus()
-  await userEvent.keyboard("{Home}")
-  await expect.element(cell("Chair")).toHaveFocus()
-  await userEvent.tab({ shift: true })
-  await expect
-    .element(screen.getByRole("button", { name: "Before" }))
-    .toHaveFocus()
+  expect(tabStops(grid.element())).toEqual([grid.element()])
 })
 
 interface Coordinate {
@@ -349,7 +353,7 @@ test("the Focused Cell can be controlled from outside and reported back", async 
   const screen = await render(<ControlledGrid />)
   const grid = screen.getByRole("grid", { name: "Products" })
   const cell = (name: string) => grid.getByRole("gridcell", { name })
-  await expect.element(cell("Blue")).toHaveAttribute("tabindex", "0")
+  await expect.element(cell("Blue")).toHaveAttribute("data-tab-stop")
 
   screen.getByRole("button", { name: "Go to Lamp stock" }).element().focus()
   await userEvent.tab()
@@ -361,8 +365,8 @@ test("the Focused Cell can be controlled from outside and reported back", async 
     .toHaveTextContent("p3/colour")
 
   await screen.getByRole("button", { name: "Go to Lamp stock" }).click()
-  await expect.element(cell("3")).toHaveAttribute("tabindex", "0")
-  expect(tabStops(grid.element())).toEqual([cell("3").element()])
+  await expect.element(cell("3")).toHaveAttribute("data-tab-stop")
+  expect(tabStops(grid.element())).toEqual([grid.element()])
 })
 
 test("a layout built from the building blocks navigates the same way", async () => {
@@ -411,7 +415,7 @@ test("Arrow Up from the first row reaches the headers, where Enter sorts and Ctr
   await expect.element(header("Name")).toHaveAttribute("aria-sort", "ascending")
   await userEvent.keyboard("{ArrowDown}")
   await expect.element(cell("Blue")).toHaveFocus()
-  expect(tabStops(grid.element())).toEqual([cell("Blue").element()])
+  expect(tabStops(grid.element())).toEqual([grid.element()])
 })
 
 test("a focused header picks up its column with Space to move it", async () => {
@@ -495,8 +499,8 @@ test("in Tree Data, Right expands and Left collapses the focused row", async () 
   const tree = screen.getByRole("treegrid", { name: "Files" })
   const documents = tree.getByRole("row", { name: /Documents/ })
   const name = tree.getByRole("gridcell", { name: /Documents/ })
-  await expect.element(name).toHaveAttribute("tabindex", "0")
-  expect(tabStops(tree.element())).toEqual([name.element()])
+  await expect.element(name).toHaveAttribute("data-tab-stop")
+  expect(tabStops(tree.element())).toEqual([tree.element()])
 
   name.element().focus()
   await userEvent.keyboard("{ArrowRight}")
@@ -506,6 +510,13 @@ test("in Tree Data, Right expands and Left collapses the focused row", async () 
   await expect.element(tree.getByRole("gridcell", { name: "30" })).toHaveFocus()
   await userEvent.keyboard("{ArrowLeft}{ArrowLeft}")
   await expect.element(documents).toHaveAttribute("aria-expanded", "false")
+  await expect.element(name).toHaveFocus()
+
+  // Alt moves past the cell and leaves the row as it is
+  await userEvent.keyboard("{Alt>}{ArrowRight}{/Alt}")
+  await expect.element(name).not.toHaveFocus()
+  await expect.element(documents).toHaveAttribute("aria-expanded", "false")
+  await userEvent.keyboard("{ArrowLeft}")
   await expect.element(name).toHaveFocus()
 
   await documents.getByRole("button", { name: "Expand" }).click()
@@ -564,9 +575,7 @@ test("the header filter button stays out of the tab order and Alt+ArrowDown open
     .element(grid.getByRole("button", { name: "Filter Colour", exact: true }))
     .toBeInTheDocument()
   await grid.getByRole("gridcell", { name: "Lamp" }).click()
-  expect(focusables(grid.element())).toEqual([
-    grid.getByRole("gridcell", { name: "Lamp" }).element(),
-  ])
+  expect(focusables(grid.element())).toEqual([grid.element()])
 
   await userEvent.keyboard("{ArrowUp}{ArrowRight}")
   await expect.element(header).toHaveFocus()
@@ -607,7 +616,7 @@ test("focus moves through top pinned, scrolling and bottom pinned rows in displa
   const header = grid.getByRole("columnheader", { name: "Column 1" })
 
   // The first row on screen is the pinned R5, so it holds the tab stop.
-  await expect.element(cell("R5C1")).toHaveAttribute("tabindex", "0")
+  await expect.element(cell("R5C1")).toHaveAttribute("data-tab-stop")
   await cell("R5C1").click()
   await userEvent.keyboard("{ArrowUp}")
   await expect.element(header).toHaveFocus()
@@ -634,7 +643,7 @@ test("focus moves through top pinned, scrolling and bottom pinned rows in displa
   await expect.poll(() => scroller.scrollTop).toBe(0)
   expect(scrolled).toBeGreaterThan(0)
   await expect.element(cell("R900C3")).toHaveFocus()
-  expect(tabStops(scroller)).toEqual([cell("R900C3").element()])
+  expect(tabStops(scroller)).toEqual([grid.element()])
   await userEvent.keyboard("{ControlOrMeta>}{Home}{/ControlOrMeta}")
   await expect.element(cell("R5C1")).toHaveFocus()
 })
@@ -804,7 +813,7 @@ test("navigation skips Detail Rows and leaves keys in a nested Grid to it", asyn
   await expect
     .element(nested.getByRole("columnheader", { name: "Colour" }))
     .toHaveFocus()
-  await expect.element(outerCell(/Ada/)).toHaveAttribute("tabindex", "0")
+  await expect.element(outerCell(/Ada/)).toHaveAttribute("data-tab-stop")
 
   // Back in the outer grid, Left collapses the expander cell's row.
   await outerCell(/Ada/).click()

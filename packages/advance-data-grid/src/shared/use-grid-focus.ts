@@ -114,10 +114,14 @@ export function useGridFocus(
     } else scrollRef.current?.scrollTo({ top: 0 })
   })
 
-  const getCellElement = () =>
-    scrollRef.current?.querySelector<HTMLElement>(
-      '[role="gridcell"][tabindex="0"]'
+  const getCellElement = () => {
+    const root = scrollRef.current
+    const stops = root?.querySelectorAll<HTMLElement>(
+      '[role="gridcell"][data-tab-stop]'
     )
+    // a nested Grid has its own
+    return [...(stops ?? [])].find((stop) => !inDetailRow(root, stop))
+  }
 
   const pageSize = () => {
     const element = scrollRef.current
@@ -234,31 +238,38 @@ export function useGridFocus(
     getCellElement()?.focus({ preventScroll: true })
   }
 
+  // The cell the user was on last, else the first column's header.
+  const enter = () => {
+    const hasHeaders = scrollRef.current?.querySelector('[role="columnheader"]')
+    if (!grid.getFocusedCell() && hasHeaders) {
+      moveToHeader(0)
+      return
+    }
+    if (!position) return
+    focus.setActive(true)
+    scrollTo(position)
+    getCellElement()?.focus({ preventScroll: true })
+  }
+
   return {
     position,
-    /** Whether the Focused Cell is drawn, so the tab stop is on it. */
-    isRendered:
-      !!position &&
-      !layout.loading &&
-      (isPinnedRow(position.cell.row.id) ||
-        layout.virtualRows.some(
-          (item) => layout.rows[item.index]?.id === position.cell.row.id
-        )) &&
-      layout.virtualColumns.some(
-        (item) => layout.columns[item.index]?.id === position.cell.column.id
-      ),
+    /** Lets the browser's own Tab go past the Grid: back from the Root, on from the cell or header. */
+    leaveByTab: (back: boolean) => {
+      if (back) focus.holdFocus()
+    },
     getCellElement,
     /** Whether a popup editor just closed on the Focused Cell. */
     getPopupClosed: () => focus.isPopupClosed(tabStop),
     reveal,
-    /** Moves the Focused Cell, into the headers above the first row; false when Tab leaves the Grid. */
+    /** Moves the Focused Cell, into the headers above the first row. */
     move: (move: FocusMove) => {
       if (move === "up" && position?.rowIndex === 0) {
         moveToHeader(columnIndexOf(position.cell.column.id))
         return true
       }
       if (position && waitForRow(position, move)) return true
-      return moveCell(move) || (move !== "next" && move !== "previous")
+      moveCell(move)
+      return true
     },
     extendRange: (move: FocusMove) => {
       const corner = grid.extendCellRange(move, { pageSize: pageSize() })
@@ -321,7 +332,7 @@ export function useGridFocus(
       focus.setActive(true)
       node.focus({ preventScroll: true })
     },
-    /** DOM focus arrived on `target`; focus on the Grid itself passes to the Focused Cell. */
+    /** DOM focus arrived on `target`; focus on the Grid itself passes to a cell or header. */
     handleFocus: (target: HTMLElement, byPointer: boolean) => {
       const root = scrollRef.current
       if (!root?.contains(target)) return
@@ -336,15 +347,12 @@ export function useGridFocus(
       }
       if (target !== root) {
         focus.setActive(true)
-        if (position && target.getAttribute("tabindex") === "0") {
+        if (position && target.hasAttribute("data-tab-stop")) {
           scrollTo(position)
         }
         return
       }
-      if (focus.getIsHoldingFocus() || byPointer || !position) return
-      focus.setActive(true)
-      scrollTo(position)
-      getCellElement()?.focus({ preventScroll: true })
+      if (!focus.getIsHoldingFocus() && !byPointer) enter()
     },
     handleBlur: (next: Element | null) => {
       if (!scrollRef.current?.contains(next)) focus.setActive(false)

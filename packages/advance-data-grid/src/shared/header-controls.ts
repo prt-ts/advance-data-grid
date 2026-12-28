@@ -7,10 +7,10 @@ export const getHeaderControls = (header: Element) =>
     (control) => control.getClientRects().length > 0
   )
 
-/** Moves focus to the next control of the header, from the last one to the first. */
-export function moveInHeader(header: Element, back: boolean) {
+/** Moves focus from a control of the header to the next one, and from the last to the first. */
+export function moveInHeader(header: Element, from: Element, back: boolean) {
   const stops = getHeaderControls(header)
-  const index = stops.indexOf(document.activeElement as HTMLElement)
+  const index = stops.indexOf(from as HTMLElement)
   const next = back
     ? stops.at(index > 0 ? index - 1 : -1)
     : stops[(index + 1) % stops.length]

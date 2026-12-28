@@ -2,16 +2,29 @@
 
 On a Mac, use Cmd where this page says Ctrl, except for Ctrl+Space, and Option for Alt. The Mac's Delete key works like Delete here. Users find these keys in [Help](help.md), drawn for their own keyboard.
 
+## Into and out of the Grid
+
+The Grid is one stop for Tab, however many cells it has. The arrow keys move inside it.
+
+| Keys           | From               | Action                                                           |
+| -------------- | ------------------ | ---------------------------------------------------------------- |
+| Tab, Shift+Tab | Outside the Grid   | Go to the cell you were on last, or to the first column's header |
+| Tab            | A cell or a header | Go on to what comes after the Grid                               |
+| Shift+Tab      | A cell or a header | Go back to what comes before the Grid                            |
+
+Links and buttons you draw in your own cells or Detail Rows are stops of their own, after the cell. Give them `tabIndex={-1}` to leave them out.
+
+The side panel's buttons are one stop too: the arrow keys, Home and End move between them, and Tab goes on.
+
 ## Move
 
-| Keys                | Action                                      |
-| ------------------- | ------------------------------------------- |
-| Arrow keys          | Move one cell                               |
-| Ctrl+Arrow          | Jump to the edge of the data                |
-| Home, End           | First or last cell of the row               |
-| Ctrl+Home, Ctrl+End | First or last cell of the Grid              |
-| Page Up, Page Down  | Move one screen                             |
-| Tab, Shift+Tab      | Next or previous cell, then out of the Grid |
+| Keys                | Action                         |
+| ------------------- | ------------------------------ |
+| Arrow keys          | Move one cell                  |
+| Ctrl+Arrow          | Jump to the edge of the data   |
+| Home, End           | First or last cell of the row  |
+| Ctrl+Home, Ctrl+End | First or last cell of the Grid |
+| Page Up, Page Down  | Move one screen                |
 
 ## Column headers
 
@@ -30,13 +43,13 @@ Arrow Up from the first row goes to the headers, and the arrow keys move between
 
 ## Select
 
-| Keys                                      | Action                            |
-| ----------------------------------------- | --------------------------------- |
-| Shift with any key that moves, except Tab | Extend the Cell Range             |
-| Ctrl+Space                                | Select the column, or unselect it |
-| Shift+Space                               | Select whole rows                 |
-| Ctrl+A                                    | Select all cells                  |
-| Space on a checkbox cell                  | Tick the row                      |
+| Keys                          | Action                            |
+| ----------------------------- | --------------------------------- |
+| Shift with any key that moves | Extend the Cell Range             |
+| Ctrl+Space                    | Select the column, or unselect it |
+| Shift+Space                   | Select whole rows                 |
+| Ctrl+A                        | Select all cells                  |
+| Space on a checkbox cell      | Tick the row                      |
 
 ## Edit
 
@@ -93,12 +106,13 @@ Ctrl+D copies the first selected row down over the rest, and Ctrl+R the first se
 
 ## Rows, menus and find
 
-| Keys                                            | Action                       |
-| ----------------------------------------------- | ---------------------------- |
-| Space, or Right and Left, on an expandable cell | Open or close the row        |
-| Space on a drag handle cell                     | Pick the row up, or drop it  |
-| Shift+F10 or the Menu key                       | Open the cell or column menu |
-| Alt+Arrow Down on a cell                        | Open the cell menu           |
-| Ctrl+F                                          | Find                         |
-| Enter, Shift+Enter in the find box              | Next or previous match       |
-| Ctrl+/                                          | Open [Help](help.md)         |
+| Keys                                            | Action                                                  |
+| ----------------------------------------------- | ------------------------------------------------------- |
+| Space, or Right and Left, on an expandable cell | Open or close the row                                   |
+| Alt+Right, Alt+Left on an expandable cell       | Go to the next or previous cell; the row stays as it is |
+| Space on a drag handle cell                     | Pick the row up, or drop it                             |
+| Shift+F10 or the Menu key                       | Open the cell or column menu                            |
+| Alt+Arrow Down on a cell                        | Open the cell menu                                      |
+| Ctrl+F                                          | Find                                                    |
+| Enter, Shift+Enter in the find box              | Next or previous match                                  |
+| Ctrl+/                                          | Open [Help](help.md)                                    |

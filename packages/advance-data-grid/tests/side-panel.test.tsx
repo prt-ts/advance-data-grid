@@ -536,3 +536,35 @@ test("the filters panel lists the Advanced Filter with its builder and clears it
   await expect.element(panel.getByText("No active filters")).toBeVisible()
   await expect.poll(products).toEqual(["Red Lamp", "Quiet Chair", "Blue Lamp"])
 })
+
+test("the side panel's buttons are one tab stop, and the arrow keys move between them", async () => {
+  await renderOrders()
+  const button = (name: string) =>
+    page.getByRole("toolbar").getByRole("button", { name, exact: true })
+  const cell = page.getByRole("gridcell", { name: "Red Lamp" })
+  await cell.click()
+  await userEvent.tab()
+  await expect.element(button("Columns")).toHaveFocus()
+
+  await userEvent.keyboard("{ArrowDown}")
+  await expect.element(button("Filters")).toHaveFocus()
+  await userEvent.keyboard("{ArrowRight}")
+  await expect.element(button("Help")).toHaveFocus()
+  await userEvent.keyboard("{ArrowDown}")
+  await expect.element(button("Columns")).toHaveFocus()
+  await userEvent.keyboard("{ArrowUp}{ArrowLeft}")
+  await expect.element(button("Filters")).toHaveFocus()
+
+  // back to the grid in one step, and to the same button again
+  await userEvent.tab({ shift: true })
+  await expect.element(cell).toHaveFocus()
+  await userEvent.tab()
+  await expect.element(button("Filters")).toHaveFocus()
+  expect(
+    page
+      .getByRole("toolbar")
+      .getByRole("button")
+      .elements()
+      .filter((element) => (element as HTMLElement).tabIndex === 0)
+  ).toEqual([button("Filters").element()])
+})

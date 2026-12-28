@@ -60,6 +60,10 @@ export function handleGridKeyDown(
     return
   }
   if (target !== root && !isCellKeyTarget(target)) return
+  if (event.key === "Tab") {
+    focus.leaveByTab(event.shiftKey)
+    return
+  }
   const { position } = focus
   const action = getGridKeyAction(
     grid,
@@ -188,9 +192,13 @@ function handleHeaderKey(
       focus.isInHeader(header)
     ) {
       event.preventDefault()
-      moveInHeader(header, event.shiftKey)
+      moveInHeader(header, event.target as Element, event.shiftKey)
       return
     }
+  }
+  if (event.key === "Tab") {
+    focus.leaveByTab(event.shiftKey)
+    return
   }
   if (event.key === "Enter" || event.key === " ") {
     if (event.target !== header) return

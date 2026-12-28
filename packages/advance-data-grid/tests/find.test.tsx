@@ -130,7 +130,7 @@ test("Enter and Shift+Enter step through matches, focusing each and announcing i
   await userEvent.keyboard("{Enter}")
   await expect.poll(() => status.textContent).toBe("2 of 2")
   expect(highlighted(grid)).toEqual(["Lamp:match", "Red lamp:active"])
-  expect(cell("Red lamp").element().getAttribute("tabindex")).toBe("0")
+  expect(cell("Red lamp").element().hasAttribute("data-tab-stop")).toBe(true)
   // Typing goes on in the find box.
   await expect.element(screen.getByRole("searchbox")).toHaveFocus()
 

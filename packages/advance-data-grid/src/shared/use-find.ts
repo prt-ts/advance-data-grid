@@ -115,8 +115,11 @@ export function useFind(debounceMs: number) {
 
   const close = () => {
     grid.closeFind()
-    // The grid moves focus on to its Focused Cell.
-    gridElement()?.focus({ preventScroll: true })
+    const root = gridElement()
+    const cell = root?.querySelector<HTMLElement>(
+      '[role="gridcell"][data-tab-stop]'
+    )
+    ;(cell ?? root)?.focus({ preventScroll: true })
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {

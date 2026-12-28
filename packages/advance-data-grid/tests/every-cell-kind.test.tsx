@@ -163,7 +163,8 @@ test.each(kinds)(
 
     // an empty cell still opens and closes its editor
     await cell(1, 1).click()
-    await userEvent.keyboard("{F2}{Escape}")
+    // a checkbox or switch has no editor to open
+    if (typeof a !== "boolean") await userEvent.keyboard("{F2}{Escape}")
     await expect.element(cell(1, 1)).toHaveFocus()
   }
 )

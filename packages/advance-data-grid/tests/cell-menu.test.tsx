@@ -121,7 +121,7 @@ test("right-clicking a cell opens the cell menu; Copy writes the cell to the cli
     "Auto-size this column",
     "Auto-size all columns",
   ])
-  await expect.element(cell(grid, "Chair")).toHaveAttribute("tabindex", "0")
+  await expect.element(cell(grid, "Chair")).toHaveAttribute("data-tab-stop")
 
   await menu().getByRole("menuitem", { name: "Copy", exact: true }).click()
   await expect.element(menu()).not.toBeInTheDocument()
@@ -148,7 +148,7 @@ test("right-clicking inside a Cell Range keeps it; outside it moves focus to tha
     .toHaveAttribute("aria-selected", "true")
 
   await cell(grid, "Desk").click({ button: "right" })
-  await expect.element(cell(grid, "Desk")).toHaveAttribute("tabindex", "0")
+  await expect.element(cell(grid, "Desk")).toHaveAttribute("data-tab-stop")
   await expect.element(cell(grid, "South")).not.toHaveAttribute("aria-selected")
   await menu().getByRole("menuitem", { name: "Copy", exact: true }).click()
   await expect.poll(() => clipboard.text).toBe("Desk")

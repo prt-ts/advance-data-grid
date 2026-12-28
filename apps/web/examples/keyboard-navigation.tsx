@@ -33,7 +33,7 @@ const columns: DataGridColumnDef<SampleRow>[] = [
 
 const keys = [
   ["Arrows", "one cell"],
-  ["Tab / Shift+Tab", "along the row, out of the grid at its ends"],
+  ["Tab / Shift+Tab", "into the grid, and out of it again"],
   ["Home / End", "start or end of the row"],
   ["Ctrl+Home / Ctrl+End", "first or last cell"],
   ["Page Up / Page Down", "one page of rows"],
@@ -60,7 +60,7 @@ export function KeyboardNavigationExample() {
         Focused cell:{" "}
         {focused
           ? `order ${focused.anchorRowId}, column ${focused.anchorColumnId}`
-          : "none yet (Tab into the grid or click a cell)"}
+          : "none yet (click a cell, or Tab into the grid and press Arrow Down)"}
       </Text>
       <DataGrid
         aria-label="Sample orders"

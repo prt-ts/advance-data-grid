@@ -341,7 +341,7 @@ export function useDataGridRoot<TData extends RowData>({
     "aria-describedby": layout.columns.some((column) => column.getCanReorder())
       ? dndId
       : undefined,
-    tabIndex: gridFocus.isRendered ? -1 : 0,
+    tabIndex: 0,
     "data-slot": "data-grid",
     "data-density": anyGrid.getDensity(),
     style: {

@@ -365,7 +365,7 @@ test("pinned rows get no drag handle and the others still move among themselves"
 })
 
 const focusedCell = (grid: Locator) =>
-  grid.element().querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')
+  grid.element().querySelector<HTMLElement>('[role="gridcell"][data-tab-stop]')
 
 test("the drag handle is out of the tab order; Space on the focused drag cell moves the row from the keyboard", async () => {
   const { grid, moves } = await renderHost()

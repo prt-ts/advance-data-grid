@@ -121,7 +121,7 @@ export class GridFocus extends ChangeEmitter {
     this.holdFocus()
     // when the tab stop moves there, its cell takes focus by itself
     const tabStop = this.root?.querySelector<HTMLElement>(
-      '[role="gridcell"][tabindex="0"]'
+      '[role="gridcell"][data-tab-stop]'
     )
     if (tabStop && columnIds.includes(tabStop.dataset.columnId ?? "")) {
       tabStop.focus({ preventScroll: true })
