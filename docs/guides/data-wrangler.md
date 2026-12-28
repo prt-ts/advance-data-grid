@@ -101,15 +101,41 @@ export function OpenWorkbook() {
 }
 ```
 
+The Data Wrangler starts on the first Sheet. To start on another, for example from a link, pass its name as `defaultSheet`. A name that no Sheet has opens the first one, and users can switch Sheets as usual. It is read once, so pass `sheets` on the first render, and change the `key` to apply a new name.
+
+```tsx
+import {
+  DataWrangler,
+  type WranglerSheet,
+} from "@prt-ts/advance-data-grid/wrangler"
+
+const sheets: WranglerSheet[] = [
+  { name: "Orders", data: [{ total: 320 }] },
+  { name: "Customers", data: [{ city: "Oslo" }] },
+]
+
+const example = (
+  <DataWrangler aria-label="Sales" sheets={sheets} defaultSheet="Customers" />
+)
+```
+
 `onSheetsChange` runs when a user adds or removes a Sheet, and gives every Sheet with its Cleaning Steps by then. You can keep them in state and pass them back as `sheets`. `onStepsChange` reports later steps. `wrangler.getSheetTables()` gives every Sheet's cleaned data.
 
 ## Operations
 
 - **Rows**: sort, filter, remove selected rows, drop duplicates, drop rows with missing values
-- **Columns**: drop, keep, rename, clone, change type
+- **Columns**: drop, keep, rename, clone, change type, use a row as headers
 - **Values**: fill missing values, find and replace, round, scale
 - **Text and dates**: split text, text length, extract part of a date
 - **New data**: calculate a column, one-hot encode, group by and aggregate
+
+## Use a row as headers
+
+Files often have title rows above the real header, so their columns get placeholder names. **Use a row as headers** takes a row, the first by default, as the column names, and removes it and the rows above it. Rows are counted from 1, as the row numbers in the Grid show them at that step.
+
+- A blank cell keeps the column's old name.
+- A repeated name gets a number, such as `price.1`, so no column is lost.
+- Column types stay as they are. Use **Change column type**, or the suggestions, to read the remaining text as numbers or dates.
 
 ## Run saved steps without the UI
 
