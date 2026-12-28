@@ -28,6 +28,7 @@ import {
   cellPaddingInline,
   CellSpanContext,
   ColumnDragContext,
+  InRowContext,
   RowLookContext,
   useColumnIndex,
   useColumnStripe,
@@ -116,6 +117,7 @@ export function useDataGridCell<TData extends RowData>({
   const fillHandle = fill.handle && !editing
   const { column } = cell
   const byRow = useContext(RowLookContext).navigationMode === "row"
+  const inRow = useContext(InRowContext)
   const align = column.getDataTypeDefinition().align
   const pinned = column.getIsPinned()
   const toggles = !editing && getCellToggle(cell) !== undefined
@@ -290,8 +292,8 @@ export function useDataGridCell<TData extends RowData>({
     saveFailed: saveError !== undefined,
     formulaFailed: formulaError !== undefined,
     dragged,
-    /** In row navigation the row has the outline, except on a drag handle, which has keys of its own. */
-    focusInRow: byRow && column.id !== rowDragColumnId,
+    /** In row navigation the row has the outline, until the user goes into it, and except on a drag handle, which has keys of its own. */
+    focusOnRow: byRow && !inRow && column.id !== rowDragColumnId,
     range,
     fillPreview: fill.preview,
     fillHandle,

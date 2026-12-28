@@ -122,7 +122,11 @@ function shortcuts(can: Abilities) {
       ...(can.byRow
         ? [
             press("Go to the row above or below", "ArrowUp", "ArrowDown"),
-            press("Move one column sideways", "ArrowLeft", "ArrowRight"),
+            press(
+              "Go into the row, and move between its cells",
+              can.expand ? "Alt+ArrowRight" : "ArrowRight"
+            ),
+            press("Go back from the cells to the row", "Escape"),
           ]
         : [press("Move one cell", "Arrows")]),
       press("Jump to the edge of the data", "Mod+Arrows"),
@@ -222,6 +226,7 @@ function shortcuts(can: Abilities) {
       can.details &&
         press("Leave the details of an open row, back to the row", "Escape"),
       can.expand &&
+        !can.byRow &&
         press(
           "Go to the next cell without opening or closing the row",
           "Alt+ArrowRight",
@@ -427,7 +432,7 @@ export function getBuiltInHelpTopics(grid: AnyDataGrid): DataGridHelpTopic[] {
             ? "Press Tab to reach the grid. It takes you to the row you were on last, or to the first header. One row or header at a time has the focus, with an outline around it."
             : "Press Tab to reach the grid. It takes you to the cell you were on last, or to the first header. One cell or header at a time has the focus, with an outline around it.",
           can.byRow
-            ? "Arrow Up and Arrow Down move between rows, and Arrow Left and Arrow Right between the cells of a row. Tab goes on past the grid, however many rows it has."
+            ? "Arrow Up and Arrow Down move between rows. Arrow Right goes into a row, where the arrow keys move between its cells and Enter presses a button or link. Escape goes back to the row. Tab goes on past the grid, however many rows it has."
             : "The arrow keys move between cells. Tab goes on past the grid, however many cells it has.",
           "The buttons beside the grid work the same way: Tab reaches them, and the arrow keys move between them. Enter opens a panel and goes into it, and Escape closes it.",
           "Press Arrow Up from the first row to reach the headers, and Enter to use the buttons inside one.",

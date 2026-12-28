@@ -364,6 +364,7 @@ export function useDataGridRoot<TData extends RowData>({
     onBlur: handleBlur,
     onMouseDown: (event: MouseEvent<HTMLDivElement>) => {
       pointerDown.current = true
+      focus.setEnteredRow(undefined)
       onMouseDown?.(event)
       // a right-press inside the Cell Range keeps focus, so the range stays
       if (

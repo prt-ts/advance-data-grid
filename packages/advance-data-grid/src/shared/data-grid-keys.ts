@@ -11,6 +11,7 @@ import { isRowNavigation } from "@/headless/row-navigation-feature"
 import { getCellToggle } from "@/shared/cell-toggle"
 import type { AnyDataGrid } from "@/shared/data-grid-context"
 import { rowDragColumnId, rowSelectionColumnId } from "@/shared/control-columns"
+import { getOpensRow } from "@/shared/row-activation"
 
 export type GridFocusPosition = FocusPosition<DataGridFeatures, RowData>
 
@@ -31,12 +32,18 @@ export interface GridKeyContext {
   canOpenCellMenu: boolean
   /** Whether a popup editor just closed on this cell: Enter then goes on instead of opening it again. */
   popupClosed?: boolean
+  /** Row navigation: whether the user went into the row, to its cells. */
+  inRow?: boolean
 }
 
 /** What a key does on the Grid's cells. */
 export type GridKeyAction =
   | { kind: "pickUpRow" }
   | { kind: "activateRow" }
+  | { kind: "enterRow"; move?: FocusMove }
+  | { kind: "leaveRow" }
+  | { kind: "pressCell" }
+  | { kind: "stay" }
   | { kind: "toggleRowSelected" }
   | { kind: "toggleExpanded" }
   | { kind: "enterDetail" }
@@ -149,19 +156,63 @@ function rowSpaceAction(
   return undefined
 }
 
+const sidewaysMoves = new Set<FocusMove>([
+  "left",
+  "right",
+  "rowStart",
+  "rowEnd",
+  "dataLeft",
+  "dataRight",
+])
+
+// Up and Down move between rows; sideways goes into the row, and stays there until Escape
+function rowMoveAction(
+  { row }: GridFocusPosition["cell"],
+  move: FocusMove,
+  inRow: boolean,
+  plain: boolean
+): GridKeyAction | undefined {
+  const sideways = sidewaysMoves.has(move)
+  if (inRow) return sideways ? { kind: "move", move } : { kind: "stay" }
+  if (!sideways) return { kind: "move", move }
+  if (move === "right") {
+    if (!plain && row.getCanExpand() && !row.getIsExpanded()) {
+      return { kind: "toggleExpanded" }
+    }
+    if (!plain && row.getIsDetailRowOpen()) return { kind: "enterDetail" }
+    return { kind: "enterRow" }
+  }
+  if (move === "left") {
+    return !plain && row.getIsExpanded()
+      ? { kind: "toggleExpanded" }
+      : undefined
+  }
+  return { kind: "enterRow", move }
+}
+
 /** Which action a key on a cell means; the order here is the order of precedence. */
 export function getGridKeyAction(
   grid: AnyDataGrid,
   event: GridKey,
-  { position, onCell, canOpenCellMenu, popupClosed }: GridKeyContext
+  {
+    position,
+    onCell,
+    canOpenCellMenu,
+    popupClosed,
+    inRow = false,
+  }: GridKeyContext
 ): GridKeyAction | undefined {
   const cell = onCell ? position?.cell : undefined
   const byRow = isRowNavigation(grid)
   if (cell && byRow && !event.isComposing) {
     // Ctrl and Cmd too: the host can open a new tab
-    if (event.key === "Enter" && !event.altKey) return { kind: "activateRow" }
+    if (event.key === "Enter" && !event.altKey) {
+      if (inRow) return { kind: "pressCell" }
+      return { kind: getOpensRow(cell.row) ? "activateRow" : "enterRow" }
+    }
     if (event.key === " ") return rowSpaceAction(cell, event)
   }
+  if (byRow && inRow && event.key === "Escape") return { kind: "leaveRow" }
   if (isSelectColumnKey(event) && position?.cell.column.getCanSelect()) {
     return { kind: "selectColumns" }
   }
@@ -205,11 +256,17 @@ export function getGridKeyAction(
   if (event.key === "Tab") return undefined
   if (isPlainMoveKey(event)) {
     const move = grid.getFocusMoveForKey({ ...event, altKey: false })
+    if (move && byRow && position) {
+      return rowMoveAction(position.cell, move, inRow, true)
+    }
     return move && { kind: "move", move }
   }
   const move = grid.getFocusMoveForKey(event)
   if (!move) return undefined
-  if (position && (byRow || isExpanderCell(position.cell))) {
+  if (byRow && position) {
+    return rowMoveAction(position.cell, move, inRow, false)
+  }
+  if (position && isExpanderCell(position.cell)) {
     const { row } = position.cell
     if (move === "right" && row.getCanExpand() && !row.getIsExpanded()) {
       return { kind: "toggleExpanded" }

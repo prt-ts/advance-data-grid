@@ -92,14 +92,7 @@ test("a double-click opens the row once", async () => {
 test("controls in a row keep their clicks and keys", async () => {
   const pressed = vi.fn()
   const { opened, element } = setup({
-    columns: [
-      ...columns,
-      {
-        id: "action",
-        header: "Action",
-        cell: () => <button onClick={pressed}>Buy</button>,
-      },
-    ],
+    columns: withAction(pressed),
   })
   await render(element())
   const buy = row(/Chair/).getByRole("button", { name: "Buy" })
@@ -164,6 +157,105 @@ test("clicks and Enter open and close Group Rows, and never reach the host", asy
   expect(opened).toEqual([])
 })
 
+const withAction = (pressed: () => void): DataGridColumnDef<Item>[] => [
+  ...columns,
+  {
+    id: "action",
+    header: "Action",
+    cell: () => <button onClick={pressed}>Buy</button>,
+  },
+]
+const outlined = (element: Element) =>
+  getComputedStyle(element).outlineStyle !== "none"
+
+test("Right goes into the row, the keys stay among its cells, and Escape comes back out", async () => {
+  const pressed = vi.fn()
+  const { opened, element } = setup({ columns: withAction(pressed) })
+  await render(element())
+  await cell("Chair").click()
+  await userEvent.keyboard("{ArrowRight}")
+  await expect.poll(() => outlined(cell("Chair").element())).toBe(true)
+  expect(outlineOf(/Chair/)).toBeNull()
+  await userEvent.keyboard("{ArrowRight}")
+  await expect.element(cell("Seat").nth(0)).toHaveFocus()
+  await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowUp}{PageDown}")
+  await expect.element(cell("Seat").nth(0)).toHaveFocus()
+  // Enter opens the row from a plain cell, and presses the button of the last one
+  await userEvent.keyboard("{Enter}")
+  expect(opened).toEqual(["b", "b"])
+  await userEvent.keyboard("{End}{Enter}")
+  expect(pressed).toHaveBeenCalledTimes(1)
+  expect(opened).toEqual(["b", "b"])
+  await userEvent.keyboard("{Escape}")
+  await expect.poll(() => outlineOf(/Chair/)).not.toBeNull()
+  expect(outlined(document.activeElement!)).toBe(false)
+  await userEvent.keyboard("{ArrowDown}{Enter}")
+  expect(opened).toEqual(["b", "b", "c"])
+})
+
+test("Enter in the row also presses a button kept out of the tab order, and a link with its Ctrl key", async () => {
+  const pressed = vi.fn()
+  const followed: boolean[] = []
+  const { opened, element } = setup({
+    columns: [
+      ...columns,
+      {
+        id: "edit",
+        header: "Edit",
+        cell: () => (
+          <button tabIndex={-1} onClick={pressed}>
+            Edit
+          </button>
+        ),
+      },
+      {
+        id: "link",
+        header: "Link",
+        cell: () => (
+          <a
+            href="#item"
+            onClick={(event) => {
+              event.preventDefault()
+              followed.push(event.ctrlKey)
+            }}
+          >
+            Page
+          </a>
+        ),
+      },
+    ],
+  })
+  await render(element())
+  await cell("120").click()
+  await userEvent.keyboard("{ArrowRight}{ArrowRight}{Enter}")
+  expect(pressed).toHaveBeenCalledTimes(1)
+  await userEvent.keyboard("{ArrowRight}{Control>}{Enter}{/Control}")
+  expect(followed).toEqual([true])
+  expect(opened).toEqual(["b"])
+})
+
+test("a click, or leaving the Grid, goes back to whole rows", async () => {
+  const { element } = setup()
+  await render(
+    <>
+      {element()}
+      <button>After</button>
+    </>
+  )
+  await cell("Lamp").click()
+  await userEvent.keyboard("{ArrowRight}")
+  await expect.poll(() => outlineOf(/Lamp/)).toBeNull()
+  await cell("Lamp").click()
+  await expect.poll(() => outlineOf(/Lamp/)).not.toBeNull()
+  await userEvent.keyboard("{ArrowRight}")
+  await expect.poll(() => outlineOf(/Lamp/)).toBeNull()
+  await userEvent.keyboard("{Tab}")
+  await expect
+    .element(page.getByRole("button", { name: "After" }))
+    .toHaveFocus()
+  await expect.poll(() => outlineOf(/Lamp/)).not.toBeNull()
+})
+
 test("Right opens a Detail Row from any cell, and clicks inside it are its own", async () => {
   const { opened, element } = setup({
     renderDetailRow: ({ row }) => <p>Details of {row.original.name}</p>,
@@ -173,6 +265,9 @@ test("Right opens a Detail Row from any cell, and clicks inside it are its own",
   await userEvent.keyboard("{ArrowRight}")
   const details = page.getByText("Details of Chair")
   await expect.element(details).toBeVisible()
+  // nothing in it takes the focus, so Right goes on into the row
+  await userEvent.keyboard("{ArrowRight}")
+  await expect.poll(() => outlined(cell("120").element())).toBe(true)
   await details.click()
   expect(opened).toEqual(["b"])
 })
@@ -223,13 +318,14 @@ test("copy takes the whole row, or the text the user selected", async () => {
   getSelection()!.removeAllRanges()
 })
 
-test("without onRowActivate rows take the focus and do nothing else", async () => {
+test("without onRowActivate a click only takes the focus, and Enter goes into the row", async () => {
   const { element } = setup({ onRowActivate: undefined })
   await render(element())
   await cell("Chair").click()
   await userEvent.keyboard("{Enter}")
   await expect.element(cell("Chair")).toHaveFocus()
   expect(getComputedStyle(row(/Chair/).element()).cursor).not.toBe("pointer")
+  await expect.poll(() => outlined(cell("Chair").element())).toBe(true)
 })
 
 test("cells work as before by default, and again when row navigation is turned off", async () => {

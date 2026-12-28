@@ -20,12 +20,14 @@ import { renderColumnRanges } from "@/shared/column-window"
 import {
   CellSpanContext,
   ColumnIndexContext,
+  InRowContext,
   RowLookContext,
   stickyRowZIndex,
   useRowPosition,
   useRowStripe,
 } from "@/shared/data-grid-context"
 import { RowDragContext } from "@/shared/data-grid-dnd"
+import { useIsInRow } from "@/shared/data-grid-focus"
 import { getRowDragShift, useRowGlide } from "@/shared/data-grid-motion"
 import { handleRowClick } from "@/shared/row-activation"
 import { useEditingHeight } from "@/shared/use-editing-height"
@@ -102,6 +104,7 @@ export function useDataGridRow<TData extends RowData>({
   const look = useContext(RowLookContext)
   const highlighted = look.highlightRow
   const byRow = look.navigationMode === "row"
+  const inRow = useIsInRow(row.id) && byRow
   const clickable =
     byRow && (row.getIsGrouped() ? row.getCanExpand() : look.opensRows)
   const leveled = row.table.getIsTreeData() || row.table.getIsRowGrouping()
@@ -238,12 +241,12 @@ export function useDataGridRow<TData extends RowData>({
 
   return {
     rowProps,
-    cells,
+    cells: <InRowContext.Provider value={inRow}>{cells}</InRowContext.Provider>,
     sticky,
     dragging,
     highlightStyle: highlighted ? highlightStyle : undefined,
-    /** Set in row navigation: the outline of the row that has the focus. */
-    focusStyle: byRow ? highlightStyle : undefined,
+    /** Set in row navigation: the outline of the row that has the focus, unless one of its cells has it. */
+    focusStyle: byRow && !inRow ? highlightStyle : undefined,
     dropIndicatorStyle: dropPosition
       ? ({
           position: "absolute",

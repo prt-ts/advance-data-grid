@@ -42,6 +42,8 @@ export interface RowLook {
   opensRows?: boolean
 }
 export const RowLookContext = createContext<RowLook>({})
+/** Row navigation: true in the row whose cells the user moves between. */
+export const InRowContext = createContext(false)
 
 /** The look the app's props ask for, for the Properties panel to show and replace. */
 export interface PropertyDefaults {

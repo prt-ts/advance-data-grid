@@ -99,7 +99,7 @@ The one cell that takes keyboard input and is in the tab order. Keys move it, an
 _Avoid_: Active cell, current cell, cursor
 
 **Row Navigation**:
-The way of using a **Grid** where the user moves over and clicks whole rows instead of cells, for lists whose rows open something. The **Focused Cell** stays underneath, but the outline is around its row.
+The way of using a **Grid** where the user moves over and clicks whole rows instead of cells, for lists whose rows open something. The **Focused Cell** stays underneath, but the outline is around its row until the user goes into the row, to its cells.
 _Avoid_: Row mode, row focus, list mode
 
 **Cell Range**:

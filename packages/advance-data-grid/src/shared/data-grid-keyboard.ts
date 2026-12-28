@@ -12,9 +12,10 @@ import {
   type GridKeyAction,
 } from "@/shared/data-grid-keys"
 import type { FillMove } from "@/headless/fill-handle-feature"
+import { isRowNavigation } from "@/headless/row-navigation-feature"
 import { rowSelectionColumnId } from "@/shared/control-columns"
 import { getHeaderControls, moveInHeader } from "@/shared/header-controls"
-import { activateRow } from "@/shared/row-activation"
+import { activateRow, pressCellControl } from "@/shared/row-activation"
 import { wrapTab } from "@/shared/tabbable"
 import { inDetailRow, type GridFocusMoves } from "@/shared/use-grid-focus"
 
@@ -86,6 +87,7 @@ export function handleGridKeyDown(
       onCell: target === focus.getCellElement(),
       canOpenCellMenu,
       popupClosed: focus.getPopupClosed(),
+      inRow: focus.getIsInRow(),
     }
   )
   if (action && runAction(action, position, target, event, keyboard)) {
@@ -128,6 +130,12 @@ function runAction(
       return grid.toggleCellRangeColumns()
     case "move":
       return focus.move(action.move)
+    case "enterRow":
+      return focus.enterRow(action.move)
+    case "leaveRow":
+      return focus.leaveRow(target)
+    case "stay":
+      return true
   }
   if (!position) return false
   const { cell } = position
@@ -136,6 +144,8 @@ function runAction(
     case "pickUpRow":
       pickUpRow(target)
       return true
+    case "pressCell":
+      return pressCellControl(target, event) || activateRow(row, event)
     case "activateRow":
       return activateRow(row, event)
     case "toggleRowSelected":
@@ -153,7 +163,8 @@ function runAction(
       row.toggleExpanded()
       return true
     case "enterDetail":
-      return focus.enterDetail(row.id) || focus.move("right")
+      if (focus.enterDetail(row.id)) return true
+      return isRowNavigation(grid) ? focus.enterRow() : focus.move("right")
     case "toggleValue":
       return toggleCellValue(cell)
     case "openCellMenu":

@@ -20,6 +20,7 @@ Use this for a list where each row stands for one thing, such as an order with i
 ```
 
 - Buttons, links and checkboxes in a row keep their own clicks. Selecting text doesn't open the row.
+- Right goes into the row, to move between its cells and press their buttons and links with Enter. Escape comes back to the row.
 - With `enableRowSelection`, Space or the checkbox ticks a row without opening it.
 - A click or Enter on a Group Row opens or closes the group. `onRowActivate` isn't called.
 - Cell Ranges, the Fill Handle and editing are off. Copy takes the whole row. If your users edit cells, keep the default and put a link in a column instead.

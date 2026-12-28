@@ -165,7 +165,7 @@ export const examples: readonly Example[] = [
     group: "Selection and ranges",
     title: "Rows that open",
     description:
-      "For lists where each row opens something: click a row, or move with the arrow keys and press Enter. Space or the checkbox ticks a row without opening it.",
+      "For lists where each row opens something: click a row, or move with the arrow keys and press Enter. Right goes into the row's cells and Escape comes back. Space or the checkbox ticks a row without opening it.",
   },
   {
     slug: "loading-and-empty-states",

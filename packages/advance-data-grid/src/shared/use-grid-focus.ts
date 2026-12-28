@@ -32,11 +32,13 @@ export function useGridFocus(
 ) {
   const position = grid.getFocusPosition() as GridFocusPosition | undefined
   const tabStop = position?.cell.id
+  const rowId = position?.cell.row.id
 
   useLayoutEffect(() => {
     focus.attach(scrollRef.current)
     focus.setTabStopCellId(tabStop)
-  }, [focus, scrollRef, tabStop])
+    if (!focus.isInRow(rowId)) focus.setEnteredRow(undefined)
+  }, [focus, scrollRef, tabStop, rowId])
 
   const isPinnedRow = (rowId: string) =>
     layout.topRows.some((row) => row.id === rowId) ||
@@ -340,6 +342,23 @@ export function useGridFocus(
       return false
     },
     getCellElement,
+    /** Row navigation: whether the user is among the cells of the focused row. */
+    getIsInRow: () => focus.isInRow(rowId),
+    /** Goes into the focused row, to the cell the user was on last or where `move` leads. */
+    enterRow: (move?: FocusMove) => {
+      if (!position) return false
+      focus.setEnteredRow(rowId)
+      if (move) moveCell(move)
+      else scrollTo(position)
+      return true
+    },
+    /** From a control to its cell, and from a cell back to the row. */
+    leaveRow: (from: HTMLElement) => {
+      const cell = getCellElement()
+      if (cell && cell !== from) cell.focus({ preventScroll: true })
+      else focus.setEnteredRow(undefined)
+      return true
+    },
     /** Whether a popup editor just closed on the Focused Cell. */
     getPopupClosed: () => focus.isPopupClosed(tabStop),
     reveal,
@@ -439,7 +458,9 @@ export function useGridFocus(
       if (!focus.getIsHoldingFocus() && !byPointer) enter()
     },
     handleBlur: (next: Element | null) => {
-      if (!scrollRef.current?.contains(next)) focus.setActive(false)
+      if (scrollRef.current?.contains(next)) return
+      focus.setActive(false)
+      focus.setEnteredRow(undefined)
     },
   }
 }
