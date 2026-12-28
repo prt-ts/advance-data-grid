@@ -270,7 +270,7 @@ test("a kept old name is not taken by a header cell, and no column is lost", () 
       ],
       [step("useRowAsHeaders", { row: 1 })]
     )
-  ).toEqual([{ "b.1": "1", b: "2", "b.2": "3" }])
+  ).toEqual([{ "b.1": 1, b: 2, "b.2": 3 }])
 })
 
 test.each([
