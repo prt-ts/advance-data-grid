@@ -7,10 +7,13 @@ import type { CellMenuController } from "@/shared/data-grid-cell-menu-controller
 import type { AnyDataGrid } from "@/shared/data-grid-context"
 import {
   getGridKeyAction,
+  isHelpKey,
   type GridFocusPosition,
   type GridKeyAction,
 } from "@/shared/data-grid-keys"
+import type { FillMove } from "@/headless/fill-handle-feature"
 import { rowSelectionColumnId } from "@/shared/control-columns"
+import { getHeaderControls, moveInHeader } from "@/shared/header-controls"
 import { inDetailRow, type GridFocusMoves } from "@/shared/use-grid-focus"
 
 export interface GridKeyboard {
@@ -20,6 +23,7 @@ export interface GridKeyboard {
   focus: GridFocusMoves
   cellMenu: CellMenuController
   canOpenCellMenu: boolean
+  moveFill: (move: FillMove) => void
 }
 
 // The cell itself or a control in it; editable fields keep their own keys.
@@ -41,6 +45,15 @@ export function handleGridKeyDown(
   // dnd-kit owns the keys while a header or row is being dragged
   if (root.querySelector("[data-dragging]")) return
   if (inDetailRow(root, target)) return
+  if (
+    isHelpKey(event) &&
+    grid.getCanOpenHelp() &&
+    !target.closest('[data-slot="data-grid-cell-editor"]')
+  ) {
+    event.preventDefault()
+    grid.openHelp()
+    return
+  }
   const header = target.closest('[role="columnheader"]')
   if (header && root.contains(header)) {
     handleHeaderKey(event, header, keyboard)
@@ -77,7 +90,7 @@ function runAction(
   position: GridFocusPosition | undefined,
   target: HTMLElement,
   shiftKey: boolean,
-  { grid, focus, cellMenu }: GridKeyboard
+  { grid, focus, cellMenu, moveFill }: GridKeyboard
 ) {
   switch (action.kind) {
     case "cancelCut":
@@ -86,6 +99,15 @@ function runAction(
     case "fill":
       grid.fillCellRange(action.direction)
       return true
+    case "moveFill":
+      moveFill(action.move)
+      return true
+    case "clear":
+      return grid.clearCellRangeValues() !== undefined
+    case "selectAll":
+      return grid.expandCellRangeToAll()
+    case "selectRows":
+      return grid.expandCellRangeToRows()
     case "history":
       if (grid[action.action]()) focus.reveal()
       return true
@@ -152,6 +174,24 @@ function handleHeaderKey(
   const place = focus.getHeaderPlace(header)
   const isGroup = header.hasAttribute("data-column-group")
   const column = layout.columns[place.index]
+  if (event.target !== header) {
+    if (event.key === "Escape") {
+      event.preventDefault()
+      focus.leaveHeader(header)
+      return
+    }
+    if (
+      event.key === "Tab" &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      focus.isInHeader(header)
+    ) {
+      event.preventDefault()
+      moveInHeader(header, event.shiftKey)
+      return
+    }
+  }
   if (event.key === "Enter" || event.key === " ") {
     if (event.target !== header) return
     if (isGroup) {
@@ -166,19 +206,26 @@ function handleHeaderKey(
       focus.keepHeader(place)
       return
     }
-    // Sort with the key's modifiers (Shift/Ctrl/Cmd add columns).
-    const sort = column?.getCanSort()
-      ? column.getToggleSortingHandler()
-      : undefined
-    if (sort) {
-      event.preventDefault()
-      sort(event)
-    } else if (column?.id === rowSelectionColumnId) {
+    if (column?.id === rowSelectionColumnId) {
       event.preventDefault()
       const checkbox = header.querySelector<HTMLElement>("[data-select-all]")
       if (checkbox) checkbox.click()
       else grid.toggleRowSelectAll()
+      return
     }
+    if (event.key === " ") {
+      // only picks a column up, which dnd-kit has done by now
+      event.preventDefault()
+      return
+    }
+    const [control] = getHeaderControls(header)
+    const modified = event.shiftKey || event.ctrlKey || event.metaKey
+    const canSort = column?.getCanSort() === true
+    if (!canSort && (!control || modified)) return
+    event.preventDefault()
+    // Shift/Ctrl/Cmd add the column to the sort, and stay on the header
+    if (canSort) column.getToggleSortingHandler()?.(event)
+    if (control && !modified) focus.enterHeader(header, control)
     return
   }
   if (event.altKey && event.key === "ArrowDown") {

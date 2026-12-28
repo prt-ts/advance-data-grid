@@ -11,11 +11,12 @@ import {
 } from "@fluentui/react-components"
 import { Filter16Filled, Filter16Regular } from "@fluentui/react-icons"
 import type { RowData } from "@tanstack/react-table"
-import { useRef, type ReactNode } from "react"
+import { useContext, useRef, type ReactNode } from "react"
 
 import type { GridHeader } from "@/headless/features"
 import { DataGridColumnFilter } from "@/fluent/data-grid-column-filter"
 import { columnLabel } from "@/shared/column-label"
+import { FocusContext, getHeaderReturn } from "@/shared/data-grid-focus"
 
 export interface DataGridHeaderFilterProps<TData extends RowData = RowData> {
   header: GridHeader<TData>
@@ -42,15 +43,14 @@ export function DataGridHeaderFilter<TData extends RowData = RowData>({
   const label = text.columnFilter({ column: columnLabel(column) })
   const filtered = column.getIsFiltered()
   const trigger = useRef<HTMLButtonElement>(null)
+  const focus = useContext(FocusContext)
   return (
     <Popover
       size="small"
       positioning={{ position: "below", align: "start", offset: 4 }}
       onOpenChange={(event, { open }) => {
         if (open || event.type !== "keydown") return
-        trigger.current
-          ?.closest<HTMLElement>('[role="columnheader"]')
-          ?.focus({ preventScroll: true })
+        getHeaderReturn(focus, trigger.current)?.focus({ preventScroll: true })
       }}
     >
       <PopoverTrigger disableButtonEnhancement>

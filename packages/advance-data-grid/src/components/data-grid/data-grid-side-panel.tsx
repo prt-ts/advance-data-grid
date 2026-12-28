@@ -3,6 +3,7 @@
 import type { RowData } from "@tanstack/react-table"
 import {
   BookmarkIcon,
+  CircleHelpIcon,
   Columns3Icon,
   ListFilterIcon,
   Settings2Icon,
@@ -137,6 +138,14 @@ export const DataGridSidePanel = forwardRef(function DataGridSidePanel<
               {label}
             </button>
           ))}
+          {side.helpButtonProps ? (
+            <button
+              {...side.helpButtonProps}
+              className="mt-auto flex h-9 flex-none cursor-pointer items-center justify-center text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            >
+              <CircleHelpIcon aria-hidden className="size-5" />
+            </button>
+          ) : null}
         </div>
         {resizable ? null : content}
       </div>

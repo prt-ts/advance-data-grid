@@ -84,6 +84,10 @@ export interface Table_CellRange<
   ) => FocusPosition<TFeatures, TData> | undefined
   /** Makes the last Cell Range cover its columns' full height, or shrinks it to the Focused Cell when it does already; false when they can't be selected. */
   toggleCellRangeColumns: () => boolean
+  /** Stretches the last Cell Range over every column; false when no column can be selected. */
+  expandCellRangeToRows: () => boolean
+  /** Selects every cell, as whole columns; false when no column can be selected. */
+  expandCellRangeToAll: () => boolean
   /** Figures over the selected cells; undefined while no Cell Range is selected. */
   getCellRangeSummary: () => CellRangeSummary | undefined
 }
@@ -369,6 +373,34 @@ function toggleCellRangeColumns(table: RangeTable) {
   return true
 }
 
+// The first and last column a Cell Range can cover; the ones between that can't are left out of what it does.
+function getOuterColumns(table: RangeTable) {
+  const columns = getColumns(table).filter(getCanSelectLeaf)
+  const first = columns[0]
+  const last = columns.at(-1)
+  return first && last && { first, last }
+}
+
+function expandCellRange(table: RangeTable, wholeColumns: boolean) {
+  const outer = getOuterColumns(table)
+  const row = table.getFocusPosition()?.cell.row
+  if (!outer || !row) return false
+  const active = table.atoms.cellSelection.get().at(-1)
+  const { anchorRowId, focusRowId } =
+    active && active.operation !== "exclude"
+      ? active
+      : { anchorRowId: row.id, focusRowId: row.id }
+  const range: CellSelectionRange = {
+    anchorRowId,
+    anchorColumnId: outer.first.id,
+    focusRowId: wholeColumns ? anchorRowId : focusRowId,
+    focusColumnId: outer.last.id,
+    ...((wholeColumns || active?.wholeColumns) && { wholeColumns: true }),
+  }
+  table.setCellSelection([range])
+  return true
+}
+
 // TanStack works bounds out from the rows a range names; whole columns name only the Focused Cell's.
 function wholeColumnBounds(table: RangeTable) {
   const stock = table.getCellSelectionBounds
@@ -553,6 +585,8 @@ export const cellRangeFeature: TableFeature = {
           extendCellRange(grid, move, options),
       },
       table_toggleCellRangeColumns: { fn: () => toggleCellRangeColumns(grid) },
+      table_expandCellRangeToRows: { fn: () => expandCellRange(grid, false) },
+      table_expandCellRangeToAll: { fn: () => expandCellRange(grid, true) },
       table_getCellRangeSummary: {
         fn: () => getCellRangeSummary(grid),
         memoDeps: () => [

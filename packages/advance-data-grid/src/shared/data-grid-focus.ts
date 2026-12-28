@@ -14,6 +14,8 @@ export interface HeaderRequest {
 // Which cell holds the tab stop, and whether the Grid should keep DOM focus on it.
 export class GridFocus extends ChangeEmitter {
   tabStopCellId: string | undefined = undefined
+  /** The header whose controls the user went into with Enter: Tab stays among them. */
+  private enteredHeader: Element | null = null
   // the Focused Cell, when its popup editor has just closed
   private popupClosedCellId: string | null = null
   private readonly editors = new Set<() => void>()
@@ -76,6 +78,14 @@ export class GridFocus extends ChangeEmitter {
     return this.insidePresses.has(event)
   }
 
+  setEnteredHeader(header: Element | null) {
+    this.enteredHeader = header
+  }
+
+  isInHeader(header: Element) {
+    return this.enteredHeader === header
+  }
+
   isActive() {
     return this.active
   }
@@ -125,6 +135,15 @@ export class GridFocus extends ChangeEmitter {
     this.root.focus({ preventScroll: true })
     this.holdingFocus = false
   }
+}
+
+/** Where focus goes when a header's popup closes: back to its button inside an entered header, else to the header. */
+export const getHeaderReturn = (
+  focus: GridFocus | null,
+  trigger: HTMLElement | null
+) => {
+  const header = trigger?.closest<HTMLElement>('[role="columnheader"]')
+  return header && focus?.isInHeader(header) ? trigger : header
 }
 
 export const FocusContext = createContext<GridFocus | null>(null)

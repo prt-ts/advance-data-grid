@@ -28,6 +28,7 @@ Try it in the [live examples](https://prt-ts.github.io/advance-data-grid/), whic
 | [Data Wrangler](guides/data-wrangler.md)                     | Clean messy data step by step, open and export Excel files         |
 | [SharePoint](guides/sharepoint.md)                           | Use the Fluent Grid in an SPFx web part                            |
 | [Keyboard shortcuts](guides/keyboard.md)                     | Every key the Grid understands                                     |
+| [Help](guides/help.md)                                       | Change, translate or remove the Help your users see                |
 
 ## Reference
 

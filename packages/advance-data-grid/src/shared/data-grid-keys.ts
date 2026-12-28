@@ -2,7 +2,7 @@ import type { RowData } from "@tanstack/react-table"
 
 import type { DataGridFeatures } from "@/headless/features"
 import type { EditHistoryAction } from "@/headless/edit-history-feature"
-import type { FillDirection } from "@/headless/fill-handle-feature"
+import type { FillDirection, FillMove } from "@/headless/fill-handle-feature"
 import type {
   FocusMove,
   FocusPosition,
@@ -41,6 +41,10 @@ export type GridKeyAction =
   | { kind: "openCellMenu" }
   | { kind: "cancelCut" }
   | { kind: "fill"; direction: FillDirection }
+  | { kind: "moveFill"; move: FillMove }
+  | { kind: "clear" }
+  | { kind: "selectAll" }
+  | { kind: "selectRows" }
   | { kind: "history"; action: EditHistoryAction }
   | { kind: "extendRange"; move: FocusMove }
   | { kind: "selectColumns" }
@@ -49,7 +53,13 @@ export type GridKeyAction =
 
 const isCellMenuKey = (event: GridKey) =>
   event.key === "ContextMenu" ||
-  (event.key === "F10" && event.shiftKey && !event.ctrlKey && !event.altKey)
+  (event.key === "F10" && event.shiftKey && !event.ctrlKey && !event.altKey) ||
+  // Macs have no Menu key
+  (event.key === "ArrowDown" &&
+    event.altKey &&
+    !event.shiftKey &&
+    !event.ctrlKey &&
+    !event.metaKey)
 
 const isExpanderCell = (cell: GridFocusPosition["cell"]) =>
   cell.getIsTreeCell() || cell.getIsDetailToggleCell()
@@ -59,6 +69,31 @@ export const isSelectColumnKey = (event: GridKey) =>
   event.ctrlKey &&
   !event.metaKey &&
   !event.shiftKey &&
+  !event.altKey
+
+const isPrimary = (event: GridKey) =>
+  (event.ctrlKey || event.metaKey) && !event.altKey
+
+/** Ctrl/Cmd+/, also where a keyboard needs Shift for the slash. */
+export const isHelpKey = (event: GridKey) =>
+  (event.key === "/" || event.key === "?") && isPrimary(event)
+
+const isSelectAllKey = (event: GridKey) =>
+  event.key.toLowerCase() === "a" && !event.shiftKey && isPrimary(event)
+
+const isSelectRowsKey = (event: GridKey) =>
+  event.key === " " &&
+  event.shiftKey &&
+  !event.ctrlKey &&
+  !event.metaKey &&
+  !event.altKey
+
+// a Mac's Delete key is Backspace
+const isClearKey = (event: GridKey) =>
+  (event.key === "Delete" || event.key === "Backspace") &&
+  !event.shiftKey &&
+  !event.ctrlKey &&
+  !event.metaKey &&
   !event.altKey
 
 // Enter and F2 edit the value; a printable character replaces it. `undefined`: the key doesn't start an edit.
@@ -82,7 +117,7 @@ function spaceAction(
   if (cell.column.id === rowSelectionColumnId) {
     return { kind: "toggleRowSelected" }
   }
-  if (isExpanderCell(cell) && cell.row.getCanExpand()) {
+  if (!event.shiftKey && isExpanderCell(cell) && cell.row.getCanExpand()) {
     return { kind: "toggleExpanded" }
   }
   if (!event.shiftKey && getCellToggle(cell)) {
@@ -104,13 +139,18 @@ export function getGridKeyAction(
   if (cell && event.key === " ") {
     const action = spaceAction(cell, event)
     if (action) return action
+    if (isSelectRowsKey(event)) return { kind: "selectRows" }
   }
+  if (isSelectAllKey(event)) return { kind: "selectAll" }
+  if (cell && isClearKey(event)) return { kind: "clear" }
   if (cell && canOpenCellMenu && isCellMenuKey(event)) {
     return { kind: "openCellMenu" }
   }
   if (event.key === "Escape" && grid.getHasPendingCut()) {
     return { kind: "cancelCut" }
   }
+  const fillMove = grid.getFillMoveForKey(event)
+  if (fillMove) return { kind: "moveFill", move: fillMove }
   const direction = grid.getFillDirectionForKey(event)
   if (direction) return { kind: "fill", direction }
   const action = grid.getEditHistoryActionForKey(event)

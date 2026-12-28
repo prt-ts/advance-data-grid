@@ -23,6 +23,7 @@ import type { DataGridText } from "@/headless/grid-text"
 import {
   canWriteCell,
   getRangeCells,
+  getSelectedCells,
   writeCells,
   type CellWrite,
   type RangeCells,
@@ -66,6 +67,8 @@ export interface Table_Clipboard {
   copyCellRange: (options?: CopyOptions) => ClipboardData | undefined
   /** Copies like `copyCellRange`; the source cells are cleared when this text is pasted in the Grid. */
   cutCellRange: (options?: CopyOptions) => ClipboardData | undefined
+  /** Empties the editable cells of the Cell Ranges as one Edit Transaction (source `clear`). */
+  clearCellRangeValues: () => EditTransaction | undefined
   /** Forgets a pending cut, so pasting it no longer clears the source. */
   cancelCut: () => void
   /** Whether cut cells are waiting to be pasted. */
@@ -473,6 +476,16 @@ export const clipboardFeature: TableFeature & CellMenuItemProvider = {
       },
       table_cutCellRange: {
         fn: (options?: CopyOptions) => store(options, true),
+      },
+      table_clearCellRangeValues: {
+        fn: () =>
+          writeCells(
+            table,
+            "clear",
+            getSelectedCells(table)
+              .filter(canWriteCell)
+              .map((cell) => ({ cell, value: null }))
+          ),
       },
       table_cancelCut: {
         fn: () => {

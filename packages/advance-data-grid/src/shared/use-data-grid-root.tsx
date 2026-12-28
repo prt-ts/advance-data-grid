@@ -56,6 +56,7 @@ import { handleGridKeyDown, isCellKeyTarget } from "@/shared/data-grid-keyboard"
 import { DataGridSortAnnouncer } from "@/shared/data-grid-sort-announcer"
 import { DataGridValidationAnnouncer } from "@/shared/data-grid-validation-announcer"
 import { emptyMessage } from "@/shared/empty-state"
+import { useKeyboardFill } from "@/shared/use-keyboard-fill"
 import { useRememberedScroll } from "@/shared/use-remembered-scroll"
 import { inDetailRow, useGridFocus } from "@/shared/use-grid-focus"
 import { useMergedRef } from "@/lib/use-merged-ref"
@@ -223,6 +224,8 @@ export function useDataGridRoot<TData extends RowData>({
     focus
   )
 
+  const moveFill = useKeyboardFill(anyGrid, gridFocus.showCell)
+
   // after useGridFocus, which scrolls a new page to its top
   useRememberedScroll(
     anyGrid,
@@ -279,6 +282,7 @@ export function useDataGridRoot<TData extends RowData>({
       focus: gridFocus,
       cellMenu,
       canOpenCellMenu: canOpenCellMenu(),
+      moveFill,
     })
   }
 

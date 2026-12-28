@@ -106,8 +106,12 @@ _Avoid_: Selection, block, area
 The grip at the corner of a **Cell Range** that is dragged to extend its values into neighbouring cells.
 _Avoid_: Drag fill, auto-fill
 
+**Keyboard Fill**:
+Extending the values of a **Cell Range** into neighbouring cells with keys instead of the **Fill Handle**. The cells to fill are shown first and written when the keys are let go.
+_Avoid_: Copy down, copy up
+
 **Edit Transaction**:
-All value changes produced by one user action (an edit, a paste or a fill). It is the unit of undo and redo.
+All value changes produced by one user action (an edit, a paste, a fill or a clear). It is the unit of undo and redo.
 _Avoid_: Change set, patch, batch
 
 **Draft**:

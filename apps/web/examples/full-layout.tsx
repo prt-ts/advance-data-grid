@@ -740,7 +740,9 @@ export function FullLayoutExample() {
         Double-click a cell or press Enter to edit it. Drag the square on a
         selected cell&apos;s corner to fill the next rows. Click a column or
         group header to select its columns; the button in a header sorts. The
-        Properties tab changes all of this, and views remember it.
+        Properties tab changes all of this, and views remember it. The ? at the
+        bottom of the side tabs, or Ctrl/Cmd+/, opens Help with every keyboard
+        shortcut.
       </Note>
       <DataGrid
         aria-label="Sellers"

@@ -34,6 +34,7 @@ See [Call the Grid from code](../guides/custom-layout.md#call-the-grid-from-code
 | `startEditing` | `( rowId: string, columnId: string, options?: { startKey?: string } ) => boolean` | Opens the cell's editor and focuses it; false when the cell can't be edited. |
 | `saveCellValue` | `(rowId: string, columnId: string, value: unknown) => boolean` | Saves one cell's value as an Edit Transaction (none when unchanged) without opening its editor; false when it can't be edited. |
 | `saveEdit` | `(value: unknown) => void` | Saves `value` into the editing cell as one Edit Transaction (none when unchanged) and closes the editor. |
+| `saveEditToCellRange` | `(value: unknown) => void` | Like `saveEdit`, and writes the value to the other editable cells of the Cell Ranges with the same data type, as one undo step. |
 | `cancelEdit` | `() => void` | Closes the editor and drops its value. |
 | `applyEditTransaction` | `(transaction: EditTransaction) => EditTransaction` | Applies changes as one undo step and returns them as stored; paste and fill go through here too. |
 
@@ -52,6 +53,8 @@ See [Call the Grid from code](../guides/custom-layout.md#call-the-grid-from-code
 | `getCellRangeMoveForKey` | `(event: FocusKeyEvent) => FocusMove \| undefined` | The move Shift+key extends the Cell Range by, or `undefined` when the key doesn't extend it. |
 | `extendCellRange` | `( move: FocusMove, options?: FocusMoveOptions ) => FocusPosition<TFeatures, TData> \| undefined` | Moves the free corner of the last Cell Range; the Focused Cell stays. Returns the corner's new position. |
 | `toggleCellRangeColumns` | `() => boolean` | Makes the last Cell Range cover its columns' full height, or shrinks it to the Focused Cell when it does already; false when they can't be selected. |
+| `expandCellRangeToRows` | `() => boolean` | Stretches the last Cell Range over every column; false when no column can be selected. |
+| `expandCellRangeToAll` | `() => boolean` | Selects every cell, as whole columns; false when no column can be selected. |
 | `getCellRangeSummary` | `() => CellRangeSummary \| undefined` | Figures over the selected cells; undefined while no Cell Range is selected. |
 
 ## Client paging
@@ -68,6 +71,7 @@ See [Call the Grid from code](../guides/custom-layout.md#call-the-grid-from-code
 | --- | --- | --- |
 | `copyCellRange` | `(options?: CopyOptions) => ClipboardData \| undefined` | Copies the Cell Range (or the Focused Cell). |
 | `cutCellRange` | `(options?: CopyOptions) => ClipboardData \| undefined` | Copies like `copyCellRange`; the source cells are cleared when this text is pasted in the Grid. |
+| `clearCellRangeValues` | `() => EditTransaction \| undefined` | Empties the editable cells of the Cell Ranges as one Edit Transaction (source `clear`). |
 | `cancelCut` | `() => void` | Forgets a pending cut, so pasting it no longer clears the source. |
 | `getHasPendingCut` | `() => boolean` | Whether cut cells are waiting to be pasted. |
 | `pasteText` | `(text: string) => PasteResult` | Pastes tab-separated text at the Cell Range as one Edit Transaction (source `paste`, or `cut`). |
@@ -137,7 +141,10 @@ See [Call the Grid from code](../guides/custom-layout.md#call-the-grid-from-code
 | `getFillHandleCell` | `() => FillHandleCell \| undefined` | The cell that carries the Fill Handle: the end corner of the last Cell Range. |
 | `getFillBounds` | `( rowId: string, columnId: string ) => CellSelectionBounds \| undefined` | The source plus the cells a fill to this cell covers; undefined when the cell is inside the source. |
 | `fillToCell` | `(rowId: string, columnId: string) => EditTransaction \| undefined` | Fills from the last Cell Range up to this cell as one Edit Transaction (source `fill`) and selects the result. |
-| `fillCellRange` | `(direction: FillDirection) => EditTransaction \| undefined` | Like Excel's Ctrl+D and Ctrl+R: copies the last Cell Range's first row down it, or its first column across it. |
+| `fillCellRange` | `(direction: FillDirection) => EditTransaction \| undefined` | Like Excel's Ctrl+D and Ctrl+R: copies the last Cell Range's first row down it, or its first column across it. A range one cell deep takes the cells above it, or before it. |
+| `moveFillPreview` | `(move: FillMove) => FillHandleCell \| undefined` | Grows or shrinks `fillPreview` by one row or column, from the last Cell Range; returns the cell it now reaches. |
+| `commitFillPreview` | `() => EditTransaction \| undefined` | Fills the cells `fillPreview` covers, like the end of a Fill Handle drag, and closes it. |
+| `getFillMoveForKey` | `(event: FillKeyEvent) => FillMove \| undefined` | The move Alt+Shift+arrow makes, while the Fill Handle is on and a Cell Range is selected. |
 | `getFillDirectionForKey` | `(event: FillKeyEvent) => FillDirection \| undefined` | Ctrl/Cmd+D gives `"down"`, Ctrl/Cmd+R `"right"`, while the Fill Handle is on and a Cell Range is selected. |
 
 ## Filter row
@@ -174,6 +181,16 @@ See [Call the Grid from code](../guides/custom-layout.md#call-the-grid-from-code
 | Method | Type | What it does |
 | --- | --- | --- |
 | `getGroupTreeColumnId` | `() => string \| undefined` | The column that shows the groups as a tree; `undefined` when they aren't. |
+
+## Help
+
+| Method | Type | What it does |
+| --- | --- | --- |
+| `setHelpOpen` | `(updater: Updater<boolean>) => void` | Sets the `helpOpen` state. |
+| `getCanOpenHelp` | `() => boolean` | Whether Help is offered. |
+| `getIsHelpOpen` | `() => boolean` | Whether the Help popup is open. |
+| `openHelp` | `() => void` |  |
+| `closeHelp` | `() => void` |  |
 
 ## Keyboard navigation
 

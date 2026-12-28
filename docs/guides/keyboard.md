@@ -1,6 +1,6 @@
 # Keyboard shortcuts
 
-On a Mac, use Cmd where this page says Ctrl, except for Ctrl+Space.
+On a Mac, use Cmd where this page says Ctrl, except for Ctrl+Space, and Option for Alt. The Mac's Delete key works like Delete here. Users find these keys in [Help](help.md), drawn for their own keyboard.
 
 ## Move
 
@@ -13,26 +13,45 @@ On a Mac, use Cmd where this page says Ctrl, except for Ctrl+Space.
 | Page Up, Page Down  | Move one screen                             |
 | Tab, Shift+Tab      | Next or previous cell, then out of the Grid |
 
+## Column headers
+
+Arrow Up from the first row goes to the headers, and the arrow keys move between them.
+
+| Keys                    | Action                                                                                              |
+| ----------------------- | --------------------------------------------------------------------------------------------------- |
+| Enter                   | Sort, and go into the header, to its first button. Enter again on the sort button reverses the sort |
+| Tab, Shift+Tab          | Inside a header: next or previous button (sort, filter, ⋮), round and round                         |
+| Escape                  | Come back out to the header                                                                         |
+| Shift+Enter, Ctrl+Enter | Add the column to the sort, without going in                                                        |
+| Alt+Arrow Down          | Open the filter, or the column menu when there is no filter                                         |
+| Alt+Left, Alt+Right     | Make the column narrower or wider                                                                   |
+| Space                   | Pick the column up, or drop it. Arrow keys move it, Escape cancels                                  |
+| Enter on a Column Group | Collapse or expand it                                                                               |
+
 ## Select
 
 | Keys                                      | Action                            |
 | ----------------------------------------- | --------------------------------- |
 | Shift with any key that moves, except Tab | Extend the Cell Range             |
 | Ctrl+Space                                | Select the column, or unselect it |
+| Shift+Space                               | Select whole rows                 |
+| Ctrl+A                                    | Select all cells                  |
 | Space on a checkbox cell                  | Tick the row                      |
 
 ## Edit
 
-| Keys                   | Action                                     |
-| ---------------------- | ------------------------------------------ |
-| Enter or F2            | Edit the cell                              |
-| Any character          | Replace the value                          |
-| Enter, Shift+Enter     | Save, then go to the next or previous cell |
-| Tab, Shift+Tab         | Save, then move right or left              |
-| Escape                 | Cancel                                     |
-| Space                  | Switch a checkbox or switch                |
-| Ctrl+Z                 | Undo                                       |
-| Ctrl+Shift+Z or Ctrl+Y | Redo                                       |
+| Keys                   | Action                                            |
+| ---------------------- | ------------------------------------------------- |
+| Enter or F2            | Edit the cell                                     |
+| Any character          | Replace the value                                 |
+| Enter, Shift+Enter     | Save, then go to the next or previous cell        |
+| Tab, Shift+Tab         | Save, then move right or left                     |
+| Ctrl+Enter             | Save to every selected cell of the same data type |
+| Escape                 | Cancel                                            |
+| Delete or Backspace    | Empty the selected cells                          |
+| Space                  | Switch a checkbox or switch                       |
+| Ctrl+Z                 | Undo                                              |
+| Ctrl+Shift+Z or Ctrl+Y | Redo                                              |
 
 At the end of a row, Enter goes on in the next row. Set `enterDirection="column"` to make Enter go down and Shift+Enter go up instead. On a cell that can't be edited, Enter moves the same way.
 
@@ -61,11 +80,16 @@ These apply with `editMode="row"`.
 
 ## Copy and fill
 
-| Keys                   | Action                                      |
-| ---------------------- | ------------------------------------------- |
-| Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut, paste                            |
-| Escape                 | Cancel a cut                                |
-| Ctrl+D, Ctrl+R         | Fill down or right, with `enableFillHandle` |
+| Keys                   | Action                                          |
+| ---------------------- | ----------------------------------------------- |
+| Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut, paste                                |
+| Escape                 | Cancel a cut                                    |
+| Alt+Shift+Arrow        | Fill in that direction, with `enableFillHandle` |
+| Ctrl+D, Ctrl+R         | Fill down or right, with `enableFillHandle`     |
+
+Hold Alt+Shift and press an arrow key once for each cell to fill. The cells are marked first and filled when you let go; Escape cancels. The values are copied or continued as a series, just as with the Fill Handle.
+
+Ctrl+D copies the first selected row down over the rest, and Ctrl+R the first selected column to the right. With one cell selected, they copy the cell above it, or to its left.
 
 ## Rows, menus and find
 
@@ -74,5 +98,7 @@ These apply with `editMode="row"`.
 | Space, or Right and Left, on an expandable cell | Open or close the row        |
 | Space on a drag handle cell                     | Pick the row up, or drop it  |
 | Shift+F10 or the Menu key                       | Open the cell or column menu |
+| Alt+Arrow Down on a cell                        | Open the cell menu           |
 | Ctrl+F                                          | Find                         |
 | Enter, Shift+Enter in the find box              | Next or previous match       |
+| Ctrl+/                                          | Open [Help](help.md)         |
