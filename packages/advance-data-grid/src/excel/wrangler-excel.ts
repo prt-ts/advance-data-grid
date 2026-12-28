@@ -5,6 +5,8 @@ import { wallClock } from "@/headless/excel-sheet"
 import { columnNames } from "@/shared/wrangler/csv"
 import {
   hasTime,
+  isNested,
+  valueText,
   type WranglerColumnInput,
   type WranglerRecord,
 } from "@/shared/wrangler/table"
@@ -134,6 +136,8 @@ export async function wranglerExcel(
         table.columns.map(({ values }) => {
           const value = values[index]
           if (value instanceof Date) return wallClock(value)
+          // Excel has no objects or lists
+          if (isNested(value)) return valueText(value)
           // Excel has no infinity
           return typeof value === "number" && !Number.isFinite(value)
             ? null

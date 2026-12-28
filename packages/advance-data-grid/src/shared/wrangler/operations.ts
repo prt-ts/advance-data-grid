@@ -9,6 +9,7 @@ import {
   falseWords,
   getColumn,
   isMixed,
+  isNested,
   parseOperand,
   replaceColumn,
   rowKeys,
@@ -153,6 +154,10 @@ const directions: WranglerOption[] = [
   { value: "ascending", label: "Ascending" },
   { value: "descending", label: "Descending" },
 ]
+
+/** The columns among these that hold objects or lists, which pandas can't compare. */
+const nestedColumns = (columns: readonly WranglerColumn[]) =>
+  columns.filter(({ values }) => values.some(isNested))
 
 /** `sort_values`' `key` for the mixed columns among these; empty without one. */
 function pySortKey(table: WranglerTable, names: readonly string[]) {
@@ -695,7 +700,7 @@ function convertMixed(name: string, type: WranglerColumnType): string[] {
     `${target}.map(lambda value: ${body}, na_action="ignore")`
   const code: Record<WranglerColumnType, string> = {
     text: pyAsText(name),
-    number: `pd.to_numeric(${map('None if hasattr(value, "isoformat") else value')}, errors="coerce")`,
+    number: `pd.to_numeric(${map('None if isinstance(value, (dict, list)) or hasattr(value, "isoformat") else value')}, errors="coerce")`,
     boolean: map(
       `value != 0 if isinstance(value, (int, float)) else ${pyWords()}.get(str(value).strip().lower())`
     ),
@@ -830,8 +835,19 @@ const dropDuplicates: WranglerOperation = {
     )
   },
   describe: (params) => `Drop duplicate rows${inColumns(params)}`,
-  toPandas(params) {
+  toPandas(params, table) {
     const names = list(params, "columns")
+    const nested = nestedColumns(chosenColumns(table, names))
+    if (nested.length) {
+      return [
+        `keys = df${names.length ? `[${py(names)}]` : ""}.copy()`,
+        ...nested.map(
+          ({ name }) =>
+            `keys[${py(name)}] = keys[${py(name)}].map(as_text, na_action="ignore")`
+        ),
+        `df = df[~keys.duplicated(keep=${py(params.keep)})]`,
+      ]
+    }
     return [
       `df = df.drop_duplicates(${names.length ? `subset=${py(names)}, ` : ""}keep=${py(params.keep)})`,
     ]
@@ -967,6 +983,13 @@ const fillMissing: WranglerOperation = {
       median: () => `fillna(${target}.median())`,
       mode: () => `fillna(${target}.mode().iloc[0])`,
       value: () => `fillna(${py(parseOperand(params.value, column.type))})`,
+    }
+    if (params.method === "mode" && nestedColumns([column]).length) {
+      return [
+        `texts = ${pyAsText(column.name)}`,
+        `common = ${target}[texts == texts.mode().iloc[0]].iloc[0]`,
+        `${target} = ${target}.map(lambda value: common if value is None else value)`,
+      ]
     }
     return [`${target} = ${target}.${fills[params.method as Fill]()}`]
   },
@@ -1708,8 +1731,21 @@ const groupBy: WranglerOperation = {
         ]
       : []
     const aggregations = aggregationsOf(params)
+    // grouped and counted by their text
+    const texts = nestedColumns(
+      [
+        ...names,
+        ...aggregations
+          .filter((item) => item.function === "distinct")
+          .map((item) => item.column),
+      ].map((name) => getColumn(table, name))
+    ).map(({ name }) => `${pyColumn(name)} = ${pyAsText(name)}`)
     if (!aggregations.length) {
-      return [`${grouped}.size().reset_index(name="count")`, ...sorted]
+      return [
+        ...texts,
+        `${grouped}.size().reset_index(name="count")`,
+        ...sorted,
+      ]
     }
     const entries = aggregations.map((item) => {
       const { pandas } = wranglerAggregations.find(
@@ -1717,7 +1753,13 @@ const groupBy: WranglerOperation = {
       )!
       return `    ${py(aggregationName(item))}: (${py(item.column)}, ${py(pandas)}),`
     })
-    return [`${grouped}.agg(**{`, ...entries, `}).reset_index()`, ...sorted]
+    return [
+      ...texts,
+      `${grouped}.agg(**{`,
+      ...entries,
+      `}).reset_index()`,
+      ...sorted,
+    ]
   },
 }
 

@@ -37,6 +37,7 @@ import { profileWranglerColumn } from "@/shared/wrangler/profile"
 import { hasFailedStep } from "@/shared/wrangler/steps"
 import {
   hasTime,
+  isNested,
   valueText,
   wranglerRecords,
   type WranglerColumn,
@@ -47,12 +48,14 @@ import {
   transposeLimit,
   transposeWranglerTable,
 } from "@/shared/wrangler/transpose"
+import { nestedSummary } from "@/shared/wrangler/use-wrangler-nested"
 import {
   formatNumber,
   formatPercent,
   typeMark,
   useWrangler,
 } from "@/shared/wrangler/wrangler-context"
+import type { WranglerText } from "@/shared/wrangler/wrangler-text"
 
 // the grid filters and copies a text column as text, whatever each value is
 const gridValue = (column: WranglerDiffColumn, row: WranglerDiffRow) => {
@@ -123,28 +126,37 @@ const isChanged = (column: WranglerDiffColumn, row: WranglerDiffRow) =>
 export type WranglerCellContent =
   | { kind: "value"; value: string | null; removed: boolean }
   | { kind: "change"; before: string | null; after: string | null }
+  /** An object or a list that can be opened; `name` says which. */
+  | { kind: "nested"; value: object; name: string; removed: boolean }
 
 const show = (value: unknown) =>
   value === null || value === undefined ? null : valueText(value)
 
 function cellContent(
   column: WranglerDiffColumn,
-  row: WranglerDiffRow
+  row: WranglerDiffRow,
+  text: WranglerText,
+  locale: string | undefined
 ): WranglerCellContent | undefined {
   if (isChanged(column, row)) {
+    const short = (value: unknown) =>
+      isNested(value) ? nestedSummary(value, text, locale) : show(value)
     return {
       kind: "change",
-      before: show(column.before!.values[row.before]),
-      after: show(column.after!.values[row.after]),
+      before: short(column.before!.values[row.before]),
+      after: short(column.after!.values[row.after]),
     }
   }
   // a row the operation removed never had the new column
   if (row.after < 0 && !column.before) return undefined
-  return {
-    kind: "value",
-    value: show(valueIn(column, row)),
-    removed: row.after < 0 || column.change === "removed",
-  }
+  const value = valueIn(column, row)
+  const removed = row.after < 0 || column.change === "removed"
+  if (!isNested(value)) return { kind: "value", value: show(value), removed }
+  const name = text.nestedRow({
+    column: column.name,
+    row: formatNumber((row.after < 0 ? row.before : row.after) + 1, locale),
+  })
+  return { kind: "nested", value, name, removed }
 }
 
 export interface WranglerGridModel {
@@ -168,7 +180,7 @@ export function useWranglerGrid(
   renderCell: (content: WranglerCellContent) => ReactNode,
   checkboxColumn: DataGridColumnDef<WranglerDiffRow>
 ): WranglerGridModel {
-  const { wrangler, text, enableCellEditing } = useWrangler()
+  const { wrangler, text, locale, enableCellEditing } = useWrangler()
   const [filtersOpen, setFiltersOpen] = useState(false)
   const syncedColumnRef = useRef<string | null>(null)
   const { view, viewing, operations, startOperation, draft } = wrangler
@@ -205,15 +217,17 @@ export function useWranglerGrid(
         format: (value) => show(value) ?? "",
         size: 180,
         minSize: 110,
-        editable: canEdit,
+        // an object or a list is opened, never typed over
+        editable: (cell) =>
+          canEdit && !isNested(valueIn(column, cell.row.original)),
         ...editorOf(column),
         cell: ({ row }) => {
-          const content = cellContent(column, row.original)
+          const content = cellContent(column, row.original, text, locale)
           return content ? renderCell(content) : null
         },
       })),
     ],
-    [view, renderCell, checkboxColumn, canEdit]
+    [view, renderCell, checkboxColumn, text, locale, canEdit]
   )
   const grid = useDataGrid<WranglerDiffRow>({
     data: view.rows,

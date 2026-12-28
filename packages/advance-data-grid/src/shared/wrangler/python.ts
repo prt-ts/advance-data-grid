@@ -24,6 +24,8 @@ export const pyAsText = (name: string) =>
 export const pyHelpers = {
   as_text: [
     "def as_text(value):",
+    "    if isinstance(value, (dict, list)):",
+    '        return json.dumps(value, ensure_ascii=False, separators=(",", ":"), default=str)',
     "    if isinstance(value, bool):",
     '        return "true" if value else "false"',
     "    if isinstance(value, float) and value.is_integer():",
@@ -46,6 +48,8 @@ export const pyHelpers = {
   // numbers, then dates, then text
   sort_key: [
     "def sort_key(value):",
+    "    if isinstance(value, (dict, list)):",
+    '        return (2, json.dumps(value, ensure_ascii=False, separators=(",", ":"), default=str))',
     "    if isinstance(value, (int, float)):",
     "        return (0, value)",
     '    return (1, value) if hasattr(value, "isoformat") else (2, value)',

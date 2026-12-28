@@ -40,6 +40,14 @@ A column that mixes types, such as `1` and `"1"`, is a text column, and its valu
 
 When you pass `columns`, a `number`, `boolean` or `date` type reads the values as that type, and those that don't fit become missing. A `text` type converts nothing.
 
+## Objects and lists
+
+Rows from JSON can hold objects and lists. A cell shows a short summary, such as `{3 fields}` or `[2 items]`. A click, or Enter on the cell, opens it as a table: a list has one row per item, an object one row per field. Open cells inside it to go deeper. The breadcrumb above the table leads back to any level.
+
+What is opened is for viewing only, with no Cleaning Steps. The level you come back to keeps its search, filters and selection.
+
+Without a step that changes them, objects and lists come back as objects and lists. Filtering, sorting and finding duplicates read them as their JSON text, which CSV and Excel exports write too; the pandas code groups them by that text, so a group's key comes out as text there.
+
 ## Choose what is shown
 
 Users show and hide the parts in the **View** menu. You choose how they start:
