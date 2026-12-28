@@ -26,6 +26,8 @@ Use this for a list where each row stands for one thing, such as an order with i
 - Cell Ranges, the Fill Handle and editing are off. Copy takes the whole row. If your users edit cells, keep the default and put a link in a column instead.
 - If each item has its own address, also make its name a link. Then the browser's own menu and middle click work on it, and screen readers announce it.
 
+Users can switch between cells and rows themselves with **Navigate by** in the [Properties panel](appearance.md#let-users-change-it-themselves). To keep it your choice, take the `navigationMode` item out with `propertyItems`.
+
 [Keyboard shortcuts](keyboard.md#when-rows-open-something) lists the keys.
 
 ## Show rows in pages

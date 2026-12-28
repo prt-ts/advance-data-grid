@@ -395,6 +395,39 @@ test("cells work as before by default, and again when row navigation is turned o
   await works()
 })
 
+test("users switch between cells and rows in the Properties panel, and it is saved with the layout", async () => {
+  const onLayoutChange = vi.fn()
+  const { opened, element } = setup({
+    navigationMode: undefined,
+    sidePanel: { panels: ["properties"], defaultOpenPanel: "properties" },
+    defaultColumn: { editable: true },
+    onLayoutChange,
+  })
+  await render(element())
+  const panel = page.getByRole("region", { name: "Properties" })
+  const navigate = panel.getByRole("combobox", { name: "Navigate by" })
+  const editBy = panel.getByRole("combobox", { name: "Edit by" })
+  await expect.element(navigate).toHaveValue("cell")
+  await cell("Chair").dblClick()
+  await expect.element(navigate).toBeDisabled()
+  await userEvent.keyboard("{Escape}")
+  expect(opened).toEqual([])
+
+  await navigate.selectOptions("row")
+  await expect.element(editBy).not.toBeInTheDocument()
+  await cell("Chair").click()
+  expect(opened).toEqual(["b"])
+  await expect
+    .poll(() => JSON.stringify(onLayoutChange.mock.lastCall))
+    .toContain('"navigationMode":"row"')
+
+  await panel.getByRole("button", { name: "Reset properties" }).click()
+  await expect.element(navigate).toHaveValue("cell")
+  await expect.element(editBy).toBeVisible()
+  await cell("Lamp").click()
+  expect(opened).toEqual(["b"])
+})
+
 test("Help and the Properties panel talk about rows", async () => {
   const { element } = setup({
     sidePanel: { panels: ["properties"], defaultOpenPanel: "properties" },

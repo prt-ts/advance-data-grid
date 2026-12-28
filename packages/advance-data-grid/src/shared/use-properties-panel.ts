@@ -450,6 +450,21 @@ function builtInItems(
   }
 
   const byRow = isRowNavigation(grid)
+  const isEditing =
+    atoms.editingRow.get() !== null || atoms.editingCell.get() !== null
+  choice(
+    "rows",
+    "navigationMode",
+    text.propertyNavigation,
+    options.navigationMode ?? "cell",
+    [
+      ["cell", text.propertyNavigationCell],
+      ["row", text.propertyNavigationRow],
+    ],
+    (navigationMode) => set({ navigationMode }),
+    // going by row would drop the open edit
+    isEditing
+  )
   const editable =
     !byRow && leaves.some((column) => Boolean(column.columnDef.editable))
   if (editable) {
@@ -463,7 +478,7 @@ function builtInItems(
         ["row", text.propertyEditModeRow],
       ],
       (editMode) => set({ editMode }),
-      atoms.editingRow.get() !== null || atoms.editingCell.get() !== null
+      isEditing
     )
   }
   if (!byRow) {

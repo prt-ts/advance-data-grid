@@ -17,4 +17,6 @@ Grids whose rows open something can now work by row instead of by cell. Set `nav
 - Buttons, links, checkboxes and drag handles in a row keep their own clicks. Selecting text doesn't open the row. Group Rows open and close.
 - Cell Ranges, the Fill Handle and editing are off, and copy takes the whole row.
 
-Nothing changes for Grids that don't set `navigationMode`.
+Users can switch between cells and rows with **Navigate by** in the Properties panel. It is saved with the layout. To leave it out, remove the `navigationMode` item with `propertyItems`.
+
+Grids that don't set `navigationMode` go by cell, as before.
