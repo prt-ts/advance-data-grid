@@ -70,7 +70,7 @@ test("the side panel opens and closes from the keyboard", async () => {
 
   await userEvent.keyboard("{Enter}")
   await expect.element(panel).toBeVisible()
-  await userEvent.keyboard("{Enter}")
+  await columnsButton.click()
   expect(page.getByRole("region", { name: "Columns" }).query()).toBeNull()
 })
 
@@ -567,4 +567,48 @@ test("the side panel's buttons are one tab stop, and the arrow keys move between
       .elements()
       .filter((element) => (element as HTMLElement).tabIndex === 0)
   ).toEqual([button("Filters").element()])
+})
+
+test("opening a panel from the keyboard goes into it, and Tab stays there until Escape", async () => {
+  await renderOrders()
+  const strip = page.getByRole("toolbar")
+  for (const name of ["Columns", "Filters"]) {
+    const button = strip.getByRole("button", { name, exact: true })
+    ;(button.element() as HTMLElement).focus()
+    await userEvent.keyboard("{Enter}")
+    const panel = page.getByRole("region", { name })
+    await expect
+      .poll(() => panel.element().contains(document.activeElement))
+      .toBe(true)
+    const first = document.activeElement
+
+    // back from the first control is the last one, and on from there the first
+    await userEvent.tab({ shift: true })
+    expect(panel.element().contains(document.activeElement)).toBe(true)
+    await userEvent.tab()
+    expect(document.activeElement).toBe(first)
+    for (let i = 0; i < 12; i++) {
+      await userEvent.tab()
+      expect(panel.element().contains(document.activeElement)).toBe(true)
+    }
+
+    await userEvent.keyboard("{Escape}")
+    await expect.element(panel).not.toBeInTheDocument()
+    await expect.element(button).toHaveFocus()
+  }
+})
+
+test("a panel opened with the mouse leaves Tab free to pass through", async () => {
+  await renderOrders()
+  const button = page
+    .getByRole("toolbar")
+    .getByRole("button", { name: "Columns", exact: true })
+  await button.click()
+  const panel = page.getByRole("region", { name: "Columns" })
+  await expect.element(panel).toBeVisible()
+  await expect.element(button).toHaveFocus()
+  await userEvent.tab({ shift: true })
+  expect(panel.element().contains(document.activeElement)).toBe(true)
+  await userEvent.tab()
+  await expect.element(button).toHaveFocus()
 })

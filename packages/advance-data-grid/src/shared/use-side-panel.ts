@@ -3,16 +3,20 @@
 import type { RowData } from "@tanstack/react-table"
 import {
   useContext,
+  useEffect,
   useId,
+  useRef,
   useState,
   type ComponentProps,
   type FocusEvent,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
 } from "react"
 
 import type { DataGridInstance } from "@/headless/features"
 import { ResizableAsideContext } from "@/shared/data-grid-context"
+import { getTabbables, wrapTab } from "@/shared/tabbable"
 import { useGridProp } from "@/shared/use-grid-prop"
 
 export interface DataGridSidePanelContext<TData extends RowData = RowData> {
@@ -153,6 +157,40 @@ export function useSidePanel<TData extends RowData>(
     close()
   }
 
+  // opened from the keyboard: focus goes into the panel, and Tab stays there until Escape
+  const panelToEnter = useRef<string | null>(null)
+  const keepsTab = useRef(false)
+  const activeId = active?.id
+  useEffect(() => {
+    if (!activeId || panelToEnter.current !== activeId) return
+    panelToEnter.current = null
+    const section = document.getElementById(`${id}-panel`)
+    const first = section && getTabbables(section)[0]
+    if (!first) return
+    first.focus()
+    keepsTab.current = true
+  }, [activeId, id])
+
+  const handleSectionKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    const section = event.currentTarget
+    const target = event.target as Element
+    if (event.key !== "Tab" || event.defaultPrevented) return
+    if (event.ctrlKey || event.metaKey || event.altKey) return
+    // popups of the panel bubble here through the React tree
+    if (!keepsTab.current || !section.contains(target)) return
+    if (wrapTab(section, target, event.shiftKey)) event.preventDefault()
+  }
+
+  // coming in from the Grid or the buttons, Tab passes through
+  const handleSectionFocus = (event: FocusEvent<HTMLElement>) => {
+    const from = event.relatedTarget
+    if (!from || event.currentTarget.contains(from)) return
+    const beside =
+      event.currentTarget.closest('[data-slot="data-grid-main"]') ??
+      event.currentTarget.parentElement
+    if (beside?.contains(from)) keepsTab.current = false
+  }
+
   // the strip is one tab stop, and the arrow keys move along it
   const helpId = `${id}-help`
   const canHelp = grid.getCanOpenHelp()
@@ -212,6 +250,8 @@ export function useSidePanel<TData extends RowData>(
         "data-slot": "data-grid-side-panel-content",
         "data-panel": active.id,
         dir: grid.getDirection(),
+        onKeyDown: handleSectionKeyDown,
+        onFocus: handleSectionFocus,
       },
       content:
         typeof active.content === "function"
@@ -245,7 +285,12 @@ export function useSidePanel<TData extends RowData>(
         "aria-expanded": panel === active,
         "aria-controls": panel === active ? `${id}-panel` : undefined,
         "data-slot": "data-grid-side-panel-button",
-        onClick: () => setOpen(panel === active ? null : panel.id),
+        onClick: (event: MouseEvent) => {
+          const opens = panel !== active
+          // a click from the keyboard has no count
+          panelToEnter.current = opens && event.detail === 0 ? panel.id : null
+          setOpen(opens ? panel.id : null)
+        },
       } as const,
     })),
   }
