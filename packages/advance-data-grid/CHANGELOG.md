@@ -1,5 +1,11 @@
 # @prt-ts/advance-data-grid
 
+## 1.9.0
+
+### Minor Changes
+
+- ded9dfe: Opening a side panel from the keyboard goes into it, and Tab stays inside until Escape closes it and comes back to its button.
+
 ## 1.8.0
 
 ### Minor Changes
