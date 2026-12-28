@@ -37,6 +37,14 @@ export const pyHelpers = {
     '        return value.strftime("%Y-%m-%d" if midnight else "%Y-%m-%dT%H:%M:%S")',
     "    return str(value)",
   ],
+  set_cells: [
+    "def set_cells(df, column, values):",
+    "    cells = df[column].astype(object)",
+    "    for row, value in values.items():",
+    "        if row in cells.index:",
+    "            cells.loc[row] = value",
+    "    df[column] = cells.infer_objects()",
+  ],
   // numbers, then dates, then text
   sort_key: [
     "def sort_key(value):",

@@ -5,6 +5,7 @@ import {
   addColumns,
   compareValues,
   convertValue,
+  dateText,
   falseWords,
   getColumn,
   isMixed,
@@ -415,6 +416,83 @@ const dropRows: WranglerOperation = {
   toPandas: (params) => [
     `df = df.drop(index=[${list(params, "rows").join(", ")}], errors="ignore")`,
   ],
+}
+
+/** One changed cell of an `editCells` step; `was` only serves its description. */
+export interface EditedCell {
+  row: number
+  column: string
+  value: unknown
+  was?: unknown
+}
+
+/** A cell value as a step holds it: plain JSON. */
+export const stepValue = (value: unknown) =>
+  value instanceof Date ? dateText(value, true) : (value ?? null)
+
+const editedCells = (params: WranglerParams) =>
+  (params.cells as EditedCell[] | undefined) ?? []
+
+/** The new values of each column, by row id. */
+function editsByColumn(params: WranglerParams) {
+  const columns = new Map<string, Map<number, unknown>>()
+  for (const { row, column, value } of editedCells(params)) {
+    let values = columns.get(column)
+    if (!values) columns.set(column, (values = new Map()))
+    values.set(row, value)
+  }
+  return columns
+}
+
+// a text column keeps the value it is given
+const editedValue = (column: WranglerColumn, value: unknown) =>
+  value === null || column.type === "text"
+    ? value
+    : parseOperand(value, column.type)
+
+const shownValue = (value: unknown) =>
+  value === null || value === undefined ? "missing" : `"${String(value)}"`
+
+/** The operation behind editing in the grid; rows are found by id, so earlier steps may move them. */
+const editCells: WranglerOperation = {
+  id: "editCells",
+  label: "Edit cells",
+  category: "Find and replace",
+  description: "Change the values typed into cells.",
+  fromSelection: true,
+  params: [],
+  apply(table, params) {
+    return [...editsByColumn(params)].reduce((result, [name, edits]) => {
+      const column = getColumn(table, name)
+      return replaceColumn(result, name, {
+        values: column.values.map((old, index) => {
+          const id = table.rowIds[index]!
+          return edits.has(id) ? editedValue(column, edits.get(id)) : old
+        }),
+      })
+    }, table)
+  },
+  describe(params) {
+    const cells = editedCells(params)
+    const [first] = cells
+    if (!first) return "Edit cells"
+    if (cells.length === 1) {
+      return `Change "${first.column}" from ${shownValue(first.was)} to ${shownValue(first.value)}`
+    }
+    const to = cells.every((cell) => cell.value === first.value)
+      ? ` to ${shownValue(first.value)}`
+      : ""
+    return `Change ${cells.length} cells in ${quoted([...editsByColumn(params).keys()])}${to}`
+  },
+  toPandas(params, table) {
+    return [...editsByColumn(params)].map(([name, edits]) => {
+      const column = getColumn(table, name)
+      const values = [...edits].map(
+        ([row, value]) => `${row}: ${py(editedValue(column, value))}`
+      )
+      return `set_cells(df, ${py(name)}, {${values.join(", ")}})`
+    })
+  },
 }
 
 const dropColumns: WranglerOperation = {
@@ -1676,6 +1754,7 @@ export const builtInWranglerOperations: readonly WranglerOperation[] = [
   sort,
   filter,
   dropRows,
+  editCells,
   dropColumns,
   keepColumns,
   renameColumn,

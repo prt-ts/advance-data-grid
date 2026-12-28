@@ -3,12 +3,13 @@ import {
   applyWranglerSteps,
   createWranglerTable,
   DataWrangler,
+  type DataWranglerProps,
   wranglerCsv,
   wranglerJson,
   type WranglerParams,
   type WranglerStep,
 } from "@prt-ts/advance-data-grid/wrangler"
-import { beforeEach, expect, test } from "vitest"
+import { beforeEach, expect, test, vi } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 
@@ -89,13 +90,14 @@ test("files write nested values", async () => {
   ])
 })
 
-async function renderOrders() {
+async function renderOrders(props: Partial<DataWranglerProps> = {}) {
   const screen = await render(
     <DataWrangler
       aria-label="Orders"
       data={orders}
       locale="en-US"
       style={{ height: 800, width: 1150 }}
+      {...props}
     />
   )
   const grid = screen.getByRole("grid", { name: "Orders" })
@@ -168,6 +170,43 @@ test("Enter opens a nested cell and focus comes back to it", async () => {
     .poll(() => document.activeElement?.textContent)
     .toBe("{2 fields}")
 })
+
+test("typing, Delete, paste and fill leave a nested cell as it is", async () => {
+  const onStepsChange = vi.fn()
+  const { screen, grid, path } = await renderOrders({ onStepsChange })
+  const cell = () =>
+    grid.getByRole("gridcell", { name: "Open customer, row 1: 2 fields" })
+  // the id cell beside it can be edited, so the keys do reach editing
+  await grid.getByRole("gridcell", { name: "1", exact: true }).nth(1).click()
+  await userEvent.keyboard("{ArrowRight}x{F2}{Delete}{Backspace}")
+  await expect.element(screen.getByRole("textbox")).not.toBeInTheDocument()
+  paste(cell().element(), "gone")
+  await userEvent.keyboard("{Shift>}{ArrowDown}{/Shift}{Control>}d{/Control}")
+  expect(onStepsChange).not.toHaveBeenCalled()
+  await expect.element(path).not.toBeInTheDocument()
+  // over both, only the plain cell takes the pasted text
+  await grid.getByRole("gridcell", { name: "1", exact: true }).nth(1).click()
+  paste(
+    grid.getByRole("gridcell", { name: "1", exact: true }).nth(1).element(),
+    "7\tgone"
+  )
+  await expect.poll(() => onStepsChange.mock.calls.length).toBe(1)
+  const [steps] = onStepsChange.mock.calls[0] as [WranglerStep[]]
+  expect(steps[0]!.params.cells).toMatchObject([{ column: "id" }])
+  await expect.element(cell()).toBeVisible()
+})
+
+function paste(target: Element, value: string) {
+  const clipboardData = new DataTransfer()
+  clipboardData.setData("text/plain", value)
+  target.dispatchEvent(
+    new ClipboardEvent("paste", {
+      bubbles: true,
+      cancelable: true,
+      clipboardData,
+    })
+  )
+}
 
 test("nested content has no tools, and going back keeps the level above", async () => {
   const { screen, grid, button, path } = await renderOrders()

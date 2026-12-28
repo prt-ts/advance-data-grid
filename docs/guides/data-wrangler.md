@@ -59,6 +59,14 @@ Users show and hide the parts in the **View** menu. You choose how they start:
 
 Search and filters only hide rows. To remove rows, use the filter Operation.
 
+## Edit cells
+
+Users double-click a cell, or type in it, to change its value. They can also paste, fill and press Delete to clear cells. Each change is a Cleaning Step, so it can be undone, viewed and removed, and the original rows stay as they are. One paste or fill is one step. The step finds its cells by row, so it still works when an earlier step sorts or removes rows.
+
+Cells can only be changed in the latest data, not in a Preview or an earlier step, and not after a step has failed. A text column keeps the type of every value that isn't changed; a typed value is text.
+
+Pass `enableCellEditing={false}` to turn editing off. If you replace `operations`, keep the `editCells` Operation, or cells can't be edited.
+
 ## Work with a selection
 
 Users check rows, click column headers or drag over cells. They can then remove the rows or columns, which adds a Cleaning Step, or copy the selection to a new Sheet. Transposing swaps its rows and columns, up to 1,000 rows.
