@@ -57,6 +57,8 @@ export interface DataWranglerOptions {
   columns?: readonly WranglerColumnInput[]
   /** Several tables instead of `data`, each with its own steps. Keep the array stable, and change the `key` to open another file. */
   sheets?: readonly WranglerSheet[]
+  /** The name of the sheet to start on; the first one when no sheet has it. */
+  defaultSheet?: string
   /** Lets the user remove the original sheets too, not only the ones they added. Default false. */
   removableSheets?: boolean
   /** Runs after a sheet is added or removed, with every sheet and its steps by then. You may pass them back as `sheets`. */
@@ -207,6 +209,7 @@ export function useDataWrangler({
   data = noRows,
   columns,
   sheets: givenSheets,
+  defaultSheet,
   removableSheets = false,
   onSheetsChange,
   steps: controlledSteps,
@@ -220,7 +223,10 @@ export function useDataWrangler({
     new Map()
   )
   const [removedIds, setRemovedIds] = useState<ReadonlySet<string>>(new Set())
-  const [wantedSheetId, setWantedSheetId] = useState<string>()
+  const [wantedSheetId, setWantedSheetId] = useState(() => {
+    const start = givenSheets?.find((sheet) => sheet.name === defaultSheet)
+    return start && (start.id ?? start.name)
+  })
 
   const given = useMemo<readonly KnownSheet[]>(
     () =>
