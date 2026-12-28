@@ -87,6 +87,24 @@ export function OpenWorkbook() {
 }
 ```
 
+The Data Wrangler starts on the first Sheet. To start on another, for example from a link, pass its name as `defaultSheet`. A name that no Sheet has opens the first one, and users can switch Sheets as usual. It is read once, so pass `sheets` on the first render, and change the `key` to apply a new name.
+
+```tsx
+import {
+  DataWrangler,
+  type WranglerSheet,
+} from "@prt-ts/advance-data-grid/wrangler"
+
+const sheets: WranglerSheet[] = [
+  { name: "Orders", data: [{ total: 320 }] },
+  { name: "Customers", data: [{ city: "Oslo" }] },
+]
+
+const example = (
+  <DataWrangler aria-label="Sales" sheets={sheets} defaultSheet="Customers" />
+)
+```
+
 `onSheetsChange` runs when a user adds or removes a Sheet, and gives every Sheet with its Cleaning Steps by then. You can keep them in state and pass them back as `sheets`. `onStepsChange` reports later steps. `wrangler.getSheetTables()` gives every Sheet's cleaned data.
 
 ## Operations
