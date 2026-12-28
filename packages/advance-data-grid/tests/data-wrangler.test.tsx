@@ -1381,3 +1381,193 @@ test("using a row as headers is previewed, edited and undone", async () => {
   await start("Undo")
   await expect.element(status).toMatchTextContent("3 rows × 2 columns")
 })
+
+const describedSteps = () =>
+  page
+    .getByRole("button", { name: /^Remove: / })
+    .elements()
+    .map((button) =>
+      button.getAttribute("aria-label")!.slice("Remove: ".length)
+    )
+
+async function typeInCell(
+  grid: ReturnType<typeof page.getByRole>,
+  shown: string,
+  typed: string
+) {
+  await grid
+    .getByRole("gridcell", { name: shown, exact: true })
+    .first()
+    .dblClick()
+  const input = page.getByRole("textbox").and(grid.getByRole("textbox"))
+  await input.fill(typed)
+  await userEvent.keyboard("{Enter}")
+}
+
+test("editing a cell adds a step, and a typed number stays a number", async () => {
+  const before = structuredClone(orders)
+  const onStepsChange = vi.fn()
+  const { grid, start } = await renderWrangler({
+    onStepsChange,
+    defaultCodeOpen: true,
+  })
+  await typeInCell(grid, "Oslo", "Bergen")
+  await expect
+    .element(grid.getByRole("gridcell", { name: "Bergen" }))
+    .toBeVisible()
+  const typed = grid.getByRole("gridcell", { name: "40", exact: true })
+  await typeInCell(grid, "4", "40")
+  await expect.element(typed).toBeVisible()
+  expect(describedSteps()).toEqual([
+    'Change "city" from "Oslo" to "Bergen"',
+    'Change "quantity" from "4" to "40"',
+  ])
+  const steps = onStepsChange.mock.lastCall![0] as WranglerStep[]
+  const cleaned = applyWranglerSteps(orders, steps)
+  expect(cleaned.map((row) => [row.city, row.quantity])).toEqual([
+    ["Bergen", 2],
+    [null, 40],
+    ["Lima", null],
+    [null, 4],
+  ])
+  expect(orders).toEqual(before)
+  await start("Undo")
+  await expect.element(typed).not.toBeInTheDocument()
+  expect(describedSteps()).toHaveLength(1)
+})
+
+test("an edit follows its row through earlier sorting and removal", () => {
+  const edit = step("editCells", {
+    cells: [{ row: 2, column: "city", value: "Cusco", was: "Lima" }],
+  })
+  const sorted = step("sort", { column: "price", direction: "ascending" })
+  const run = (...steps: WranglerStep[]) =>
+    applyWranglerSteps(orders, steps).map((row) => [row.customer, row.city])
+  expect(run(sorted, edit)).toContainEqual(["Chidi", "Cusco"])
+  expect(run(step("dropRows", { rows: [0] }), edit)).toContainEqual([
+    "Chidi",
+    "Cusco",
+  ])
+  // the row is gone, so there is nothing to change
+  expect(run(step("dropRows", { rows: [2] }), edit)).toHaveLength(3)
+  expect(pandas(edit)).toContain('set_cells(df, "city", {2: "Cusco"})')
+})
+
+test("a paste over several cells is one step", async () => {
+  const { grid } = await renderWrangler()
+  const cell = grid.getByRole("gridcell", { name: "Oslo", exact: true })
+  await cell.click()
+  const data = new DataTransfer()
+  data.setData("text/plain", "Rome\t5\nBern\t6")
+  cell
+    .element()
+    .dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData: data, bubbles: true })
+    )
+  await expect
+    .element(grid.getByRole("gridcell", { name: "Bern" }))
+    .toBeVisible()
+  expect(describedSteps()).toEqual(['Change 4 cells in "city", "price"'])
+})
+
+test("cells can't be edited when turned off, or while a step or preview is shown", async () => {
+  const opens = async (grid: ReturnType<typeof page.getByRole>) => {
+    await grid.getByRole("gridcell", { name: "Lima", exact: true }).dblClick()
+    return grid.getByRole("textbox").elements().length > 0
+  }
+  const off = await renderWrangler({ enableCellEditing: false })
+  expect(await opens(off.grid)).toBe(false)
+  await off.screen.unmount()
+
+  const { grid, start } = await renderWrangler({
+    defaultSteps: [step("uppercase", { columns: ["customer"] })],
+  })
+  await start("Original data")
+  expect(await opens(grid)).toBe(false)
+  await start("Back to latest")
+  await start("Drop duplicate rows")
+  expect(await opens(grid)).toBe(false)
+  await start("Discard")
+  expect(await opens(grid)).toBe(true)
+})
+
+test("editing leaves the types of untouched and unchanged cells alone", async () => {
+  const data = [
+    { code: 1, on: new Date(2024, 0, 2, 9, 30), ok: true },
+    { code: "a", on: null, ok: false },
+    { code: null, on: null, ok: null },
+  ]
+  let wrangler!: DataWranglerInstance
+  const screen = await render(
+    <DataWrangler
+      aria-label="Mixed"
+      data={data}
+      style={{ height: 800, width: 1150 }}
+      actions={(instance) => {
+        wrangler = instance
+        return null
+      }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Mixed" })
+  const opened = async (name: string) => {
+    await grid.getByRole("gridcell", { name, exact: true }).first().dblClick()
+    await userEvent.keyboard("{Enter}")
+  }
+  // saving what is there changes nothing
+  await opened("1")
+  await opened("2024-01-02T09:30:00")
+  await opened("missing")
+  expect(wrangler.steps).toEqual([])
+  await typeInCell(grid, "a", "b")
+  await expect.poll(() => wrangler.steps.length).toBe(1)
+  expect(wrangler.table.columns.map((column) => column.values)).toEqual([
+    [1, "b", null],
+    [new Date(2024, 0, 2, 9, 30), null, null],
+    [true, false, null],
+  ])
+})
+
+test("booleans, dates and cleared cells are edited as their type", async () => {
+  let wrangler!: DataWranglerInstance
+  const screen = await render(
+    <DataWrangler
+      aria-label="Typed"
+      data={[{ on: new Date(2024, 0, 2), ok: true, size: 5 }]}
+      locale="en-US"
+      style={{ height: 800, width: 1150 }}
+      actions={(instance) => {
+        wrangler = instance
+        return null
+      }}
+    />
+  )
+  const grid = screen.getByRole("grid", { name: "Typed" })
+  const cell = (name: string) =>
+    grid.getByRole("gridcell", { name, exact: true })
+  await cell("true").dblClick()
+  await page.getByRole("option", { name: "false" }).click()
+  await expect.element(cell("false")).toBeVisible()
+  await cell("2024-01-02").click()
+  await userEvent.keyboard("{Enter}")
+  await page.getByRole("textbox").fill("3/4/2024")
+  await userEvent.keyboard("{Enter}")
+  await expect.element(cell("2024-03-04")).toBeVisible()
+  await cell("5").click()
+  await userEvent.keyboard("{Delete}")
+  await expect.poll(() => wrangler.steps.length).toBe(3)
+  expect(wrangler.table.columns.map((column) => column.values[0])).toEqual([
+    new Date(2024, 2, 4),
+    false,
+    null,
+  ])
+})
+
+test("a fill over several cells is one step", async () => {
+  const { grid } = await renderWrangler()
+  await grid.getByRole("gridcell", { name: "Oslo", exact: true }).click()
+  await userEvent.keyboard("{Shift>}{ArrowDown}{ArrowDown}{/Shift}")
+  await userEvent.keyboard("{Control>}d{/Control}")
+  await expect.poll(() => describedSteps().length).toBe(1)
+  expect(describedSteps()).toEqual(['Change 2 cells in "city" to "Oslo"'])
+})
