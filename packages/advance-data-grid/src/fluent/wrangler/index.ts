@@ -11,6 +11,11 @@ export {
   type WranglerSheetInfo,
   type WranglerSheetTable,
 } from "@/shared/wrangler/use-data-wrangler"
+export type { WranglerSheetMenuItem } from "@/shared/wrangler/use-wrangler-workspace"
+export type {
+  WranglerJsonViewProps,
+  WranglerLook,
+} from "@/shared/wrangler/wrangler-context"
 export {
   defaultWranglerText,
   type WranglerText,

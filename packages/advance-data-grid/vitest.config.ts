@@ -91,7 +91,7 @@ export default defineConfig({
     alias: [
       { find: /^@prt-ts\/advance-data-grid$/, replacement: src("index.ts") },
       {
-        find: /^@prt-ts\/advance-data-grid\/(headless|excel|charts|formulas|wrangler|fluent|fluent\/wrangler)$/,
+        find: /^@prt-ts\/advance-data-grid\/(headless|excel|charts|formulas|wrangler|monaco|fluent|fluent\/wrangler)$/,
         replacement: src("$1/index.ts"),
       },
       { find: /^@\//, replacement: src("") },
@@ -128,6 +128,7 @@ export default defineConfig({
       "lucide-react",
       "@fluentui/react-components",
       "@fluentui/react-icons",
+      "@monaco-editor/react",
       "exceljs",
       "recharts",
     ],

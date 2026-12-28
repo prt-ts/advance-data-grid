@@ -26,6 +26,7 @@ const entryPoints = [
   "/charts",
   "/formulas",
   "/wrangler",
+  "/monaco",
   "/fluent",
   "/fluent/wrangler",
 ]
@@ -88,6 +89,7 @@ test("every entry point imports by package name and ships its types", () => {
     "dist/charts/index",
     "dist/formulas/index",
     "dist/wrangler/index",
+    "dist/monaco/index",
     "dist/fluent/index",
     "dist/fluent/wrangler/index",
   ]) {
@@ -131,6 +133,19 @@ function runWithout(blocked: RegExp, script: string) {
     { cwd: consumerDir, encoding: "utf8", stdio: "pipe" }
   ).trim()
 }
+
+test("no entry loads the Monaco editor before Raw JSON is shown", () => {
+  expect(
+    runWithout(
+      /monaco-editor/,
+      `
+      const wrangler = await import("@prt-ts/advance-data-grid/wrangler")
+      const monaco = await import("@prt-ts/advance-data-grid/monaco")
+      console.log(typeof wrangler.DataWrangler, typeof monaco.MonacoJsonView)
+    `
+    )
+  ).toBe("function function")
+})
 
 test("only calling the Excel export loads exceljs", () => {
   expect(

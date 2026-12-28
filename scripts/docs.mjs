@@ -10,7 +10,7 @@ const pkg = path.join(root, "packages/advance-data-grid")
 const docs = path.join(root, "docs")
 const reference = path.join(docs, "reference")
 const name = "@prt-ts/advance-data-grid"
-const entries = ["", "headless", "excel", "charts", "formulas", "wrangler"]
+const entries = ["", "headless", "excel", "charts", "formulas", "wrangler", "monaco"]
 const problems = []
 
 const config = ts.getParsedCommandLineOfConfigFile(

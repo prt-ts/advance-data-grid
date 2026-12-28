@@ -88,7 +88,28 @@ export const examples: readonly Example[] = [
     group: "Data cleaning",
     title: "Data Wrangler",
     description:
-      "Clean messy sales step by step: see what is wrong, click a column to analyse it, preview an operation before you apply it, and edit earlier steps. Select rows or columns to remove, extract or transpose them. Open a CSV or Excel file to try your own data.",
+      "Clean messy sales step by step: see what is wrong, click a column to analyse it, preview an operation before you apply it, and edit earlier steps. Select rows or columns to remove, extract or transpose them. Open an object or a list in the Orders sheet to go into it. Open a CSV or Excel file to try your own data.",
+  },
+  {
+    slug: "data-wrangler-nested",
+    group: "Data cleaning",
+    title: "Nested data",
+    description:
+      "Orders as an API returns them. Open a customer, the lines or a shipment inside the same grid, and search, filter and analyse what is in it. Enter goes in, Escape comes back, and the arrows move to the same field of the next order. Raw JSON opens in the Monaco editor.",
+  },
+  {
+    slug: "data-wrangler-review",
+    group: "Data cleaning",
+    title: "Read-only review",
+    description:
+      "The Data Wrangler for looking, not changing: a frozen first column, colors by value, and rows under group headings. Reload to see the loading and empty states.",
+  },
+  {
+    slug: "data-wrangler-workbook",
+    group: "Data cleaning",
+    title: "Workbook with saving",
+    description:
+      "Several sheets with their row counts and a dot for unsaved steps. Save, download or copy a sheet from its menu or with a right-click on its tab. One operation, Hide email names, is the example's own.",
   },
   {
     slug: "column-pinning",

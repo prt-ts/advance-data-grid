@@ -32,6 +32,16 @@ export const defaultWranglerText = {
   rowNumber: "Row number",
   sheets: "Sheets",
   mainSheet: "Data",
+  /** What a tab's row count and dot mean. */
+  sheetDetails: ({
+    rows,
+    changed,
+  }: {
+    rows: WranglerCount
+    changed: boolean
+  }) =>
+    `${rows.label} ${rows.count === 1 ? "row" : "rows"}${changed ? ", unsaved changes" : ""}`,
+  sheetActions: ({ sheet }: { sheet: string }) => `Sheet actions: ${sheet}`,
   removeSheet: ({ sheet }: { sheet: string }) => `Remove sheet: ${sheet}`,
   extractedSheet: ({ sheet }: { sheet: string }) => `${sheet} extract`,
   transposedSheet: ({ sheet }: { sheet: string }) => `${sheet} transposed`,
@@ -40,6 +50,12 @@ export const defaultWranglerText = {
     `${rows.label} ${rows.count === 1 ? "row" : "rows"}`,
   selectedColumns: (columns: WranglerCount) =>
     `${columns.label} ${columns.count === 1 ? "column" : "columns"}`,
+  /** Short names for the bar of a selection; the full ones are their tooltips. */
+  shortActions: {
+    remove: "Remove",
+    extract: "Extract",
+    transpose: "Transpose",
+  },
   removeRows: "Remove rows",
   removeColumns: "Remove columns",
   extract: "Extract to new sheet",
@@ -73,6 +89,25 @@ export const defaultWranglerText = {
     changed: "Changed",
   } as Record<WranglerChange, string>,
   missingValue: "missing",
+  nestedItems: (items: WranglerCount) =>
+    `${items.label} ${items.count === 1 ? "item" : "items"}`,
+  nestedFields: (fields: WranglerCount) =>
+    `${fields.label} ${fields.count === 1 ? "field" : "fields"}`,
+  openNested: ({ name, content }: { name: string; content: string }) =>
+    `Open ${name}: ${content}`,
+  nestedPath: "Path",
+  previousNested: "Previous row",
+  nextNested: "Next row",
+  nestedSheet: "Open as new sheet",
+  loadingData: "Loading data…",
+  noData: "There is no data to show",
+  nestedRow: ({ column, row }: { column: string; row: string }) =>
+    `${column}, row ${row}`,
+  nestedItem: ({ item }: { item: string }) => `item ${item}`,
+  nestedItemField: ({ column, item }: { column: string; item: string }) =>
+    `${column}, item ${item}`,
+  nestedField: "field",
+  nestedValue: "value",
   types: {
     text: "Text",
     number: "Number",
@@ -153,6 +188,7 @@ export const defaultWranglerText = {
   noSteps: "Operations you apply are listed here.",
   originalData: "Original data",
   editStep: ({ step }: { step: string }) => `Edit: ${step}`,
+  clearSteps: "Remove all",
   removeStep: ({ step }: { step: string }) => `Remove: ${step}`,
   stepSkipped: "Not run, because an earlier step failed",
 }

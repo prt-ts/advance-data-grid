@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useId } from "react"
+import { useCallback, useId, type KeyboardEventHandler } from "react"
 
 import { DataGridBody } from "@/components/data-grid/data-grid-body"
 import { DataGridCell } from "@/components/data-grid/data-grid-cell"
@@ -25,6 +25,7 @@ import {
   type WranglerCellContent,
   type WranglerGridModel,
 } from "@/shared/wrangler/use-wrangler-grid"
+import { useNestedButton } from "@/shared/wrangler/use-wrangler-nested"
 import { useWrangler } from "@/shared/wrangler/wrangler-context"
 import { WranglerDistribution } from "@/wrangler/wrangler-distribution"
 
@@ -45,7 +46,27 @@ function Value({ value }: { value: string | null }) {
   )
 }
 
+function NestedCell({
+  content,
+}: {
+  content: Extract<WranglerCellContent, { kind: "nested" }>
+}) {
+  const { summary, buttonProps } = useNestedButton(content.cell)
+  return (
+    <button
+      {...buttonProps}
+      className={cn(
+        "max-w-full cursor-pointer truncate rounded-sm font-mono text-xs text-primary underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring",
+        content.removed && "line-through"
+      )}
+    >
+      {summary}
+    </button>
+  )
+}
+
 export function renderContent(content: WranglerCellContent) {
+  if (content.kind === "nested") return <NestedCell content={content} />
   if (content.kind === "change") {
     return (
       <span className="truncate">
@@ -113,9 +134,11 @@ function HeaderContent({ column }: { column: WranglerDiffColumn }) {
 export function WranglerGrid({
   label,
   model: { grid, getColumn, getCell, syncedColumnRef },
+  onKeyDown,
 }: {
   label: string
   model: WranglerGridModel
+  onKeyDown: KeyboardEventHandler<HTMLElement>
 }) {
   const id = useId()
   const { charts } = useWrangler().layout.parts
@@ -139,11 +162,13 @@ export function WranglerGrid({
   }
   const renderCell = useCallback(
     (cell: GridCell<WranglerDiffRow>) => {
-      const { isNumber, change } = getCell(cell)
+      const { isNumber, change, style } = getCell(cell)
       return (
         <DataGridCell
           cell={cell}
           data-change={change}
+          // what a preview changes shows in the change's own color
+          style={change ? undefined : style}
           className={cn(
             isNumber && "justify-end text-end tabular-nums",
             cell.column.id === rowNumberColumnId &&
@@ -169,10 +194,11 @@ export function WranglerGrid({
       className={framedGridClass}
       headerHeight={charts ? 104 : undefined}
       animate={false}
+      onKeyDown={onKeyDown}
     >
       <WranglerColumnSync syncedColumnRef={syncedColumnRef} />
       <DataGridHeader<WranglerDiffRow>>{renderHeader}</DataGridHeader>
-      <DataGridBody<WranglerDiffRow> cellMenu={null}>{renderRow}</DataGridBody>
+      <DataGridBody<WranglerDiffRow>>{renderRow}</DataGridBody>
     </DataGridRoot>
   )
 }
