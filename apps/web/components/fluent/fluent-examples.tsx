@@ -61,6 +61,11 @@ export const fluentExamples: Record<string, ComponentType> = {
       (module) => module.RowSelectionExample
     )
   ),
+  "row-navigation": dynamic(() =>
+    import("@/examples/row-navigation").then(
+      (module) => module.RowNavigationExample
+    )
+  ),
   "server-select-all": dynamic(() =>
     import("@/examples/server-select-all").then(
       (module) => module.ServerSelectAllExample
@@ -260,6 +265,21 @@ export const fluentExamples: Record<string, ComponentType> = {
   "data-wrangler": dynamic(() =>
     import("@/examples/data-wrangler").then(
       (module) => module.DataWranglerExample
+    )
+  ),
+  "data-wrangler-nested": dynamic(() =>
+    import("@/examples/data-wrangler-nested").then(
+      (module) => module.DataWranglerNestedExample
+    )
+  ),
+  "data-wrangler-review": dynamic(() =>
+    import("@/examples/data-wrangler-review").then(
+      (module) => module.DataWranglerReviewExample
+    )
+  ),
+  "data-wrangler-workbook": dynamic(() =>
+    import("@/examples/data-wrangler-workbook").then(
+      (module) => module.DataWranglerWorkbookExample
     )
   ),
 }

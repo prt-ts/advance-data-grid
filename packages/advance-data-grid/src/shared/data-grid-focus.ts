@@ -16,6 +16,8 @@ export class GridFocus extends ChangeEmitter {
   tabStopCellId: string | undefined = undefined
   /** The header whose controls the user went into with Enter: Tab stays among them. */
   private enteredHeader: Element | null = null
+  // row navigation: the row the user went into, to move between its cells
+  private enteredRowId: string | undefined = undefined
   // the Focused Cell, when its popup editor has just closed
   private popupClosedCellId: string | null = null
   private readonly editors = new Set<() => void>()
@@ -85,6 +87,16 @@ export class GridFocus extends ChangeEmitter {
 
   isInHeader(header: Element) {
     return this.enteredHeader === header
+  }
+
+  setEnteredRow(rowId: string | undefined) {
+    if (this.enteredRowId === rowId) return
+    this.enteredRowId = rowId
+    this.notify()
+  }
+
+  isInRow(rowId: string | undefined) {
+    return rowId !== undefined && this.enteredRowId === rowId
   }
 
   isActive() {
@@ -164,6 +176,13 @@ export const getHeaderReturn = (
 export const FocusContext = createContext<GridFocus | null>(null)
 
 const detachedFocus = new GridFocus()
+
+/** Row navigation: whether the user went into the row, to its cells. */
+export function useIsInRow(rowId: string) {
+  const focus = useContext(FocusContext) ?? detachedFocus
+  const isInRow = () => focus.isInRow(rowId)
+  return useSyncExternalStore(focus.subscribe, isInRow, isInRow)
+}
 
 export function useIsTabStop(cellId: string) {
   const focus = useContext(FocusContext) ?? detachedFocus

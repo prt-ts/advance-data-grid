@@ -20,6 +20,7 @@ import {
   type ColumnOrderTable,
 } from "@/headless/keyboard-navigation-feature"
 import { getEmptyValue, sameCellValue } from "@/headless/cell-values"
+import { isRowNavigation } from "@/headless/row-navigation-feature"
 
 type AnyRow = Row<TableFeatures, RowData>
 type AnyColumn = Column<TableFeatures, RowData, unknown>
@@ -147,7 +148,7 @@ export function getBoundsOf(
 export function canWriteCell(cell: AnyCell) {
   const { column, row } = cell
   const optional = cell as OptionalCell
-  if (!column.accessorFn) return false
+  if (!column.accessorFn || isRowNavigation(cell.table)) return false
   const { getCellEditor } = column as { getCellEditor?: () => unknown }
   if (getCellEditor?.call(column)) return !!optional.getCanEdit?.()
   if (row.getIsGrouped?.() || optional.getIsPlaceholder?.()) return false

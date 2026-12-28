@@ -15,6 +15,7 @@ import type { ComponentType, ReactNode } from "react"
 import type { DataGridFeatures } from "@/headless/features"
 import { applyEdits, editCell } from "@/headless/grid-edits"
 import { isSameKind } from "@/headless/cell-values"
+import { isRowNavigation } from "@/headless/row-navigation-feature"
 import {
   canWriteCell,
   getSelectedCells,
@@ -239,6 +240,7 @@ function findCell(table: EditingTable, rowId: string, columnId: string) {
 
 function canEdit(cell: AnyCell) {
   const { column, row } = cell
+  if (isRowNavigation(cell.table)) return false
   if (!column.accessorFn || !column.getCellEditor()) return false
   if (row.getIsGrouped?.() || cell.getIsPlaceholder?.()) return false
   const editable = (column.columnDef as AnyColumnDef).editable
@@ -315,14 +317,14 @@ export const cellEditingFeature: TableFeature = {
         fn: (value: unknown) => {
           const cell = table.getEditingCell()
           close()
-          if (cell) editCell(table, cell, value)
+          if (cell && !isRowNavigation(table)) editCell(table, cell, value)
         },
       },
       table_saveEditToCellRange: {
         fn: (value: unknown) => {
           const cell = table.getEditingCell()
           close()
-          if (!cell) return
+          if (!cell || isRowNavigation(table)) return
           const others = getSelectedCells(table).filter(
             (other) =>
               other.id !== cell.id &&
@@ -375,6 +377,7 @@ export const cellEditingFeature: TableFeature = {
       cell_getIsEditing: {
         fn: (cell) => {
           const table = cell.table as unknown as EditingTable
+          if (isRowNavigation(table)) return false
           const state = editingState(table)
           if (table.atoms.editingRow?.get()?.rowId === cell.row.id) {
             return canEdit(cell as unknown as AnyCell)

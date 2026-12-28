@@ -194,9 +194,15 @@ test("the chosen Aggregation shows on Group Rows, and None clears it", async () 
       .click()
     await page.getByRole("menuitem", { name: "Aggregation" }).click()
     await page.getByRole("menuitemcheckbox", { name }).click()
-    await userEvent.keyboard("{Escape}")
-    await userEvent.keyboard("{Escape}")
-    await expect.element(page.getByRole("menu").first()).not.toBeInTheDocument()
+    // One Escape for each menu. One pressed while a menu is still opening or
+    // closing can be lost, so press until none is left
+    await expect
+      .poll(async () => {
+        const open = page.getByRole("menu").elements().length
+        if (open > 0) await userEvent.keyboard("{Escape}")
+        return open
+      })
+      .toBe(0)
   }
 
   await choose("Average")

@@ -3,6 +3,7 @@ import {
   type WranglerOperation,
   type WranglerParams,
 } from "@/shared/wrangler/operations"
+import { pyHelpers } from "@/shared/wrangler/python"
 import {
   createWranglerTable,
   WranglerError,
@@ -115,27 +116,48 @@ export function applyWranglerSteps(
   return wranglerRecords(results.at(-1)?.after ?? table)
 }
 
+const rowOperations = new Set(["dropRows", "editCells"])
+
 /** A pandas `clean_data` function that does what the steps do. Failed and skipped steps are left out. */
 export function wranglerPandasCode(
   results: readonly WranglerStepResult[]
 ): string {
-  const body = results.flatMap(({ step, operation, before, error, skipped }) =>
-    !operation || skipped || error !== undefined
-      ? []
-      : [
-          // a line break in a column name must not end the comment
-          `# ${operation.describe(step.params).replace(/\p{Cc}/gu, " ")}`,
-          ...operation.toPandas(step.params, before),
-        ]
+  const applied = results.filter(
+    ({ operation, error, skipped }) =>
+      operation && !skipped && error === undefined
   )
-  const code = body.join("\n")
+  const body = applied.flatMap(({ step, operation, before }) => [
+    // a line break in a column name must not end the comment
+    `# ${operation!.describe(step.params).replace(/\p{Cc}/gu, " ")}`,
+    ...operation!.toPandas(step.params, before),
+  ])
+  // these find rows by their number, whatever index the data came with
+  if (applied.some(({ step }) => rowOperations.has(step.operation))) {
+    body.unshift("# Number the rows from 0", "df = df.reset_index(drop=True)")
+  }
+  // a helper may call another one
+  const needed = new Set<string>()
+  const find = (code: string) => {
+    for (const [name, lines] of Object.entries(pyHelpers)) {
+      if (needed.has(name) || !new RegExp(`\\b${name}\\b`).test(code)) continue
+      needed.add(name)
+      find(lines.join("\n"))
+    }
+  }
+  find(body.join("\n"))
+  const helpers = Object.entries(pyHelpers).flatMap(([name, lines]) =>
+    needed.has(name) ? [...lines, "", ""] : []
+  )
+  const code = [...helpers, ...body].join("\n")
   const imports = [
+    ...(/\bjson\./.test(code) ? ["import json"] : []),
     ...(/\bre\.escape\(/.test(code) ? ["import re"] : []),
     ...(/\bnp\./.test(code) ? ["import numpy as np"] : []),
     ...(/\bpd\./.test(code) ? ["import pandas as pd"] : []),
   ]
   return [
     ...(imports.length ? [...imports, ""] : []),
+    ...helpers,
     "def clean_data(df):",
     ...[...body, "return df"].map((line) => `    ${line}`),
     "",

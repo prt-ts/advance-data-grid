@@ -6,6 +6,7 @@ import { createContext, useContext } from "react"
 import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import type { DataGridInstance, GridColumn } from "@/headless/features"
 import type { GridCellSpanIndex } from "@/headless/merged-cells"
+import type { NavigationMode } from "@/headless/row-navigation-feature"
 import type { RowPlacement } from "@/headless/row-placement"
 import type { ColumnWindow } from "@/shared/column-window"
 
@@ -36,8 +37,13 @@ export interface RowLook {
   wrapText?: boolean
   editorIcons?: string
   highlightRow?: boolean
+  navigationMode?: NavigationMode
+  /** Whether the host does something when a row is clicked. */
+  opensRows?: boolean
 }
 export const RowLookContext = createContext<RowLook>({})
+/** Row navigation: true in the row whose cells the user moves between. */
+export const InRowContext = createContext(false)
 
 /** The look the app's props ask for, for the Properties panel to show and replace. */
 export interface PropertyDefaults {

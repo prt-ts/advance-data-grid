@@ -227,7 +227,7 @@ const stepClass =
 
 function Steps() {
   const { text } = useWrangler()
-  const { original, steps } = useStepList()
+  const { original, steps, clear } = useStepList()
   return (
     <Section
       title={text.steps}
@@ -235,9 +235,16 @@ function Steps() {
       className="flex-none border-t @3xl:max-h-2/5 @3xl:overflow-y-auto"
     >
       <div className="px-2 pb-2">
-        <button type="button" {...original} className={cn(stepClass, "w-full")}>
-          {text.originalData}
-        </button>
+        <div className="flex items-center gap-0.5">
+          <button type="button" {...original} className={stepClass}>
+            {text.originalData}
+          </button>
+          {clear ? (
+            <Button variant="ghost" size="xs" onClick={clear}>
+              {text.clearSteps}
+            </Button>
+          ) : null}
+        </div>
         {steps.length ? (
           <ol aria-label={text.steps}>
             {steps.map((step) => (
@@ -297,21 +304,21 @@ function Steps() {
 }
 
 export function WranglerPanel() {
-  const { wrangler, text } = useWrangler()
+  const { wrangler, text, readOnly } = useWrangler()
   return (
     <section
-      aria-label={text.panel}
+      aria-label={readOnly ? text.summary : text.panel}
       data-slot="data-wrangler-panel"
       className="h-2/5 flex-none overflow-y-auto border-b border-border text-sm @3xl:flex @3xl:h-auto @3xl:w-72 @3xl:flex-col @3xl:overflow-visible @3xl:border-e @3xl:border-b-0"
     >
       <div className="@3xl:min-h-0 @3xl:flex-1 @3xl:overflow-y-auto">
         <div hidden={wrangler.draft !== undefined}>
           <Summary />
-          <Suggestions />
+          {readOnly ? null : <Suggestions />}
         </div>
-        <Operations />
+        {readOnly ? null : <Operations />}
       </div>
-      <Steps />
+      {readOnly ? null : <Steps />}
     </section>
   )
 }

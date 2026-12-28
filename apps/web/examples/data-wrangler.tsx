@@ -4,6 +4,7 @@ import {
   downloadWranglerExcel,
   parseExcel,
 } from "@prt-ts/advance-data-grid/excel"
+import { MonacoJsonView } from "@prt-ts/advance-data-grid/monaco"
 import {
   parseCsv,
   type WranglerSheet,
@@ -11,6 +12,7 @@ import {
 } from "@prt-ts/advance-data-grid/wrangler"
 import { useMemo, useRef, useState } from "react"
 
+import { makeOrders } from "@/examples/nested-orders"
 import { Button, DataWrangler } from "@/examples/ui"
 
 const people = [
@@ -77,6 +79,7 @@ export function DataWranglerExample() {
     () => [
       { name: "Sales", data: makeMessySales(2_000), steps: firstSteps },
       { name: "Customers", data: customers },
+      { name: "Orders", data: makeOrders(60) },
     ],
     []
   )
@@ -111,6 +114,7 @@ export function DataWranglerExample() {
       sheets={file?.sheets ?? sales}
       fileName={file?.name ?? "sales.csv"}
       excel={downloadWranglerExcel}
+      jsonView={MonacoJsonView}
       actions={() => (
         <>
           <span role="alert">{error}</span>

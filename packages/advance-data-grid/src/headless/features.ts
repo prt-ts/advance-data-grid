@@ -46,6 +46,7 @@ import { loadingSkeletonFeature } from "@/headless/loading-skeleton-feature"
 import { columnFillFeature } from "@/headless/column-fill-feature"
 import { densityFeature } from "@/headless/density-feature"
 import { keyboardNavigationFeature } from "@/headless/keyboard-navigation-feature"
+import { rowNavigationFeature } from "@/headless/row-navigation-feature"
 import { cellEditingFeature } from "@/headless/cell-editing-feature"
 import { editHistoryFeature } from "@/headless/edit-history-feature"
 import { cellFormulaFeature } from "@/headless/cell-formula-feature"
@@ -143,6 +144,7 @@ export const dataGridFeatures = tableFeatures({
   cellSelectionFeature,
   cellSpanningFeature,
   keyboardNavigationFeature,
+  rowNavigationFeature,
   cellEditingFeature,
   editDraftFeature,
   rowEditingFeature,

@@ -39,6 +39,13 @@ const useStyles = makeStyles({
       outlineOffset: `calc(${tokens.strokeWidthThick} * -1)`,
     },
   },
+  focusInRange: {
+    ":focus": {
+      outline: `${tokens.strokeWidthThin} solid color-mix(in srgb, ${tokens.colorCompoundBrandStroke} 80%, transparent)`,
+      outlineOffset: `calc(${tokens.strokeWidthThin} * -1)`,
+    },
+  },
+  focusOnRow: { ":focus": { outline: "none" } },
   end: {
     justifyContent: "flex-end",
     textAlign: "end",
@@ -183,7 +190,9 @@ export const DataGridCell = forwardRef(function DataGridCell<
     saveFailed,
     formulaFailed,
     dragged,
+    focusOnRow,
     range,
+    focusInRange,
     fillPreview,
     fillHandle,
     stickyLabelStyle,
@@ -226,6 +235,8 @@ export const DataGridCell = forwardRef(function DataGridCell<
       {...cellProps}
       className={mergeClasses(
         styles.cell,
+        focusInRange && styles.focusInRange,
+        focusOnRow && styles.focusOnRow,
         align === "end" && styles.end,
         wraps && styles.wraps,
         (pinned || stickyLabelStyle) && rowStyles.pinnedCell,

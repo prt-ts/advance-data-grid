@@ -93,6 +93,8 @@ A Grid with 1,000 tab stops is unusable from the keyboard. So one cell at a time
 
 A **Cell Range** is a block of cells selected together. It starts at the Focused Cell. Copy, paste, fill and charts all work on it. See [Selection and clipboard](guides/selection-and-clipboard.md).
 
+Some Grids are lists, where a row is one thing to open. There, **Row Navigation** puts the focus on whole rows. See [Open a row on click](guides/rows.md#open-a-row-on-click).
+
 ## Edit Transactions
 
 Pasting 200 cells is one action to the user. Undo should take it back in one step.

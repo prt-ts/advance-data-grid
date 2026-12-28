@@ -153,6 +153,27 @@ test("a custom brand color marks the Cell Range", async () => {
     .toEqual(rgb(theme.colorCompoundBrandStroke))
 })
 
+test.each(Object.entries(themes))(
+  "the focused cell in a Cell Range has a thinner outline in the %s theme",
+  async (_, theme) => {
+    const screen = await renderGrid({}, theme)
+    const cell = screen.getByRole("gridcell", { name: "Product 1" })
+    await cell.click()
+    const style = styleOf(cell.element())
+    expect(style.outlineWidth).toBe("2px")
+
+    await userEvent.keyboard("{Control>} {/Control}")
+    await expect.element(cell).toHaveFocus()
+    await expect.poll(() => style.outlineWidth).toBe("1px")
+    expect(style.outlineStyle).toBe("solid")
+    // see-through, so it is lighter than the range's own outline
+    expect(style.outlineColor).toMatch(/\/ 0\.8\)$/)
+
+    await cell.click()
+    await expect.poll(() => style.outlineWidth).toBe("2px")
+  }
+)
+
 test("cells keep their size and line up with their headers without a CSS reset", async () => {
   const screen = await renderGrid({
     initialState: { columnPinning: { start: ["id"], end: [] } },
