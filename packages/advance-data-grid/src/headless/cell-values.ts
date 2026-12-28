@@ -10,7 +10,11 @@ import type {
   CellEditorOption,
 } from "@/headless/cell-editing-feature"
 import { formatColumnValue } from "@/headless/column-data-type-feature"
-import type { DataTypeDefinition, FormatOptions } from "@/headless/data-types"
+import {
+  builtInDataTypes,
+  type DataTypeDefinition,
+  type FormatOptions,
+} from "@/headless/data-types"
 import type { DataGridText } from "@/headless/grid-text"
 import { sameValue } from "@/headless/same-value"
 
@@ -37,6 +41,7 @@ export const isListCell = (cell: AnyCell) =>
 
 /** Whether a value of one cell fits the other: the same data type, and both or neither a list. */
 export function isSameKind(a: AnyCell, b: AnyCell) {
+  if (a.column.id === b.column.id) return true
   return typeOf(a) === typeOf(b) && isListCell(a) === isListCell(b)
 }
 
@@ -48,9 +53,26 @@ const typeOf = ({ column }: AnyCell) => (column as TypedColumn).getDataType?.()
 const definitionOf = ({ column }: AnyCell) =>
   (column as TypedColumn).getDataTypeDefinition?.()
 
+const isBuiltIn = (definition: DataTypeDefinition | undefined) =>
+  Object.values(builtInDataTypes).some((builtIn) => builtIn === definition)
+
+/** Whether two data types hold the same values: numbers, currencies and percentages do, as do dates with and without a time. */
+export const holdSameValues = (
+  a: DataTypeDefinition | undefined,
+  b: DataTypeDefinition | undefined
+) =>
+  // a type of the app's own may take only some of them
+  a?.exportAs !== undefined &&
+  a.exportAs === b?.exportAs &&
+  isBuiltIn(a) &&
+  isBuiltIn(b)
+
 /** Turns text into the cell's value; `undefined` when it doesn't fit. */
 export function parseCellText(cell: AnyCell, text: string): unknown {
-  if (isListCell(cell)) return parseList(cell, text)
+  const definition = definitionOf(cell)
+  if (isListCell(cell) && (isBuiltIn(definition) || !definition?.parse)) {
+    return parseList(cell, text)
+  }
   const table = cell.column.table as unknown as {
     getLocale: () => string | undefined
     getText: () => DataGridText
@@ -58,24 +80,27 @@ export function parseCellText(cell: AnyCell, text: string): unknown {
   const { formatOptions } = cell.column.columnDef as {
     formatOptions?: FormatOptions
   }
-  return definitionOf(cell)?.parse?.(text, {
+  return definition?.parse?.(text, {
     locale: table.getLocale(),
     text: table.getText(),
     formatOptions,
   })
 }
 
-/** Another cell's value as this cell would hold it; `undefined` when it doesn't fit. */
+/** Another cell's value as this cell would hold it; `undefined` when it doesn't fit or changes nothing. */
 export function convertValue(cell: AnyCell, source: AnyCell, value: unknown) {
-  if (isListCell(cell) !== isListCell(source)) return undefined
-  if (value == null || typeOf(cell) === typeOf(source)) return value
+  const sameColumn = cell.column.id === source.column.id
+  if (!sameColumn && isListCell(cell) !== isListCell(source)) return undefined
+  if (value == null) {
+    if (cell.getValue() == null) return undefined
+    return isListCell(cell) ? [] : null
+  }
+  if (sameColumn || typeOf(cell) === typeOf(source)) return value
   // a column without a data type counts as text, and may hold numbers
   if (typeOf(cell) === "text" && typeof cell.getValue() === typeof value) {
     return value
   }
-  const kind = definitionOf(cell)?.exportAs
-  // numbers, currencies and percentages hold the same value, as do dates with and without a time
-  if (kind && kind === definitionOf(source)?.exportAs) return value
+  if (holdSameValues(definitionOf(cell), definitionOf(source))) return value
   return parseCellText(
     cell,
     typeof value === "string"

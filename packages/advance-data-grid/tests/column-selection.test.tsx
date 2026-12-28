@@ -205,6 +205,24 @@ test("unselecting a column leaves no cell selected, whichever cell had focus", a
   }
 })
 
+test("going down from an unselected header gives the first cell the copy key", async () => {
+  const { grid } = await setup({ enableColumnSelection: true })
+  await label(grid, "Region").click()
+  await label(grid, "Region").click()
+  await expect.poll(() => selected(grid)).toEqual([])
+  await userEvent.keyboard("{ArrowDown}")
+  await expect.element(cell(grid, "North")).toHaveFocus()
+  const clipboardData = new DataTransfer()
+  document.activeElement!.dispatchEvent(
+    new ClipboardEvent("copy", {
+      clipboardData,
+      bubbles: true,
+      cancelable: true,
+    })
+  )
+  expect(clipboardData.getData("text/plain")).toBe("North")
+})
+
 test("a column group's header selects its columns, and its toggle still only collapses", async () => {
   const { grid } = await setup({
     enableColumnSelection: true,

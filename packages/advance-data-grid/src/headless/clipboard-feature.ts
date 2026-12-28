@@ -19,7 +19,11 @@ import type {
   CellMenuItemProvider,
 } from "@/headless/cell-menu-feature"
 import type { DataTypeDefinition } from "@/headless/data-types"
-import { isListCell, parseCellText } from "@/headless/cell-values"
+import {
+  holdSameValues,
+  isListCell,
+  parseCellText,
+} from "@/headless/cell-values"
 import type { DataGridText } from "@/headless/grid-text"
 import {
   canWriteCell,
@@ -303,15 +307,28 @@ export function parseClipboardText(text: string): string[][] {
 
 const normalizeText = (text: string) => text.replace(/\r\n?/g, "\n")
 
-// numbers, currencies and percentages hold the same value, as do dates with and without a time
-function holdsSameValues(
-  table: ClipboardTable,
-  dataType: string,
-  column: AnyColumn
+// whether the copied value can be written as it is, without going through its text
+function fits(
+  { dataTypes, lists, cells }: Copied,
+  row: number,
+  index: number,
+  cell: ReturnType<RangeCells["cellAt"]> & object
 ) {
-  if (dataType === column.getDataType()) return true
-  const kind = table.getDataTypeDefinition(dataType).exportAs
-  return kind !== undefined && kind === column.getDataTypeDefinition().exportAs
+  const column = cell.column as AnyColumn
+  const dataType = dataTypes[row]?.[index]
+  if (dataType === undefined) return false
+  const sameType = dataType === column.getDataType()
+  const from = cells[row * dataTypes[row]!.length + index]
+  if (sameType && from?.columnId === column.id) return true
+  if (lists[row]?.[index] !== isListCell(cell)) return false
+  const table = column.table as unknown as ClipboardTable
+  return (
+    sameType ||
+    holdSameValues(
+      table.getDataTypeDefinition(dataType),
+      column.getDataTypeDefinition()
+    )
+  )
 }
 
 function paste(
@@ -369,13 +386,8 @@ function paste(
         })
         continue
       }
-      const copiedType = own?.dataTypes[r % height]?.[c % width]
       const value =
-        own &&
-        !own.withHeaders &&
-        copiedType !== undefined &&
-        holdsSameValues(table, copiedType, column) &&
-        own.lists[r % height]?.[c % width] === isListCell(cell)
+        own && !own.withHeaders && fits(own, r % height, c % width, cell)
           ? own.values[r % height]?.[c % width]
           : parseCellText(cell, source)
       if (value === undefined) {

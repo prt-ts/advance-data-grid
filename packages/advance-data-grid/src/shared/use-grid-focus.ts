@@ -223,7 +223,10 @@ export function useGridFocus(
     const column = layout.columns[columnIndex]
     if (!row || !column) return
     focus.setActive(true)
-    if (position?.cell.id !== row.getAllCellsByColumnId()[column.id]?.id) {
+    // `position` falls back to the first cell when there is no Focused Cell
+    if (
+      grid.getFocusedCell()?.id !== row.getAllCellsByColumnId()[column.id]?.id
+    ) {
       grid.setFocusedCell(row.id, column.id)
     }
     if (!layout.topRows[0]) layout.scrollToRow(0)
