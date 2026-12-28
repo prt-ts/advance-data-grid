@@ -1,7 +1,4 @@
-import {
-  profileWranglerColumn,
-  topShownValues,
-} from "@/shared/wrangler/profile"
+import { profileWranglerColumn } from "@/shared/wrangler/profile"
 import {
   dateText,
   valueText,
@@ -30,7 +27,7 @@ function useBars(column: WranglerColumn, limit: number): Bar[] {
       count: bin.count,
     }))
   }
-  const top = topShownValues(column).slice(0, limit)
+  const top = profile.top.slice(0, limit)
   const others =
     profile.count -
     profile.missing -

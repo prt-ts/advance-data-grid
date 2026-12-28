@@ -30,7 +30,6 @@ export interface WranglerContextValue {
   text: WranglerText
   locale: string | undefined
   layout: WranglerLayout
-  enableCellEditing: boolean
   /** The shown sheet's name, for new sheets and files. */
   sheetName: string
   /** Start of the ids that tie the sheets' tabs to their content. */

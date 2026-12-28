@@ -1,9 +1,7 @@
 import {
   compareValues,
-  isMixed,
   rowKeys,
   valueKey,
-  valueText,
   type WranglerColumn,
   type WranglerTable,
 } from "@/shared/wrangler/table"
@@ -80,48 +78,33 @@ function histogram(sorted: ArrayLike<number>): WranglerHistogramBin[] {
   return bins
 }
 
-function countValues(values: readonly unknown[]) {
+function createProfile(column: WranglerColumn): WranglerColumnProfile {
   const counts = new Map<unknown, WranglerValueCount>()
-  for (const value of values) {
-    if (value === null) continue
+  let missing = 0
+  for (const value of column.values) {
+    if (value === null) {
+      missing++
+      continue
+    }
     const key = valueKey(value)
     const entry = counts.get(key)
     if (entry) entry.count++
     else counts.set(key, { value, count: 1 })
   }
-  return counts
-}
-
-const textOrNull = (value: unknown) =>
-  value === null ? null : valueText(value, true)
-
-const mostFrequent = (counts: ReadonlyMap<unknown, WranglerValueCount>) =>
-  [...counts.values()]
-    .sort((a, b) => b.count - a.count || compareValues(a.value, b.value))
-    .slice(0, topCount)
-
-/** The most frequent values as shown: a mixed column's are texts, so `1` and `"1"` are one. */
-export function topShownValues(column: WranglerColumn): WranglerValueCount[] {
-  return isMixed(column)
-    ? mostFrequent(countValues(column.values.map(textOrNull)))
-    : profileWranglerColumn(column).top
-}
-
-function createProfile(column: WranglerColumn): WranglerColumnProfile {
-  const counts = countValues(column.values)
-  const missing = column.values.filter((value) => value === null).length
   const profile: WranglerColumnProfile = {
     count: column.values.length,
     missing,
     distinct: counts.size,
-    top: mostFrequent(counts),
+    top: [...counts.values()]
+      .sort((a, b) => b.count - a.count || compareValues(a.value, b.value))
+      .slice(0, topCount),
   }
   if (!counts.size) return profile
   if (column.type === "text") {
     let shortest = Infinity
     let longest = 0
     for (const { value } of counts.values()) {
-      const { length } = valueText(value, true)
+      const { length } = value as string
       shortest = Math.min(shortest, length)
       longest = Math.max(longest, length)
     }

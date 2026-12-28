@@ -1,9 +1,6 @@
 export type WranglerColumnType = "text" | "number" | "boolean" | "date"
 
-/**
- * One column of a Wrangler Table. Missing values are always `null`. A number, boolean or date column
- * holds only that type; a text column keeps each value's own type, so it can mix them.
- */
+/** One column of a Wrangler Table. Missing values are always `null`. */
 export interface WranglerColumn {
   name: string
   type: WranglerColumnType
@@ -21,7 +18,7 @@ export interface WranglerTable {
 
 export interface WranglerColumnInput {
   name: string
-  /** Worked out from the values when omitted. Number, boolean or date reads the values as that type. */
+  /** Worked out from the values when omitted. */
   type?: WranglerColumnType
 }
 
@@ -34,41 +31,12 @@ export class WranglerError extends Error {
 
 export const isMissing = (value: unknown): value is null => value === null
 
-/** An object or a list, as in JSON: what a cell can be opened to show. */
-export function isNested(value: unknown): value is object {
-  if (Array.isArray(value)) return true
-  if (typeof value !== "object" || value === null) return false
-  const prototype = Object.getPrototypeOf(value)
-  return prototype === Object.prototype || prototype === null
-}
-
-// values are never changed, so each is written once
-const jsonTexts = new WeakMap<object, string>()
-
-/** `JSON.stringify`, which can't write a `bigint` by itself. */
-export const toJson = (value: unknown, space?: number) =>
-  JSON.stringify(
-    value,
-    (_, item: unknown) => (typeof item === "bigint" ? Number(item) : item),
-    space
-  )
-
-function jsonText(value: object): string {
-  let text = jsonTexts.get(value)
-  if (text === undefined) jsonTexts.set(value, (text = toJson(value)))
-  return text
-}
-
-/** A value as the table holds it: as loaded, but every kind of missing is `null`. */
-function loadValue(value: unknown): unknown {
+function normalize(value: unknown): unknown {
   if (value === undefined || value === null) return null
   if (typeof value === "number") return Number.isNaN(value) ? null : value
   if (typeof value === "bigint") return Number(value)
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value
-  // other objects, such as a Map, can't be opened
-  if (typeof value === "object" && !(value instanceof Date)) {
-    return isNested(value) ? value : toJson(value)
-  }
+  if (typeof value === "object") return JSON.stringify(value)
   return value
 }
 
@@ -106,16 +74,13 @@ export function createWranglerTable(
   }
   return {
     columns: [...names].map(([name, wanted]) => {
-      const values = data.map((row) => loadValue((row as WranglerRecord)[name]))
-      const type = wanted ?? inferType(values)
+      const values = data.map((row) => normalize((row as WranglerRecord)[name]))
+      const found = inferType(values)
+      const type = wanted ?? found
       return {
         name,
         type,
-        // text is the type of mixed values, so it converts nothing
-        values:
-          type === "text"
-            ? values
-            : values.map((value) => convertValue(value, type)),
+        values: values.map((value) => convertValue(value, type)),
       }
     }),
     rowIds: data.map((_, index) => index),
@@ -248,7 +213,6 @@ const dateTimeText = (date: Date, day: string) =>
 
 export function valueText(value: unknown, exact = false): string {
   if (value === null) return ""
-  if (isNested(value)) return jsonText(value)
   return value instanceof Date ? dateText(value, exact) : String(value)
 }
 
@@ -261,7 +225,6 @@ export function convertValue(
   type: WranglerColumnType
 ): unknown {
   if (value === null) return null
-  if (isNested(value) && type !== "text") return null
   switch (type) {
     case "text":
       return typeof value === "string" ? value : valueText(value)
@@ -301,33 +264,17 @@ export function parseOperand(
   return value
 }
 
-/** Whether a text column holds values of other types too. */
-export const isMixed = ({ type, values }: WranglerColumn) =>
-  type === "text" &&
-  values.some((value) => value !== null && typeof value !== "string")
-
-// numbers, then dates, then text, as pandas sorts a mixed column's numbers first
-const typeRank = (value: unknown) =>
-  typeof value === "string" ? 2 : value instanceof Date ? 1 : 0
-
 /** Orders two values of one column. Missing values go last in both directions. */
 export function compareValues(a: unknown, b: unknown, descending = false) {
   if (a === null || b === null) return Number(a === null) - Number(b === null)
-  // objects and lists sort among the texts
-  if (isNested(a)) a = jsonText(a)
-  if (isNested(b)) b = jsonText(b)
   const order =
-    typeRank(a) - typeRank(b) ||
-    ((a as number) < (b as number) ? -1 : (a as number) > (b as number) ? 1 : 0)
+    (a as number) < (b as number) ? -1 : (a as number) > (b as number) ? 1 : 0
   return descending ? -order : order
 }
 
-/** Equal for equal values, so it can key a `Map`; dates compare by time, objects and lists by content. */
-export const valueKey = (value: unknown): unknown => {
-  if (value instanceof Date) return value.getTime()
-  // the mark keeps a list apart from a text that reads the same
-  return isNested(value) ? `\0${jsonText(value)}` : value
-}
+/** Equal for equal values, so it can key a `Map`; dates compare by time. */
+export const valueKey = (value: unknown): unknown =>
+  value instanceof Date ? value.getTime() : value
 
 /** One key per row over these columns. */
 export function rowKeys(columns: readonly WranglerColumn[], count: number) {

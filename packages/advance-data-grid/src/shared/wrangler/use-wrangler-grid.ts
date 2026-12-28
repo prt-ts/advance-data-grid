@@ -16,8 +16,6 @@ import type {
   GridCell,
   GridColumn,
 } from "@/headless/features"
-import type { EditTransaction } from "@/headless/cell-editing-feature"
-import { sameValue as sameEdit } from "@/headless/same-value"
 import { useDataGrid } from "@/headless/use-data-grid"
 import { getRangeCells } from "@/headless/range-cells"
 import { sharedSubscribe } from "@/lib/shared-subscribe"
@@ -28,16 +26,10 @@ import {
   type WranglerDiffColumn,
   type WranglerDiffRow,
 } from "@/shared/wrangler/diff"
-import {
-  paramsForColumn,
-  stepValue,
-  type EditedCell,
-} from "@/shared/wrangler/operations"
+import { paramsForColumn } from "@/shared/wrangler/operations"
 import { profileWranglerColumn } from "@/shared/wrangler/profile"
 import { hasFailedStep } from "@/shared/wrangler/steps"
 import {
-  hasTime,
-  isNested,
   valueText,
   wranglerRecords,
   type WranglerColumn,
@@ -48,39 +40,12 @@ import {
   transposeLimit,
   transposeWranglerTable,
 } from "@/shared/wrangler/transpose"
-import { nestedSummary } from "@/shared/wrangler/use-wrangler-nested"
 import {
   formatNumber,
   formatPercent,
   typeMark,
   useWrangler,
 } from "@/shared/wrangler/wrangler-context"
-import type { WranglerText } from "@/shared/wrangler/wrangler-text"
-
-// the grid filters and copies a text column as text, whatever each value is
-const gridValue = (column: WranglerDiffColumn, row: WranglerDiffRow) => {
-  const value = valueIn(column, row)
-  return column.type === "text" && value !== null
-    ? valueText(value, true)
-    : value
-}
-
-// how a column is edited; a boolean's toggle would hide what the cell shows
-function editorOf({ type, after }: WranglerDiffColumn) {
-  if (type === "boolean") {
-    return {
-      cellEditor: "select",
-      editorOptions: [
-        { value: true, label: "true" },
-        { value: false, label: "false" },
-      ],
-    }
-  }
-  const timed =
-    type === "date" &&
-    after?.values.some((value) => value instanceof Date && hasTime(value))
-  return timed ? { cellEditor: "datetime" } : {}
-}
 
 const columnPrefix = "column:"
 const columnId = (name: string) => `${columnPrefix}${name}`
@@ -126,37 +91,28 @@ const isChanged = (column: WranglerDiffColumn, row: WranglerDiffRow) =>
 export type WranglerCellContent =
   | { kind: "value"; value: string | null; removed: boolean }
   | { kind: "change"; before: string | null; after: string | null }
-  /** An object or a list that can be opened; `name` says which. */
-  | { kind: "nested"; value: object; name: string; removed: boolean }
 
 const show = (value: unknown) =>
   value === null || value === undefined ? null : valueText(value)
 
 function cellContent(
   column: WranglerDiffColumn,
-  row: WranglerDiffRow,
-  text: WranglerText,
-  locale: string | undefined
+  row: WranglerDiffRow
 ): WranglerCellContent | undefined {
   if (isChanged(column, row)) {
-    const short = (value: unknown) =>
-      isNested(value) ? nestedSummary(value, text, locale) : show(value)
     return {
       kind: "change",
-      before: short(column.before!.values[row.before]),
-      after: short(column.after!.values[row.after]),
+      before: show(column.before!.values[row.before]),
+      after: show(column.after!.values[row.after]),
     }
   }
   // a row the operation removed never had the new column
   if (row.after < 0 && !column.before) return undefined
-  const value = valueIn(column, row)
-  const removed = row.after < 0 || column.change === "removed"
-  if (!isNested(value)) return { kind: "value", value: show(value), removed }
-  const name = text.nestedRow({
-    column: column.name,
-    row: formatNumber((row.after < 0 ? row.before : row.after) + 1, locale),
-  })
-  return { kind: "nested", value, name, removed }
+  return {
+    kind: "value",
+    value: show(valueIn(column, row)),
+    removed: row.after < 0 || column.change === "removed",
+  }
 }
 
 export interface WranglerGridModel {
@@ -180,27 +136,10 @@ export function useWranglerGrid(
   renderCell: (content: WranglerCellContent) => ReactNode,
   checkboxColumn: DataGridColumnDef<WranglerDiffRow>
 ): WranglerGridModel {
-  const { wrangler, text, locale, enableCellEditing } = useWrangler()
+  const { wrangler, text } = useWrangler()
   const [filtersOpen, setFiltersOpen] = useState(false)
   const syncedColumnRef = useRef<string | null>(null)
   const { view, viewing, operations, startOperation, draft } = wrangler
-  // a step can only follow the latest data
-  const canEdit =
-    enableCellEditing &&
-    viewing === "latest" &&
-    !hasFailedStep(wrangler.results) &&
-    operations.some((operation) => operation.id === "editCells")
-  const editCells = ({ changes }: EditTransaction) => {
-    const cells = changes
-      .filter((change) => !sameEdit(change.oldValue, change.newValue))
-      .map((change): EditedCell => ({
-        row: Number(change.rowId),
-        column: change.columnId.slice(columnPrefix.length),
-        value: stepValue(change.newValue),
-        was: stepValue(change.oldValue),
-      }))
-    if (cells.length) wrangler.applyOperation("editCells", { cells })
-  }
   const byId = useMemo(
     () => new Map(view.columns.map((item) => [columnId(item.name), item])),
     [view]
@@ -212,32 +151,24 @@ export function useWranglerGrid(
       ...view.columns.map((column): DataGridColumnDef<WranglerDiffRow> => ({
         id: columnId(column.name),
         header: column.name,
-        accessorFn: (row) => gridValue(column, row),
+        accessorFn: (row) => valueIn(column, row),
         dataType: column.type,
         format: (value) => show(value) ?? "",
         size: 180,
         minSize: 110,
-        // an object or a list is opened, never typed over
-        editable: (cell) =>
-          canEdit && !isNested(valueIn(column, cell.row.original)),
-        ...editorOf(column),
         cell: ({ row }) => {
-          const content = cellContent(column, row.original, text, locale)
+          const content = cellContent(column, row.original)
           return content ? renderCell(content) : null
         },
       })),
     ],
-    [view, renderCell, checkboxColumn, text, locale, canEdit]
+    [view, renderCell, checkboxColumn]
   )
   const grid = useDataGrid<WranglerDiffRow>({
     data: view.rows,
     columns,
     getRowId: (row) => String(row.id),
     enableSorting: false,
-    enableFillHandle: canEdit,
-    onEditTransaction: editCells,
-    // the steps have their own undo
-    editHistoryDepth: 0,
     enableFilterRow: filtersOpen,
     enableColumnSelection: true,
     enableRowSelection: viewing === "latest",

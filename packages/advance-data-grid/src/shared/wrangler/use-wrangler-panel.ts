@@ -14,7 +14,6 @@ import {
 import {
   profileWranglerColumn,
   profileWranglerTable,
-  topShownValues,
 } from "@/shared/wrangler/profile"
 import { hasFailedStep } from "@/shared/wrangler/steps"
 import { suggestWranglerSteps } from "@/shared/wrangler/suggestions"
@@ -177,8 +176,7 @@ export function useColumnAnalysis() {
   const has = (id: string) => wrangler.operations.some((item) => item.id === id)
   const sort = (direction: string) => () =>
     wrangler.applyOperation("sort", { column: name, direction })
-  const top = topShownValues(column)
-  const highest = top[0]?.count ?? 1
+  const highest = profile.top[0]?.count ?? 1
   const go = (step: number) => {
     const next = view.columns[at + step]
     return next && (() => wrangler.selectColumn(next.name))
@@ -202,28 +200,30 @@ export function useColumnAnalysis() {
       profile.histogram && profile.min !== undefined
         ? ([show(profile.min), show(profile.max)] as const)
         : undefined,
-    topValues: top.slice(0, shownValues).map(({ value, count: times }) => ({
-      label: label(value),
-      value: `${show(times)} (${percent(times)})`,
-      percent: (times / highest) * 100,
-      keepLabel: text.keepValue({ value: label(value) }),
-      keep:
-        // the form can't hold an empty text or infinity
-        canChange &&
-        has("filter") &&
-        value !== "" &&
-        (typeof value !== "number" || Number.isFinite(value))
-          ? () =>
-              wrangler.startOperation("filter", {
-                column: name,
-                condition: "equals",
-                value:
-                  value instanceof Date
-                    ? dateText(value, true)
-                    : valueText(value),
-              })
-          : undefined,
-    })),
+    topValues: profile.top
+      .slice(0, shownValues)
+      .map(({ value, count: times }) => ({
+        label: label(value),
+        value: `${show(times)} (${percent(times)})`,
+        percent: (times / highest) * 100,
+        keepLabel: text.keepValue({ value: label(value) }),
+        keep:
+          // the form can't hold an empty text or infinity
+          canChange &&
+          has("filter") &&
+          value !== "" &&
+          (typeof value !== "number" || Number.isFinite(value))
+            ? () =>
+                wrangler.startOperation("filter", {
+                  column: name,
+                  condition: "equals",
+                  value:
+                    value instanceof Date
+                      ? dateText(value, true)
+                      : valueText(value),
+                })
+            : undefined,
+      })),
     actions: canChange
       ? [
           {

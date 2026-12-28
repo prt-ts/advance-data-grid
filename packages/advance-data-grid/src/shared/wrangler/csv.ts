@@ -2,7 +2,6 @@ import { csvField } from "@/headless/csv-export"
 import {
   dateText,
   parseNumber,
-  toJson,
   valueText,
   type WranglerColumnInput,
   type WranglerRecord,
@@ -120,11 +119,11 @@ export function wranglerCsv(
   const lines = [
     table.columns.map((column) => csvField(column.name, ",", escapeFormulas)),
     ...table.rowIds.map((_, index) =>
-      table.columns.map(({ values }) =>
+      table.columns.map(({ type, values }) =>
         csvField(
           valueText(values[index], true),
           ",",
-          escapeFormulas && typeof values[index] === "string"
+          escapeFormulas && type === "text"
         )
       )
     ),
@@ -146,5 +145,5 @@ export function wranglerJson(
       })
     )
   )
-  return toJson(rows, 2)
+  return JSON.stringify(rows, null, 2)
 }
