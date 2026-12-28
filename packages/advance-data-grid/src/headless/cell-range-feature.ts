@@ -31,6 +31,7 @@ import {
   isWholeColumns,
   trimBounds,
 } from "@/headless/range-cells"
+import { isRowNavigation } from "@/headless/row-navigation-feature"
 
 /** Count, sum, average, min and max of the cells in the Cell Ranges. */
 export interface CellRangeSummary {
@@ -215,6 +216,7 @@ function extendCellRange(
 
 function getCellRangeMoveForKey(table: RangeTable, event: FocusKeyEvent) {
   if (!event.shiftKey || event.key === "Tab") return undefined
+  if (isRowNavigation(table)) return undefined
   const move = table.getFocusMoveForKey({ ...event, shiftKey: false })
   return move === "next" || move === "previous" ? undefined : move
 }

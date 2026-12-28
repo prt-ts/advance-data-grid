@@ -34,6 +34,7 @@ import {
   type CellWrite,
   type RangeCells,
 } from "@/headless/range-cells"
+import { isRowNavigation } from "@/headless/row-navigation-feature"
 
 /** What a copy or cut puts on the clipboard. */
 export interface ClipboardData {
@@ -145,6 +146,11 @@ interface Copied extends ClipboardData {
 function selectionBounds(
   table: ClipboardTable
 ): CellSelectionBounds | undefined {
+  if (isRowNavigation(table)) {
+    // the row is what the user is on, not one of its cells
+    const row = focusedBounds(table)
+    return row && { ...row, minColumnIndex: 0, maxColumnIndex: Infinity }
+  }
   const bounds = table.getCellSelectionBounds()
   if (bounds.length) {
     return bounds.reduce((a, b) => ({
@@ -154,6 +160,10 @@ function selectionBounds(
       maxColumnIndex: Math.max(a.maxColumnIndex, b.maxColumnIndex),
     }))
   }
+  return focusedBounds(table)
+}
+
+function focusedBounds(table: ClipboardTable): CellSelectionBounds | undefined {
   const focused = table.getFocusedCell()
   if (!focused) return undefined
   const rowIndex = table.getRowsInDisplayOrder().indexOf(focused.row)

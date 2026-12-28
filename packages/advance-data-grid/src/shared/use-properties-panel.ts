@@ -15,6 +15,7 @@ import {
   type DataGridProperties,
   type DataGridPropertyItem,
 } from "@/headless/grid-properties-feature"
+import { isRowNavigation } from "@/headless/row-navigation-feature"
 import {
   PropertyDefaultsContext,
   type AnyDataGrid,
@@ -448,7 +449,24 @@ function builtInItems(
     )
   }
 
-  const editable = leaves.some((column) => Boolean(column.columnDef.editable))
+  const byRow = isRowNavigation(grid)
+  const isEditing =
+    atoms.editingRow.get() !== null || atoms.editingCell.get() !== null
+  choice(
+    "rows",
+    "navigationMode",
+    text.propertyNavigation,
+    options.navigationMode ?? "cell",
+    [
+      ["cell", text.propertyNavigationCell],
+      ["row", text.propertyNavigationRow],
+    ],
+    (navigationMode) => set({ navigationMode }),
+    // going by row would drop the open edit
+    isEditing
+  )
+  const editable =
+    !byRow && leaves.some((column) => Boolean(column.columnDef.editable))
   if (editable) {
     choice(
       "editing",
@@ -460,31 +478,33 @@ function builtInItems(
         ["row", text.propertyEditModeRow],
       ],
       (editMode) => set({ editMode }),
-      atoms.editingRow.get() !== null || atoms.editingCell.get() !== null
+      isEditing
     )
   }
-  choice(
-    "editing",
-    "enterDirection",
-    text.propertyEnter,
-    options.enterDirection ?? "row",
-    [
-      ["row", text.propertyEnterRow],
-      ["column", text.propertyEnterColumn],
-    ],
-    (enterDirection) => set({ enterDirection })
-  )
-  choice(
-    "editing",
-    "enableColumnSelection",
-    text.propertyHeaderClick,
-    options.enableColumnSelection ? "select" : "sort",
-    [
-      ["sort", text.propertyHeaderClickSort],
-      ["select", text.propertyHeaderClickSelect],
-    ],
-    (click) => set({ enableColumnSelection: click === "select" })
-  )
+  if (!byRow) {
+    choice(
+      "editing",
+      "enterDirection",
+      text.propertyEnter,
+      options.enterDirection ?? "row",
+      [
+        ["row", text.propertyEnterRow],
+        ["column", text.propertyEnterColumn],
+      ],
+      (enterDirection) => set({ enterDirection })
+    )
+    choice(
+      "editing",
+      "enableColumnSelection",
+      text.propertyHeaderClick,
+      options.enableColumnSelection ? "select" : "sort",
+      [
+        ["sort", text.propertyHeaderClickSort],
+        ["select", text.propertyHeaderClickSelect],
+      ],
+      (click) => set({ enableColumnSelection: click === "select" })
+    )
+  }
   if (editable) {
     items.push({
       kind: "switch",

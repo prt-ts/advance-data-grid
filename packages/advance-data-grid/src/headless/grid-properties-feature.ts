@@ -18,6 +18,7 @@ import type { LayoutStateProvider } from "@/headless/grid-layout-feature"
 import type { GroupLayout } from "@/headless/group-tree-feature"
 import type { EnterDirection } from "@/headless/keyboard-navigation-feature"
 import type { EditMode } from "@/headless/row-editing-feature"
+import type { NavigationMode } from "@/headless/row-navigation-feature"
 import type { RowSelectAllScope } from "@/headless/row-select-all-feature"
 
 export type DataGridFontSize = "small" | "medium" | "large"
@@ -43,6 +44,7 @@ export interface DataGridProperties {
   pivotTotals?: boolean
   enablePagination?: boolean
   rowSelectAllScope?: RowSelectAllScope
+  navigationMode?: NavigationMode
   editMode?: EditMode
   enterDirection?: EnterDirection
   editorIcons?: "editing" | "always"
@@ -170,6 +172,7 @@ const propertyValues: Record<keyof DataGridProperties, unknown[]> = {
   pivotTotals: onOff,
   enablePagination: onOff,
   rowSelectAllScope: ["all", "filtered"],
+  navigationMode: ["cell", "row"],
   editMode: ["cell", "row"],
   enterDirection: ["row", "column"],
   editorIcons: ["editing", "always"],
