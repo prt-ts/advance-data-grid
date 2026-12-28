@@ -86,7 +86,8 @@ interface HistoryTable extends Table_EditHistory {
   options: TableOptions_EditHistory
 }
 
-function getActionForKey(
+/** What a key press does to an edit history, if anything. */
+export function getEditHistoryActionForKey(
   event: EditHistoryKeyEvent
 ): EditHistoryAction | undefined {
   if (!(event.ctrlKey || event.metaKey) || event.altKey) return undefined
@@ -118,7 +119,7 @@ export const editHistoryFeature: TableFeature = {
       table_clearEditHistory: {
         fn: () => table.setEditHistory(emptyEditHistory),
       },
-      table_getEditHistoryActionForKey: { fn: getActionForKey },
+      table_getEditHistoryActionForKey: { fn: getEditHistoryActionForKey },
     })
   },
 }

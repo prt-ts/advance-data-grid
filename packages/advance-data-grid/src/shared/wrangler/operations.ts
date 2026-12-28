@@ -159,6 +159,10 @@ const directions: WranglerOption[] = [
 const nestedColumns = (columns: readonly WranglerColumn[]) =>
   columns.filter(({ values }) => values.some(isNested))
 
+/** Swaps a column's objects and lists for keys that pandas can compare, or back with `nested_value`. */
+const pyMap = (target: string, helper: "nested_key" | "nested_value") =>
+  `${target} = ${target}.map(${helper}, na_action="ignore")`
+
 /** `sort_values`' `key` for the mixed columns among these; empty without one. */
 function pySortKey(table: WranglerTable, names: readonly string[]) {
   const mixed = names.filter((name) => isMixed(getColumn(table, name)))
@@ -575,7 +579,7 @@ const renameColumn: WranglerOperation = {
 
 /** The names a header row gives: blank cells keep the column's old name, the rest step around those. */
 function headerNames(columns: readonly WranglerColumn[], index: number) {
-  const cells = columns.map(({ values }) => valueText(values[index]))
+  const cells = columns.map(({ values }) => asText(values[index]))
   const blank = cells.map((cell) => !cell.trim())
   const order = columns
     .map((_, at) => at)
@@ -618,13 +622,7 @@ const useRowAsHeaders: WranglerOperation = {
   toPandas(params) {
     const row = headerRow(params)
     return [
-      "def header_text(value):",
-      "    if pd.isna(value):",
-      '        return ""',
-      "    if isinstance(value, float) and value.is_integer():",
-      "        return str(int(value))",
-      "    return str(value)",
-      `header = [header_text(value) for value in df.iloc[${row - 1}]]`,
+      `header = df.iloc[${row - 1}].astype(object).map(as_text, na_action="ignore").fillna("").tolist()`,
       "kept = {old for old, name in zip(df.columns, header) if not name.strip()}",
       "names = []",
       "for old, name in zip(df.columns, header):",
@@ -841,10 +839,7 @@ const dropDuplicates: WranglerOperation = {
     if (nested.length) {
       return [
         `keys = df${names.length ? `[${py(names)}]` : ""}.copy()`,
-        ...nested.map(
-          ({ name }) =>
-            `keys[${py(name)}] = keys[${py(name)}].map(as_text, na_action="ignore")`
-        ),
+        ...nested.map(({ name }) => pyMap(`keys[${py(name)}]`, "nested_key")),
         `df = df[~keys.duplicated(keep=${py(params.keep)})]`,
       ]
     }
@@ -984,11 +979,17 @@ const fillMissing: WranglerOperation = {
       mode: () => `fillna(${target}.mode().iloc[0])`,
       value: () => `fillna(${py(parseOperand(params.value, column.type))})`,
     }
+    // pandas can't order every mix of types, so equally common values need a key
     if (params.method === "mode" && nestedColumns([column]).length) {
       return [
-        `texts = ${pyAsText(column.name)}`,
-        `common = ${target}[texts == texts.mode().iloc[0]].iloc[0]`,
-        `${target} = ${target}.map(lambda value: common if value is None else value)`,
+        `keys = ${target}.map(nested_key, na_action="ignore")`,
+        "common = min(keys.mode(), key=lambda key: sort_key(nested_value(key)))",
+        `${target} = keys.fillna(common).map(nested_value)`,
+      ]
+    }
+    if (params.method === "mode" && isMixed(column)) {
+      return [
+        `${target} = ${target}.fillna(min(${target}.mode(), key=sort_key))`,
       ]
     }
     return [`${target} = ${target}.${fills[params.method as Fill]()}`]
@@ -1731,19 +1732,29 @@ const groupBy: WranglerOperation = {
         ]
       : []
     const aggregations = aggregationsOf(params)
-    // grouped and counted by their text
-    const texts = nestedColumns(
-      [
-        ...names,
-        ...aggregations
-          .filter((item) => item.function === "distinct")
-          .map((item) => item.column),
-      ].map((name) => getColumn(table, name))
-    ).map(({ name }) => `${pyColumn(name)} = ${pyAsText(name)}`)
+    const isNestedColumn = (name: string) =>
+      nestedColumns([getColumn(table, name)]).length > 0
+    const keyed = new Set(
+      [...names, ...aggregations.map((item) => item.column)].filter(
+        isNestedColumn
+      )
+    )
+    const toKeys = [...keyed].map((name) => pyMap(pyColumn(name), "nested_key"))
+    const fromKeys = [
+      ...names.filter(isNestedColumn),
+      ...aggregations
+        .filter(
+          (item) =>
+            (item.function === "first" || item.function === "last") &&
+            isNestedColumn(item.column)
+        )
+        .map(aggregationName),
+    ].map((name) => pyMap(pyColumn(name), "nested_value"))
     if (!aggregations.length) {
       return [
-        ...texts,
+        ...toKeys,
         `${grouped}.size().reset_index(name="count")`,
+        ...fromKeys,
         ...sorted,
       ]
     }
@@ -1754,10 +1765,11 @@ const groupBy: WranglerOperation = {
       return `    ${py(aggregationName(item))}: (${py(item.column)}, ${py(pandas)}),`
     })
     return [
-      ...texts,
+      ...toKeys,
       `${grouped}.agg(**{`,
       ...entries,
       `}).reset_index()`,
+      ...fromKeys,
       ...sorted,
     ]
   },

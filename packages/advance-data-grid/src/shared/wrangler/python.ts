@@ -37,6 +37,19 @@ export const pyHelpers = {
     '        return value.strftime("%Y-%m-%d" if midnight else "%Y-%m-%dT%H:%M:%S")',
     "    return str(value)",
   ],
+  // the mark keeps a list apart from a text that reads the same
+  nested_key: [
+    "def nested_key(value):",
+    "    if isinstance(value, (dict, list)):",
+    '        return "\\0" + json.dumps(value, ensure_ascii=False, separators=(",", ":"), default=str)',
+    "    return value",
+  ],
+  nested_value: [
+    "def nested_value(key):",
+    '    if isinstance(key, str) and key.startswith("\\0"):',
+    "        return json.loads(key[1:])",
+    "    return key",
+  ],
   set_cells: [
     "def set_cells(df, column, values):",
     "    cells = df[column].astype(object)",

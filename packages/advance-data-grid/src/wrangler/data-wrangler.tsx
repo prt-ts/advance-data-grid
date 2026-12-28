@@ -14,6 +14,7 @@ import {
 } from "@/shared/wrangler/use-wrangler-nested"
 import {
   getSheetPanelProps,
+  undoStepOnKey,
   useSheetTabs,
   useWranglerCode,
   useWranglerWorkspace,
@@ -112,6 +113,7 @@ export function DataWrangler({
           <div
             // stays as it is under an opened value
             inert={covered ? inert : undefined}
+            onKeyDown={undoStepOnKey(context)}
             className={cn(
               "flex min-h-0 flex-1 flex-col overflow-y-auto @3xl:flex-row @3xl:overflow-visible",
               covered && "invisible"

@@ -282,17 +282,12 @@ test.each([
 })
 
 test("the pandas code takes a row as the headers", () => {
-  expect(pandas(step("useRowAsHeaders", { row: 2 }))).toBe(`import pandas as pd
-
-def clean_data(df):
+  const code = pandas(step("useRowAsHeaders", { row: 2 }))
+  // reads any value, lists too, as the grid shows it
+  expect(code).toContain("def as_text(value):")
+  expect(code.slice(code.indexOf("def clean_data"))).toBe(`def clean_data(df):
     # Use row 2 as headers
-    def header_text(value):
-        if pd.isna(value):
-            return ""
-        if isinstance(value, float) and value.is_integer():
-            return str(int(value))
-        return str(value)
-    header = [header_text(value) for value in df.iloc[1]]
+    header = df.iloc[1].astype(object).map(as_text, na_action="ignore").fillna("").tolist()
     kept = {old for old, name in zip(df.columns, header) if not name.strip()}
     names = []
     for old, name in zip(df.columns, header):
@@ -1433,6 +1428,28 @@ test("editing a cell adds a step, and a typed number stays a number", async () =
   expect(orders).toEqual(before)
   await start("Undo")
   await expect.element(typed).not.toBeInTheDocument()
+  expect(describedSteps()).toHaveLength(1)
+})
+
+test("the grid's undo and redo keys step through Cleaning Steps", async () => {
+  const { grid, screen } = await renderWrangler()
+  const press = (keys: string) =>
+    userEvent.keyboard(`{ControlOrMeta>}${keys}{/ControlOrMeta}`)
+  await typeInCell(grid, "Oslo", "Bergen")
+  await expect.poll(() => describedSteps().length).toBe(1)
+  await grid.getByRole("gridcell", { name: "Bergen" }).click()
+  await press("z")
+  await expect.poll(() => describedSteps().length).toBe(0)
+  await press("{Shift>}z{/Shift}")
+  await expect.poll(() => describedSteps().length).toBe(1)
+  await press("z")
+  await expect.poll(() => describedSteps().length).toBe(0)
+  await press("y")
+  await expect.poll(() => describedSteps().length).toBe(1)
+
+  // a text field undoes its own typing
+  await screen.getByRole("searchbox").first().fill("Bergen")
+  await press("z")
   expect(describedSteps()).toHaveLength(1)
 })
 

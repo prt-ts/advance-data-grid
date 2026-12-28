@@ -4,10 +4,12 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent,
   type ReactNode,
 } from "react"
 
 import { downloadFile } from "@/headless/download-file"
+import { getEditHistoryActionForKey } from "@/headless/edit-history-feature"
 import { wranglerCsv, wranglerJson } from "@/shared/wrangler/csv"
 import type { WranglerChange } from "@/shared/wrangler/diff"
 import {
@@ -122,6 +124,25 @@ export function useWranglerWorkspace({
     },
   }
 }
+
+// these undo their own typing
+const textFields =
+  "input:not([type=checkbox], [type=radio]), textarea, [contenteditable=true]"
+
+/** The grid's undo and redo keys, for Cleaning Steps; goes on the element around every part that changes them. */
+export const undoStepOnKey =
+  ({ wrangler }: WranglerContextValue) =>
+  (event: KeyboardEvent<HTMLElement>) => {
+    const target = event.target as HTMLElement
+    // popups outside the element have keys of their own
+    if (!event.currentTarget.contains(target) || target.closest(textFields)) {
+      return
+    }
+    const action = getEditHistoryActionForKey(event)
+    if (!action) return
+    event.preventDefault()
+    wrangler[action]()
+  }
 
 /** The switches of the View menu. */
 export function useViewSwitches() {

@@ -408,6 +408,7 @@ export function WranglerMain({
             size="small"
             icon={<ArrowUndo16Regular />}
             aria-label={text.undo}
+            aria-keyshortcuts="Control+Z Meta+Z"
             disabled={!wrangler.canUndo}
             onClick={wrangler.undo}
           />
@@ -416,6 +417,7 @@ export function WranglerMain({
             size="small"
             icon={<ArrowRedo16Regular />}
             aria-label={text.redo}
+            aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y Meta+Y"
             disabled={!wrangler.canRedo}
             onClick={wrangler.redo}
           />

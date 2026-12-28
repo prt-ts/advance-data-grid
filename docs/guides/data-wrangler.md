@@ -46,7 +46,7 @@ Rows from JSON can hold objects and lists. A cell shows a short summary, such as
 
 What is opened is for viewing only, with no Cleaning Steps. The level you come back to keeps its search, filters and selection.
 
-Without a step that changes them, objects and lists come back as objects and lists. Filtering, sorting and finding duplicates read them as their JSON text, which CSV and Excel exports write too; the pandas code groups them by that text, so a group's key comes out as text there.
+Without a step that changes them, objects and lists come back as objects and lists. Filtering, sorting and finding duplicates read them as their JSON text, which CSV and Excel exports write too.
 
 ## Choose what is shown
 
@@ -61,7 +61,7 @@ Search and filters only hide rows. To remove rows, use the filter Operation.
 
 ## Edit cells
 
-Users double-click a cell, or type in it, to change its value. They can also paste, fill and press Delete to clear cells. Each change is a Cleaning Step, so it can be undone, viewed and removed, and the original rows stay as they are. One paste or fill is one step. The step finds its cells by row, so it still works when an earlier step sorts or removes rows.
+Users double-click a cell, or type in it, to change its value. They can also paste, fill and press Delete to clear cells. Each change is a Cleaning Step, so it can be undone, viewed and removed, and the original rows stay as they are. One paste or fill is one step. Ctrl+Z undoes the last step and Ctrl+Shift+Z or Ctrl+Y brings it back (Cmd on a Mac), like the buttons in the toolbar. The step finds its cells by row, so it still works when an earlier step sorts or removes rows.
 
 Cells can only be changed in the latest data, not in a Preview or an earlier step, and not after a step has failed. A text column can mix types. A cell that held a number, true or false, or a date keeps that type when the new value reads as one, and becomes text otherwise. A cell that held text, or nothing, takes text, so "007" stays "007".
 

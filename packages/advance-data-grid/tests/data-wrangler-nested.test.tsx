@@ -6,6 +6,8 @@ import {
   type DataWranglerProps,
   wranglerCsv,
   wranglerJson,
+  runWranglerSteps,
+  wranglerPandasCode,
   type WranglerParams,
   type WranglerStep,
 } from "@prt-ts/advance-data-grid/wrangler"
@@ -74,6 +76,27 @@ test("operations compare nested values by their content", () => {
   expect(
     apply("changeType", { column: "lines", type: "boolean" })[1]!.lines
   ).toBe(null)
+})
+
+test("the pandas code keeps a list apart from a text that reads the same", () => {
+  const code = (operation: string, params: WranglerParams) =>
+    wranglerPandasCode(
+      runWranglerSteps(createWranglerTable(orders), [step(operation, params)])
+    )
+  expect(
+    code("dropDuplicates", { columns: ["lines"], keep: "first" })
+  ).toContain(
+    'keys["lines"] = keys["lines"].map(nested_key, na_action="ignore")'
+  )
+  // a group's key comes back as the object it was
+  const grouped = code("groupBy", {
+    columns: ["customer"],
+    aggregations: [{ column: "lines", function: "first" }],
+  })
+  expect(grouped).toContain('df["customer"].map(nested_key')
+  expect(grouped).toContain('df["customer"].map(nested_value')
+  expect(grouped).toContain('df["lines_first"].map(nested_value')
+  expect(grouped).toContain("import json")
 })
 
 test("files write nested values", async () => {
