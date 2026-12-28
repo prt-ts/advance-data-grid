@@ -52,6 +52,8 @@ export interface DataWranglerProps extends DataWranglerOptions {
   defaultChartsOpen?: boolean
   /** The generated pandas code. Default false. */
   defaultCodeOpen?: boolean
+  /** Lets the user change values by editing, pasting and filling cells; each is a step. Default true. */
+  enableCellEditing?: boolean
   /** Extra controls in the toolbar, e.g. a save button that reads `wranglerRecords(wrangler.table)`. */
   actions?: (wrangler: DataWranglerInstance) => ReactNode
 }
@@ -69,6 +71,7 @@ export function useWranglerWorkspace({
   defaultAnalysisOpen = true,
   defaultChartsOpen = false,
   defaultCodeOpen = false,
+  enableCellEditing = true,
   ...options
 }: WranglerWorkspaceOptions): WranglerContextValue {
   const wrangler = useDataWrangler(options)
@@ -97,6 +100,7 @@ export function useWranglerWorkspace({
     wrangler,
     text,
     locale,
+    enableCellEditing,
     lastFocusedRef,
     sheetTabsId,
     sheetName: active?.name || text.mainSheet,
@@ -339,9 +343,9 @@ export function useSheetTabs() {
           }))
         : [],
     // beside the tabs, as a tab list holds only tabs
-    removal: active?.added
+    removal: active?.removable
       ? {
-          label: text.removeSheet({ sheet: active.name }),
+          label: text.removeSheet({ sheet: active.name || text.mainSheet }),
           remove: () => removeSheet(active.id),
         }
       : undefined,

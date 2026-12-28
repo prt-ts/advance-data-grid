@@ -5,7 +5,13 @@ import { Trash2Icon } from "lucide-react"
 import { DataGridFrame } from "@/components/data-grid/data-grid-frame"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { inert } from "@/lib/inert"
 import { cn } from "@/lib/utils"
+import {
+  NestedContext,
+  openNestedOnEnter,
+  useWranglerNested,
+} from "@/shared/wrangler/use-wrangler-nested"
 import {
   getSheetPanelProps,
   useSheetTabs,
@@ -16,6 +22,7 @@ import {
 import { trackFocus, WranglerContext } from "@/shared/wrangler/wrangler-context"
 import { WranglerAnalysis } from "@/wrangler/wrangler-analysis"
 import { WranglerMain } from "@/wrangler/wrangler-main"
+import { WranglerNested } from "@/wrangler/wrangler-nested"
 import { WranglerPanel } from "@/wrangler/wrangler-panel"
 
 export type { DataWranglerProps } from "@/shared/wrangler/use-wrangler-workspace"
@@ -90,35 +97,48 @@ export function DataWrangler({
 }: DataWranglerProps) {
   const context = useWranglerWorkspace(options)
   const { wrangler, layout } = context
+  const nested = useWranglerNested(wrangler.viewedTable)
+  const covered = nested.levels.length > 0
   return (
     <WranglerContext.Provider value={context}>
       <DataGridFrame
         data-slot="data-wrangler"
         onFocusCapture={trackFocus(context)}
+        onKeyDownCapture={openNestedOnEnter}
         className={cn("@container min-h-96", className)}
         style={style}
       >
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto @3xl:flex-row @3xl:overflow-visible">
-          {layout.showPanel ? <WranglerPanel /> : null}
-          <div className="flex min-h-88 min-w-0 flex-1 flex-col @3xl:min-h-0">
-            <div
-              {...getSheetPanelProps(context)}
-              className="flex min-h-0 flex-1 flex-col"
-            >
-              <WranglerMain
-                // each sheet has its own search, filters and selection
-                key={wrangler.activeSheetId}
-                label={ariaLabel}
-                actions={actions?.(wrangler)}
-                fileName={fileName}
-                excel={excel}
-              />
-              {layout.parts.code ? <CodePanel /> : null}
+        <NestedContext.Provider value={nested.open}>
+          <div
+            // stays as it is under an opened value
+            inert={covered ? inert : undefined}
+            className={cn(
+              "flex min-h-0 flex-1 flex-col overflow-y-auto @3xl:flex-row @3xl:overflow-visible",
+              covered && "invisible"
+            )}
+          >
+            {layout.showPanel ? <WranglerPanel /> : null}
+            <div className="flex min-h-88 min-w-0 flex-1 flex-col @3xl:min-h-0">
+              <div
+                {...getSheetPanelProps(context)}
+                className="flex min-h-0 flex-1 flex-col"
+              >
+                <WranglerMain
+                  // each sheet has its own search, filters and selection
+                  key={wrangler.activeSheetId}
+                  label={ariaLabel}
+                  actions={actions?.(wrangler)}
+                  fileName={fileName}
+                  excel={excel}
+                />
+                {layout.parts.code ? <CodePanel /> : null}
+              </div>
+              <SheetTabs />
             </div>
-            <SheetTabs />
+            {layout.showAnalysis ? <WranglerAnalysis /> : null}
           </div>
-          {layout.showAnalysis ? <WranglerAnalysis /> : null}
-        </div>
+          {covered ? <WranglerNested nested={nested} /> : null}
+        </NestedContext.Provider>
       </DataGridFrame>
     </WranglerContext.Provider>
   )

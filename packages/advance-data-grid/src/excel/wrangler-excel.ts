@@ -5,6 +5,8 @@ import { wallClock } from "@/headless/excel-sheet"
 import { columnNames } from "@/shared/wrangler/csv"
 import {
   hasTime,
+  isNested,
+  valueText,
   type WranglerColumnInput,
   type WranglerRecord,
 } from "@/shared/wrangler/table"
@@ -112,6 +114,9 @@ function sheetName(name: string, taken: Set<string>) {
   return unique
 }
 
+const dateFormat = (timed: boolean) =>
+  timed ? "yyyy-mm-dd hh:mm:ss" : "yyyy-mm-dd"
+
 /** Writes the sheets as one .xlsx file, with real numbers and dates. */
 export async function wranglerExcel(
   sheets: readonly WranglerSheetTable[]
@@ -127,23 +132,32 @@ export async function wranglerExcel(
       bold: true,
     }
     table.rowIds.forEach((_, index) => {
-      sheet.addRow(
+      const row = sheet.addRow(
         table.columns.map(({ values }) => {
           const value = values[index]
           if (value instanceof Date) return wallClock(value)
+          // Excel has no objects or lists
+          if (isNested(value)) return valueText(value)
           // Excel has no infinity
           return typeof value === "number" && !Number.isFinite(value)
             ? null
             : value
         })
       )
+      // a date column sets its format below; a mixed one needs it per cell
+      table.columns.forEach(({ type, values }, column) => {
+        const value = values[index]
+        if (type === "text" && value instanceof Date) {
+          row.getCell(column + 1).numFmt = dateFormat(hasTime(value))
+        }
+      })
     })
     table.columns.forEach(({ name: header, type, values }, index) => {
       const column = sheet.getColumn(index + 1)
       column.width = Math.min(40, Math.max(12, header.length + 2))
       if (type === "date") {
         const timed = values.some((value) => value && hasTime(value as Date))
-        column.numFmt = timed ? "yyyy-mm-dd hh:mm:ss" : "yyyy-mm-dd"
+        column.numFmt = dateFormat(timed)
       }
     })
   }

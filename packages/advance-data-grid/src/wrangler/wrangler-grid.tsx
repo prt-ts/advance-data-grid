@@ -25,6 +25,7 @@ import {
   type WranglerCellContent,
   type WranglerGridModel,
 } from "@/shared/wrangler/use-wrangler-grid"
+import { useNestedButton } from "@/shared/wrangler/use-wrangler-nested"
 import { useWrangler } from "@/shared/wrangler/wrangler-context"
 import { WranglerDistribution } from "@/wrangler/wrangler-distribution"
 
@@ -45,7 +46,27 @@ function Value({ value }: { value: string | null }) {
   )
 }
 
+function NestedCell({
+  content,
+}: {
+  content: Extract<WranglerCellContent, { kind: "nested" }>
+}) {
+  const { summary, buttonProps } = useNestedButton(content)
+  return (
+    <button
+      {...buttonProps}
+      className={cn(
+        "max-w-full cursor-pointer truncate rounded-sm font-mono text-xs text-primary underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring",
+        content.removed && "line-through"
+      )}
+    >
+      {summary}
+    </button>
+  )
+}
+
 export function renderContent(content: WranglerCellContent) {
+  if (content.kind === "nested") return <NestedCell content={content} />
   if (content.kind === "change") {
     return (
       <span className="truncate">
