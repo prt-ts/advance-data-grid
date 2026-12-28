@@ -8,6 +8,7 @@ import type { DataGridInstance } from "@/headless/features"
 import type { DataGridRowHeight } from "@/headless/use-data-grid-virtualizer"
 import { DataGridDragPreview } from "@/fluent/data-grid-drag-preview"
 import { DataGridFind } from "@/fluent/data-grid-find"
+import { DataGridHelp } from "@/fluent/data-grid-help"
 import { FollowGridDirection } from "@/fluent/follow-grid-direction"
 import { ResizablePanel, ResizablePanelGroup } from "@/fluent/resizable"
 import {
@@ -147,6 +148,7 @@ export const DataGridRoot = forwardRef(function DataGridRoot<
       >
         {toolbar}
         {find === undefined && canFind ? <DataGridFind /> : find}
+        <DataGridHelp />
         {aside ? (
           <ResizablePanelGroup
             data-slot="data-grid-main"

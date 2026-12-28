@@ -116,6 +116,7 @@ export default defineConfig({
       "@base-ui/react/button",
       "@base-ui/react/menu",
       "@base-ui/react/checkbox",
+      "@base-ui/react/dialog",
       "@base-ui/react/input",
       "@base-ui/react/popover",
       "@base-ui/react/radio",

@@ -141,6 +141,15 @@ export function useGridFocus(
     focus.setRevealer(reveal)
   })
 
+  // a corner on another page shows once that page is drawn
+  const showCorner = (target: GridFocusPosition) => {
+    const rowId = target.cell.row.id
+    if (centerIndexOf(target) < 0 && !isPinnedRow(rowId)) {
+      cornerToShow.current = target
+      grid.showRowPage(rowId)
+    } else scrollTo(target)
+  }
+
   // rows not loaded yet are holes: stop at the first one and scroll there, which loads it
   const waitForRow = (from: GridFocusPosition, move: FocusMove) => {
     const page = pageSize() ?? 10
@@ -250,15 +259,29 @@ export function useGridFocus(
     },
     extendRange: (move: FocusMove) => {
       const corner = grid.extendCellRange(move, { pageSize: pageSize() })
-      if (!corner) return
-      const target = corner as GridFocusPosition
-      const rowId = target.cell.row.id
-      if (centerIndexOf(target) < 0 && !isPinnedRow(rowId)) {
-        cornerToShow.current = target
-        grid.showRowPage(rowId)
-      } else scrollTo(target)
+      if (corner) showCorner(corner as GridFocusPosition)
+    },
+    /** Scrolls a cell a fill reaches into view. */
+    showCell: (rowId: string, columnId: string) => {
+      const rowIndex = grid
+        .getRowsInDisplayOrder()
+        .findIndex((row) => row?.id === rowId)
+      const row = grid.getRowsInDisplayOrder()[rowIndex]
+      const cell = row?.getAllCellsByColumnId()[columnId]
+      const columnIndex = grid.getCellSelectionColumnIndexes()[columnId]
+      if (!cell || columnIndex === undefined) return
+      showCorner({ rowIndex, columnIndex, cell } as GridFocusPosition)
     },
     getHeaderPlace,
+    enterHeader: (header: Element, control: HTMLElement) => {
+      focus.setEnteredHeader(header)
+      control.focus({ preventScroll: true })
+    },
+    isInHeader: (header: Element) => focus.isInHeader(header),
+    leaveHeader: (header: Element) => {
+      focus.setEnteredHeader(null)
+      ;(header as HTMLElement).focus({ preventScroll: true })
+    },
     /** Focuses the header at the place again once it has been redrawn. */
     keepHeader: ({ level, index }: HeaderPlace) =>
       focus.requestHeader({ level, index }),
@@ -299,6 +322,8 @@ export function useGridFocus(
     handleFocus: (target: HTMLElement, byPointer: boolean) => {
       const root = scrollRef.current
       if (!root?.contains(target)) return
+      const within = target.closest('[role="columnheader"]')
+      if (!within || !focus.isInHeader(within)) focus.setEnteredHeader(null)
       if (
         inDetailRow(root, target) ||
         target.closest('[role="columnheader"]')

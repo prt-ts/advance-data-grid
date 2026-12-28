@@ -196,6 +196,14 @@ The Grid also accepts the table options of [TanStack Table v9](https://tanstack.
 | `groupLayout` | `GroupLayout` | `"tree"` shows the groups as a tree inside one column and hides the grouped columns; `"columns"` keeps a column for each. `"columns"` when omitted. Users switch in the column menu. |
 | `stickyGroups` | `boolean` | Keeps the row of an open group, or of a parent in Tree Data, at the top while the rows under it scroll. `true` when omitted. |
 
+## Help
+
+| Prop | Type | What it does |
+| --- | --- | --- |
+| `disableHelp` | `boolean` | Takes Help away: its button in the side panel, and Ctrl/Cmd+/. The Grid's other shortcuts keep working. Default false. |
+| `helpTopics` | `(topics: DataGridHelpTopic[]) => DataGridHelpTopic[]` | Add, replace, translate or remove Help topics: receives the built-in ones for what this Grid can do and returns the ones to show. |
+| `onHelpOpenChange` | `OnChangeFn<boolean>` | Receives changes to the `helpOpen` state. |
+
 ## Keyboard navigation
 
 | Prop | Type | What it does |

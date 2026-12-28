@@ -271,7 +271,10 @@ export function useCellEditor<TData extends RowData>(
 
   const finish = (
     save: boolean,
-    options: Omit<CellEditorSaveOptions, "move"> & { move?: FocusMove } = {},
+    options: Omit<CellEditorSaveOptions, "move"> & {
+      move?: FocusMove
+      toRange?: boolean
+    } = {},
     keepFocus = true
   ) => {
     if (!session.close()) return
@@ -280,7 +283,9 @@ export function useCellEditor<TData extends RowData>(
       gridCell()?.focus({ preventScroll: true })
     }
     if (save) {
-      grid.saveEdit("value" in options ? options.value : session.getValue())
+      const value = "value" in options ? options.value : session.getValue()
+      if (options.toRange) grid.saveEditToCellRange(value)
+      else grid.saveEdit(value)
     } else {
       grid.cancelEdit()
     }
@@ -302,6 +307,9 @@ export function useCellEditor<TData extends RowData>(
     if (event.key === "Escape") {
       event.preventDefault()
       finish(false)
+    } else if (event.key === "Enter" && !event.altKey && !isPlain(event)) {
+      event.preventDefault()
+      finish(true, { toRange: true })
     } else if (event.key === "Enter" && isPlain(event)) {
       event.preventDefault()
       finish(true, inPopup ? {} : { move: grid.getEnterMove(event.shiftKey) })

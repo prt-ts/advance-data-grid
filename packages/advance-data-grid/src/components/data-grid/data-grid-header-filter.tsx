@@ -2,11 +2,12 @@
 
 import type { RowData } from "@tanstack/react-table"
 import { FunnelIcon, ListFilterIcon } from "lucide-react"
-import { useRef, type ReactNode } from "react"
+import { useContext, useRef, type ReactNode } from "react"
 
 import type { GridHeader } from "@/headless/features"
 import { DataGridColumnFilter } from "@/components/data-grid/data-grid-column-filter"
 import { columnLabel } from "@/shared/column-label"
+import { FocusContext, getHeaderReturn } from "@/shared/data-grid-focus"
 import { Button } from "@/components/ui/button"
 import {
   Popover,
@@ -34,6 +35,7 @@ export function DataGridHeaderFilter<TData extends RowData = RowData>({
   const filtered = column.getIsFiltered()
   const Icon = filtered ? FunnelIcon : ListFilterIcon
   const trigger = useRef<HTMLButtonElement>(null)
+  const focus = useContext(FocusContext)
   return (
     <Popover>
       <PopoverTrigger
@@ -66,8 +68,7 @@ export function DataGridHeaderFilter<TData extends RowData = RowData>({
         className="w-64 p-3"
         finalFocus={(closeType) =>
           closeType === "keyboard"
-            ? (trigger.current?.closest<HTMLElement>('[role="columnheader"]') ??
-              true)
+            ? (getHeaderReturn(focus, trigger.current) ?? true)
             : // Don't take focus back from another popup opened by the same press.
               document.activeElement === document.body
         }

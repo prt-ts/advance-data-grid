@@ -351,6 +351,15 @@ export {
   type Table_Find,
 } from "@/headless/find-feature"
 export {
+  helpFeature,
+  type DataGridHelpSection,
+  type DataGridHelpShortcut,
+  type DataGridHelpTopic,
+  type TableOptions_Help,
+  type TableState_Help,
+  type Table_Help,
+} from "@/headless/help-feature"
+export {
   setFilterFeature,
   type ColumnDef_SetFilter,
   type Column_SetFilter,
@@ -379,6 +388,7 @@ export {
 export {
   fillHandleFeature,
   type FillDirection,
+  type FillMove,
   type FillHandleCell,
   type FillKeyEvent,
   type TableOptions_FillHandle,

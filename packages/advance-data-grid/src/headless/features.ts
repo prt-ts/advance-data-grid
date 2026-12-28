@@ -62,6 +62,7 @@ import {
 } from "@/headless/advanced-filter-feature"
 import { quickSearchFeature } from "@/headless/quick-search-feature"
 import { findFeature } from "@/headless/find-feature"
+import { helpFeature } from "@/headless/help-feature"
 import { setFilterFeature } from "@/headless/set-filter-feature"
 import { filterRowFeature } from "@/headless/filter-row-feature"
 import { columnFilterUIFeature } from "@/headless/column-filter-ui-feature"
@@ -165,6 +166,7 @@ export const dataGridFeatures = tableFeatures({
   advancedFilterFeature,
   quickSearchFeature,
   findFeature,
+  helpFeature,
   columnFacetingFeature,
   facetedRowModel: createFacetedRowModel(),
   facetedUniqueValues: createFacetedUniqueValues(),

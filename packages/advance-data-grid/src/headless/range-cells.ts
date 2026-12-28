@@ -184,3 +184,21 @@ export function writeCells(
     ? table.applyEditTransaction({ source, changes })
     : undefined
 }
+
+/** The shown, loaded cells of every Cell Range; the Focused Cell counts as one. */
+export function getSelectedCells(anyTable: unknown): AnyCell[] {
+  const table = anyTable as {
+    getCellSelectionBounds: () => CellSelectionBounds[]
+  }
+  const cells = getRangeCells(table)
+  const selected: AnyCell[] = []
+  for (const bound of table.getCellSelectionBounds()) {
+    for (let r = bound.minRowIndex; r <= bound.maxRowIndex; r++) {
+      for (let c = bound.minColumnIndex; c <= bound.maxColumnIndex; c++) {
+        const cell = cells.shownCellAt(r, c)
+        if (cell) selected.push(cell)
+      }
+    }
+  }
+  return selected
+}

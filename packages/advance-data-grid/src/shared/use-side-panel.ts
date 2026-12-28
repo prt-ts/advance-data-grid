@@ -177,6 +177,17 @@ export function useSidePanel<TData extends RowData>(
             })
           : active.content,
     },
+    /** Opens Help, at the end of the strip; undefined when the Grid has none. */
+    helpButtonProps: grid.getCanOpenHelp()
+      ? ({
+          type: "button",
+          "aria-label": text.help,
+          "aria-haspopup": "dialog",
+          title: text.help,
+          "data-slot": "data-grid-help-button",
+          onClick: () => grid.openHelp(),
+        } as const)
+      : undefined,
     buttons: definitions.map((panel) => ({
       key: panel.id,
       icon: panel.icon,

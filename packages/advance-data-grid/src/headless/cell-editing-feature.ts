@@ -14,9 +14,15 @@ import type { ComponentType, ReactNode } from "react"
 
 import type { DataGridFeatures } from "@/headless/features"
 import { applyEdits, editCell } from "@/headless/grid-edits"
+import {
+  canWriteCell,
+  getSelectedCells,
+  writeCells,
+} from "@/headless/range-cells"
 
 /** What made an Edit Transaction. */
-export type EditSource = "edit" | "paste" | "fill" | "cut" | "undo" | "redo"
+export type EditSource =
+  "edit" | "paste" | "fill" | "cut" | "clear" | "undo" | "redo"
 
 export interface CellChange {
   rowId: string
@@ -140,6 +146,8 @@ export interface Table_CellEditing<
   saveCellValue: (rowId: string, columnId: string, value: unknown) => boolean
   /** Saves `value` into the editing cell as one Edit Transaction (none when unchanged) and closes the editor. */
   saveEdit: (value: unknown) => void
+  /** Like `saveEdit`, and writes the value to the other editable cells of the Cell Ranges with the same data type, as one undo step. */
+  saveEditToCellRange: (value: unknown) => void
   /** Closes the editor and drops its value. */
   cancelEdit: () => void
   /** Applies changes as one undo step and returns them as stored; paste and fill go through here too. */
@@ -305,6 +313,32 @@ export const cellEditingFeature: TableFeature = {
           const cell = table.getEditingCell()
           close()
           if (cell) editCell(table, cell, value)
+        },
+      },
+      table_saveEditToCellRange: {
+        fn: (value: unknown) => {
+          const cell = table.getEditingCell()
+          close()
+          if (!cell) return
+          const typeOf = ({ column }: AnyCell) =>
+            (column as { getDataType?: () => string }).getDataType?.()
+          const others = getSelectedCells(table).filter(
+            (other) =>
+              other.id !== cell.id &&
+              typeOf(other as AnyCell) === typeOf(cell) &&
+              canWriteCell(other)
+          )
+          writeCells(
+            table,
+            "edit",
+            [cell, ...(others as AnyCell[])].map((target) => ({
+              cell: target,
+              value:
+                (
+                  target as { toStoredValue?: (value: unknown) => unknown }
+                ).toStoredValue?.(value) ?? value,
+            }))
+          )
         },
       },
       table_saveCellValue: {

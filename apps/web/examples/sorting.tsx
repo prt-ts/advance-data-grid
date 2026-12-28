@@ -115,7 +115,7 @@ export function SortingExample() {
       />
       <Note>
         Click a header to sort. Shift-click or Ctrl-click (Cmd-click on macOS)
-        adds a column, and on a focused header Enter sorts while Shift+Enter or
+        adds a column. On a focused header, Enter sorts, and Shift+Enter or
         Ctrl/Cmd+Enter adds. The Order column cannot be sorted.
       </Note>
     </Page>

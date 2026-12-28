@@ -17,6 +17,7 @@ import {
   type NavigationTable,
 } from "@/headless/keyboard-navigation-feature"
 import {
+  allowsCellRange,
   canWriteCell,
   getRangeCells,
   writeCells,
@@ -51,13 +52,21 @@ export interface Table_FillHandle {
   ) => CellSelectionBounds | undefined
   /** Fills from the last Cell Range up to this cell as one Edit Transaction (source `fill`) and selects the result. */
   fillToCell: (rowId: string, columnId: string) => EditTransaction | undefined
-  /** Like Excel's Ctrl+D and Ctrl+R: copies the last Cell Range's first row down it, or its first column across it. */
+  /** Like Excel's Ctrl+D and Ctrl+R: copies the last Cell Range's first row down it, or its first column across it. A range one cell deep takes the cells above it, or before it. */
   fillCellRange: (direction: FillDirection) => EditTransaction | undefined
+  /** Grows or shrinks `fillPreview` by one row or column, from the last Cell Range; returns the cell it now reaches. */
+  moveFillPreview: (move: FillMove) => FillHandleCell | undefined
+  /** Fills the cells `fillPreview` covers, like the end of a Fill Handle drag, and closes it. */
+  commitFillPreview: () => EditTransaction | undefined
+  /** The move Alt+Shift+arrow makes, while the Fill Handle is on and a Cell Range is selected. */
+  getFillMoveForKey: (event: FillKeyEvent) => FillMove | undefined
   /** Ctrl/Cmd+D gives `"down"`, Ctrl/Cmd+R `"right"`, while the Fill Handle is on and a Cell Range is selected. */
   getFillDirectionForKey: (event: FillKeyEvent) => FillDirection | undefined
 }
 
 export type FillDirection = "down" | "right"
+
+export type FillMove = "up" | "down" | "left" | "right"
 
 export interface FillKeyEvent {
   key: string
@@ -94,11 +103,18 @@ type AnyRow = Row<TableFeatures, RowData>
 
 type FillTable = NavigationTable & {
   options: TableOptions_FillHandle & { enableCellSelection?: boolean }
-  atoms: { cellSelection: { get: () => CellSelectionState } }
+  atoms: {
+    cellSelection: { get: () => CellSelectionState }
+    fillPreview?: { get: () => CellSelectionBounds | null }
+  }
   getCellSelectionBounds: () => CellSelectionBounds[]
   getRowsInDisplayOrder: () => AnyRow[]
   setCellSelection: (updater: Updater<CellSelectionState>) => void
+  setFillPreview: (updater: Updater<CellSelectionBounds | null>) => void
+  getDirection?: () => "ltr" | "rtl"
 }
+
+type AnyCell = NonNullable<ReturnType<RangeCells["cellAt"]>>
 
 const isDate = (value: unknown): value is Date =>
   value instanceof Date && !Number.isNaN(value.getTime())
@@ -279,18 +295,108 @@ function fillToCell(table: FillTable, rowId: string, columnId: string) {
   return writeCells(table, "fill", writes)
 }
 
+// a neighbour outside the Cell Range was not chosen, so it must hold a value of the same kind
+function canTakeNeighbour(cell: AnyCell, source: AnyCell) {
+  const typeOf = ({ column }: AnyCell) =>
+    (column as { getDataType?: () => string }).getDataType?.()
+  return (
+    !!source.column.accessorFn &&
+    !source.row.getIsGrouped?.() &&
+    typeOf(cell) === typeOf(source)
+  )
+}
+
+const signedReach = (
+  preview: CellSelectionBounds,
+  source: CellSelectionBounds,
+  axis: "Row" | "Column"
+) =>
+  preview[`max${axis}Index`] - source[`max${axis}Index`] ||
+  preview[`min${axis}Index`] - source[`min${axis}Index`]
+
+// the cell a preview reaches, `rows` and `columns` past the source
+function reachedCell(
+  table: FillTable,
+  source: CellSelectionBounds,
+  rows: number,
+  columns: number
+): FillHandleCell | undefined {
+  const cells = getRangeCells(table)
+  const at = (from: number, to: number, by: number) =>
+    by < 0 ? from + by : to + by
+  const row = cells.rows[at(source.minRowIndex, source.maxRowIndex, rows)]
+  const column =
+    cells.columns[at(source.minColumnIndex, source.maxColumnIndex, columns)]
+  // rows not loaded yet are holes
+  if (!row || !column || !allowsCellRange(column)) return undefined
+  return { rowId: row.id, columnId: column.id }
+}
+
+function moveFillPreview(table: FillTable, move: FillMove) {
+  const source = lastBounds(table)
+  if (!source) return undefined
+  const preview = table.atoms.fillPreview?.get() ?? source
+  const vertical = move === "up" || move === "down"
+  const step = move === "up" || move === "left" ? -1 : 1
+  // a fill goes one way: a move along the other axis starts over
+  const reach = signedReach(preview, source, vertical ? "Row" : "Column") + step
+  const target = vertical
+    ? reachedCell(table, source, reach, 0)
+    : reachedCell(table, source, 0, reach)
+  if (!target) return undefined
+  table.setFillPreview(
+    getFillBounds(table, target.rowId, target.columnId) ?? null
+  )
+  return target
+}
+
+function commitFillPreview(table: FillTable) {
+  const source = lastBounds(table)
+  const preview = table.atoms.fillPreview?.get()
+  table.setFillPreview(null)
+  if (!source || !preview) return undefined
+  const target = reachedCell(
+    table,
+    source,
+    signedReach(preview, source, "Row"),
+    signedReach(preview, source, "Column")
+  )
+  return target && fillToCell(table, target.rowId, target.columnId)
+}
+
+const fillMoves: Record<string, FillMove> = {
+  ArrowUp: "up",
+  ArrowDown: "down",
+  ArrowLeft: "left",
+  ArrowRight: "right",
+}
+
+function getFillMoveForKey(table: FillTable, event: FillKeyEvent) {
+  if (!event.altKey || !event.shiftKey) return undefined
+  if (event.ctrlKey || event.metaKey || !lastBounds(table)) return undefined
+  const move = fillMoves[event.key]
+  if (table.getDirection?.() !== "rtl") return move
+  return move === "left" ? "right" : move === "right" ? "left" : move
+}
+
 function fillCellRange(table: FillTable, direction: FillDirection) {
   const range = lastBounds(table)
   if (!range) return undefined
   const cells = getRangeCells(table)
   const writes: CellWrite[] = []
+  const down = direction === "down"
+  const [from, to] = down
+    ? [range.minRowIndex, range.maxRowIndex]
+    : [range.minColumnIndex, range.maxColumnIndex]
+  const outside = from === to
+  const sourceIndex = outside ? from - 1 : from
   for (let r = range.minRowIndex; r <= range.maxRowIndex; r++) {
     for (let c = range.minColumnIndex; c <= range.maxColumnIndex; c++) {
-      const source =
-        direction === "down"
-          ? cells.cellAt(range.minRowIndex, c)
-          : cells.cellAt(r, range.minColumnIndex)
+      const source = down
+        ? cells.cellAt(sourceIndex, c)
+        : cells.cellAt(r, sourceIndex)
       const cell = cells.shownCellAt(r, c)
+      if (outside && cell && source && !canTakeNeighbour(cell, source)) continue
       if (cell && source && cell !== source && canWriteCell(cell)) {
         writes.push({ cell, value: source.getValue() })
       }
@@ -380,6 +486,13 @@ export const fillHandleFeature: TableFeature = {
       },
       table_fillCellRange: {
         fn: (direction: FillDirection) => fillCellRange(table, direction),
+      },
+      table_moveFillPreview: {
+        fn: (move: FillMove) => moveFillPreview(table, move),
+      },
+      table_commitFillPreview: { fn: () => commitFillPreview(table) },
+      table_getFillMoveForKey: {
+        fn: (event: FillKeyEvent) => getFillMoveForKey(table, event),
       },
       table_getFillDirectionForKey: {
         fn: (event: FillKeyEvent): FillDirection | undefined => {

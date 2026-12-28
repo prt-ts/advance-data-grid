@@ -5,6 +5,7 @@ import {
   Bookmark16Regular,
   Filter16Regular,
   LayoutColumnThree16Regular,
+  QuestionCircle20Regular,
   Settings16Regular,
   Table16Regular,
 } from "@fluentui/react-icons"
@@ -94,6 +95,17 @@ const useStyles = makeStyles({
       outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
       outlineOffset: `calc(${tokens.strokeWidthThick} * -1)`,
     },
+  },
+  help: {
+    justifyContent: "center",
+    flexShrink: 0,
+    marginTop: "auto",
+    height: "36px",
+    // the panel buttons' own padding would leave the icon no room
+    paddingBlock: 0,
+    paddingInline: 0,
+    borderBottomStyle: "none",
+    writingMode: "horizontal-tb",
   },
   open: {
     color: tokens.colorNeutralForeground1,
@@ -210,6 +222,14 @@ export const DataGridSidePanel = forwardRef(function DataGridSidePanel<
               {label}
             </button>
           ))}
+          {side.helpButtonProps ? (
+            <button
+              {...side.helpButtonProps}
+              className={mergeClasses(styles.button, styles.help)}
+            >
+              <QuestionCircle20Regular />
+            </button>
+          ) : null}
         </div>
         {resizable ? null : content}
       </div>

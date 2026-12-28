@@ -1,0 +1,53 @@
+# Help
+
+Every Grid has Help for the people who use it: a basic guide, the keyboard shortcuts, and tips by category. The **?** at the bottom of the side panel opens it, and so does Ctrl+/ (Cmd+/ on a Mac) in a Grid without one.
+
+Help describes only what that Grid can do. A Grid that can't be edited shows nothing about editing. The keys are drawn for the user's own keyboard, so a Mac shows ⌘ and ⌥.
+
+## Take Help away
+
+```tsx
+<DataGrid aria-label="Orders" data={orders} columns={columns} disableHelp />
+```
+
+This removes the button and Ctrl+/. All other shortcuts keep working.
+
+## Add your own topics
+
+`helpTopics` gets the built-in topics and returns the ones to show, in order.
+
+```tsx
+<DataGrid
+  aria-label="Orders"
+  data={orders}
+  columns={columns}
+  sidePanel
+  helpTopics={(topics) => [
+    ...topics,
+    {
+      id: "orders",
+      title: "About orders",
+      sections: [
+        {
+          id: "status",
+          title: "Order status",
+          tips: ["A shipped order can no longer be changed."],
+          shortcuts: [{ keys: ["Mod+S"], label: "Save the page" }],
+        },
+      ],
+    },
+  ]}
+/>
+```
+
+- `Mod` is Cmd on a Mac and Ctrl elsewhere.
+- A section can also have `content`, for anything React can draw.
+- To remove a topic, filter it out by its `id`: `basics`, `shortcuts`, `sort-filter`, `columns`, `rows`, `select-copy`, `editing` or `views-export`.
+
+## Translate it
+
+The popup's own words, such as its title and search box, are in the [`text` option](appearance.md). Return translated topics from `helpTopics`.
+
+## Open it from code
+
+Call `grid.openHelp()` and `grid.closeHelp()`.
