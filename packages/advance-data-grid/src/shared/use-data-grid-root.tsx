@@ -47,6 +47,7 @@ import {
   RowLookContext,
   BorderedContext,
   StripesContext,
+  useLayoutContext,
   type AnyDataGrid,
   type DataGridStripes,
 } from "@/shared/data-grid-context"
@@ -56,6 +57,7 @@ import { handleGridKeyDown, isCellKeyTarget } from "@/shared/data-grid-keyboard"
 import { DataGridSortAnnouncer } from "@/shared/data-grid-sort-announcer"
 import { DataGridValidationAnnouncer } from "@/shared/data-grid-validation-announcer"
 import { emptyMessage } from "@/shared/empty-state"
+import { focusGuardSlot } from "@/shared/tabbable"
 import { useKeyboardFill } from "@/shared/use-keyboard-fill"
 import { useRememberedScroll } from "@/shared/use-remembered-scroll"
 import { inDetailRow, useGridFocus } from "@/shared/use-grid-focus"
@@ -341,7 +343,7 @@ export function useDataGridRoot<TData extends RowData>({
     "aria-describedby": layout.columns.some((column) => column.getCanReorder())
       ? dndId
       : undefined,
-    tabIndex: gridFocus.isRendered ? -1 : 0,
+    tabIndex: 0,
     "data-slot": "data-grid",
     "data-density": anyGrid.getDensity(),
     style: {
@@ -486,6 +488,23 @@ export function DataGridRootContext({
         </FocusContext.Provider>
       </LayoutContext.Provider>
     </GridContext.Provider>
+  )
+}
+
+/** Goes right after the scroll area: Tab leaves from here and Shift+Tab comes in here, past the open Detail Rows. */
+export function DataGridFocusGuard() {
+  const layout = useLayoutContext("DataGridFocusGuard")
+  const focus = useContext(FocusContext)
+  if (layout.detailRowCount === 0) return null
+  return (
+    <span
+      tabIndex={0}
+      data-slot={focusGuardSlot}
+      style={{ ...visuallyHidden, position: "fixed" }}
+      onFocus={() => {
+        if (!focus?.getIsHoldingFocus()) focus?.focusRoot()
+      }}
+    />
   )
 }
 

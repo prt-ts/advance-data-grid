@@ -14,6 +14,7 @@ import {
 import type { FillMove } from "@/headless/fill-handle-feature"
 import { rowSelectionColumnId } from "@/shared/control-columns"
 import { getHeaderControls, moveInHeader } from "@/shared/header-controls"
+import { wrapTab } from "@/shared/tabbable"
 import { inDetailRow, type GridFocusMoves } from "@/shared/use-grid-focus"
 
 export interface GridKeyboard {
@@ -44,7 +45,11 @@ export function handleGridKeyDown(
   if (!root?.contains(target)) return
   // dnd-kit owns the keys while a header or row is being dragged
   if (root.querySelector("[data-dragging]")) return
-  if (inDetailRow(root, target)) return
+  focus.cancelEnterDetail()
+  if (inDetailRow(root, target)) {
+    handleDetailKey(event, target, keyboard)
+    return
+  }
   if (
     isHelpKey(event) &&
     grid.getCanOpenHelp() &&
@@ -57,6 +62,10 @@ export function handleGridKeyDown(
   const header = target.closest('[role="columnheader"]')
   if (header && root.contains(header)) {
     handleHeaderKey(event, header, keyboard)
+    return
+  }
+  if (event.key === "Tab") {
+    if (focus.leaveByTab(target, event.shiftKey)) event.preventDefault()
     return
   }
   if (target !== root && !isCellKeyTarget(target)) return
@@ -135,8 +144,13 @@ function runAction(
       }
       return true
     case "toggleExpanded":
+      if (!row.getIsExpanded() && row.getHasDetailRow()) {
+        focus.enterDetailWhenDrawn(row.id)
+      }
       row.toggleExpanded()
       return true
+    case "enterDetail":
+      return focus.enterDetail(row.id) || focus.move("right")
     case "toggleValue":
       return toggleCellValue(cell)
     case "openCellMenu":
@@ -147,6 +161,30 @@ function runAction(
       return cell.startEditing(startKey ? { startKey } : undefined)
     }
   }
+}
+
+// Tab stays inside a Detail Row until Escape goes back to its row
+function handleDetailKey(
+  event: KeyboardEvent<HTMLDivElement>,
+  target: HTMLElement,
+  { root, focus }: GridKeyboard
+) {
+  const detail = focus.getDetailAround(target)
+  if (!root || !detail) return
+  if (
+    event.key === "Tab" &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey
+  ) {
+    if (wrapTab(detail, target, event.shiftKey)) event.preventDefault()
+    return
+  }
+  if (event.key !== "Escape" || event.nativeEvent.isComposing) return
+  // an open dropdown closes first
+  if (target.matches('[aria-haspopup][aria-expanded="true"]')) return
+  event.preventDefault()
+  focus.leaveDetail(detail)
 }
 
 // dnd-kit starts keyboard drags from a keydown on the handle itself
@@ -188,9 +226,13 @@ function handleHeaderKey(
       focus.isInHeader(header)
     ) {
       event.preventDefault()
-      moveInHeader(header, event.shiftKey)
+      moveInHeader(header, event.target as Element, event.shiftKey)
       return
     }
+  }
+  if (event.key === "Tab") {
+    if (focus.leaveByTab(header, event.shiftKey)) event.preventDefault()
+    return
   }
   if (event.key === "Enter" || event.key === " ") {
     if (event.target !== header) return

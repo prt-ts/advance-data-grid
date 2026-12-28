@@ -203,12 +203,7 @@ export const DataGridSidePanel = forwardRef(function DataGridSidePanel<
         onKeyDown={side.onKeyDown}
         {...props}
       >
-        <div
-          role="toolbar"
-          aria-label={side.label}
-          aria-orientation="vertical"
-          className={styles.strip}
-        >
+        <div {...side.stripProps} className={styles.strip}>
           {side.buttons.map(({ key, icon, label, buttonProps }) => (
             <button
               key={key}

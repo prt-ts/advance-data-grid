@@ -55,6 +55,8 @@ test("the button at the end of the side panel opens Help, and closing gives focu
     .toBeVisible()
   const popup = help().element()
   expect(popup.scrollHeight).toBe(popup.clientHeight)
+  await topic("Accessibility").click()
+  await expect.element(help().getByText("Without a mouse")).toBeVisible()
   await userEvent.keyboard("{Escape}")
   await expect.element(help()).not.toBeInTheDocument()
   await expect.element(helpButton()).toHaveFocus()

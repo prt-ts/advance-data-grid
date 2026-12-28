@@ -16,6 +16,7 @@ import {
   getColumns,
   type NavigationTable,
 } from "@/headless/keyboard-navigation-feature"
+import { convertValue, isSameKind } from "@/headless/cell-values"
 import {
   allowsCellRange,
   canWriteCell,
@@ -278,17 +279,19 @@ function fillToCell(table: FillTable, rowId: string, columnId: string) {
   for (let line = lines[0]!; line <= lines[1]!; line++) {
     const position = (step: number): [number, number] =>
       vertical ? [step, line] : [line, step]
-    const values: unknown[] = []
+    const sources: (AnyCell | undefined)[] = []
     for (let step = from; step <= to; step++) {
-      values.push(cells.cellAt(...position(step))?.getValue())
+      sources.push(cells.cellAt(...position(step)))
     }
+    const values = sources.map((source) => source?.getValue())
     const series = createFillSeries(values)
     for (let step = targetFrom; step <= targetTo; step++) {
       if (step >= from && step <= to) continue
       const cell = cells.shownCellAt(...position(step))
-      if (cell && canWriteCell(cell)) {
-        writes.push({ cell, value: series(step - from) })
-      }
+      const source = sources.at((step - from) % sources.length)
+      if (!cell || !source || !canWriteCell(cell)) continue
+      const value = convertValue(cell, source, series(step - from))
+      if (value !== undefined) writes.push({ cell, value })
     }
   }
   selectFilled(table, cells, target)
@@ -297,12 +300,10 @@ function fillToCell(table: FillTable, rowId: string, columnId: string) {
 
 // a neighbour outside the Cell Range was not chosen, so it must hold a value of the same kind
 function canTakeNeighbour(cell: AnyCell, source: AnyCell) {
-  const typeOf = ({ column }: AnyCell) =>
-    (column as { getDataType?: () => string }).getDataType?.()
   return (
     !!source.column.accessorFn &&
     !source.row.getIsGrouped?.() &&
-    typeOf(cell) === typeOf(source)
+    isSameKind(cell, source)
   )
 }
 
@@ -397,9 +398,9 @@ function fillCellRange(table: FillTable, direction: FillDirection) {
       const source = down ? sourceAt(sourceIndex, c) : sourceAt(r, sourceIndex)
       const cell = cells.shownCellAt(r, c)
       if (outside && cell && source && !canTakeNeighbour(cell, source)) continue
-      if (cell && source && cell !== source && canWriteCell(cell)) {
-        writes.push({ cell, value: source.getValue() })
-      }
+      if (!cell || !source || cell === source || !canWriteCell(cell)) continue
+      const value = convertValue(cell, source, source.getValue())
+      if (value !== undefined) writes.push({ cell, value })
     }
   }
   return writeCells(table, "fill", writes)

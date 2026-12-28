@@ -617,7 +617,7 @@ test("with a filter, Alt+ArrowDown opens the filter and Shift+F10 the menu, whos
   const screen = await renderOrders()
   const grid = screen.getByRole("grid", { name: "Orders" })
   const tabStop = () =>
-    grid.element().querySelector('[role="gridcell"][tabindex="0"]')
+    grid.element().querySelector('[role="gridcell"][data-tab-stop]')
   const firstCell = grid.getByRole("gridcell", { name: "Lamp" }).element()
   expect(tabStop()).toBe(firstCell)
   const regionHeader = header(grid, "Region").element() as HTMLElement

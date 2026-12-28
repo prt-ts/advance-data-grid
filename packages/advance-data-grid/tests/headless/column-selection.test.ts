@@ -90,7 +90,7 @@ test("unselecting takes the column out and leaves the others", () => {
   expect(column("price").getIsOnlySelected()).toBe(true)
   column("price").unselect()
   expect(grid.getHasCellRange()).toBe(false)
-  expect(grid.getFocusedCell()?.column.id).toBe("price")
+  expect(grid.getFocusedCell()).toBeUndefined()
 })
 
 const grouped = () =>

@@ -374,10 +374,14 @@ function useHeaderSelection(column: GridColumn<RowData>) {
   )
   const clickSelects =
     grid.options.enableColumnSelection === true && column.getCanSelect()
-  const select = (mode: ColumnSelectMode) => {
-    // selecting the only selected column again unselects it
-    if (mode === "replace" && column.getIsOnlySelected()) column.unselect()
-    else column.select(mode)
+  const select = (mode: ColumnSelectMode, header: HTMLElement) => {
+    // selecting the only selected column again unselects it, and nothing else takes its place
+    if (mode !== "extend" && column.getIsOnlySelected()) {
+      column.unselect()
+      header.focus({ preventScroll: true })
+      return
+    }
+    column.select(mode)
     focus?.focusCells(column.getLeafColumns().map((leaf) => leaf.id))
   }
   return {
@@ -389,7 +393,7 @@ function useHeaderSelection(column: GridColumn<RowData>) {
       if (!isSelectColumnKey(event) || !column.getCanSelect()) return false
       event.preventDefault()
       event.stopPropagation()
-      select("replace")
+      select("replace", event.currentTarget as HTMLElement)
       return true
     },
     handleMouseDown: (event: MouseEvent) => {
@@ -404,7 +408,8 @@ function useHeaderSelection(column: GridColumn<RowData>) {
           ? "extend"
           : event.ctrlKey || event.metaKey
             ? "toggle"
-            : "replace"
+            : "replace",
+        event.currentTarget as HTMLElement
       )
     },
   }

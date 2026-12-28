@@ -49,7 +49,7 @@ The drag handle and checkbox columns are never part of a range.
 
 Ctrl+Space selects the Focused Cell's column, Shift+Space its row, and Ctrl+A every cell. The column menu has the same action.
 
-With `enableColumnSelection`, a click on a header selects its column, and a button in the header sorts. A click on a Column Group's header selects all its columns. Another click unselects.
+With `enableColumnSelection`, a click on a header selects its column, and a button in the header sorts. A click on a Column Group's header selects all its columns. Another click unselects, and leaves nothing selected.
 
 ## Copy and paste
 
@@ -76,7 +76,7 @@ Ctrl+C, Ctrl+X and Ctrl+V (Cmd on a Mac) work with Excel and Google Sheets.
 
 `enableFillHandle` shows a small square on the corner of the selection. Dragging it copies the values, or continues a series such as 1, 2, 3 or a run of dates. Ctrl+D fills down and Ctrl+R fills right. Alt+Shift with the arrow keys fills any number of cells in any direction; see [Keyboard shortcuts](keyboard.md#copy-and-fill).
 
-Delete empties the selected editable cells, as one undo step. `onEditTransaction` gets it with `source: "clear"` and `null` as the new values.
+Delete empties the selected editable cells, as one undo step. `onEditTransaction` gets it with `source: "clear"` and `null` as the new values, `false` for a checkbox or switch, or an empty list for multi-select and tags cells. Columns with `editorClearable: false` keep their value.
 
 ## Change the right-click menu
 

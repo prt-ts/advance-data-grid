@@ -18,11 +18,17 @@ import type {
   CellMenuItem,
   CellMenuItemProvider,
 } from "@/headless/cell-menu-feature"
-import type { DataTypeDefinition, FormatOptions } from "@/headless/data-types"
+import type { DataTypeDefinition } from "@/headless/data-types"
+import {
+  holdSameValues,
+  isListCell,
+  parseCellText,
+} from "@/headless/cell-values"
 import type { DataGridText } from "@/headless/grid-text"
 import {
   canWriteCell,
   getRangeCells,
+  getClearWrites,
   getSelectedCells,
   writeCells,
   type CellWrite,
@@ -114,7 +120,7 @@ type AnyCell = Cell<TableFeatures, RowData, unknown> & {
 interface ClipboardTable extends Table_Clipboard {
   options: TableOptions_Clipboard
   atoms: { cellSelection: { get: () => CellSelectionState } }
-  getLocale: () => string | undefined
+  getDataTypeDefinition: (name: string) => DataTypeDefinition
   getText: () => DataGridText
   getCellSelectionBounds: () => CellSelectionBounds[]
   getCellSelectionColumnIndexes: () => Record<string, number>
@@ -131,6 +137,8 @@ interface Copied extends ClipboardData {
   /** Raw values by clipboard position, with each source column's data type. */
   values: unknown[][]
   dataTypes: string[][]
+  /** Whether each source cell holds a list. */
+  lists: boolean[][]
   cells: { rowId: string; columnId: string }[]
 }
 
@@ -198,6 +206,7 @@ function copy(
   const texts: string[][] = []
   const values: unknown[][] = []
   const dataTypes: string[][] = []
+  const lists: boolean[][] = []
   const cells: Copied["cells"] = []
   for (let r = bounds.minRowIndex; r <= bounds.maxRowIndex; r++) {
     const row = grid.rows[r]
@@ -205,11 +214,13 @@ function copy(
     const rowTexts: string[] = []
     const rowValues: unknown[] = []
     const rowTypes: string[] = []
+    const rowLists: boolean[] = []
     columnIndexes.forEach((c, index) => {
       const cell = grid.shownCellAt(r, c) as AnyCell | undefined
       rowTexts.push(cell ? cell.getFormattedValue() : "")
       const shown = cell && getShownCell(cell)
       rowValues.push(shown ? shown.getValue() : null)
+      rowLists.push(!!shown && isListCell(shown))
       rowTypes.push(
         ((shown?.column ?? columns[index]) as AnyColumn).getDataType()
       )
@@ -218,6 +229,7 @@ function copy(
     texts.push(rowTexts)
     values.push(rowValues)
     dataTypes.push(rowTypes)
+    lists.push(rowLists)
   }
   const headers =
     (options.includeHeaders ?? table.options.copyHeaders)
@@ -239,6 +251,7 @@ function copy(
     withHeaders: !!headers,
     values,
     dataTypes,
+    lists,
     cells,
   }
 }
@@ -294,6 +307,30 @@ export function parseClipboardText(text: string): string[][] {
 
 const normalizeText = (text: string) => text.replace(/\r\n?/g, "\n")
 
+// whether the copied value can be written as it is, without going through its text
+function fits(
+  { dataTypes, lists, cells }: Copied,
+  row: number,
+  index: number,
+  cell: ReturnType<RangeCells["cellAt"]> & object
+) {
+  const column = cell.column as AnyColumn
+  const dataType = dataTypes[row]?.[index]
+  if (dataType === undefined) return false
+  const sameType = dataType === column.getDataType()
+  const from = cells[row * dataTypes[row]!.length + index]
+  if (sameType && from?.columnId === column.id) return true
+  if (lists[row]?.[index] !== isListCell(cell)) return false
+  const table = column.table as unknown as ClipboardTable
+  return (
+    sameType ||
+    holdSameValues(
+      table.getDataTypeDefinition(dataType),
+      column.getDataTypeDefinition()
+    )
+  )
+}
+
 function paste(
   table: ClipboardTable,
   text: string,
@@ -326,7 +363,6 @@ function paste(
     ? selectedColumnCount
     : Math.min(width, columnsFrom.length)
 
-  const context = { locale: table.getLocale(), text: table.getText() }
   const writes: CellWrite[] = []
   const rejected: PasteRejection[] = []
   const targets = new Set<string>()
@@ -350,21 +386,10 @@ function paste(
         })
         continue
       }
-      let value: unknown
-      if (
-        own &&
-        !own.withHeaders &&
-        own.dataTypes[r % height]?.[c % width] === column.getDataType()
-      ) {
-        value = own.values[r % height]?.[c % width]
-      } else {
-        const definition = column.getDataTypeDefinition()
-        value = definition.parse?.(source, {
-          ...context,
-          formatOptions: (column.columnDef as { formatOptions?: FormatOptions })
-            .formatOptions,
-        })
-      }
+      const value =
+        own && !own.withHeaders && fits(own, r % height, c % width, cell)
+          ? own.values[r % height]?.[c % width]
+          : parseCellText(cell, source)
       if (value === undefined) {
         rejected.push({
           rowId: row.id,
@@ -386,7 +411,7 @@ function paste(
       const cell = rows
         .find((row) => row?.id === source.rowId)
         ?.getAllCellsByColumnId()[source.columnId]
-      if (cell && canWriteCell(cell)) writes.push({ cell, value: null })
+      if (cell) writes.push(...getClearWrites([cell]))
     }
   }
   const transaction = writeCells(table, cut ? "cut" : "paste", writes)
@@ -479,13 +504,7 @@ export const clipboardFeature: TableFeature & CellMenuItemProvider = {
       },
       table_clearCellRangeValues: {
         fn: () =>
-          writeCells(
-            table,
-            "clear",
-            getSelectedCells(table)
-              .filter(canWriteCell)
-              .map((cell) => ({ cell, value: null }))
-          ),
+          writeCells(table, "clear", getClearWrites(getSelectedCells(table))),
       },
       table_cancelCut: {
         fn: () => {

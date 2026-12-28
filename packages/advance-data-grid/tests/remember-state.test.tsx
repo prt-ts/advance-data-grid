@@ -131,7 +131,7 @@ test("coming back shows the filter, sort, search, scroll position and focused ce
   await expect.element(page.getByRole("searchbox")).toHaveValue("Product 7")
   await expect
     .element(page.getByRole("gridcell", { name: "Product 775", exact: true }))
-    .toHaveAttribute("tabindex", "0")
+    .toHaveAttribute("data-tab-stop")
   // coming back must not take the focus from the page
   expect(document.activeElement).toBe(document.body)
 })

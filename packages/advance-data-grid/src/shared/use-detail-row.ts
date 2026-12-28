@@ -46,6 +46,7 @@ export function useDetailRow<TData extends RowData>(
       role: "row",
       "aria-rowindex": position.ariaRowIndex + 1,
       "data-slot": "data-grid-detail-row",
+      "data-detail-of": row.id,
       style: { display: "flex", minWidth: "100%", ...style },
     },
     cellProps: {

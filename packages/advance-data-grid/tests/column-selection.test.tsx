@@ -138,6 +138,7 @@ test("with enableColumnSelection a header click selects, Shift extends and Ctrl/
   await label(grid, "Price").click({ modifiers: ["ControlOrMeta"] })
   await expect.poll(() => selected(grid)).toEqual(["North", "South", "East"])
 
+  await label(grid, "Price").click()
   await label(grid, "Region").click()
   await label(grid, "Units").click({ modifiers: ["Shift"] })
   await expect
@@ -172,8 +173,8 @@ test("selecting a selected column again unselects it", async () => {
   await label(grid, "Region").click()
   await expect.poll(() => selected(grid)).toEqual(["North", "South", "East"])
   await label(grid, "Region").click()
-  await expect.poll(() => selected(grid).length).toBeLessThan(2)
-  await expect.element(cell(grid, "North")).toHaveFocus()
+  await expect.poll(() => selected(grid)).toEqual([])
+  await expect.element(header(grid, "Region")).toHaveFocus()
 
   await userEvent.keyboard("{Control>} {/Control}")
   await expect.poll(() => selected(grid)).toEqual(["North", "South", "East"])
@@ -188,7 +189,38 @@ test("selecting a selected column again unselects it", async () => {
   await choose("Select column")
   await expect.poll(() => selected(grid)).toEqual(["3", "12", "5"])
   await choose("Unselect column")
-  await expect.poll(() => selected(grid).length).toBeLessThan(2)
+  await expect.poll(() => selected(grid)).toEqual([])
+  await expect.element(header(grid, "Units")).toHaveFocus()
+})
+
+test("unselecting a column leaves no cell selected, whichever cell had focus", async () => {
+  const { grid } = await setup({ enableColumnSelection: true })
+  for (const modifiers of [[], ["ControlOrMeta" as const]]) {
+    await cell(grid, "East").click()
+    await label(grid, "Units").click()
+    await expect.poll(() => selected(grid)).toEqual(["3", "12", "5"])
+    await label(grid, "Units").click({ modifiers })
+    await expect.poll(() => selected(grid)).toEqual([])
+    expect(grid.element().querySelector("[role=gridcell]:focus")).toBeNull()
+  }
+})
+
+test("going down from an unselected header gives the first cell the copy key", async () => {
+  const { grid } = await setup({ enableColumnSelection: true })
+  await label(grid, "Region").click()
+  await label(grid, "Region").click()
+  await expect.poll(() => selected(grid)).toEqual([])
+  await userEvent.keyboard("{ArrowDown}")
+  await expect.element(cell(grid, "North")).toHaveFocus()
+  const clipboardData = new DataTransfer()
+  document.activeElement!.dispatchEvent(
+    new ClipboardEvent("copy", {
+      clipboardData,
+      bubbles: true,
+      cancelable: true,
+    })
+  )
+  expect(clipboardData.getData("text/plain")).toBe("North")
 })
 
 test("a column group's header selects its columns, and its toggle still only collapses", async () => {

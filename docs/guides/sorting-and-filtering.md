@@ -15,7 +15,7 @@ Users click a header to sort. Shift, Ctrl or Cmd with a click sorts by several c
 
 ## Filter a column
 
-Every header has a filter button. Its filter depends on the [data type](columns.md#choose-a-data-type):
+Every header has a filter button. It shows when you point at the header or move to it with the keyboard, and stays while the column is filtered. On touch screens it always shows. Its filter depends on the [data type](columns.md#choose-a-data-type):
 
 - A **Condition Filter** has one or two conditions, such as "greater than 10 and less than 50".
 - A **Set Filter** lists the column's values to tick. Set `filter: "set"` on a column to use it.

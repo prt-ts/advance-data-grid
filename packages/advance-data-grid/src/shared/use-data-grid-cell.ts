@@ -187,7 +187,7 @@ export function useDataGridCell<TData extends RowData>({
     const root = node.closest<HTMLElement>('[data-slot="data-grid"]')
     if (root && !root.contains(document.activeElement)) {
       const tabStop = root.querySelector<HTMLElement>(
-        '[role="gridcell"][tabindex="0"]'
+        '[role="gridcell"][data-tab-stop]'
       )
       ;(tabStop ?? root).focus({ preventScroll: true })
     }
@@ -214,7 +214,9 @@ export function useDataGridCell<TData extends RowData>({
     "aria-rowspan": spansRows ? span.rowSpan : undefined,
     "aria-colspan": span && span.colSpan > 1 ? span.colSpan : undefined,
     "aria-selected": range ? true : undefined,
-    tabIndex: isTabStop ? 0 : -1,
+    // the Root takes Tab and passes it on
+    tabIndex: -1,
+    "data-tab-stop": isTabStop || undefined,
     "data-slot": "data-grid-cell",
     "data-merged": span ? "" : undefined,
     "data-find-match": findMatch,

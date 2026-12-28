@@ -14,6 +14,7 @@ import type { ComponentType, ReactNode } from "react"
 
 import type { DataGridFeatures } from "@/headless/features"
 import { applyEdits, editCell } from "@/headless/grid-edits"
+import { isSameKind } from "@/headless/cell-values"
 import {
   canWriteCell,
   getSelectedCells,
@@ -81,6 +82,8 @@ export interface CellEditor<
   component: ComponentType<CellEditorProps<TFeatures, TData, TValue>>
   /** For editors that change the value in place (checkbox, switch): the cell always shows `component`, Space saves `toggle(value)`. */
   toggle?: (value: TValue) => unknown
+  /** The value is a list: Delete then empties it to `[]`, and pasted text is split at commas. */
+  multiple?: boolean
   /** `"popup"` opens the editor next to the cell, for editors that need room; inside the cell when omitted. */
   placement?: "cell" | "popup"
   /** Shows in the cell beside the value, for `"popup"` editors, e.g. an arrow or a calendar. */
@@ -320,12 +323,10 @@ export const cellEditingFeature: TableFeature = {
           const cell = table.getEditingCell()
           close()
           if (!cell) return
-          const typeOf = ({ column }: AnyCell) =>
-            (column as { getDataType?: () => string }).getDataType?.()
           const others = getSelectedCells(table).filter(
             (other) =>
               other.id !== cell.id &&
-              typeOf(other as AnyCell) === typeOf(cell) &&
+              isSameKind(other, cell) &&
               canWriteCell(other)
           )
           writeCells(

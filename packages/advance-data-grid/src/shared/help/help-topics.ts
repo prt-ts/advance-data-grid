@@ -68,6 +68,7 @@ export function getHelpAbilities(grid: AnyDataGrid) {
     columnGroups: some((column) => column.parent !== undefined),
     cellMenu: options.enableCellMenu !== false,
     dragRows: grid.getCanDragRows(),
+    details: grid.getHasDetailRows(),
     tickRows: !!options.enableRowSelection,
     expand:
       grid.getIsTreeData() ||
@@ -118,7 +119,11 @@ function shortcuts(can: Abilities) {
       press("First or last cell of the row", "Home", "End"),
       press("First or last cell of the grid", "Mod+Home", "Mod+End"),
       press("Move one screen", "PageUp", "PageDown"),
-      press("Next or previous cell, then out of the grid", "Tab", "Shift+Tab"),
+      press(
+        "Leave the grid, or come back to the same cell",
+        "Tab",
+        "Shift+Tab"
+      ),
     ],
     header: [
       press("Go from the first row to the header", "ArrowUp"),
@@ -192,6 +197,16 @@ function shortcuts(can: Abilities) {
       : [],
     rows: [
       can.expand && press("Open or close the row", "Space"),
+      can.expand &&
+        press("Open the row, or close it", "ArrowRight", "ArrowLeft"),
+      can.details &&
+        press("Leave the details of an open row, back to the row", "Escape"),
+      can.expand &&
+        press(
+          "Go to the next cell without opening or closing the row",
+          "Alt+ArrowRight",
+          "Alt+ArrowLeft"
+        ),
       can.dragRows &&
         press("Pick the row up, or drop it, on its drag handle", "Space"),
       can.dragRows && press("Move the picked-up row", "ArrowUp", "ArrowDown"),
@@ -227,7 +242,8 @@ export function getBuiltInHelpTopics(grid: AnyDataGrid): DataGridHelpTopic[] {
           (can.clickSelects
             ? "Point at a header and click its sort button to sort by it."
             : "Click a column's name to sort by it."),
-        can.filter && "Click the filter button to show only some rows.",
+        can.filter &&
+          "Point at a header and click its filter button to show only some rows.",
         can.columnMenu &&
           (can.menuButton
             ? "Right-click a header, or use its ⋮ button, for everything you can do with the column."
@@ -273,7 +289,7 @@ export function getBuiltInHelpTopics(grid: AnyDataGrid): DataGridHelpTopic[] {
         can.filter &&
           "Open the filter in a column's header, then choose values or type a condition.",
         can.filter &&
-          "The filter button changes color while a column is filtered.",
+          "The filter button stays in view, in color, while a column is filtered.",
         can.filterRow &&
           "Type in the row under the headers to filter as you go.",
       ]),
@@ -375,6 +391,52 @@ export function getBuiltInHelpTopics(grid: AnyDataGrid): DataGridHelpTopic[] {
       section("formulas", "Formulas", [
         can.formulas &&
           "In cells that allow it, type = to start a formula, such as =SUM(D1:D6).",
+      ]),
+    ]),
+    topic("accessibility", "Accessibility", [
+      section(
+        "keyboard-only",
+        "Without a mouse",
+        [
+          "Press Tab to reach the grid. It takes you to the cell you were on last, or to the first header. One cell or header at a time has the focus, with an outline around it.",
+          "The arrow keys move between cells. Tab goes on past the grid, however many cells it has.",
+          "The buttons beside the grid work the same way: Tab reaches them, and the arrow keys move between them.",
+          "Press Arrow Up from the first row to reach the headers, and Enter to use the buttons inside one.",
+          can.reorder &&
+            "Columns can be moved with the keyboard as well as by dragging.",
+          can.dragRows &&
+            "Rows can be moved with the keyboard as well as by dragging.",
+          "Escape closes a menu or popup and takes you back to where you were.",
+        ],
+        [
+          press("Move one cell", "Arrows"),
+          press("Go into the header to use its buttons", "Enter"),
+          can.columnMenu && press("Open the column menu", "Shift+F10"),
+          can.cellMenu && press("Open the cell menu", "Shift+F10"),
+          press("Open this help", "Mod+/"),
+        ]
+      ),
+      section("screen-readers", "With a screen reader", [
+        "The grid is announced as a grid, with the row and column you are on. If your keys don't move between cells, switch your screen reader to focus mode or forms mode.",
+        can.sort &&
+          "Headers say how their column is sorted, and a new sort is read out.",
+        can.filter && "The filter button says when its column is filtered.",
+        can.ranges && "Selected cells are announced as selected.",
+        can.find && "Find reads out which match you are on.",
+        can.edit &&
+          "A value that isn't accepted is read out with the reason, and its cell is marked as invalid.",
+        (can.reorder || can.dragRows) &&
+          "While you move a column or row, its new place is read out.",
+      ]),
+      section("comfort", "Easier to see and use", [
+        "If your device is set to reduce motion, rows and columns move without animation.",
+        "On a touch screen, the buttons in the headers always show.",
+        can.sort && "An arrow in the header shows how its column is sorted.",
+        can.filter &&
+          "The filter button changes shape as well as color while its column is filtered.",
+      ]),
+      section("problems", "If something doesn't work for you", [
+        "Tell the people who run this page which browser and assistive technology you use, and what you were trying to do.",
       ]),
     ]),
     topic("views-export", can.views ? "Views and export" : "Export", [

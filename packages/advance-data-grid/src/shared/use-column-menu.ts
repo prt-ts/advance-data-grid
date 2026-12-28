@@ -73,9 +73,12 @@ export function useColumnMenu<TData extends RowData>() {
         ? {
             ...item,
             onSelect: () => {
+              const unselects = column.getIsOnlySelected()
               item.onSelect?.()
-              focus?.focusCells([column.id])
               focusInCells.current = true
+              if (unselects) {
+                controller.findHeader(column.id)?.focus({ preventScroll: true })
+              } else focus?.focusCells([column.id])
             },
           }
         : item

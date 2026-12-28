@@ -6,6 +6,7 @@ import {
   useId,
   useState,
   type ComponentProps,
+  type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
 } from "react"
@@ -152,8 +153,51 @@ export function useSidePanel<TData extends RowData>(
     close()
   }
 
+  // the strip is one tab stop, and the arrow keys move along it
+  const helpId = `${id}-help`
+  const canHelp = grid.getCanOpenHelp()
+  const [lastFocused, setLastFocused] = useState<string>()
+  const stripIds = definitions.map((panel) => buttonId(panel.id))
+  if (canHelp) stripIds.push(helpId)
+  const tabStop =
+    lastFocused && stripIds.includes(lastFocused)
+      ? lastFocused
+      : active
+        ? buttonId(active.id)
+        : stripIds[0]
+  const tabIndexOf = (button: string) => (button === tabStop ? 0 : -1)
+
+  const handleStripKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+    const rtl = grid.getDirection() === "rtl"
+    const last = stripIds.length - 1
+    const index = stripIds.indexOf((event.target as HTMLElement).id)
+    if (index < 0) return
+    const next = index === last ? 0 : index + 1
+    const previous = index === 0 ? last : index - 1
+    const targets: Record<string, number> = {
+      ArrowDown: next,
+      ArrowUp: previous,
+      ArrowRight: rtl ? previous : next,
+      ArrowLeft: rtl ? next : previous,
+      Home: 0,
+      End: last,
+    }
+    const target = stripIds[targets[event.key] ?? -1]
+    if (!target) return
+    event.preventDefault()
+    document.getElementById(target)?.focus()
+  }
+
   return {
-    label: text.sidePanel,
+    stripProps: {
+      role: "toolbar",
+      "aria-label": text.sidePanel,
+      "aria-orientation": "vertical",
+      onKeyDown: handleStripKeyDown,
+      onFocus: (event: FocusEvent<HTMLDivElement>) =>
+        setLastFocused(event.target.id),
+    } as const,
     resizeLabel: text.sidePanelResize,
     dir: grid.getDirection(),
     resizable,
@@ -178,8 +222,10 @@ export function useSidePanel<TData extends RowData>(
           : active.content,
     },
     /** Opens Help, at the end of the strip; undefined when the Grid has none. */
-    helpButtonProps: grid.getCanOpenHelp()
+    helpButtonProps: canHelp
       ? ({
+          id: helpId,
+          tabIndex: tabIndexOf(helpId),
           type: "button",
           "aria-label": text.help,
           "aria-haspopup": "dialog",
@@ -194,6 +240,7 @@ export function useSidePanel<TData extends RowData>(
       label: panel.label,
       buttonProps: {
         id: buttonId(panel.id),
+        tabIndex: tabIndexOf(buttonId(panel.id)),
         type: "button",
         "aria-expanded": panel === active,
         "aria-controls": panel === active ? `${id}-panel` : undefined,

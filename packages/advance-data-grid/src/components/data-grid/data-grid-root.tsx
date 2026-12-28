@@ -15,6 +15,7 @@ import {
 } from "@/shared/data-grid-context"
 import {
   DataGridContentContext,
+  DataGridFocusGuard,
   DataGridRootContext,
   useDataGridRoot,
 } from "@/shared/use-data-grid-root"
@@ -91,24 +92,27 @@ export const DataGridRoot = forwardRef(function DataGridRoot<
   })
 
   const scrollArea = (
-    <div
-      {...rootProps}
-      className={cn(
-        "isolate rounded-lg border border-border bg-background text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-        className
-      )}
-      {...props}
-    >
-      <div style={contentStyle}>
-        <DataGridContentContext
-          context={context}
-          striped={striped}
-          bordered={bordered}
-        >
-          {children}
-        </DataGridContentContext>
+    <>
+      <div
+        {...rootProps}
+        className={cn(
+          "isolate rounded-lg border border-border bg-background text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+          className
+        )}
+        {...props}
+      >
+        <div style={contentStyle}>
+          <DataGridContentContext
+            context={context}
+            striped={striped}
+            bordered={bordered}
+          >
+            {children}
+          </DataGridContentContext>
+        </div>
       </div>
-    </div>
+      <DataGridFocusGuard />
+    </>
   )
 
   return (

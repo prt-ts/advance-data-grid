@@ -123,9 +123,7 @@ export const DataGridSidePanel = forwardRef(function DataGridSidePanel<
         {...props}
       >
         <div
-          role="toolbar"
-          aria-label={side.label}
-          aria-orientation="vertical"
+          {...side.stripProps}
           className="flex w-9 flex-none flex-col bg-muted/50"
         >
           {side.buttons.map(({ key, icon, label, buttonProps }) => (

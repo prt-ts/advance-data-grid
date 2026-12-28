@@ -37,6 +37,7 @@ export type GridKeyAction =
   | { kind: "pickUpRow" }
   | { kind: "toggleRowSelected" }
   | { kind: "toggleExpanded" }
+  | { kind: "enterDetail" }
   | { kind: "toggleValue" }
   | { kind: "openCellMenu" }
   | { kind: "cancelCut" }
@@ -70,6 +71,14 @@ export const isSelectColumnKey = (event: GridKey) =>
   !event.metaKey &&
   !event.shiftKey &&
   !event.altKey
+
+// moves past an expandable cell without opening or closing its row
+const isPlainMoveKey = (event: GridKey) =>
+  (event.key === "ArrowLeft" || event.key === "ArrowRight") &&
+  event.altKey &&
+  !event.shiftKey &&
+  !event.ctrlKey &&
+  !event.metaKey
 
 const isPrimary = (event: GridKey) =>
   (event.ctrlKey || event.metaKey) && !event.altKey
@@ -172,12 +181,21 @@ export function getGridKeyAction(
   if (cell && enters && !event.isComposing) {
     return { kind: "move", move: grid.getEnterMove(event.shiftKey) }
   }
+  // Tab leaves the Grid
+  if (event.key === "Tab") return undefined
+  if (isPlainMoveKey(event)) {
+    const move = grid.getFocusMoveForKey({ ...event, altKey: false })
+    return move && { kind: "move", move }
+  }
   const move = grid.getFocusMoveForKey(event)
   if (!move) return undefined
   if (position && isExpanderCell(position.cell)) {
     const { row } = position.cell
     if (move === "right" && row.getCanExpand() && !row.getIsExpanded()) {
       return { kind: "toggleExpanded" }
+    }
+    if (move === "right" && row.getIsDetailRowOpen()) {
+      return { kind: "enterDetail" }
     }
     if (move === "left" && row.getIsExpanded()) {
       return { kind: "toggleExpanded" }

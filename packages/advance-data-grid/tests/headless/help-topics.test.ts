@@ -50,3 +50,17 @@ test("Help says nothing of undo when the Grid keeps no edit history", () => {
   expect(helpText({ defaultColumn })).toMatch(/undo/i)
   expect(helpText({ defaultColumn, editHistoryDepth: 0 })).not.toMatch(/undo/i)
 })
+
+test("the Accessibility topic names only what the Grid can do", () => {
+  const topic = (options: Partial<DataGridOptions<Item>>) =>
+    JSON.stringify(
+      (JSON.parse(helpText(options)) as { id: string }[]).find(
+        ({ id }) => id === "accessibility"
+      )
+    )
+  expect(topic({})).toContain("With a screen reader")
+  expect(topic({})).not.toContain("marked as invalid")
+  expect(topic({ defaultColumn: { editable: true } })).toContain(
+    "marked as invalid"
+  )
+})

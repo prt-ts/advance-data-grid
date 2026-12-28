@@ -93,9 +93,20 @@ test("arrows move, and with Shift extend the Cell Range", () => {
   })
 })
 
-test("Escape cancels a pending cut and is otherwise left alone", () => {
+test("Alt with Left or Right only moves", () => {
+  const { press } = setup()
+  const altKey = true
+  expect(press("name", "ArrowRight", { altKey })).toEqual({
+    kind: "move",
+    move: "right",
+  })
+  expect(press("name", "ArrowUp", { altKey })).toBeUndefined()
+})
+
+test("Escape cancels a pending cut and is otherwise left alone, like Tab", () => {
   const { grid, press } = setup()
   expect(press("name", "Escape")).toBeUndefined()
+  expect(press("name", "Tab")).toBeUndefined()
   grid.cutCellRange()
   expect(press("name", "Escape")).toEqual({ kind: "cancelCut" })
 })

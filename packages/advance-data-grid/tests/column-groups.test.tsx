@@ -517,9 +517,7 @@ test("group headers join the headers' roving focus: arrows move between levels a
       ...grid.element().querySelectorAll("[tabindex], button, input"),
     ].filter((element) => (element as HTMLElement).tabIndex >= 0)
   await grid.getByRole("gridcell", { name: "1", exact: true }).click()
-  expect(focusables()).toEqual([
-    grid.getByRole("gridcell", { name: "1", exact: true }).element(),
-  ])
+  expect(focusables()).toEqual([grid.element()])
 
   await userEvent.keyboard("{ArrowUp}")
   await expect.element(header("Jan")).toHaveFocus()

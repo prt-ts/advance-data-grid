@@ -24,6 +24,7 @@ export class GridFocus extends ChangeEmitter {
   private holdingFocus = false
   private root: HTMLElement | null = null
   private header: HeaderRequest | undefined = undefined
+  private detailRowId: string | undefined = undefined
   private navigator: (move: FocusMove) => void = () => {}
   private revealer: () => void = () => {}
 
@@ -104,6 +105,15 @@ export class GridFocus extends ChangeEmitter {
     return header
   }
 
+  /** The row whose Detail Row takes focus once it is drawn. */
+  getDetailRequest() {
+    return this.detailRowId
+  }
+
+  requestDetail(rowId: string | undefined) {
+    this.detailRowId = rowId
+  }
+
   getIsHoldingFocus() {
     return this.holdingFocus
   }
@@ -121,18 +131,23 @@ export class GridFocus extends ChangeEmitter {
     this.holdFocus()
     // when the tab stop moves there, its cell takes focus by itself
     const tabStop = this.root?.querySelector<HTMLElement>(
-      '[role="gridcell"][tabindex="0"]'
+      '[role="gridcell"][data-tab-stop]'
     )
     if (tabStop && columnIds.includes(tabStop.dataset.columnId ?? "")) {
       tabStop.focus({ preventScroll: true })
     }
   }
 
+  // Goes on to a cell or header by itself.
+  focusRoot() {
+    this.root?.focus({ preventScroll: true })
+  }
+
   // The focused cell is leaving the page: keep keyboard input in the Grid.
-  holdFocus() {
-    if (!this.root) return
+  holdFocus(on = this.root) {
+    if (!on) return
     this.holdingFocus = true
-    this.root.focus({ preventScroll: true })
+    on.focus({ preventScroll: true })
     this.holdingFocus = false
   }
 }

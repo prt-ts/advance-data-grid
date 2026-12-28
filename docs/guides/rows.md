@@ -87,6 +87,8 @@ For long text, use `rowHeight="auto"` with `wrapText: true` on the column. To ch
 />
 ```
 
+Opening a row from the keyboard goes into its Detail Row, to the first control there. Tab stays inside until Escape goes back to the row. A Detail Row with nothing to focus leaves the focus on the row.
+
 ## Show Tree Data
 
 Use one of these when rows have their own hierarchy.
