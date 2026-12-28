@@ -3,11 +3,24 @@ const controls =
 
 export const focusGuardSlot = "data-grid-focus-guard"
 
+// Tab stops at one radio button of a group: the checked one, if any
+const isSkippedRadio = (element: HTMLElement) => {
+  if (!(element instanceof HTMLInputElement) || element.type !== "radio") {
+    return false
+  }
+  if (element.checked || !element.name) return false
+  const scope = element.form ?? element.ownerDocument
+  return [
+    ...scope.querySelectorAll<HTMLInputElement>("input[type=radio]:checked"),
+  ].some((radio) => radio.name === element.name && radio.form === element.form)
+}
+
 /** What Tab stops at inside `root`, in order. */
 export const getTabbables = (root: Element) =>
   [...root.querySelectorAll<HTMLElement>(controls)].filter(
     (element) =>
       element.tabIndex >= 0 &&
+      !isSkippedRadio(element) &&
       element.dataset.slot !== focusGuardSlot &&
       element.getClientRects().length > 0 &&
       getComputedStyle(element).visibility !== "hidden"

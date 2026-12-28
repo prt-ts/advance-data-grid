@@ -4,10 +4,12 @@ import {
   type ColumnFiltersState,
   type ColumnVisibilityState,
 } from "@tanstack/react-table"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { beforeEach, expect, test } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
+
+import { getTabbables } from "@/shared/tabbable"
 
 import "./host-theme.css"
 
@@ -70,7 +72,7 @@ test("the side panel opens and closes from the keyboard", async () => {
 
   await userEvent.keyboard("{Enter}")
   await expect.element(panel).toBeVisible()
-  await userEvent.keyboard("{Enter}")
+  await columnsButton.click()
   expect(page.getByRole("region", { name: "Columns" }).query()).toBeNull()
 })
 
@@ -567,4 +569,144 @@ test("the side panel's buttons are one tab stop, and the arrow keys move between
       .elements()
       .filter((element) => (element as HTMLElement).tabIndex === 0)
   ).toEqual([button("Filters").element()])
+})
+
+test("opening a panel from the keyboard goes into it, and Tab stays there until Escape", async () => {
+  await renderOrders()
+  const strip = page.getByRole("toolbar")
+  for (const name of ["Columns", "Filters"]) {
+    const button = strip.getByRole("button", { name, exact: true })
+    ;(button.element() as HTMLElement).focus()
+    await userEvent.keyboard("{Enter}")
+    const panel = page.getByRole("region", { name })
+    await expect
+      .poll(() => panel.element().contains(document.activeElement))
+      .toBe(true)
+    const first = getTabbables(panel.element())[0]
+    expect(document.activeElement).toBe(first)
+
+    // back from the first control is the last one, and on from there the first
+    await userEvent.tab({ shift: true })
+    expect(panel.element().contains(document.activeElement)).toBe(true)
+    await userEvent.tab()
+    expect(document.activeElement).toBe(first)
+    for (let i = 0; i < 12; i++) {
+      await userEvent.tab()
+      expect(panel.element().contains(document.activeElement)).toBe(true)
+    }
+
+    await userEvent.keyboard("{Escape}")
+    await expect.element(panel).not.toBeInTheDocument()
+    await expect.element(button).toHaveFocus()
+  }
+})
+
+test("a panel opened with the mouse leaves Tab free to pass through", async () => {
+  await renderOrders()
+  const button = page
+    .getByRole("toolbar")
+    .getByRole("button", { name: "Columns", exact: true })
+  await button.click()
+  const panel = page.getByRole("region", { name: "Columns" })
+  await expect.element(panel).toBeVisible()
+  await expect.element(button).toHaveFocus()
+  await userEvent.tab({ shift: true })
+  expect(panel.element().contains(document.activeElement)).toBe(true)
+  await userEvent.tab()
+  await expect.element(button).toHaveFocus()
+})
+
+const customPanel = (content: React.ReactNode) => ({
+  sidePanel: { panels: [{ id: "notes", label: "Notes", content }] },
+})
+
+test("a mouse opening after a keyboard one doesn't keep Tab in the panel", async () => {
+  await render(<button>Outside</button>)
+  await renderOrders(customPanel(<button>Only</button>))
+  const button = page.getByRole("button", { name: "Notes", exact: true })
+  const only = page.getByRole("button", { name: "Only" })
+  ;(button.element() as HTMLElement).focus()
+  await userEvent.keyboard("{Enter}")
+  await expect.element(only).toHaveFocus()
+  await userEvent.keyboard("{Escape}")
+  await button.click()
+  await page.getByRole("button", { name: "Outside" }).click()
+  await only.click()
+  await userEvent.tab()
+  await expect.element(only).not.toHaveFocus()
+})
+
+test("a panel whose controls load later takes focus then, unless the user went elsewhere", async () => {
+  function Late() {
+    const [loaded, setLoaded] = useState(false)
+    useEffect(() => {
+      const timer = setTimeout(() => setLoaded(true), 300)
+      return () => clearTimeout(timer)
+    }, [])
+    return loaded ? <button>Loaded</button> : <p>Loading</p>
+  }
+  await renderOrders(customPanel(<Late />))
+  const button = page.getByRole("button", { name: "Notes", exact: true })
+  const loaded = page.getByRole("button", { name: "Loaded" })
+  ;(button.element() as HTMLElement).focus()
+  await userEvent.keyboard("{Enter}")
+  await expect.element(loaded).toHaveFocus()
+  await userEvent.keyboard("{Escape}")
+  await expect.element(button).toHaveFocus()
+
+  await userEvent.keyboard("{Enter}{ArrowDown}")
+  const help = page.getByRole("toolbar").getByRole("button", { name: "Help" })
+  await expect.element(loaded).toBeVisible()
+  await expect.element(help).toHaveFocus()
+})
+
+test("Tab stays in a panel that ends with radio buttons", async () => {
+  await renderOrders(
+    customPanel(
+      <>
+        <button>First</button>
+        <input type="radio" name="size" aria-label="Small" defaultChecked />
+        <input type="radio" name="size" aria-label="Large" />
+      </>
+    )
+  )
+  const button = page.getByRole("button", { name: "Notes", exact: true })
+  ;(button.element() as HTMLElement).focus()
+  await userEvent.keyboard("{Enter}")
+  const first = page.getByRole("button", { name: "First" })
+  await expect.element(first).toHaveFocus()
+  await userEvent.tab()
+  await expect.element(page.getByRole("radio", { name: "Small" })).toHaveFocus()
+  await userEvent.tab()
+  await expect.element(first).toHaveFocus()
+})
+
+test("an opening the host refused doesn't take focus when the host opens the panel later", async () => {
+  const props = {
+    "aria-label": "Orders",
+    data: orders,
+    columns,
+    style: { height: 300 },
+  }
+  const panel = (openPanel: string | null) => (
+    <>
+      <button>Outside</button>
+      <DataGrid
+        {...props}
+        sidePanel={{
+          ...customPanel(<button>Only</button>).sidePanel,
+          openPanel,
+        }}
+      />
+    </>
+  )
+  const screen = await render(panel(null))
+  const button = page.getByRole("button", { name: "Notes", exact: true })
+  ;(button.element() as HTMLElement).focus()
+  await userEvent.keyboard("{Enter}")
+  const outside = page.getByRole("button", { name: "Outside" })
+  await outside.click()
+  await screen.rerender(panel("notes"))
+  await expect.element(page.getByRole("button", { name: "Only" })).toBeVisible()
+  await expect.element(outside).toHaveFocus()
 })

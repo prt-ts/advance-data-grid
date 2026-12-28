@@ -400,7 +400,7 @@ export function getBuiltInHelpTopics(grid: AnyDataGrid): DataGridHelpTopic[] {
         [
           "Press Tab to reach the grid. It takes you to the cell you were on last, or to the first header. One cell or header at a time has the focus, with an outline around it.",
           "The arrow keys move between cells. Tab goes on past the grid, however many cells it has.",
-          "The buttons beside the grid work the same way: Tab reaches them, and the arrow keys move between them.",
+          "The buttons beside the grid work the same way: Tab reaches them, and the arrow keys move between them. Enter opens a panel and goes into it, and Escape closes it.",
           "Press Arrow Up from the first row to reach the headers, and Enter to use the buttons inside one.",
           can.reorder &&
             "Columns can be moved with the keyboard as well as by dragging.",

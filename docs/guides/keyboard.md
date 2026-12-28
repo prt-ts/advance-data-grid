@@ -14,7 +14,7 @@ The Grid is one stop for Tab, however many cells it has. The arrow keys move ins
 
 Links and buttons you draw in your own cells are stops of their own, after the cell. Give them `tabIndex={-1}` to leave them out.
 
-The side panel's buttons are one stop too: the arrow keys, Home and End move between them, and Tab goes on.
+The side panel's buttons are one stop too: the arrow keys, Home and End move between them, and Tab goes on. Enter or Space opens a panel and goes into it. Tab then stays inside until Escape closes the panel and comes back to its button.
 
 ## Move
 
