@@ -6,7 +6,7 @@ import type { FocusMove } from "@/headless/keyboard-navigation-feature"
 import type { DataGridVirtualizer } from "@/headless/use-data-grid-virtualizer"
 import type { AnyDataGrid } from "@/shared/data-grid-context"
 import type { GridFocus } from "@/shared/data-grid-focus"
-import { getTabbables, isAfter } from "@/shared/tabbable"
+import { focusGuardSlot, getTabbables, isAfter } from "@/shared/tabbable"
 import type { GridFocusPosition } from "@/shared/data-grid-keys"
 
 /** Where a header sits: over leaf column `index`, in header row `level` (its aria-rowindex). */
@@ -21,8 +21,6 @@ export const inDetailRow = (root: Element | null, target: Element) => {
   const detail = target.closest('[data-slot="data-grid-detail-row"]')
   return !!detail && !!root?.contains(detail)
 }
-
-export const focusGuardSlot = "data-grid-focus-guard"
 
 /** Moves focus over the Grid's cells and headers: each move scrolls its target into view and keeps DOM focus on it. */
 export function useGridFocus(
@@ -327,15 +325,13 @@ export function useGridFocus(
     /** Lets the browser's own Tab go past the Grid and its Detail Rows; true when it stopped at a control in a cell. */
     leaveByTab: (from: Element, back: boolean) => {
       const root = scrollRef.current
-      const guard = root?.querySelector<HTMLElement>(
-        `:scope > * > [data-slot="${focusGuardSlot}"]`
-      )
+      const guard = root?.nextElementSibling as HTMLElement | null | undefined
       if (back) focus.holdFocus()
-      if (back || !root || !guard) return false
+      if (back || !root || guard?.dataset.slot !== focusGuardSlot) return false
       const next = getTabbables(root).find(
         (stop) => isAfter(stop, from) && !inDetailRow(root, stop)
       )
-      if (next && next !== guard) {
+      if (next) {
         next.focus()
         return true
       }
@@ -430,7 +426,7 @@ export function useGridFocus(
         focus.setActive(false)
         return
       }
-      if (target !== root && target.dataset.slot !== focusGuardSlot) {
+      if (target !== root) {
         focus.setActive(true)
         if (position && target.hasAttribute("data-tab-stop")) {
           scrollTo(position)

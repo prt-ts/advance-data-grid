@@ -47,6 +47,7 @@ import {
   RowLookContext,
   BorderedContext,
   StripesContext,
+  useLayoutContext,
   type AnyDataGrid,
   type DataGridStripes,
 } from "@/shared/data-grid-context"
@@ -56,13 +57,10 @@ import { handleGridKeyDown, isCellKeyTarget } from "@/shared/data-grid-keyboard"
 import { DataGridSortAnnouncer } from "@/shared/data-grid-sort-announcer"
 import { DataGridValidationAnnouncer } from "@/shared/data-grid-validation-announcer"
 import { emptyMessage } from "@/shared/empty-state"
+import { focusGuardSlot } from "@/shared/tabbable"
 import { useKeyboardFill } from "@/shared/use-keyboard-fill"
 import { useRememberedScroll } from "@/shared/use-remembered-scroll"
-import {
-  focusGuardSlot,
-  inDetailRow,
-  useGridFocus,
-} from "@/shared/use-grid-focus"
+import { inDetailRow, useGridFocus } from "@/shared/use-grid-focus"
 import { useMergedRef } from "@/lib/use-merged-ref"
 
 // "medium" is the UI's own size
@@ -493,9 +491,26 @@ export function DataGridRootContext({
   )
 }
 
+/** Goes right after the scroll area: Tab leaves from here and Shift+Tab comes in here, past the open Detail Rows. */
+export function DataGridFocusGuard() {
+  const layout = useLayoutContext("DataGridFocusGuard")
+  const focus = useContext(FocusContext)
+  if (layout.detailRowCount === 0) return null
+  return (
+    <span
+      tabIndex={0}
+      data-slot={focusGuardSlot}
+      style={{ ...visuallyHidden, position: "fixed" }}
+      onFocus={() => {
+        if (!focus?.getIsHoldingFocus()) focus?.focusRoot()
+      }}
+    />
+  )
+}
+
 /** Context for the header and body only: the menus, stripes and cell borders. */
 export function DataGridContentContext({
-  context: { grid, layout, columnMenu, cellMenu },
+  context: { grid, columnMenu, cellMenu },
   striped,
   bordered = false,
   children,
@@ -522,15 +537,6 @@ export function DataGridContentContext({
             <RowLookContext.Provider value={look}>
               <InheritedLook.Provider value={passedOn}>
                 {children}
-                {layout.detailRowCount > 0 && (
-                  // Tab from a cell goes on from here, and Shift+Tab comes in here, past the Detail Rows
-                  <span
-                    aria-hidden
-                    tabIndex={0}
-                    data-slot={focusGuardSlot}
-                    style={{ ...visuallyHidden, position: "fixed" }}
-                  />
-                )}
               </InheritedLook.Provider>
             </RowLookContext.Provider>
           </BorderedContext.Provider>

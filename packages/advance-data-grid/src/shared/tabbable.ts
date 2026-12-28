@@ -1,11 +1,14 @@
 const controls =
   ":is(a[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [contenteditable], [tabindex]):not([disabled], [aria-hidden=true], [inert] *)"
 
+export const focusGuardSlot = "data-grid-focus-guard"
+
 /** What Tab stops at inside `root`, in order. */
 export const getTabbables = (root: Element) =>
   [...root.querySelectorAll<HTMLElement>(controls)].filter(
     (element) =>
       element.tabIndex >= 0 &&
+      element.dataset.slot !== focusGuardSlot &&
       element.getClientRects().length > 0 &&
       getComputedStyle(element).visibility !== "hidden"
   )

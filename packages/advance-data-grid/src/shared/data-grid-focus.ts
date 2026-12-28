@@ -138,6 +138,11 @@ export class GridFocus extends ChangeEmitter {
     }
   }
 
+  // Goes on to a cell or header by itself.
+  focusRoot() {
+    this.root?.focus({ preventScroll: true })
+  }
+
   // The focused cell is leaving the page: keep keyboard input in the Grid.
   holdFocus(on = this.root) {
     if (!on) return
