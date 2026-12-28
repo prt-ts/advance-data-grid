@@ -32,11 +32,17 @@ export function WranglerSheetTabs({
             {tabs.map(({ name, count, changed, props }) => (
               <TabsTrigger key={props.id} {...props}>
                 {name}
-                <span className="text-xs text-muted-foreground tabular-nums">
+                <span
+                  aria-hidden
+                  className="text-xs text-muted-foreground tabular-nums"
+                >
                   {count}
                 </span>
                 {changed ? (
-                  <span className="size-1.5 flex-none rounded-full bg-primary" />
+                  <span
+                    aria-hidden
+                    className="size-1.5 flex-none rounded-full bg-primary"
+                  />
                 ) : null}
               </TabsTrigger>
             ))}

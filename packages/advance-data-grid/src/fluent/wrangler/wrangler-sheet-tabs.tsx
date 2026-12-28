@@ -68,8 +68,10 @@ export function WranglerSheetTabs({
           {tabs.map(({ name, count, changed, props }) => (
             <Tab key={props.id} {...props}>
               {name}
-              <span className={styles.count}>{count}</span>
-              {changed ? <span className={styles.changed} /> : null}
+              <span aria-hidden className={styles.count}>
+                {count}
+              </span>
+              {changed ? <span aria-hidden className={styles.changed} /> : null}
             </Tab>
           ))}
         </TabList>

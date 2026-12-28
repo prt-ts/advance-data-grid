@@ -270,6 +270,21 @@ test("sheets say how many rows they have and whether they changed", async () => 
   await expect.poll(states).toEqual([true, false])
 })
 
+test("a step made while the app is saving stays unsaved", async () => {
+  const { getWrangler } = await renderCities()
+  const isChanged = () => getWrangler().sheets[0]!.changed
+  getWrangler().applyOperation("dropRows", { rows: [0] })
+  await expect.poll(isChanged).toBe(true)
+  // the instance a save button was clicked with
+  const saving = getWrangler()
+  getWrangler().applyOperation("dropRows", { rows: [1] })
+  await expect.poll(() => getWrangler().steps.length).toBe(2)
+  saving.markSaved()
+  await expect.poll(isChanged).toBe(true)
+  getWrangler().undo()
+  await expect.poll(isChanged).toBe(false)
+})
+
 test("the app's sheet actions open from a button and a right-click on a tab", async () => {
   const extract = vi.fn()
   const { screen, button } = await renderCities({

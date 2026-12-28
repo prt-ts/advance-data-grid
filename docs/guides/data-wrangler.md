@@ -254,7 +254,7 @@ A Sheet's `id` is its name unless you give one. With `data` instead of `sheets`,
 
 ## Save sheets
 
-Every tab shows its Sheet's row count, and a dot when its Cleaning Steps are not the ones it started with. After you save a Sheet, call `wrangler.markSaved(id)` to clear the dot. In code, read `rowCount` and `changed` from `wrangler.sheets`.
+Every tab shows its Sheet's row count, and a dot when its Cleaning Steps are not the ones it started with. After you save a Sheet, call `wrangler.markSaved(id)` to clear the dot. A step the user adds while you are saving still counts as unsaved. In code, read `rowCount` and `changed` from `wrangler.sheets`.
 
 `sheetMenuItems` adds your own actions for a Sheet. They open from a button beside the tabs, and with a right-click on a tab.
 

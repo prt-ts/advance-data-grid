@@ -466,8 +466,7 @@ export function useSheetTabs(
               changed,
               props: {
                 value: id,
-                "aria-label": label,
-                // with the label above, this describes the tab
+                // describes the tab: the count and the dot are hidden from its name
                 title: text.sheetDetails({
                   rows: { count: rowCount, label: count },
                   changed,

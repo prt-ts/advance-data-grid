@@ -132,7 +132,7 @@ export interface DataWranglerInstance {
   addSheet: (sheet: Omit<WranglerSheet, "id">) => void
   /** Removes any sheet but the last one, whatever `removableSheets` says. */
   removeSheet: (id: string) => void
-  /** Call it after saving a sheet, the shown one when omitted: it no longer counts as `changed`. */
+  /** Call it after saving a sheet, the shown one when omitted: the steps this `wrangler` was given with no longer count as `changed`, later ones do. */
   markSaved: (sheetId?: string) => void
   /** Every sheet after its steps. */
   getSheetTables: () => WranglerSheetTable[]
@@ -602,7 +602,8 @@ export function useDataWrangler({
       const saved = latest.current.sessions.get(sheetId) ?? sessionOf(item)
       latest.current.sessions = new Map(latest.current.sessions).set(sheetId, {
         ...saved,
-        savedSteps: latestSteps(item),
+        // not the latest: a step made while the app was saving isn't saved
+        savedSteps: sessionOf(item).steps,
       })
       setSessions(latest.current.sessions)
     },
