@@ -317,14 +317,14 @@ export const cellEditingFeature: TableFeature = {
         fn: (value: unknown) => {
           const cell = table.getEditingCell()
           close()
-          if (cell) editCell(table, cell, value)
+          if (cell && !isRowNavigation(table)) editCell(table, cell, value)
         },
       },
       table_saveEditToCellRange: {
         fn: (value: unknown) => {
           const cell = table.getEditingCell()
           close()
-          if (!cell) return
+          if (!cell || isRowNavigation(table)) return
           const others = getSelectedCells(table).filter(
             (other) =>
               other.id !== cell.id &&
@@ -377,6 +377,7 @@ export const cellEditingFeature: TableFeature = {
       cell_getIsEditing: {
         fn: (cell) => {
           const table = cell.table as unknown as EditingTable
+          if (isRowNavigation(table)) return false
           const state = editingState(table)
           if (table.atoms.editingRow?.get()?.rowId === cell.row.id) {
             return canEdit(cell as unknown as AnyCell)

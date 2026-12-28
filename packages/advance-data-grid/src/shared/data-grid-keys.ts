@@ -22,6 +22,7 @@ export interface GridKey {
   shiftKey: boolean
   altKey: boolean
   isComposing?: boolean
+  repeat?: boolean
 }
 
 export interface GridKeyContext {
@@ -207,6 +208,8 @@ export function getGridKeyAction(
   if (cell && byRow && !event.isComposing) {
     // Ctrl and Cmd too: the host can open a new tab
     if (event.key === "Enter" && !event.altKey) {
+      // a key held down opens the row once
+      if (event.repeat) return { kind: "stay" }
       if (inRow) return { kind: "pressCell" }
       return { kind: getOpensRow(cell.row) ? "activateRow" : "enterRow" }
     }
@@ -233,7 +236,7 @@ export function getGridKeyAction(
   if (fillMove) return { kind: "moveFill", move: fillMove }
   const direction = grid.getFillDirectionForKey(event)
   if (direction) return { kind: "fill", direction }
-  const action = grid.getEditHistoryActionForKey(event)
+  const action = byRow ? undefined : grid.getEditHistoryActionForKey(event)
   if (action) return { kind: "history", action }
   const extend = grid.getCellRangeMoveForKey(event)
   if (extend) return { kind: "extendRange", move: extend }

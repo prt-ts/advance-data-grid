@@ -7,7 +7,7 @@ Grids whose rows open something can now work by row instead of by cell. Set `nav
 ```tsx
 <DataGrid
   navigationMode="row"
-  onRowActivate={(row) => router.push(`/orders/${row.id}`)}
+  onRowActivate={(row) => router.push(`/orders/${row.original.id}`)}
 />
 ```
 

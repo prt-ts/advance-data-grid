@@ -146,13 +146,11 @@ interface Copied extends ClipboardData {
 function selectionBounds(
   table: ClipboardTable
 ): CellSelectionBounds | undefined {
-  const bounds = cellBounds(table)
-  if (!bounds || !isRowNavigation(table)) return bounds
-  // the row is what the user is on, not one of its cells
-  return { ...bounds, minColumnIndex: 0, maxColumnIndex: Infinity }
-}
-
-function cellBounds(table: ClipboardTable): CellSelectionBounds | undefined {
+  if (isRowNavigation(table)) {
+    // the row is what the user is on, not one of its cells
+    const row = focusedBounds(table)
+    return row && { ...row, minColumnIndex: 0, maxColumnIndex: Infinity }
+  }
   const bounds = table.getCellSelectionBounds()
   if (bounds.length) {
     return bounds.reduce((a, b) => ({
@@ -162,6 +160,10 @@ function cellBounds(table: ClipboardTable): CellSelectionBounds | undefined {
       maxColumnIndex: Math.max(a.maxColumnIndex, b.maxColumnIndex),
     }))
   }
+  return focusedBounds(table)
+}
+
+function focusedBounds(table: ClipboardTable): CellSelectionBounds | undefined {
   const focused = table.getFocusedCell()
   if (!focused) return undefined
   const rowIndex = table.getRowsInDisplayOrder().indexOf(focused.row)

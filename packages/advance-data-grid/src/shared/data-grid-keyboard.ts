@@ -81,6 +81,7 @@ export function handleGridKeyDown(
       shiftKey: event.shiftKey,
       altKey: event.altKey,
       isComposing: event.nativeEvent.isComposing,
+      repeat: event.repeat,
     },
     {
       position,

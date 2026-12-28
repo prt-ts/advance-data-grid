@@ -82,6 +82,54 @@ test("the arrow keys move between rows and Enter opens the one with the focus", 
   expect(opened).toEqual(["a", "c", "c"])
 })
 
+test("Enter held down opens the row once", async () => {
+  const { opened, element } = setup()
+  await render(element())
+  await cell("Chair").click()
+  for (const repeat of [false, true, true]) {
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        repeat,
+        bubbles: true,
+        cancelable: true,
+      })
+    )
+  }
+  expect(opened).toEqual(["b", "b"])
+})
+
+for (const editMode of ["cell", "row"] as const) {
+  test(`turning row navigation on drops an open edit (${editMode})`, async () => {
+    const onEditTransaction = vi.fn()
+    const { element } = setup({
+      navigationMode: undefined,
+      editMode,
+      defaultColumn: { editable: true },
+      onEditTransaction,
+    })
+    const screen = await render(element())
+    await cell("Stool").dblClick()
+    await userEvent.keyboard("Bench")
+    await screen.rerender(element({ navigationMode: "row" }))
+    await expect.element(page.getByRole("textbox")).not.toBeInTheDocument()
+    await expect.element(cell("Stool")).toBeVisible()
+    expect(onEditTransaction).not.toHaveBeenCalled()
+    await screen.rerender(element())
+    await expect.element(page.getByRole("textbox")).not.toBeInTheDocument()
+  })
+}
+
+test("copy takes one row, also when several were in a Cell Range before", async () => {
+  const { element } = setup({ navigationMode: undefined })
+  const screen = await render(element())
+  await cell("Lamp").click()
+  await userEvent.keyboard("{Shift>}{ArrowDown}{/Shift}")
+  await screen.rerender(element({ navigationMode: "row" }))
+  await expect.poll(selectedCells).toBe(0)
+  expect(clipboard("copy").text).toBe("Lamp\tLight\t30")
+})
+
 test("a double-click opens the row once", async () => {
   const { opened, element } = setup()
   await render(element())
