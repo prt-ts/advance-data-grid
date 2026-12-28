@@ -26,6 +26,28 @@ For the Fluent UI version, import the same names from `@prt-ts/advance-data-grid
 
 Keep `data`, `columns`, `sheets` and `operations` stable between renders.
 
+## Column types
+
+Every column has one type: text, number, boolean or date. It sets the header, the filters, the statistics and the Operations on offer. Without any Cleaning Step, `wranglerRecords` gives back each value with the type it was loaded with. Every kind of Missing Value (`undefined`, `null`, `NaN`, an invalid date) comes back as `null`.
+
+A column that mixes types, such as `1` and `"1"`, is a text column, and its values keep their own types:
+
+- A Cleaning Step changes only the columns it names.
+- Filtering, finding and text Operations read each value as its text. A value they don't change keeps its type.
+- Sorting puts numbers first, then dates, then text.
+- **Change type** converts the whole column, to text as well.
+- CSV, JSON and Excel exports write numbers as numbers.
+
+When you pass `columns`, a `number`, `boolean` or `date` type reads the values as that type, and those that don't fit become missing. A `text` type converts nothing.
+
+## Objects and lists
+
+Rows from JSON can hold objects and lists. A cell shows a short summary, such as `{3 fields}` or `[2 items]`. A click, or Enter on the cell, opens it as a table: a list has one row per item, an object one row per field. Open cells inside it to go deeper. The breadcrumb above the table leads back to any level.
+
+What is opened is for viewing only, with no Cleaning Steps. The level you come back to keeps its search, filters and selection.
+
+Without a step that changes them, objects and lists come back as objects and lists. Filtering, sorting and finding duplicates read them as their JSON text, which CSV and Excel exports write too; the pandas code groups them by that text, so a group's key comes out as text there.
+
 ## Choose what is shown
 
 Users show and hide the parts in the **View** menu. You choose how they start:
@@ -36,6 +58,14 @@ Users show and hide the parts in the **View** menu. You choose how they start:
 - `defaultCodeOpen`: the pandas code; off by default
 
 Search and filters only hide rows. To remove rows, use the filter Operation.
+
+## Edit cells
+
+Users double-click a cell, or type in it, to change its value. They can also paste, fill and press Delete to clear cells. Each change is a Cleaning Step, so it can be undone, viewed and removed, and the original rows stay as they are. One paste or fill is one step. The step finds its cells by row, so it still works when an earlier step sorts or removes rows.
+
+Cells can only be changed in the latest data, not in a Preview or an earlier step, and not after a step has failed. A text column can mix types. A cell that held a number, true or false, or a date keeps that type when the new value reads as one, and becomes text otherwise. A cell that held text, or nothing, takes text, so "007" stays "007".
+
+Pass `enableCellEditing={false}` to turn editing off. If you replace `operations`, keep the `editCells` Operation, or cells can't be edited.
 
 ## Work with a selection
 
@@ -87,15 +117,85 @@ export function OpenWorkbook() {
 }
 ```
 
-`onSheetsChange` runs when a user adds or removes a Sheet, and gives every Sheet with its Cleaning Steps by then. You can keep them in state and pass them back as `sheets`. `onStepsChange` reports later steps. `wrangler.getSheetTables()` gives every Sheet's cleaned data.
+The Data Wrangler starts on the first Sheet. To start on another, for example from a link, pass its name as `defaultSheet`. A name that no Sheet has opens the first one, and users can switch Sheets as usual. It is read once, so pass `sheets` on the first render, and change the `key` to apply a new name.
+
+```tsx
+import {
+  DataWrangler,
+  type WranglerSheet,
+} from "@prt-ts/advance-data-grid/wrangler"
+
+const sheets: WranglerSheet[] = [
+  { name: "Orders", data: [{ total: 320 }] },
+  { name: "Customers", data: [{ city: "Oslo" }] },
+]
+
+const example = (
+  <DataWrangler aria-label="Sales" sheets={sheets} defaultSheet="Customers" />
+)
+```
+
+`onSheetsChange` runs when a Sheet is added or removed, and gives the Sheets that are left, each with its Cleaning Steps by then. You can keep them in state and pass them back as `sheets`. `onStepsChange` reports later steps. `wrangler.getSheetTables()` gives every Sheet's cleaned data.
+
+## Remove sheets
+
+Users can remove the Sheets they added. Set `removableSheets` to let them remove the original ones too. The last Sheet can't be removed.
+
+Your code can remove any Sheet but the last, with or without `removableSheets`, for example after saving it:
+
+```tsx
+import {
+  DataWrangler,
+  wranglerCsv,
+  type WranglerSheet,
+} from "@prt-ts/advance-data-grid/wrangler"
+
+export function SaveEachSheet({
+  sheets,
+  save,
+}: {
+  sheets: WranglerSheet[]
+  save: (name: string, csv: string) => Promise<void>
+}) {
+  return (
+    <DataWrangler
+      aria-label="Workbook"
+      sheets={sheets}
+      actions={(wrangler) => (
+        <button
+          type="button"
+          onClick={async () => {
+            const id = wrangler.activeSheetId
+            const { name } = wrangler.sheets.find((sheet) => sheet.id === id)!
+            await save(name, wranglerCsv(wrangler.table))
+            wrangler.removeSheet(id)
+          }}
+        >
+          Save as file
+        </button>
+      )}
+    />
+  )
+}
+```
+
+A Sheet's `id` is its name unless you give one. With `data` instead of `sheets`, the id is `"data"`. A removed Sheet stays hidden even if `sheets` still holds it. To bring it back, take it out of `sheets` and add it again.
 
 ## Operations
 
 - **Rows**: sort, filter, remove selected rows, drop duplicates, drop rows with missing values
-- **Columns**: drop, keep, rename, clone, change type
+- **Columns**: drop, keep, rename, clone, change type, use a row as headers
 - **Values**: fill missing values, find and replace, round, scale
 - **Text and dates**: split text, text length, extract part of a date
 - **New data**: calculate a column, one-hot encode, group by and aggregate
+
+## Use a row as headers
+
+Files often have title rows above the real header, so their columns get placeholder names. **Use a row as headers** takes a row, the first by default, as the column names, and removes it and the rows above it. Rows are counted from 1, as the row numbers in the Grid show them at that step.
+
+- A blank cell keeps the column's old name.
+- A repeated name gets a number, such as `price.1`, so no column is lost.
+- Column types stay as they are. Use **Change column type**, or the suggestions, to read the remaining text as numbers or dates.
 
 ## Run saved steps without the UI
 
