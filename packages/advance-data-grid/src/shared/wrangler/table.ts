@@ -324,9 +324,12 @@ export function compareValues(a: unknown, b: unknown, descending = false) {
 
 /** Equal for equal values, so it can key a `Map`; dates compare by time, objects and lists by content. */
 export const valueKey = (value: unknown): unknown => {
-  if (value instanceof Date) return value.getTime()
-  // the mark keeps a list apart from a text that reads the same
-  return isNested(value) ? `\0${jsonText(value)}` : value
+  // the mark keeps dates, objects and lists apart from numbers and texts that read the same
+  if (value instanceof Date) return `\0@${value.getTime()}`
+  if (isNested(value)) return `\0${jsonText(value)}`
+  return typeof value === "string" && value.startsWith("\0")
+    ? `\0${value}`
+    : value
 }
 
 /** One key per row over these columns. */

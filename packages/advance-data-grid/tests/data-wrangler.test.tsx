@@ -1263,6 +1263,7 @@ test("the app can remove any sheet from code, but never the last one", async () 
       removable: false,
       rowCount: 1,
       changed: false,
+      failed: false,
     },
   ])
 })

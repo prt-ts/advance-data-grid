@@ -146,6 +146,7 @@ const useStyles = makeStyles({
   },
   selection: {
     display: "flex",
+    flexWrap: "wrap",
     alignItems: "center",
     gap: tokens.spacingHorizontalXXS,
     boxSizing: "border-box",
@@ -495,7 +496,9 @@ export function WranglerMain({
       </div>
       {path}
       <div {...panelProps} className={styles.grid}>
-        {!wrangler.view.columns.length ? (
+        {!wrangler.view.columns.length &&
+        // rows without any field are still JSON
+        (showsGrid || !wrangler.view.rows.length) ? (
           <div className={mergeClasses(styles.empty, styles.muted)}>
             {look.loading ? text.loadingData : (look.emptyState ?? text.noData)}
           </div>

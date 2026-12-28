@@ -454,15 +454,16 @@ function objectColumns({ name, values }: WranglerColumn): WranglerColumn[] {
   if (values.some((value) => value !== null && !isRecord(value))) {
     throw new WranglerError(`"${name}" also holds values that aren't objects.`)
   }
-  const { columns } = createWranglerTable(
-    values.map((value) => (value ?? {}) as WranglerRecord)
-  )
-  if (!columns.length) throw new WranglerError(`"${name}" holds no fields.`)
-  if (columns.length > expandLimit) {
+  const rows = values.map((value) => (value ?? {}) as WranglerRecord)
+  const fields = new Set(rows.flatMap(Object.keys))
+  if (!fields.size) throw new WranglerError(`"${name}" holds no fields.`)
+  // before the columns are made: many rows times many fields fill the memory
+  if (fields.size > expandLimit) {
     throw new WranglerError(
-      `"${name}" has ${columns.length} different fields; the limit is ${expandLimit}.`
+      `"${name}" has ${fields.size} different fields; the limit is ${expandLimit}.`
     )
   }
+  const { columns } = createWranglerTable(rows)
   return columns.map((column) => ({
     ...column,
     name: `${name}.${column.name}`,
@@ -513,9 +514,11 @@ const listToRows: WranglerOperation = {
     `Turn the lists in "${text(params, "column")}" into rows`,
   toPandas(params) {
     const name = text(params, "column")
+    const target = pyColumn(name)
     return [
       `df = df.explode(${py(name)}, ignore_index=True)`,
-      `${pyColumn(name)} = ${pyColumn(name)}.infer_objects()`,
+      // pandas would make a column without any value a number column
+      `${target} = ${target}.infer_objects() if ${target}.notna().any() else ${target}.astype(object)`,
     ]
   },
 }

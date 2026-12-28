@@ -100,11 +100,16 @@ const mostFrequent = (counts: ReadonlyMap<unknown, WranglerValueCount>) =>
     .sort((a, b) => b.count - a.count || compareValues(a.value, b.value))
     .slice(0, topCount)
 
+const shownTop = new WeakMap<readonly unknown[], WranglerValueCount[]>()
+
 /** The most frequent values as shown: a mixed column's are texts, so `1` and `"1"` are one. */
 export function topShownValues(column: WranglerColumn): WranglerValueCount[] {
-  return isMixed(column)
-    ? mostFrequent(countValues(column.values.map(textOrNull)))
-    : profileWranglerColumn(column).top
+  const known = shownTop.get(column.values)
+  if (known) return known
+  if (!isMixed(column)) return profileWranglerColumn(column).top
+  const top = mostFrequent(countValues(column.values.map(textOrNull)))
+  shownTop.set(column.values, top)
+  return top
 }
 
 function createProfile(column: WranglerColumn): WranglerColumnProfile {

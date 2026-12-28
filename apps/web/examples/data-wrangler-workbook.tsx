@@ -8,6 +8,7 @@ import {
   type DataWranglerInstance,
   type WranglerOperation,
   type WranglerSheet,
+  type WranglerSheetInfo,
 } from "@prt-ts/advance-data-grid/wrangler"
 import { useState } from "react"
 
@@ -71,6 +72,10 @@ const workbook: WranglerSheet[] = [
   },
 ]
 
+/** With a failed step the rows aren't complete, so there is nothing to save yet. */
+const canSave = ({ changed, added, failed }: WranglerSheetInfo) =>
+  (changed || added) && !failed
+
 export function DataWranglerWorkbookExample() {
   const [message, setMessage] = useState("")
 
@@ -96,7 +101,7 @@ export function DataWranglerWorkbookExample() {
         {
           id: "save",
           label: "Save sheet",
-          disabled: !sheet.changed && !sheet.added,
+          disabled: !canSave(sheet),
           onSelect: () => save(wrangler, [sheet.id]),
         },
         {
@@ -129,13 +134,11 @@ export function DataWranglerWorkbookExample() {
         <>
           <span role="status">{message}</span>
           <Button
-            disabled={!wrangler.sheets.some(({ changed }) => changed)}
+            disabled={!wrangler.sheets.some(canSave)}
             onClick={() =>
               save(
                 wrangler,
-                wrangler.sheets
-                  .filter(({ changed }) => changed)
-                  .map(({ id }) => id)
+                wrangler.sheets.filter(canSave).map(({ id }) => id)
               )
             }
           >

@@ -390,3 +390,29 @@ test("objects become columns and lists become rows", () => {
     [3, ["a", "b"]],
   ])
 })
+
+test("an object with too many different fields is refused", () => {
+  const rows = Array.from({ length: 501 }, (_, at) => ({
+    v: { [`f${at}`]: 1 },
+  }))
+  const expand = [step("expandObject", { column: "v" })]
+  expect(() => applyWranglerSteps(rows, expand)).toThrow(
+    '"v" has 501 different fields; the limit is 500.'
+  )
+  expect(
+    Object.keys(applyWranglerSteps(rows.slice(1), expand)[0]!)
+  ).toHaveLength(500)
+})
+
+test("the pandas code numbers the rows like the grid before it looks one up", () => {
+  const code = (operation: string, params: WranglerParams) =>
+    wranglerPandasCode(
+      runWranglerSteps(createWranglerTable(orders), [step(operation, params)])
+    )
+  const numbered = "df = df.reset_index(drop=True)"
+  expect(code("dropRows", { rows: [0] })).toContain(numbered)
+  expect(
+    code("editCells", { cells: [{ row: 0, column: "id", value: 5 }] })
+  ).toContain(numbered)
+  expect(code("dropColumns", { columns: ["id"] })).not.toContain(numbered)
+})

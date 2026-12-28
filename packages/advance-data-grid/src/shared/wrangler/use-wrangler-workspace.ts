@@ -16,7 +16,7 @@ import { getEditHistoryActionForKey } from "@/headless/edit-history-feature"
 import { wranglerCsv, wranglerJson } from "@/shared/wrangler/csv"
 import type { WranglerChange } from "@/shared/wrangler/diff"
 import {
-  useDataWrangler,
+  useWranglerState,
   type DataWranglerInstance,
   type DataWranglerOptions,
   type WranglerSheetInfo,
@@ -142,7 +142,8 @@ export function useWranglerWorkspace({
   groupBy,
   ...options
 }: WranglerWorkspaceOptions): WranglerContextValue {
-  const wrangler = useDataWrangler(options)
+  // there is no form to finish or leave an operation with
+  const wrangler = useWranglerState(options, !readOnly)
   const [parts, setParts] = useState<WranglerLayout["parts"]>({
     panel: defaultPanelOpen,
     analysis: defaultAnalysisOpen,

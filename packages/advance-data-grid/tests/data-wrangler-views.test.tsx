@@ -351,3 +351,101 @@ test("Raw JSON can be drawn by the Monaco editor, in the colors around it", asyn
     .element(screen.getByRole("region", { name: "Raw JSON" }))
     .toMatchTextContent('"city": "Oslo"')
 })
+
+test("an edit that isn't JSON still counts as a change", async () => {
+  const { getWrangler } = await renderCities({ data: [{ n: 1 }, { n: "x" }] })
+  const isChanged = () => getWrangler().sheets[0]!.changed
+  const edit = (value: unknown) =>
+    getWrangler().applyOperation("editCells", {
+      cells: [{ row: 0, column: "n", value }],
+    })
+  edit(Infinity)
+  await expect.poll(isChanged).toBe(true)
+  getWrangler().markSaved()
+  await expect.poll(isChanged).toBe(false)
+  getWrangler().undo()
+  await expect.poll(() => getWrangler().steps.length).toBe(0)
+  edit(null)
+  await expect.poll(() => getWrangler().steps.length).toBe(1)
+  expect(isChanged()).toBe(true)
+})
+
+test("a sheet says when a step fails, as its data isn't complete", async () => {
+  const drop = { id: "a", operation: "dropColumns" }
+  const { getWrangler } = await renderCities({
+    data: undefined,
+    sheets: [
+      { name: "One", data: cities },
+      {
+        name: "Two",
+        data: cities,
+        steps: [{ ...drop, params: { columns: ["gone"] } }],
+      },
+    ],
+  })
+  expect(getWrangler().sheets.map(({ failed }) => failed)).toEqual([
+    false,
+    true,
+  ])
+})
+
+test("a removal that runs late keeps the sheets the app has by then", async () => {
+  const sheet = (name: string): WranglerSheet => ({ name, data: cities })
+  const onSheetsChange = vi.fn<(sheets: readonly WranglerSheet[]) => void>()
+  const { screen, getWrangler, rerender } = await renderCities({
+    data: undefined,
+    sheets: ["A", "B", "C"].map(sheet),
+    onSheetsChange,
+  })
+  const saving = getWrangler()
+  await rerender({ sheets: ["A", "C"].map(sheet) })
+  saving.removeSheet("A")
+  expect(onSheetsChange.mock.lastCall![0].map(({ name }) => name)).toEqual([
+    "C",
+  ])
+  await expect
+    .element(screen.getByRole("tab", { name: "A", exact: true }))
+    .not.toBeInTheDocument()
+})
+
+test("an operation being set up waits while the data is read-only", async () => {
+  const { screen, button, getWrangler, rerender } = await renderCities()
+  const summary = screen.getByRole("heading", { name: "Data summary" })
+  getWrangler().startOperation("dropColumns", { columns: ["visits"] })
+  await expect.element(button("Apply")).toBeVisible()
+  await expect.poll(() => getWrangler().viewing).toBe("preview")
+  await rerender({ readOnly: true })
+  await expect.element(button("Apply")).not.toBeInTheDocument()
+  await expect.element(summary).toBeVisible()
+  expect(getWrangler().viewing).toBe("latest")
+  await rerender({ readOnly: false })
+  await button("Apply").click()
+  await expect
+    .poll(() => columnNames(getWrangler()))
+    .toEqual(["city", "country"])
+})
+
+test("an open cell editor closes without a change when the data becomes read-only", async () => {
+  const { grid, cell, getWrangler, rerender } = await renderCities()
+  await cell("Oslo").dblClick()
+  const editor = grid.getByRole("gridcell").getByRole("textbox")
+  await editor.fill("Paris")
+  await rerender({ readOnly: true })
+  await expect.element(editor).not.toBeInTheDocument()
+  await userEvent.keyboard("{Enter}")
+  expect(getWrangler().steps).toEqual([])
+  await rerender({ readOnly: false })
+  await expect.element(cell("Oslo")).toBeVisible()
+  await expect.element(editor).not.toBeInTheDocument()
+})
+
+test("rows without any field are still shown as JSON", async () => {
+  const { screen } = await renderCities({ data: [{}, {}] })
+  const empty = screen.getByText("There is no data to show")
+  await expect.element(empty).toBeVisible()
+  await screen.getByRole("tab", { name: "Raw JSON" }).click()
+  await expect.element(empty).not.toBeInTheDocument()
+  await expect
+    .element(screen.getByRole("region", { name: "Raw JSON" }))
+    .toMatchTextContent("{}")
+})

@@ -116,19 +116,25 @@ export function applyWranglerSteps(
   return wranglerRecords(results.at(-1)?.after ?? table)
 }
 
+const rowOperations = new Set(["dropRows", "editCells"])
+
 /** A pandas `clean_data` function that does what the steps do. Failed and skipped steps are left out. */
 export function wranglerPandasCode(
   results: readonly WranglerStepResult[]
 ): string {
-  const body = results.flatMap(({ step, operation, before, error, skipped }) =>
-    !operation || skipped || error !== undefined
-      ? []
-      : [
-          // a line break in a column name must not end the comment
-          `# ${operation.describe(step.params).replace(/\p{Cc}/gu, " ")}`,
-          ...operation.toPandas(step.params, before),
-        ]
+  const applied = results.filter(
+    ({ operation, error, skipped }) =>
+      operation && !skipped && error === undefined
   )
+  const body = applied.flatMap(({ step, operation, before }) => [
+    // a line break in a column name must not end the comment
+    `# ${operation!.describe(step.params).replace(/\p{Cc}/gu, " ")}`,
+    ...operation!.toPandas(step.params, before),
+  ])
+  // these find rows by their number, whatever index the data came with
+  if (applied.some(({ step }) => rowOperations.has(step.operation))) {
+    body.unshift("# Number the rows from 0", "df = df.reset_index(drop=True)")
+  }
   // a helper may call another one
   const needed = new Set<string>()
   const find = (code: string) => {

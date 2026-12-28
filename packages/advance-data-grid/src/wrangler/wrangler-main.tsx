@@ -172,7 +172,7 @@ function SelectionBar({
       <section
         aria-label={label}
         data-slot="data-wrangler-selection"
-        className="pointer-events-auto flex max-w-full items-center gap-0.5 rounded-xl border border-border bg-popover p-1 text-sm whitespace-nowrap text-popover-foreground shadow-lg"
+        className="pointer-events-auto flex max-w-full flex-wrap items-center gap-0.5 rounded-xl border border-border bg-popover p-1 text-sm whitespace-nowrap text-popover-foreground shadow-lg"
       >
         <span className="rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-medium tabular-nums">
           {title}
@@ -362,7 +362,9 @@ export function WranglerMain({
       </div>
       {path}
       <div {...panelProps} className="relative flex min-h-0 flex-1 flex-col">
-        {!wrangler.view.columns.length ? (
+        {!wrangler.view.columns.length &&
+        // rows without any field are still JSON
+        (showsGrid || !wrangler.view.rows.length) ? (
           <div className="flex flex-1 items-center justify-center p-6 text-sm text-muted-foreground">
             {look.loading ? text.loadingData : (look.emptyState ?? text.noData)}
           </div>

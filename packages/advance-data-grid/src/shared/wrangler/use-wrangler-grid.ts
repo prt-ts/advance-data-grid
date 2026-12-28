@@ -253,6 +253,8 @@ export function useWranglerGrid(
     !hasFailedStep(wrangler.results) &&
     operations.some((operation) => operation.id === "editCells")
   const editCells = ({ changes }: EditTransaction) => {
+    // an editor may still be open when editing is turned off
+    if (!canEdit) return
     const cells = changes
       .filter((change) => !sameEdit(change.oldValue, change.newValue))
       .map((change): EditedCell => ({
@@ -442,6 +444,7 @@ export function useWranglerGrid(
     [byId, cellStyle]
   )
   useClearedRowChecks(grid, wrangler.table.rowSet)
+  useClosedEditor(grid, canEdit)
   useClearedFilters(grid, view.columns)
   return {
     grid,
@@ -470,6 +473,20 @@ function useClearedRowChecks(
     known.current = rowSet
     latest.current.clearRowSelection()
   }, [rowSet])
+}
+
+/** Closes an open editor when editing is turned off. */
+function useClosedEditor(
+  grid: DataGridInstance<WranglerDiffRow>,
+  canEdit: boolean
+) {
+  const latest = useRef(grid)
+  useEffect(() => {
+    latest.current = grid
+  })
+  useEffect(() => {
+    if (!canEdit && latest.current.getEditingCell()) latest.current.cancelEdit()
+  }, [canEdit])
 }
 
 // a condition for text means nothing once the column holds numbers

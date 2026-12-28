@@ -236,3 +236,16 @@ test("the grid shows, searches and analyses a mixed column", async () => {
     .fill("10")
   await expect.element(screen.getByText("1 of 4 rows shown")).toBeVisible()
 })
+
+test("values that only look alike are kept apart", () => {
+  const values = [new Date(0), 0, [1], "\0[1]", "\0\0[1]", "\0@0"]
+  const rows = values.map((v) => ({ v, w: 1 }))
+  const run = (operation: string, params: WranglerParams) =>
+    applyWranglerSteps(rows, [{ id: "a", operation, params }])
+  for (const columns of [["v"], ["v", "w"]]) {
+    expect(run("dropDuplicates", { columns, keep: "first" })).toStrictEqual(
+      rows
+    )
+    expect(run("groupBy", { columns })).toHaveLength(rows.length)
+  }
+})

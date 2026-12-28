@@ -215,6 +215,7 @@ Users can remove the Sheets they added. Set `removableSheets` to let them remove
 Your code can remove any Sheet but the last, with or without `removableSheets`, for example after saving it:
 
 ```tsx
+import { useState } from "react"
 import {
   DataWrangler,
   wranglerCsv,
@@ -228,33 +229,48 @@ export function SaveEachSheet({
   sheets: WranglerSheet[]
   save: (name: string, csv: string) => Promise<void>
 }) {
+  const [saving, setSaving] = useState(false)
   return (
     <DataWrangler
       aria-label="Workbook"
       sheets={sheets}
-      actions={(wrangler) => (
-        <button
-          type="button"
-          onClick={async () => {
-            const id = wrangler.activeSheetId
-            const { name } = wrangler.sheets.find((sheet) => sheet.id === id)!
-            await save(name, wranglerCsv(wrangler.table))
-            wrangler.removeSheet(id)
-          }}
-        >
-          Save as file
-        </button>
-      )}
+      // a step added while saving would be lost with the Sheet
+      readOnly={saving}
+      actions={(wrangler) => {
+        const id = wrangler.activeSheetId
+        const sheet = wrangler.sheets.find((item) => item.id === id)!
+        return (
+          <button
+            type="button"
+            disabled={saving || sheet.failed}
+            onClick={async () => {
+              setSaving(true)
+              try {
+                await save(sheet.name, wranglerCsv(wrangler.table))
+                wrangler.removeSheet(id)
+              } finally {
+                setSaving(false)
+              }
+            }}
+          >
+            Save as file
+          </button>
+        )
+      }}
     />
   )
 }
 ```
+
+Removing a Sheet also removes its Cleaning Steps, so keep the user from adding more while you save it, as `readOnly` does here.
 
 A Sheet's `id` is its name unless you give one. With `data` instead of `sheets`, the id is `"data"`. A removed Sheet stays hidden even if `sheets` still holds it. To bring it back, take it out of `sheets` and add it again.
 
 ## Save sheets
 
 Every tab shows its Sheet's row count, and a dot when its Cleaning Steps are not the ones it started with. After you save a Sheet, call `wrangler.markSaved(id)` to clear the dot. A step the user adds while you are saving still counts as unsaved. In code, read `rowCount` and `changed` from `wrangler.sheets`.
+
+When a Cleaning Step can't run, that step and the ones after it are missing from the Sheet's data, and `failed` is true. Check it before you save, so you don't store half-cleaned rows.
 
 `sheetMenuItems` adds your own actions for a Sheet. They open from a button beside the tabs, and with a right-click on a tab.
 
@@ -281,7 +297,7 @@ export function SaveSheets({
         {
           id: "save",
           label: "Save sheet",
-          disabled: !sheet.changed,
+          disabled: !sheet.changed || sheet.failed,
           onSelect: async () => {
             const { table } = wrangler
               .getSheetTables()
