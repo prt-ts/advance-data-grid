@@ -295,6 +295,8 @@ export function useDataGridCell<TData extends RowData>({
     /** In row navigation the row has the outline, until the user goes into it, and except on a drag handle, which has keys of its own. */
     focusOnRow: byRow && !inRow && column.id !== rowDragColumnId,
     range,
+    /** The Cell Range has the strong outline, so the Focused Cell in it gets a quieter one. */
+    focusInRange: !!range && !editing && error === undefined,
     fillPreview: fill.preview,
     fillHandle,
     /** Set when the cell spans rows: keeps its label in view while it scrolls. */

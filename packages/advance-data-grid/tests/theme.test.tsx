@@ -3,6 +3,7 @@ import "./host-theme.css"
 import { DataGrid, type DataGridColumnDef } from "@prt-ts/advance-data-grid"
 import type { CSSProperties } from "react"
 import { expect, test } from "vitest"
+import { userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 
 interface Item {
@@ -116,5 +117,46 @@ for (const mode of ["light", "dark"] as const) {
       "backgroundColor"
     )
     expect(contrast(style.outlineColor, background)).toBeGreaterThanOrEqual(3)
+  })
+}
+
+// what the eye sees of colors laid over each other
+const layered = (...layers: [color: string, opacity?: number][]) => {
+  const context = document.createElement("canvas").getContext("2d")!
+  for (const [color, opacity = 1] of layers) {
+    context.globalAlpha = opacity
+    context.fillStyle = color
+    context.fillRect(0, 0, 1, 1)
+  }
+  const [r, g, b] = context.getImageData(0, 0, 1, 1).data
+  return `rgb(${r}, ${g}, ${b})`
+}
+
+for (const mode of ["light", "dark"] as const) {
+  test(`the focused cell in a Cell Range has a quieter ring, still with 3:1 contrast (${mode})`, async () => {
+    const screen = await render(
+      <ThemedGrid className={mode === "dark" ? "dark" : undefined} />
+    )
+    const cell = screen.getByRole("gridcell", { name: "Desk" })
+    await cell.click()
+    const style = getComputedStyle(cell.element())
+    const alone = style.outlineColor
+    expect(style.outlineWidth).toBe("2px")
+
+    await userEvent.keyboard("{Control>} {/Control}")
+    await expect.element(cell).toHaveFocus()
+    await expect.poll(() => style.outlineWidth).toBe("1px")
+    expect(style.outlineStyle).toBe("solid")
+    const background = colorOf(
+      screen.getByRole("grid", { name: "Items" }).element(),
+      "backgroundColor"
+    )
+    const tinted = layered([background], [alone, 0.1])
+    const ring = layered([tinted], [style.outlineColor])
+    expect(contrast(ring, tinted)).toBeGreaterThanOrEqual(3)
+    expect(contrast(ring, tinted)).toBeLessThan(contrast(alone, tinted))
+
+    await cell.click()
+    await expect.poll(() => style.outlineWidth).toBe("2px")
   })
 }
