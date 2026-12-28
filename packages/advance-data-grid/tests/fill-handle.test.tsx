@@ -192,17 +192,16 @@ test("dragging up, left and right fills in that direction; one value repeats", a
   await dragFillHandle(cell(5, 1), cell(5, 0))
   expect(transactions.at(-1)).toEqual({
     source: "fill",
-    changes: [{ rowId: "t5", columnId: "name", oldValue: "Rest", newValue: 0 }],
-  })
-
-  await cell(2, 0).click()
-  await dragFillHandle(cell(2, 0), cell(2, 1))
-  expect(transactions.at(-1)).toEqual({
-    source: "fill",
     changes: [
-      { rowId: "t2", columnId: "hours", oldValue: 0, newValue: "Build" },
+      { rowId: "t5", columnId: "name", oldValue: "Rest", newValue: "0" },
     ],
   })
+
+  // text that is no number doesn't go into a number column
+  const count = transactions.length
+  await cell(2, 0).click()
+  await dragFillHandle(cell(2, 0), cell(2, 1))
+  expect(transactions).toHaveLength(count)
 })
 
 test("Escape cancels a Fill Handle drag", async () => {

@@ -431,6 +431,7 @@ export function createChoiceCellEditors({
   /** Ticks any number of values from the column's `editorOptions`; saves them as an array. */
   const multiSelectCellEditor: BuiltInCellEditor = {
     component: MultiSelectCellEditor,
+    multiple: true,
     icon: icons.options,
     placement: "popup",
   }
@@ -719,6 +720,7 @@ export function createChoiceCellEditors({
   /** Free-text tags saved as an array of strings: Enter adds one, Backspace removes one. */
   const tagsCellEditor: BuiltInCellEditor = {
     component: TagsCellEditor,
+    multiple: true,
     placement: "popup",
   }
 

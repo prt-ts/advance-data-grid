@@ -26,8 +26,14 @@ export interface DataGridHeaderFilterProps<TData extends RowData = RowData> {
 }
 
 const useStyles = makeStyles({
-  button: { flexShrink: 0 },
-  filtered: { color: tokens.colorCompoundBrandForeground1 },
+  button: {
+    flexShrink: 0,
+    opacity: "var(--data-grid-header-controls, 1)",
+    ":focus-visible": { opacity: 1 },
+    '&[aria-expanded="true"]': { opacity: 1 },
+    "@media (pointer: coarse)": { opacity: 1 },
+  },
+  filtered: { color: tokens.colorCompoundBrandForeground1, opacity: 1 },
   popup: { boxSizing: "border-box", width: "256px" },
 })
 

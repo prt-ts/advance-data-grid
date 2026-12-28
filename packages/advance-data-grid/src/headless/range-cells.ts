@@ -19,7 +19,7 @@ import {
   getColumns,
   type ColumnOrderTable,
 } from "@/headless/keyboard-navigation-feature"
-import { sameValue } from "@/headless/same-value"
+import { getEmptyValue, sameCellValue } from "@/headless/cell-values"
 
 type AnyRow = Row<TableFeatures, RowData>
 type AnyColumn = Column<TableFeatures, RowData, unknown>
@@ -160,6 +160,18 @@ export interface CellWrite {
   value: unknown
 }
 
+/** What Delete and cut write: nothing for cells that can't be written or must always have a value. */
+export function getClearWrites(cells: AnyCell[]): CellWrite[] {
+  return cells
+    .filter(
+      (cell) =>
+        canWriteCell(cell) &&
+        (cell.column.columnDef as { editorClearable?: boolean })
+          .editorClearable !== false
+    )
+    .map((cell) => ({ cell, value: getEmptyValue(cell) }))
+}
+
 /** Writes the values as one Edit Transaction, leaving out unchanged ones; `undefined` when nothing changes. */
 export function writeCells(
   anyTable: unknown,
@@ -172,7 +184,7 @@ export function writeCells(
   const changes: CellChange[] = []
   for (const { cell, value } of writes) {
     const oldValue = cell.getValue()
-    if (sameValue(oldValue, value)) continue
+    if (sameCellValue(oldValue, value)) continue
     changes.push({
       rowId: cell.row.id,
       columnId: cell.column.id,

@@ -10,7 +10,7 @@ import {
 import { useDataGrid } from "@prt-ts/advance-data-grid/headless"
 import type { ComponentProps } from "react"
 import { beforeEach, expect, test } from "vitest"
-import { page } from "vitest/browser"
+import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 
 import "./host-theme.css"
@@ -218,4 +218,63 @@ test("editActions false keeps the Grid's save buttons out of a composed bar", as
   await expect.poll(actions).not.toBeNull()
   await rerender(own(false))
   await expect.poll(actions).toBeNull()
+})
+
+test("a header shows its filter button when pointed at or focused, and while filtered or open", async () => {
+  await render(
+    <DataGrid
+      aria-label="Lamps"
+      data={[{ name: "Lamp" }, { name: "Desk" }]}
+      columns={[
+        { accessorKey: "name", header: "Name", size: 200 },
+        { accessorKey: "other", header: "Other", size: 200 },
+      ]}
+      initialState={{ columnFilters: [] }}
+      style={{ height: 300, width: 500 }}
+    />
+  )
+  const header = page.getByRole("columnheader", { name: "Name" })
+  const button = header
+    .element()
+    .querySelector<HTMLElement>('[data-slot="data-grid-header-filter"]')!
+  const opacity = () => getComputedStyle(button).opacity
+  const away = page.getByRole("gridcell", { name: "Desk" })
+
+  await away.hover()
+  await expect.poll(opacity).toBe("0")
+  await header.hover()
+  await expect.poll(opacity).toBe("1")
+
+  await userEvent.click(button)
+  await expect.element(page.getByRole("dialog")).toBeVisible()
+  await userEvent.unhover(button)
+  await expect.poll(opacity).toBe("1")
+  await userEvent.keyboard("{Escape}")
+  await expect.element(page.getByRole("dialog")).not.toBeInTheDocument()
+
+  await away.click()
+  await expect.poll(opacity).toBe("0")
+  await userEvent.keyboard("{ArrowUp}{ArrowUp}")
+  await expect.element(header).toHaveFocus()
+  await expect.poll(opacity).toBe("1")
+})
+
+test("the filter button of a filtered column always shows", async () => {
+  await render(
+    <DataGrid
+      aria-label="Lamps"
+      data={[{ name: "Lamp" }, { name: "Desk" }]}
+      columns={[{ accessorKey: "name", header: "Name", filter: "set" }]}
+      initialState={{
+        columnFilters: [{ id: "name", value: { values: ["Lamp"] } }],
+      }}
+      style={{ height: 300, width: 500 }}
+    />
+  )
+  const button = page
+    .getByRole("columnheader", { name: "Name" })
+    .element()
+    .querySelector('[data-slot="data-grid-header-filter"]')!
+  expect(button.hasAttribute("data-filtered")).toBe(true)
+  expect(getComputedStyle(button).opacity).toBe("1")
 })

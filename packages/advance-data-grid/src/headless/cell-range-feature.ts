@@ -335,16 +335,16 @@ function selectColumn(column: AnyColumn, mode: ColumnSelectMode = "replace") {
 function unselectColumn(column: AnyColumn) {
   const table = column.table as unknown as RangeTable
   if (!getIsColumnSelected(column)) return
-  const ranges = getColumnRanges(column)
-  const first = ranges[0]
-  if (!first) return
   if (getIsOnlyColumnSelected(column)) {
-    table.setCellSelection([toFocusedCell(first)])
+    table.setCellSelection([])
     return
   }
   table.setCellSelection((old) => [
     ...old,
-    ...ranges.map((range) => ({ ...range, operation: "exclude" as const })),
+    ...getColumnRanges(column).map((range) => ({
+      ...range,
+      operation: "exclude" as const,
+    })),
   ])
 }
 

@@ -256,7 +256,12 @@ const LeafHeaderCell = forwardRef(function LeafHeaderCell<
           {sortIndicator ?? <ArrowUpDown aria-hidden className="size-3.5" />}
         </button>
       ) : null}
-      {hasFilter ? <DataGridHeaderFilter header={header} /> : null}
+      {hasFilter ? (
+        <DataGridHeaderFilter
+          header={header}
+          className="opacity-0 group-focus-within/header:opacity-100 group-hover/header:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 data-filtered:opacity-100 pointer-coarse:opacity-100"
+        />
+      ) : null}
       {hasMenuButton ? <DataGridColumnMenuButton header={header} /> : null}
       {dropIndicatorStyle ? <DropIndicator style={dropIndicatorStyle} /> : null}
       <DataGridColumnResizeHandle header={header} />

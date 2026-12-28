@@ -4,6 +4,37 @@ Every Grid has Help for the people who use it: a basic guide, the keyboard short
 
 Help describes only what that Grid can do. A Grid that can't be edited shows nothing about editing. The keys are drawn for the user's own keyboard, so a Mac shows ⌘ and ⌥.
 
+## The Accessibility topic
+
+It tells people how to use the Grid without a mouse and with a screen reader, and what it does for reduced motion and touch. Like the rest of Help, it names only what that Grid can do.
+
+It makes no claim to meet a standard such as WCAG, since that depends on your whole page: your colors, your own cells and the text around the Grid. If you have an accessibility statement or a contact, add it as a section:
+
+```tsx
+<DataGrid
+  aria-label="Orders"
+  data={orders}
+  columns={columns}
+  helpTopics={(topics) =>
+    topics.map((topic) =>
+      topic.id === "accessibility"
+        ? {
+            ...topic,
+            sections: [
+              ...topic.sections,
+              {
+                id: "contact",
+                title: "Contact us",
+                content: <a href="/accessibility">Accessibility statement</a>,
+              },
+            ],
+          }
+        : topic
+    )
+  }
+/>
+```
+
 ## Take Help away
 
 ```tsx
@@ -42,7 +73,7 @@ This removes the button and Ctrl+/. All other shortcuts keep working.
 
 - `Mod` is Cmd on a Mac and Ctrl elsewhere.
 - A section can also have `content`, for anything React can draw.
-- To remove a topic, filter it out by its `id`: `basics`, `shortcuts`, `sort-filter`, `columns`, `rows`, `select-copy`, `editing` or `views-export`.
+- To remove a topic, filter it out by its `id`: `basics`, `shortcuts`, `sort-filter`, `columns`, `rows`, `select-copy`, `editing`, `accessibility` or `views-export`.
 
 ## Translate it
 
