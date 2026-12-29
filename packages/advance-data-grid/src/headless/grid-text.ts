@@ -143,6 +143,8 @@ export const defaultDataGridText = {
   helpTopics: "Help topics",
   helpNoMatches: "Nothing in Help matches your search",
   helpClose: "Close help",
+  helpToSidePanel: "Open in side panel",
+  helpToPopup: "Open in popup",
   helpKeysOr: "or",
   csvExportHeading: "Export to CSV",
   csvExportAllRows: "All rows",

@@ -1,12 +1,12 @@
 "use client"
 
-import { SearchIcon, XIcon } from "lucide-react"
+import { AppWindowIcon, PanelRightIcon, SearchIcon, XIcon } from "lucide-react"
 import { Fragment } from "react"
 
 import type { DataGridHelpSection } from "@/headless/help-feature"
-import type { AnyDataGrid } from "@/shared/data-grid-context"
 import { getHelpKeys } from "@/shared/help/help-keys"
 import { useHelp } from "@/shared/help/use-help"
+import type { HelpDialogProps, HelpPanelProps } from "@/shared/use-help-open"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { cn } from "@/lib/utils"
 
 /** The Help popup: topics on the left, the chosen one on the right. */
@@ -22,12 +23,9 @@ export default function DataGridHelpDialog({
   grid,
   open,
   opened,
-}: {
-  grid: AnyDataGrid
-  open: boolean
-  /** How many times it has opened: each time starts afresh. */
-  opened: number
-}) {
+  reading,
+  onDock,
+}: HelpDialogProps) {
   return (
     <Dialog
       open={open}
@@ -40,44 +38,53 @@ export default function DataGridHelpDialog({
         dir={grid.getDirection()}
         className="flex h-[min(36rem,calc(100dvh-2rem))] flex-col overflow-hidden sm:max-w-3xl"
       >
-        <HelpContent key={opened} grid={grid} />
+        <PopupContent
+          key={opened}
+          grid={grid}
+          reading={reading}
+          onDock={onDock}
+        />
       </DialogContent>
     </Dialog>
   )
 }
 
-function HelpContent({ grid }: { grid: AnyDataGrid }) {
-  const { text, query, setQuery, topics, shown, panelId } = useHelp(grid)
+function PopupContent({
+  grid,
+  reading,
+  onDock,
+}: Pick<HelpDialogProps, "grid" | "reading" | "onDock">) {
+  const help = useHelp(grid, reading)
+  const { text, topics, panelId } = help
   return (
     <>
       <div className="flex flex-none items-center gap-3 border-b border-border px-4 py-3">
         <DialogTitle>{text.help}</DialogTitle>
-        <div className="relative ms-auto w-56 max-w-[50%]">
-          <SearchIcon
-            aria-hidden
-            className="pointer-events-none absolute start-2 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            type="search"
-            aria-label={text.helpSearch}
-            aria-controls={panelId}
-            placeholder={text.helpSearch}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            className="ps-8"
-          />
-        </div>
-        <DialogClose
-          render={
+        <HelpSearch help={help} className="ms-auto w-56 max-w-[50%]" />
+        <div className="flex flex-none items-center gap-1">
+          {onDock ? (
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={text.helpClose}
-            />
-          }
-        >
-          <XIcon aria-hidden />
-        </DialogClose>
+              aria-label={text.helpToSidePanel}
+              title={text.helpToSidePanel}
+              onClick={() => onDock(help.reading)}
+            >
+              <PanelRightIcon aria-hidden className="rtl:-scale-x-100" />
+            </Button>
+          ) : null}
+          <DialogClose
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={text.helpClose}
+              />
+            }
+          >
+            <XIcon aria-hidden />
+          </DialogClose>
+        </div>
       </div>
       <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
         <nav
@@ -97,34 +104,137 @@ function HelpContent({ grid }: { grid: AnyDataGrid }) {
             </button>
           ))}
         </nav>
-        <div
-          id={panelId}
-          // scrolls with the keyboard, and starts at the top for each topic
-          key={shown.map(({ id }) => id).join()}
-          tabIndex={0}
-          role="region"
-          aria-label={shown.length === 1 ? shown[0]!.title : text.help}
-          // relative: holds the hidden key names, which would scroll the popup
-          className="relative min-h-0 min-w-0 flex-1 overflow-y-auto p-5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-        >
-          <div role="status" className="text-muted-foreground">
-            {shown.length ? null : text.helpNoMatches}
-          </div>
-          {shown.map((topic, index) => (
-            <div key={topic.id} className={cn(index > 0 && "mt-6")}>
-              <h3 className="text-base font-medium">{topic.title}</h3>
-              {topic.sections.map((section) => (
-                <HelpSection
-                  key={section.id}
-                  section={section}
-                  or={text.helpKeysOr}
-                />
-              ))}
-            </div>
-          ))}
-        </div>
+        <HelpText help={help} className="p-5" />
       </div>
     </>
+  )
+}
+
+/** Help inside the side panel, beside the Grid: one column, with the topics in a list box. */
+export function DataGridHelpPanel({
+  grid,
+  reading,
+  onUndock,
+  onClose,
+}: HelpPanelProps) {
+  const help = useHelp(grid, reading)
+  const { text, query, topics, panelId } = help
+  return (
+    <div data-slot="data-grid-side-help" className="flex flex-1 flex-col">
+      <div className="flex flex-none flex-col gap-2 border-b border-border p-3">
+        <div className="flex items-center gap-1">
+          {/* the side panel has the real heading */}
+          <span aria-hidden className="me-auto text-base font-medium">
+            {text.help}
+          </span>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={text.helpToPopup}
+            title={text.helpToPopup}
+            onClick={() => onUndock(help.reading)}
+          >
+            <AppWindowIcon aria-hidden />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={text.helpClose}
+            onClick={onClose}
+          >
+            <XIcon aria-hidden />
+          </Button>
+        </div>
+        <HelpSearch help={help} />
+        {query.trim() ? null : (
+          <NativeSelect
+            aria-label={text.helpTopics}
+            aria-controls={panelId}
+            className="w-full"
+            value={help.reading.topic}
+            onChange={(event) =>
+              topics.find(({ id }) => id === event.target.value)?.choose()
+            }
+          >
+            {topics.map(({ id, title }) => (
+              <NativeSelectOption key={id} value={id}>
+                {title}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        )}
+      </div>
+      {/* in a low Grid the whole panel scrolls instead */}
+      <HelpText help={help} className="min-h-40 basis-0 p-4" />
+    </div>
+  )
+}
+
+type Help = ReturnType<typeof useHelp>
+
+function HelpSearch({
+  help: { text, query, setQuery, panelId },
+  className,
+}: {
+  help: Help
+  className?: string
+}) {
+  return (
+    <div className={cn("relative", className)}>
+      <SearchIcon
+        aria-hidden
+        className="pointer-events-none absolute start-2 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+      />
+      <Input
+        type="search"
+        aria-label={text.helpSearch}
+        aria-controls={panelId}
+        placeholder={text.helpSearch}
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        className="ps-8"
+      />
+    </div>
+  )
+}
+
+function HelpText({
+  help: { text, shown, panelId },
+  className,
+}: {
+  help: Help
+  className?: string
+}) {
+  return (
+    <div
+      id={panelId}
+      // scrolls with the keyboard, and starts at the top for each topic
+      key={shown.map(({ id }) => id).join()}
+      tabIndex={0}
+      role="region"
+      aria-label={shown.length === 1 ? shown[0]!.title : text.help}
+      // relative: holds the hidden key names, which would scroll the popup
+      className={cn(
+        "relative min-h-0 min-w-0 flex-1 overflow-y-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+        className
+      )}
+    >
+      <div role="status" className="text-muted-foreground">
+        {shown.length ? null : text.helpNoMatches}
+      </div>
+      {shown.map((topic, index) => (
+        <div key={topic.id} className={cn(index > 0 && "mt-6")}>
+          <h3 className="text-base font-medium">{topic.title}</h3>
+          {topic.sections.map((section) => (
+            <HelpSection
+              key={section.id}
+              section={section}
+              or={text.helpKeysOr}
+            />
+          ))}
+        </div>
+      ))}
+    </div>
   )
 }
 

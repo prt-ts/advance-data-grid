@@ -4,6 +4,16 @@ Every Grid has Help for the people who use it: a basic guide, the keyboard short
 
 Help describes only what that Grid can do. A Grid that can't be edited shows nothing about editing. The keys are drawn for the user's own keyboard, so a Mac shows ⌘ and ⌥.
 
+## Read Help beside the Grid
+
+Help opens as a popup. In a Grid with a side panel, the **Open in side panel** button at the top of the popup moves it there, on the same topic, so people can read a tip and try it in the Grid.
+
+- **Open in popup** moves it back.
+- Ctrl+/ in the Grid goes into Help while it is in the side panel.
+- Closing Help, with its button, Escape or the **?**, brings back the panel that was open before. The next time, Help opens as a popup again.
+
+A Grid without a `sidePanel` has the popup only.
+
 ## The Accessibility topic
 
 It tells people how to use the Grid without a mouse and with a screen reader, and what it does for reduced motion and touch. Like the rest of Help, it names only what that Grid can do.

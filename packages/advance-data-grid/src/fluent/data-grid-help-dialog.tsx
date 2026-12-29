@@ -8,16 +8,22 @@ import {
   makeStyles,
   mergeClasses,
   SearchBox,
+  Select,
   tokens,
 } from "@fluentui/react-components"
-import { Dismiss20Regular } from "@fluentui/react-icons"
+import {
+  Dismiss20Regular,
+  PanelLeft20Regular,
+  PanelRight20Regular,
+  Window20Regular,
+} from "@fluentui/react-icons"
 import { Fragment, useRef } from "react"
 
 import type { DataGridHelpSection } from "@/headless/help-feature"
 import { useFocusReturn } from "@/fluent/use-focus-return"
-import type { AnyDataGrid } from "@/shared/data-grid-context"
 import { getHelpKeys } from "@/shared/help/help-keys"
 import { useHelp } from "@/shared/help/use-help"
+import type { HelpDialogProps, HelpPanelProps } from "@/shared/use-help-open"
 import { visuallyHidden } from "@/shared/use-filter-row"
 
 const narrow = "@media (max-width: 640px)"
@@ -48,6 +54,30 @@ const useStyles = makeStyles({
     borderBottom: line,
   },
   search: { marginInlineStart: "auto", width: "224px", maxWidth: "50%" },
+  actions: {
+    display: "flex",
+    alignItems: "center",
+    flexShrink: 0,
+    gap: tokens.spacingHorizontalXS,
+  },
+  side: { display: "flex", flexDirection: "column", flexGrow: 1 },
+  sideBar: {
+    display: "flex",
+    flexDirection: "column",
+    flexShrink: 0,
+    gap: tokens.spacingVerticalS,
+    padding: tokens.spacingHorizontalM,
+    borderBottom: line,
+  },
+  sideTitle: {
+    marginInlineEnd: "auto",
+    fontSize: tokens.fontSizeBase400,
+    lineHeight: tokens.lineHeightBase400,
+    fontWeight: tokens.fontWeightSemibold,
+  },
+  sideSearch: { width: "100%", maxWidth: "100%", boxSizing: "border-box" },
+  // in a low Grid the whole side panel scrolls instead
+  sidePanel: { minHeight: "160px", padding: tokens.spacingHorizontalL },
   main: {
     display: "flex",
     flexGrow: 1,
@@ -159,12 +189,9 @@ export default function DataGridHelpDialog({
   grid,
   open,
   opened,
-}: {
-  grid: AnyDataGrid
-  open: boolean
-  /** How many times it has opened: each time starts afresh. */
-  opened: number
-}) {
+  reading,
+  onDock,
+}: HelpDialogProps) {
   const styles = useStyles()
   const surface = useRef<HTMLDivElement>(null)
   useFocusReturn(open, surface)
@@ -181,35 +208,55 @@ export default function DataGridHelpDialog({
         dir={grid.getDirection()}
         className={styles.surface}
       >
-        <HelpContent key={opened} grid={grid} />
+        <PopupContent
+          key={opened}
+          grid={grid}
+          reading={reading}
+          onDock={onDock}
+        />
       </DialogSurface>
     </Dialog>
   )
 }
 
-function HelpContent({ grid }: { grid: AnyDataGrid }) {
+function PopupContent({
+  grid,
+  reading,
+  onDock,
+}: Pick<HelpDialogProps, "grid" | "reading" | "onDock">) {
   const styles = useStyles()
-  const { text, query, setQuery, topics, shown, panelId } = useHelp(grid)
+  const help = useHelp(grid, reading)
+  const { text, topics, panelId } = help
   return (
     <>
       <div className={styles.bar}>
         <DialogTitle as="h2" action={null}>
           {text.help}
         </DialogTitle>
-        <SearchBox
-          aria-label={text.helpSearch}
-          aria-controls={panelId}
-          placeholder={text.helpSearch}
-          value={query}
-          onChange={(_, { value }) => setQuery(value)}
-          className={styles.search}
-        />
-        <Button
-          appearance="subtle"
-          icon={<Dismiss20Regular />}
-          aria-label={text.helpClose}
-          onClick={() => grid.closeHelp()}
-        />
+        <HelpSearch help={help} className={styles.search} />
+        <div className={styles.actions}>
+          {onDock ? (
+            <Button
+              appearance="subtle"
+              icon={
+                help.dir === "rtl" ? (
+                  <PanelLeft20Regular />
+                ) : (
+                  <PanelRight20Regular />
+                )
+              }
+              aria-label={text.helpToSidePanel}
+              title={text.helpToSidePanel}
+              onClick={() => onDock(help.reading)}
+            />
+          ) : null}
+          <Button
+            appearance="subtle"
+            icon={<Dismiss20Regular />}
+            aria-label={text.helpClose}
+            onClick={() => grid.closeHelp()}
+          />
+        </div>
       </div>
       <div className={styles.main}>
         <nav aria-label={text.helpTopics} className={styles.topics}>
@@ -229,36 +276,120 @@ function HelpContent({ grid }: { grid: AnyDataGrid }) {
             </button>
           ))}
         </nav>
-        <div
-          id={panelId}
-          // scrolls with the keyboard, and starts at the top for each topic
-          key={shown.map(({ id }) => id).join()}
-          tabIndex={0}
-          role="region"
-          aria-label={shown.length === 1 ? shown[0]!.title : text.help}
-          className={styles.panel}
-        >
-          <div role="status" className={styles.muted}>
-            {shown.length ? null : text.helpNoMatches}
-          </div>
-          {shown.map((topic, index) => (
-            <div
-              key={topic.id}
-              className={index ? styles.nextTopic : undefined}
-            >
-              <h3 className={styles.heading}>{topic.title}</h3>
-              {topic.sections.map((section) => (
-                <HelpSection
-                  key={section.id}
-                  section={section}
-                  or={text.helpKeysOr}
-                />
-              ))}
-            </div>
-          ))}
-        </div>
+        <HelpText help={help} />
       </div>
     </>
+  )
+}
+
+/** Help inside the side panel, beside the Grid: one column, with the topics in a list box. */
+export function DataGridHelpPanel({
+  grid,
+  reading,
+  onUndock,
+  onClose,
+}: HelpPanelProps) {
+  const styles = useStyles()
+  const help = useHelp(grid, reading)
+  const { text, query, topics, panelId } = help
+  return (
+    <div data-slot="data-grid-side-help" className={styles.side}>
+      <div className={styles.sideBar}>
+        <div className={styles.actions}>
+          {/* the side panel has the real heading */}
+          <span aria-hidden className={styles.sideTitle}>
+            {text.help}
+          </span>
+          <Button
+            appearance="subtle"
+            icon={<Window20Regular />}
+            aria-label={text.helpToPopup}
+            title={text.helpToPopup}
+            onClick={() => onUndock(help.reading)}
+          />
+          <Button
+            appearance="subtle"
+            icon={<Dismiss20Regular />}
+            aria-label={text.helpClose}
+            onClick={onClose}
+          />
+        </div>
+        <HelpSearch help={help} className={styles.sideSearch} />
+        {query.trim() ? null : (
+          <Select
+            aria-label={text.helpTopics}
+            aria-controls={panelId}
+            value={help.reading.topic}
+            onChange={(_, { value }) =>
+              topics.find(({ id }) => id === value)?.choose()
+            }
+          >
+            {topics.map(({ id, title }) => (
+              <option key={id} value={id}>
+                {title}
+              </option>
+            ))}
+          </Select>
+        )}
+      </div>
+      <HelpText help={help} className={styles.sidePanel} />
+    </div>
+  )
+}
+
+type Help = ReturnType<typeof useHelp>
+
+const HelpSearch = ({
+  help: { text, query, setQuery, panelId },
+  className,
+}: {
+  help: Help
+  className: string
+}) => (
+  <SearchBox
+    aria-label={text.helpSearch}
+    aria-controls={panelId}
+    placeholder={text.helpSearch}
+    value={query}
+    onChange={(_, { value }) => setQuery(value)}
+    className={className}
+  />
+)
+
+function HelpText({
+  help: { text, shown, panelId },
+  className,
+}: {
+  help: Help
+  className?: string
+}) {
+  const styles = useStyles()
+  return (
+    <div
+      id={panelId}
+      // scrolls with the keyboard, and starts at the top for each topic
+      key={shown.map(({ id }) => id).join()}
+      tabIndex={0}
+      role="region"
+      aria-label={shown.length === 1 ? shown[0]!.title : text.help}
+      className={mergeClasses(styles.panel, className)}
+    >
+      <div role="status" className={styles.muted}>
+        {shown.length ? null : text.helpNoMatches}
+      </div>
+      {shown.map((topic, index) => (
+        <div key={topic.id} className={index ? styles.nextTopic : undefined}>
+          <h3 className={styles.heading}>{topic.title}</h3>
+          {topic.sections.map((section) => (
+            <HelpSection
+              key={section.id}
+              section={section}
+              or={text.helpKeysOr}
+            />
+          ))}
+        </div>
+      ))}
+    </div>
   )
 }
 

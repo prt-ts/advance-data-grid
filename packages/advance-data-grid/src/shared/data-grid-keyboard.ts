@@ -14,6 +14,7 @@ import {
 import type { FillMove } from "@/headless/fill-handle-feature"
 import { isRowNavigation } from "@/headless/row-navigation-feature"
 import { rowSelectionColumnId } from "@/shared/control-columns"
+import { openOrEnterHelp } from "@/shared/help/help-dock"
 import { getHeaderControls, moveInHeader } from "@/shared/header-controls"
 import { activateRow, pressCellControl } from "@/shared/row-activation"
 import { wrapTab } from "@/shared/tabbable"
@@ -58,7 +59,7 @@ export function handleGridKeyDown(
     !target.closest('[data-slot="data-grid-cell-editor"]')
   ) {
     event.preventDefault()
-    grid.openHelp()
+    openOrEnterHelp(grid)
     return
   }
   const header = target.closest('[role="columnheader"]')

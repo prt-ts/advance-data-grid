@@ -49,7 +49,7 @@ export interface Table_Help {
   setHelpOpen: (updater: Updater<boolean>) => void
   /** Whether Help is offered. */
   getCanOpenHelp: () => boolean
-  /** Whether the Help popup is open. */
+  /** Whether Help is open, in its popup or in the side panel. */
   getIsHelpOpen: () => boolean
   openHelp: () => void
   closeHelp: () => void

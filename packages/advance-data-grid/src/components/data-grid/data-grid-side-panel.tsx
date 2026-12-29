@@ -13,6 +13,7 @@ import type { KeyboardEvent, ReactNode } from "react"
 
 import { DataGridColumnsPanel } from "@/components/data-grid/data-grid-columns-panel"
 import { DataGridFiltersPanel } from "@/components/data-grid/data-grid-filters-panel"
+import { DataGridSideHelp } from "@/components/data-grid/data-grid-help"
 import { DataGridPivotPanel } from "@/components/data-grid/data-grid-pivot-panel"
 import { DataGridPropertiesPanel } from "@/components/data-grid/data-grid-properties-panel"
 import { DataGridViewsPanel } from "@/components/data-grid/data-grid-views-panel"
@@ -56,6 +57,7 @@ const builtInPanels: BuiltInSidePanels = {
     icon: <Settings2Icon />,
     content: (grid) => <DataGridPropertiesPanel grid={grid} />,
   },
+  help: (props) => <DataGridSideHelp {...props} />,
 }
 
 /** Panels beside the Grid (columns, filters and your own), opened from a strip of buttons. */
@@ -90,7 +92,9 @@ export const DataGridSidePanel = forwardRef(function DataGridSidePanel<
       // takes the Grid's height instead of adding to it
       className={cn(
         "flex h-0 min-h-full flex-col overflow-y-auto bg-background text-sm text-foreground",
-        resizable ? "min-w-0 flex-1" : "w-64 border-e border-border"
+        resizable
+          ? "min-w-0 flex-1"
+          : cn("border-e border-border", side.showsHelp ? "w-88" : "w-64")
       )}
     >
       <h2 className="sr-only">{active.label}</h2>
@@ -104,6 +108,7 @@ export const DataGridSidePanel = forwardRef(function DataGridSidePanel<
         <>
           <ResizableHandle aria-label={side.resizeLabel} />
           <ResizableContent
+            key={side.sizeKey}
             width={side.width}
             onWidthChange={side.setWidth}
             onKeyDown={side.onKeyDown}
@@ -139,7 +144,7 @@ export const DataGridSidePanel = forwardRef(function DataGridSidePanel<
           {side.helpButtonProps ? (
             <button
               {...side.helpButtonProps}
-              className="mt-auto flex h-9 flex-none cursor-pointer items-center justify-center text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+              className="mt-auto flex h-9 flex-none cursor-pointer items-center justify-center text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-expanded:bg-background aria-expanded:text-foreground"
             >
               <CircleHelpIcon aria-hidden className="size-5" />
             </button>

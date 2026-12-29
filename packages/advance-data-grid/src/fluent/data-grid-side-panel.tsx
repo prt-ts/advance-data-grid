@@ -13,6 +13,7 @@ import type { RowData } from "@tanstack/react-table"
 import type { KeyboardEvent, ReactNode } from "react"
 
 import { DataGridColumnsPanel } from "@/fluent/data-grid-columns-panel"
+import { DataGridSideHelp } from "@/fluent/data-grid-help"
 import { DataGridPivotPanel } from "@/fluent/data-grid-pivot-panel"
 import { DataGridFiltersPanel } from "@/fluent/data-grid-filters-panel"
 import { DataGridPropertiesPanel } from "@/fluent/data-grid-properties-panel"
@@ -66,6 +67,7 @@ const useStyles = makeStyles({
     borderInlineEndStyle: "solid",
     borderInlineEndColor: tokens.colorNeutralStroke2,
   },
+  fixedHelp: { width: "352px" },
   strip: {
     display: "flex",
     flexDirection: "column",
@@ -139,6 +141,7 @@ const builtInPanels: BuiltInSidePanels = {
     icon: <Settings16Regular />,
     content: (grid) => <DataGridPropertiesPanel grid={grid} />,
   },
+  help: (props) => <DataGridSideHelp {...props} />,
 }
 
 /** Panels beside the Grid (columns, filters and your own), opened from a strip of buttons. */
@@ -174,7 +177,8 @@ export const DataGridSidePanel = forwardRef(function DataGridSidePanel<
       className={mergeClasses(
         styles.surface,
         styles.content,
-        resizable ? styles.resizable : styles.fixed
+        resizable ? styles.resizable : styles.fixed,
+        !resizable && side.showsHelp && styles.fixedHelp
       )}
     >
       <h2 style={visuallyHidden}>{active.label}</h2>
@@ -188,6 +192,7 @@ export const DataGridSidePanel = forwardRef(function DataGridSidePanel<
         <>
           <ResizableHandle aria-label={side.resizeLabel} />
           <ResizableContent
+            key={side.sizeKey}
             width={side.width}
             onWidthChange={side.setWidth}
             onKeyDown={side.onKeyDown}
@@ -220,7 +225,11 @@ export const DataGridSidePanel = forwardRef(function DataGridSidePanel<
           {side.helpButtonProps ? (
             <button
               {...side.helpButtonProps}
-              className={mergeClasses(styles.button, styles.help)}
+              className={mergeClasses(
+                styles.button,
+                styles.help,
+                side.showsHelp && styles.open
+              )}
             >
               <QuestionCircle20Regular />
             </button>

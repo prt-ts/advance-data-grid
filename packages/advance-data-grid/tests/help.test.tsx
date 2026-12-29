@@ -1,7 +1,7 @@
 import {
   DataGrid,
   type DataGridColumnDef,
-  type DataGridOptions,
+  type DataGridProps,
 } from "@prt-ts/advance-data-grid"
 import { expect, test } from "vitest"
 import { page, userEvent } from "vitest/browser"
@@ -22,7 +22,7 @@ const columns: DataGridColumnDef<Item>[] = [
   { accessorKey: "name", header: "Name", size: 200 },
 ]
 
-const Items = (options: Partial<DataGridOptions<Item>>) => (
+const Items = (options: Partial<DataGridProps<Item>>) => (
   <DataGrid
     aria-label="Items"
     data={items}
@@ -145,4 +145,146 @@ test("helpTopics changes the topics", async () => {
   await expect.element(help().getByText("From the warehouse")).toBeVisible()
   expect(help().element().textContent).toContain("Late0")
   await expect.element(topic("Columns")).not.toBeInTheDocument()
+})
+
+const sideHelp = () =>
+  page.elementLocator(
+    document.querySelector('[data-slot="data-grid-side-help"]') ??
+      document.createElement("i")
+  )
+const isSideHelpOpen = () =>
+  document.querySelector('[data-slot="data-grid-side-help"]') !== null
+const toSidePanel = () =>
+  help().getByRole("button", { name: "Open in side panel" })
+const panelButton = (name: string) =>
+  page.getByRole("toolbar").getByRole("button", { name, exact: true })
+
+async function dockHelp() {
+  await helpButton().click()
+  await toSidePanel().click()
+  await expect.poll(isSideHelpOpen).toBe(true)
+  await expect.element(help()).not.toBeInTheDocument()
+}
+
+test("Help moves to the side panel on the same topic, and the Grid can be used beside it", async () => {
+  await render(<Items />)
+  await helpButton().click()
+  await topic("Keyboard shortcuts").click()
+  await toSidePanel().click()
+  await expect.element(help()).not.toBeInTheDocument()
+  await expect
+    .element(sideHelp().getByRole("heading", { name: "Keyboard shortcuts" }))
+    .toBeVisible()
+  await expect.element(helpButton()).toHaveAttribute("aria-expanded", "true")
+
+  await lamp().click()
+  await userEvent.keyboard("{ArrowDown}")
+  await expect
+    .element(page.getByRole("gridcell", { name: "Chair" }))
+    .toHaveFocus()
+  expect(isSideHelpOpen()).toBe(true)
+
+  const topics = sideHelp().getByRole("combobox", { name: "Help topics" })
+  await topics.selectOptions("Accessibility")
+  await expect.element(sideHelp().getByText("Without a mouse")).toBeVisible()
+  await sideHelp().getByRole("searchbox").fill("screen reader")
+  await expect.element(topics).not.toBeInTheDocument()
+
+  // and back, with the search
+  await sideHelp().getByRole("button", { name: "Open in popup" }).click()
+  await expect.element(help()).toBeVisible()
+  expect(isSideHelpOpen()).toBe(false)
+  await expect
+    .element(help().getByRole("searchbox"))
+    .toHaveValue("screen reader")
+  await userEvent.keyboard("{Escape}{Escape}")
+  await expect.element(help()).not.toBeInTheDocument()
+  await expect.element(helpButton()).toHaveFocus()
+})
+
+test("Help opens as a popup again after it was closed in the side panel", async () => {
+  await render(<Items />)
+  await dockHelp()
+  await sideHelp().getByRole("button", { name: "Close help" }).click()
+  await expect.poll(isSideHelpOpen).toBe(false)
+  await expect.element(helpButton()).toHaveFocus()
+  await helpButton().click()
+  await expect.element(help()).toBeVisible()
+  await expect
+    .element(topic("Basic guide"))
+    .toHaveAttribute("aria-current", "true")
+
+  await toSidePanel().click()
+  await expect.poll(isSideHelpOpen).toBe(true)
+  await expect.element(help()).not.toBeInTheDocument()
+  await helpButton().click()
+  await expect.poll(isSideHelpOpen).toBe(false)
+})
+
+test("Ctrl/Cmd+/ goes into Help in the side panel, and Escape closes it", async () => {
+  await render(<Items />)
+  await dockHelp()
+  await lamp().click()
+  await userEvent.keyboard("{ControlOrMeta>}/{/ControlOrMeta}")
+  await expect.element(sideHelp().getByRole("searchbox")).toHaveFocus()
+  await expect.element(help()).not.toBeInTheDocument()
+  await userEvent.keyboard("{Escape}")
+  await expect.poll(isSideHelpOpen).toBe(false)
+  await expect.element(helpButton()).toHaveFocus()
+})
+
+test("Help covers the open panel, which comes back; a panel's button takes its place", async () => {
+  const changes: (string | null)[] = []
+  await render(
+    <Items
+      sidePanel={{
+        defaultOpenPanel: "columns",
+        onOpenPanelChange: (panel) => changes.push(panel),
+      }}
+    />
+  )
+  const width = () =>
+    document
+      .querySelector('[data-slot="data-grid-side-panel-content"]')
+      ?.getBoundingClientRect().width ?? 0
+  await expect.poll(() => Math.round(width())).toBe(256)
+  await dockHelp()
+  await expect.poll(() => Math.round(width())).toBe(352)
+  await expect
+    .element(panelButton("Columns"))
+    .toHaveAttribute("aria-expanded", "false")
+  await sideHelp().getByRole("button", { name: "Close help" }).click()
+  await expect
+    .element(panelButton("Columns"))
+    .toHaveAttribute("aria-expanded", "true")
+  await expect.poll(() => Math.round(width())).toBe(256)
+  expect(changes).toEqual([])
+
+  await dockHelp()
+  await panelButton("Columns").click()
+  await expect.poll(isSideHelpOpen).toBe(false)
+  await expect
+    .element(panelButton("Columns"))
+    .toHaveAttribute("aria-expanded", "true")
+  expect(changes).toEqual([])
+
+  await dockHelp()
+  await panelButton("Filters").click()
+  await expect
+    .element(panelButton("Filters"))
+    .toHaveAttribute("aria-expanded", "true")
+  expect(isSideHelpOpen()).toBe(false)
+  expect(changes).toEqual(["filters"])
+})
+
+test("without a side panel Help stays a popup, and closes when the side panel goes", async () => {
+  const screen = await render(<Items />)
+  await dockHelp()
+  await screen.rerender(<Items sidePanel={false} />)
+  await expect.poll(isSideHelpOpen).toBe(false)
+  await expect.element(help()).not.toBeInTheDocument()
+  await lamp().click()
+  await userEvent.keyboard("{ControlOrMeta>}/{/ControlOrMeta}")
+  await expect.element(help()).toBeVisible()
+  await expect.element(toSidePanel()).not.toBeInTheDocument()
 })
