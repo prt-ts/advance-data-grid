@@ -1,5 +1,15 @@
 # @prt-ts/advance-data-grid
 
+## 1.11.0
+
+### Minor Changes
+
+- 064b07d: Help can be read beside the Grid. In a Grid with a side panel, the Help popup has an **Open in side panel** button that moves it there, on the same topic, so people can follow the tips while they use the Grid. **Open in popup** moves it back. Help still opens as a popup.
+
+### Patch Changes
+
+- ddc2cee: The Focused Cell has a thinner, lighter outline while it is part of a Cell Range, so selecting a column no longer looks like two selections.
+
 ## 1.10.0
 
 ### Minor Changes
