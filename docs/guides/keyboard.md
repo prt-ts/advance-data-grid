@@ -143,4 +143,4 @@ Tab still leaves the Grid, and a click goes back to whole rows. The keys that ed
 | Alt+Arrow Down on a cell                        | Open the cell menu                                      |
 | Ctrl+F                                          | Find                                                    |
 | Enter, Shift+Enter in the find box              | Next or previous match                                  |
-| Ctrl+/                                          | Open [Help](help.md)                                    |
+| Ctrl+/                                          | Open [Help](help.md), or go to it in the side panel     |

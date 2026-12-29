@@ -7,6 +7,7 @@ import type {
   DataGridHelpTopic,
 } from "@/headless/help-feature"
 import type { AnyDataGrid } from "@/shared/data-grid-context"
+import type { HelpReading } from "@/shared/help/help-dock"
 import { getHelpKeys } from "@/shared/help/help-keys"
 import { getBuiltInHelpTopics } from "@/shared/help/help-topics"
 
@@ -44,16 +45,16 @@ const searchTopics = (topics: DataGridHelpTopic[], query: string) =>
     return sections.length ? [{ ...topic, sections }] : []
   })
 
-/** The Help popup's topics, the chosen one, and search over all of them. */
-export function useHelp(grid: AnyDataGrid) {
+/** Help's topics, the chosen one, and search over all of them. */
+export function useHelp(grid: AnyDataGrid, start?: HelpReading) {
   const id = useId()
   // as the Grid was when Help opened
   const [topics] = useState(() => {
     const builtIn = getBuiltInHelpTopics(grid)
     return grid.options.helpTopics?.(builtIn) ?? builtIn
   })
-  const [chosen, setChosen] = useState(topics[0]?.id)
-  const [query, setQuery] = useState("")
+  const [chosen, setChosen] = useState(start?.topic ?? topics[0]?.id)
+  const [query, setQuery] = useState(start?.query ?? "")
   const needle = query.trim().toLocaleLowerCase()
   const found = needle ? searchTopics(topics, needle) : topics
   const active = topics.find((topic) => topic.id === chosen) ?? topics[0]
@@ -62,8 +63,10 @@ export function useHelp(grid: AnyDataGrid) {
     dir: grid.getDirection(),
     query,
     setQuery,
+    /** To go on from here where Help moves to. */
+    reading: { topic: active?.id, query } satisfies HelpReading,
     panelId: `${id}-panel`,
-    /** The left-hand list. */
+    /** The topics to choose from. */
     topics: found.map(({ id: topicId, title }) => ({
       id: topicId,
       title,
@@ -73,7 +76,7 @@ export function useHelp(grid: AnyDataGrid) {
         setChosen(topicId)
       },
     })),
-    /** What the right-hand side shows: the chosen topic, or everything that matches the search. */
+    /** What to read: the chosen topic, or everything that matches the search. */
     shown: needle ? found : active ? [active] : [],
   }
 }

@@ -495,3 +495,34 @@ test("selected rows have an edge in the high contrast theme only", async () => {
     contrast(edgeOf(), teamsHighContrastTheme.colorNeutralBackground1)
   ).toBeGreaterThanOrEqual(3)
 })
+
+test("Help moves to the side panel and back, on the same topic", async () => {
+  await renderGrid({ sidePanel: true, style: { height: 400, width: 900 } })
+  const helpButton = page.getByRole("button", { name: "Help", exact: true })
+  const popup = page.getByRole("dialog", { name: "Help", exact: true })
+  await helpButton.click()
+  await popup.getByRole("button", { name: "Accessibility" }).click()
+  await popup.getByRole("button", { name: "Open in side panel" }).click()
+  await expect.element(popup).not.toBeInTheDocument()
+  const topics = page.getByRole("combobox", { name: "Help topics" })
+  await expect.element(topics).toHaveValue("accessibility")
+  await expect.element(page.getByText("Without a mouse")).toBeVisible()
+
+  const cell = page.getByRole("gridcell", { name: "Product 1" })
+  await cell.click()
+  await expect.element(cell).toHaveFocus()
+  await userEvent.keyboard("{ControlOrMeta>}/{/ControlOrMeta}")
+  await expect
+    .element(page.getByRole("searchbox", { name: "Search help" }))
+    .toHaveFocus()
+
+  await page.getByRole("button", { name: "Open in popup" }).click()
+  await expect.element(popup).toBeVisible()
+  await expect.element(topics).not.toBeInTheDocument()
+  await expect
+    .element(popup.getByRole("button", { name: "Accessibility" }))
+    .toHaveAttribute("aria-current", "true")
+  await userEvent.keyboard("{Escape}")
+  await expect.element(popup).not.toBeInTheDocument()
+  await expect.element(helpButton).toHaveFocus()
+})

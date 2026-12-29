@@ -188,7 +188,7 @@ See [Call the Grid from code](../guides/custom-layout.md#call-the-grid-from-code
 | --- | --- | --- |
 | `setHelpOpen` | `(updater: Updater<boolean>) => void` | Sets the `helpOpen` state. |
 | `getCanOpenHelp` | `() => boolean` | Whether Help is offered. |
-| `getIsHelpOpen` | `() => boolean` | Whether the Help popup is open. |
+| `getIsHelpOpen` | `() => boolean` | Whether Help is open, in its popup or in the side panel. |
 | `openHelp` | `() => void` |  |
 | `closeHelp` | `() => void` |  |
 

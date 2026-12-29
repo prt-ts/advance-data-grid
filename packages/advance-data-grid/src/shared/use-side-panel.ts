@@ -16,6 +16,8 @@ import {
 
 import type { DataGridInstance } from "@/headless/features"
 import { ResizableAsideContext } from "@/shared/data-grid-context"
+import { useHelpPlace } from "@/shared/help/help-dock"
+import type { HelpPanelProps } from "@/shared/use-help-open"
 import { getTabbables, wrapTab } from "@/shared/tabbable"
 import { useGridProp } from "@/shared/use-grid-prop"
 
@@ -63,12 +65,14 @@ export type BuiltInSidePanels = Record<
       options: { hasPivotPanel: boolean }
     ) => ReactNode
   }
->
+> & { help: (props: HelpPanelProps) => ReactNode }
 
 export const sidePanelSizes = {
   defaultWidth: "16rem",
   minWidth: "11rem",
   maxWidth: "75%",
+  /** Help has text to read. */
+  helpWidth: "22rem",
 }
 
 const defaultPanels = ["columns", "filters"] as const
@@ -133,11 +137,37 @@ export function useSidePanel<TData extends RowData>(
   const definitions = panels.map((item) =>
     resolvePanel(item, builtIns, panels.includes("pivot"), grid)
   )
-  const active = definitions.find((panel) => panel.id === open)
+  // Help covers the open panel, which comes back when Help closes
+  const helpId = `${id}-help`
+  const canHelp = grid.getCanOpenHelp()
+  const help = useHelpPlace(grid)
+  const showsHelp = help.open && help.docked
+  const helpPanel: DataGridSidePanelDefinition<TData> = {
+    id: "data-grid-help",
+    label: text.help,
+    content: () =>
+      builtIns.help({
+        grid,
+        reading: help.reading,
+        onUndock: (reading) => {
+          // the popup gives focus back to what has it now
+          document.getElementById(helpId)?.focus()
+          help.store.move(false, reading)
+        },
+        onClose: close,
+      }),
+  }
+  const active = showsHelp
+    ? helpPanel
+    : definitions.find((panel) => panel.id === open)
+  const activeButtonId = active && (showsHelp ? helpId : buttonId(active.id))
 
   const resizable = useContext(ResizableAsideContext)
   const [width, setWidth] = useState<number | string>(
     sidePanelSizes.defaultWidth
+  )
+  const [helpWidth, setHelpWidth] = useState<number | string>(
+    sidePanelSizes.helpWidth
   )
 
   const setOpen = (next: string | null) => {
@@ -145,9 +175,10 @@ export function useSidePanel<TData extends RowData>(
     onOpenPanelChange?.(next)
   }
   const close = () => {
-    if (!active) return
-    document.getElementById(buttonId(active.id))?.focus()
-    setOpen(null)
+    if (!activeButtonId) return
+    document.getElementById(activeButtonId)?.focus()
+    if (showsHelp) grid.closeHelp()
+    else setOpen(null)
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -186,6 +217,17 @@ export function useSidePanel<TData extends RowData>(
     return () => observer.disconnect()
   }, [activeId, id])
 
+  const { store: helpDock } = help
+  useEffect(() => {
+    if (!canHelp) return
+    return helpDock.addPanel(() => {
+      const section = document.getElementById(`${id}-panel`)
+      if (!section) return
+      const search = section.querySelector<HTMLElement>("input[type=search]")
+      ;(search ?? getTabbables(section)[0])?.focus()
+    })
+  }, [canHelp, helpDock, id])
+
   const handleSectionKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const section = event.currentTarget
     const target = event.target as Element
@@ -207,17 +249,13 @@ export function useSidePanel<TData extends RowData>(
   }
 
   // the strip is one tab stop, and the arrow keys move along it
-  const helpId = `${id}-help`
-  const canHelp = grid.getCanOpenHelp()
   const [lastFocused, setLastFocused] = useState<string>()
   const stripIds = definitions.map((panel) => buttonId(panel.id))
   if (canHelp) stripIds.push(helpId)
   const tabStop =
     lastFocused && stripIds.includes(lastFocused)
       ? lastFocused
-      : active
-        ? buttonId(active.id)
-        : stripIds[0]
+      : (activeButtonId ?? stripIds[0])
   const tabIndexOf = (button: string) => (button === tabStop ? 0 : -1)
 
   const handleStripKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -254,14 +292,17 @@ export function useSidePanel<TData extends RowData>(
     resizeLabel: text.sidePanelResize,
     dir: grid.getDirection(),
     resizable,
-    width,
-    setWidth,
+    showsHelp,
+    /** Help and the other panels each keep a width of their own. */
+    sizeKey: showsHelp ? "help" : "panel",
+    width: showsHelp ? helpWidth : width,
+    setWidth: showsHelp ? setHelpWidth : setWidth,
     onKeyDown: handleKeyDown,
     active: active && {
       label: active.label,
       sectionProps: {
         id: `${id}-panel`,
-        "aria-labelledby": buttonId(active.id),
+        "aria-labelledby": activeButtonId,
         "data-slot": "data-grid-side-panel-content",
         "data-panel": active.id,
         dir: grid.getDirection(),
@@ -276,18 +317,20 @@ export function useSidePanel<TData extends RowData>(
             })
           : active.content,
     },
-    /** Opens Help, at the end of the strip; undefined when the Grid has none. */
+    /** Opens Help, at the end of the strip, and closes it when it is in here; undefined when the Grid has none. */
     helpButtonProps: canHelp
-      ? ({
+      ? {
           id: helpId,
           tabIndex: tabIndexOf(helpId),
-          type: "button",
+          type: "button" as const,
           "aria-label": text.help,
-          "aria-haspopup": "dialog",
+          ...(showsHelp
+            ? { "aria-expanded": true, "aria-controls": `${id}-panel` }
+            : { "aria-haspopup": "dialog" as const }),
           title: text.help,
           "data-slot": "data-grid-help-button",
-          onClick: () => grid.openHelp(),
-        } as const)
+          onClick: () => (showsHelp ? grid.closeHelp() : grid.openHelp()),
+        }
       : undefined,
     buttons: definitions.map((panel) => ({
       key: panel.id,
@@ -304,7 +347,8 @@ export function useSidePanel<TData extends RowData>(
           const opens = panel !== active
           // a click from the keyboard has no count
           panelToEnter.current = opens && event.detail === 0 ? panel.id : null
-          setOpen(opens ? panel.id : null)
+          if (showsHelp) grid.closeHelp()
+          if (!showsHelp || open !== panel.id) setOpen(opens ? panel.id : null)
         },
       } as const,
     })),

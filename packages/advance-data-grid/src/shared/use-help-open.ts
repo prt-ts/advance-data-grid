@@ -1,35 +1,45 @@
 "use client"
 
-import {
-  useEffect,
-  useState,
-  useSyncExternalStore,
-  type ComponentType,
-} from "react"
+import { useEffect, useState, type ComponentType } from "react"
 
 import { useGridContext, type AnyDataGrid } from "@/shared/data-grid-context"
-import { sharedSubscribe } from "@/lib/shared-subscribe"
+import { useHelpPlace, type HelpReading } from "@/shared/help/help-dock"
 
 export interface HelpDialogProps {
   grid: AnyDataGrid
   open: boolean
-  /** How many times Help has opened. */
+  /** How many times the popup has opened. */
   opened: number
+  /** Where to start; the first topic when omitted. */
+  reading?: HelpReading
+  /** Moves Help to the side panel; undefined when there is none. */
+  onDock?: (reading: HelpReading) => void
 }
 
-type HelpDialog = ComponentType<HelpDialogProps>
+export interface HelpPanelProps {
+  grid: AnyDataGrid
+  reading?: HelpReading
+  /** Moves Help to the popup. */
+  onUndock: (reading: HelpReading) => void
+  onClose: () => void
+}
 
-/** The Help popup, loaded when Help first opens. If that fails, Help closes and the next try loads it again. */
-export function useHelpDialog(load: () => Promise<{ default: HelpDialog }>) {
-  const { grid, open, opened } = useHelpOpen()
-  const [Dialog, setDialog] = useState<HelpDialog>()
-  const wanted = open && !Dialog
+type Loader<TProps> = () => Promise<{ default: ComponentType<TProps> }>
+
+// Loaded when first wanted. If that fails, Help closes and the next try loads it again.
+function useLoaded<TProps>(
+  grid: AnyDataGrid,
+  wanted: boolean,
+  load: Loader<TProps>
+) {
+  const [Loaded, setLoaded] = useState<ComponentType<TProps>>()
+  const missing = wanted && !Loaded
   useEffect(() => {
-    if (!wanted) return
+    if (!missing) return
     let current = true
     load().then(
       (loaded) => {
-        if (current) setDialog(() => loaded.default)
+        if (current) setLoaded(() => loaded.default)
       },
       (error: unknown) => {
         if (!current) return
@@ -42,22 +52,42 @@ export function useHelpDialog(load: () => Promise<{ default: HelpDialog }>) {
     }
     // `grid` is a new object on each render
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wanted, load])
-  return { Dialog, props: { grid, open, opened } }
+  }, [missing, load])
+  return Loaded
 }
 
-function useHelpOpen() {
+/** The Help popup, loaded when Help first opens. */
+export function useHelpDialog(load: Loader<HelpDialogProps>) {
   const grid = useGridContext("DataGridHelp")
-  const open = useSyncExternalStore(
-    sharedSubscribe(grid.atoms, "helpOpen"),
-    () => grid.getIsHelpOpen(),
-    () => false
-  )
+  const { store, open: helpOpen, docked, canDock, reading } = useHelpPlace(grid)
+  const open = helpOpen && !docked
   const [wasOpen, setWasOpen] = useState(open)
   const [opened, setOpened] = useState(open ? 1 : 0)
   if (open !== wasOpen) {
     setWasOpen(open)
     if (open) setOpened(opened + 1)
   }
-  return { grid, open, opened }
+  // the next opening is a popup again, from the start
+  useEffect(() => {
+    if (!helpOpen) store.reset()
+  }, [helpOpen, store])
+  // the side panel was taken away
+  const homeless = helpOpen && docked && !canDock
+  useEffect(() => {
+    if (homeless) grid.closeHelp()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [homeless])
+  const props: HelpDialogProps = {
+    grid,
+    open,
+    opened,
+    reading,
+    onDock: canDock ? (from) => store.move(true, from) : undefined,
+  }
+  return { Dialog: useLoaded(grid, open, load), props }
+}
+
+/** Help inside the side panel, loaded like the popup. */
+export function useHelpPanel(grid: AnyDataGrid, load: Loader<HelpPanelProps>) {
+  return { Panel: useLoaded(grid, true, load) }
 }
